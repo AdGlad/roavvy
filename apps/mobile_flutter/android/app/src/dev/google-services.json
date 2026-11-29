@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "418872422426",
+    "project_id": "roavvy-dev",
+    "storage_bucket": "roavvy-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:418872422426:android:5c057d163a1af6a824a1a3",
+        "android_client_info": {
+          "package_name": "com.roavvy.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "418872422426-aark7av54jrhih2iv201v2vqs6mrcp34.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtcH2DPrhIxEe4s1kciMQ6D3zwV7_2-fI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "418872422426-aark7av54jrhih2iv201v2vqs6mrcp34.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "418872422426-4n2gnsjrrp5tq8meh3nrerebbk0crojk.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.roavvy.dev",
+                "app_store_id": "6840499476"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

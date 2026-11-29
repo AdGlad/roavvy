@@ -14,6 +14,8 @@ import 'features/legal/terms_screen.dart';
 import 'features/onboarding/onboarding_flow.dart';
 import 'features/shell/main_shell.dart';
 import 'features/web/landing_page.dart';
+import 'core/env/app_env.dart';
+import 'core/env/env_banner.dart';
 
 // IMPORTANT: do NOT ref.watch(authStateProvider) here.
 // Watching it at provider level rebuilds the entire GoRouter whenever auth
@@ -108,7 +110,7 @@ class _RoavvyAppState extends ConsumerState<RoavvyApp> {
     // "Return to shopping" in the Shopify in-app checkout browser, which
     // closes SFSafariViewController and opens the app via the custom scheme.
     _linkSub = AppLinks().uriLinkStream.listen((uri) {
-      if (uri.scheme == 'roavvy' && mounted) {
+      if (uri.scheme == AppEnv.current.urlScheme && mounted) {
         ref.read(_routerProvider).go('/app');
       }
     });
@@ -131,6 +133,7 @@ class _RoavvyAppState extends ConsumerState<RoavvyApp> {
       theme: roavvyLightTheme,
       darkTheme: roavvyDarkTheme,
       themeMode: themeMode,
+      builder: (context, child) => EnvBanner(child: child!),
     );
   }
 }

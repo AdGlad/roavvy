@@ -1,0 +1,9 @@
+// Roavvy Dev — roavvy-dev. ADR-187 / M228.
+// Included by Flutter/*-dev.xcconfig (scheme dev).
+FLAVOR = dev
+PRODUCT_BUNDLE_IDENTIFIER = com.roavvy.dev
+APP_DISPLAY_NAME = Roavvy Dev
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon-dev
+APP_URL_SCHEME = roavvy-dev
+// REVERSED_CLIENT_ID from ios/config/dev/GoogleService-Info.plist (roavvy-dev).
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.418872422426-4n2gnsjrrp5tq8meh3nrerebbk0crojk

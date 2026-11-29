@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../../core/env/app_env.dart';
 import '../../core/providers.dart';
 import 'apple_sign_in.dart' as apple;
 import 'facebook_sign_in.dart' as facebook;
@@ -258,11 +259,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               onPressed: _signInWithGoogle,
                               child: const Text('Sign in with Google'),
                             ),
-                            const SizedBox(height: 8),
-                            ElevatedButton(
-                              onPressed: _signInWithFacebook,
-                              child: const Text('Sign in with Facebook'),
-                            ),
+                            // Facebook login is only set up on roavvy-prod
+                            // (ADR-187): hidden in Roavvy Dev.
+                            if (AppEnv.current.supportsFacebookLogin) ...[
+                              const SizedBox(height: 8),
+                              ElevatedButton(
+                                onPressed: _signInWithFacebook,
+                                child: const Text('Sign in with Facebook'),
+                              ),
+                            ],
                           ],
                           const SizedBox(height: 12),
                           TextButton(
