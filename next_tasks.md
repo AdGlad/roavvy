@@ -1,4 +1,64 @@
-# Next tasks (planner handoff, updated 2026-11-28)
+# Next tasks (planner handoff, updated 2026-11-29)
+
+# PLAN: Roavvy Tee v3 — one T-shirt workflow, M215–M226
+
+**Goal:** replace all 12 old tee/merch paths with **one flow**, TeeFlow:
+- **Who:** one country, two countries, or My countries;
+- **Design:** packs matching that count;
+- **Make it yours:** colour, front/back layout, mark;
+- **Review & buy:** real Printful mockup, Shopify checkout.
+
+TeeFlow opens pre-filled from every country moment, plus a "Wear it" popup when a new country is found. Old flows are disabled, not deleted.
+
+**Design:** `docs/product/tee-workflow-v3.md`. **Architecture:** ADR-186. **Issues:** #162–#173 (M215–M226 in order).
+
+| # | Milestone | Depends | Size | Wave |
+|---|---|---|---|---|
+| M215 | Printful v2 verification + compatibility matrix | — | S–M | 1 |
+| M216 | Disable legacy tee/merch flows (flag, not deletion) | — | M | 1 |
+| M217 | TeeFlow: one/two/many → design → customise → review | M206–M214 | L | 1 |
+| M218 | Printful placement + mockup correctness, webhook security | M215 | M | 2 |
+| M222 | "Wear it" popup on new country | M217 | S–M | 2 |
+| M223 | Tee entry points across the app | M216, M217 | M | 2 |
+| M224 | Tees tab (replaces Shop) | M216, M217 | S–M | 2 |
+| M219 | Orders on Printful v2 + order status in app | M215, M218 | M | 3 |
+| M220 | Real Printful mockups in Review | M217, M218 | S–M | 3 |
+| M221 | Every design × layout × colour works with Printful (suite + live harness) | M218 | M | 3 |
+| M225 | Owner: design approvals + physical samples | (M221 for samples) | owner | alongside |
+| M226 | Release: Roavvy Tee live | all | M + owner | 4 |
+
+**Parallel waves:**
+
+- **Wave 1:** M215, M216 and M217 at the same time. Their files don't overlap:
+  - M215: functions scripts + docs;
+  - M216: commerce_entry + call sites;
+  - M217: new `lib/features/tee/`.
+- **Wave 2:**
+  - M218 (server only) runs alongside M222, M223 and M224 (app).
+  - Of those, M223 and M224 both touch `commerce_entry.dart`, so merge M224 first or keep their edits to separate methods.
+- **Wave 3:**
+  - M219 and M221 run in parallel (functions vs test suite).
+  - M220 needs M218 merged first.
+  - M219 and M218 both edit `apps/functions/src/index.ts`, which is why M219 waits for M218.
+- **Wave 4:** M226.
+- **M225** (owner approvals) can start today and runs throughout.
+
+**Owner decisions:**
+- Gildan 64000 vs Bella+Canvas 3001;
+- the price rule for front + back (Printful charges per extra placement);
+- the launch set of designs;
+- whether popups are on by default;
+- sample sign-off.
+
+**Defaults taken:**
+- Old flows are behind `ROAVVY_LEGACY_MERCH` (off), and Orders stays;
+- the popup shows once per scan, never on the first import, with a 7-day mute;
+- My countries is capped at 48, ordered by first visit;
+- v2 orders only if the M215 probe proves placements survive.
+
+---
+
+# PREVIOUS HANDOFF (2026-11-28), retained below
 
 # PLAN: Two-country Signatures + Brush Flag, M206–M214
 
