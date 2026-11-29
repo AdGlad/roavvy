@@ -141,3 +141,6 @@ __pycache__/
 design_studio/contact_sheets/signature/**/*.png
 design_studio/contact_sheets/signature/*/review-*/
 design_studio/contact_sheets/signature/*/all-*/
+
+# Lab QA contact-sheet output (generated)
+design_studio/contact_sheets/
