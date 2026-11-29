@@ -47,7 +47,10 @@ jobs:
 
       - name: Filter coverage (generated files)
         run: |
+          # lcov 2.x fails on exclude patterns that match nothing; some of
+          # these (e.g. *.freezed.dart) have no files today.
           lcov --remove coverage/lcov.info \
+            --ignore-errors unused \
             '*.g.dart' \
             '*.freezed.dart' \
             '*.mocks.dart' \
