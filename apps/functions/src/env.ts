@@ -1,0 +1,101 @@
+import {
+  defineBoolean,
+  defineSecret,
+  defineString,
+  projectID,
+} from 'firebase-functions/params';
+
+/**
+ * Per-environment backend configuration (M229, ADR-187).
+ *
+ * Secrets live in Secret Manager in each Firebase project
+ * (`firebase functions:secrets:set NAME --project roavvy-dev|roavvy-prod`,
+ * see scripts/secrets/set-secrets.sh) and are bound to the functions that use
+ * them through `secrets: [...]`. Non-secret params come from the committed
+ * `.env.roavvy-dev` / `.env.roavvy-prod` files.
+ *
+ * Every `.value()` call reads `process.env`, so tests set plain env vars.
+ * Local emulator runs read secrets from the gitignored `.secret.local`.
+ */
+
+// ── Secrets (Secret Manager, one value per project) ─────────────────────────
+export const shopifyStorefrontToken = defineSecret('SHOPIFY_STOREFRONT_TOKEN');
+export const shopifyClientSecret = defineSecret('SHOPIFY_CLIENT_SECRET');
+export const printfulApiKey = defineSecret('PRINTFUL_API_KEY');
+
+/** Secrets used by the cart / price callables. */
+export const STOREFRONT_SECRETS = [shopifyStorefrontToken];
+
+// ── Non-secret params (.env.<projectId>) ────────────────────────────────────
+export const shopifyStoreDomain = defineString('SHOPIFY_STORE_DOMAIN', {
+  default: '',
+  description: 'Shopify store domain for this environment (dev store on roavvy-dev).',
+});
+
+export const roavvyEnv = defineString('ROAVVY_ENV', {
+  default: 'dev',
+  description: "'prod' only on roavvy-prod. Anything else is treated as dev.",
+});
+
+export const printfulConfirmOrders = defineBoolean('PRINTFUL_CONFIRM_ORDERS', {
+  default: false,
+  description: 'Send real Printful orders straight to production. Prod only; dev is always draft.',
+});
+
+export const roavvyLogoUrl = defineString('ROAVVY_LOGO_URL', {
+  default: '',
+  description: 'Logo URL for the Printful packing slip.',
+});
+
+// ── Environment detection ───────────────────────────────────────────────────
+export const PROD_PROJECT_ID = 'roavvy-prod';
+
+/** The live store. Dev functions must never talk to it. */
+export const PROD_SHOPIFY_DOMAIN = 'roavvy.myshopify.com';
+
+function currentProjectId(): string {
+  try {
+    const id = projectID.value();
+    if (id) return id;
+  } catch {
+    // Fall through to the raw env vars.
+  }
+  return process.env['GCLOUD_PROJECT'] ?? process.env['GCP_PROJECT'] ?? '';
+}
+
+/**
+ * Fails closed: this is prod only when BOTH the project is roavvy-prod AND
+ * ROAVVY_ENV is 'prod'. A missing or wrong param means dev.
+ */
+export function isProdEnvironment(): boolean {
+  return currentProjectId() === PROD_PROJECT_ID && roavvyEnv.value() === 'prod';
+}
+
+/**
+ * The Printful v1 order URL (dev guard, M229).
+ *
+ * Confirmed orders (which print and ship) only happen in prod, for real
+ * Shopify orders, with PRINTFUL_CONFIRM_ORDERS on. Everything else is a
+ * `confirm=false` draft.
+ */
+export function printfulOrderUrl(isTestOrder: boolean): string {
+  const confirm =
+    isProdEnvironment() && printfulConfirmOrders.value() && !isTestOrder;
+  return confirm
+    ? 'https://api.printful.com/orders'
+    : 'https://api.printful.com/orders?confirm=false';
+}
+
+/**
+ * The Shopify store domain, or null when this environment may not use it.
+ * Outside prod, the live store domain is refused.
+ */
+export function allowedShopifyStoreDomain(): string | null {
+  const domain = shopifyStoreDomain.value().trim();
+  if (!domain) return null;
+  if (!isProdEnvironment() && domain.toLowerCase() === PROD_SHOPIFY_DOMAIN) {
+    console.error('[env] refusing the live Shopify store outside prod');
+    return null;
+  }
+  return domain;
+}

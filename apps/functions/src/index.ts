@@ -1,6 +1,3 @@
-import * as dotenv from 'dotenv';
-dotenv.config();
-
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
@@ -14,6 +11,15 @@ import type {
 } from './types';
 import { generateFlagGrid } from './imageGen';
 import { assertCommerceEnabled } from './commerceGate';
+import {
+  STOREFRONT_SECRETS,
+  allowedShopifyStoreDomain,
+  printfulApiKey as printfulApiKeySecret,
+  printfulOrderUrl,
+  roavvyLogoUrl,
+  shopifyClientSecret,
+  shopifyStorefrontToken,
+} from './env';
 import { PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS } from './printDimensions';
 export { scheduleDailyChallenge, getDailyChallenge } from './dailyChallenge';
 export { critiqueDesigns } from './aiCritic';
@@ -75,7 +81,7 @@ async function submitPrintfulMockupTask(
   const t0 = Date.now();
   const elapsed = () => `+${Date.now() - t0}ms`;
 
-  const apiKey = process.env['PRINTFUL_API_KEY'];
+  const apiKey = printfulApiKeySecret.value();
   if (!apiKey) {
     console.error('[mockup] PRINTFUL_API_KEY not set — skipping mockup');
     return { taskId: null };
@@ -218,10 +224,10 @@ interface ShopifyPricesResponse {
 export const getMerchPrices = onCall<
   { countryCode?: string },
   Promise<{ tshirtPrice: ShopifyMoneyV2; posterPrice: ShopifyMoneyV2 }>
->(async (request) => {
+>({ secrets: STOREFRONT_SECRETS }, async (request) => {
   assertCommerceEnabled();
-  const storefrontToken = process.env['SHOPIFY_STOREFRONT_TOKEN'];
-  const storeDomain = process.env['SHOPIFY_STORE_DOMAIN'];
+  const storefrontToken = shopifyStorefrontToken.value();
+  const storeDomain = allowedShopifyStoreDomain();
   if (!storefrontToken || !storeDomain) {
     throw new HttpsError('internal', 'Storefront configuration missing.');
   }
@@ -301,7 +307,11 @@ export const createMerchCart = onCall<
   CreateMerchCartRequest,
   Promise<CreateMerchCartResponse>
 >(
-  { timeoutSeconds: 300, memory: '2GiB' },
+  {
+    timeoutSeconds: 300,
+    memory: '2GiB',
+    secrets: [...STOREFRONT_SECRETS, printfulApiKeySecret],
+  },
   async (request) => {
     const fnT0 = Date.now();
     const fnElapsed = () => `+${Date.now() - fnT0}ms`;
@@ -648,8 +658,8 @@ export const createMerchCart = onCall<
 
     // ── Step 4: Create Shopify cart ────────────────────────────────────────
     console.log(`[cart] ${fnElapsed()} step4 start — Shopify cart`);
-    const storefrontToken = process.env['SHOPIFY_STOREFRONT_TOKEN'];
-    const storeDomain = process.env['SHOPIFY_STORE_DOMAIN'];
+    const storefrontToken = shopifyStorefrontToken.value();
+    const storeDomain = allowedShopifyStoreDomain();
     if (!storefrontToken || !storeDomain) {
       throw new HttpsError('internal', 'Storefront configuration missing.');
     }
@@ -756,14 +766,14 @@ export const createMerchCart = onCall<
  * Always returns 200 — Shopify retries on non-200 (ADR-064).
  */
 export const shopifyOrderCreated = onRequest(
-  { invoker: 'public' },
+  { invoker: 'public', secrets: [shopifyClientSecret, printfulApiKeySecret] },
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).send('Method Not Allowed');
       return;
     }
 
-    const clientSecret = process.env['SHOPIFY_CLIENT_SECRET'];
+    const clientSecret = shopifyClientSecret.value();
     if (!clientSecret) {
       res.status(500).send('Server configuration error');
       return;
@@ -945,7 +955,7 @@ export const shopifyOrderCreated = onRequest(
     }
 
     // ── Create Printful order ──────────────────────────────────────────────
-    const printfulApiKey = process.env['PRINTFUL_API_KEY'];
+    const printfulApiKey = printfulApiKeySecret.value();
     if (!printfulApiKey) {
       console.error('[shopifyOrderCreated] PRINTFUL_API_KEY not set');
       await docRef.update({ designStatus: 'print_file_error' });
@@ -991,13 +1001,11 @@ export const shopifyOrderCreated = onRequest(
     }
 
     try {
-      // Test orders are created as unconfirmed drafts so print files can be
-      // reviewed in the Printful dashboard without triggering production.
-      const printfulOrderUrl = isTestOrder
-        ? 'https://api.printful.com/orders?confirm=false'
-        : 'https://api.printful.com/orders';
-      console.log(`[shopifyOrderCreated] Printful order URL: ${printfulOrderUrl} (isTest=${isTestOrder})`);
-      const printfulRes = await fetch(printfulOrderUrl, {
+      // Test orders, and every order outside prod, are unconfirmed drafts so
+      // print files can be reviewed without triggering production (M229).
+      const orderUrl = printfulOrderUrl(isTestOrder);
+      console.log(`[shopifyOrderCreated] Printful order URL: ${orderUrl} (isTest=${isTestOrder})`);
+      const printfulRes = await fetch(orderUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1015,8 +1023,8 @@ export const shopifyOrderCreated = onRequest(
           ],
           // M79: Roavvy-branded packing slip on every order.
           packing_slip: {
-            ...(process.env['ROAVVY_LOGO_URL']
-              ? { logo_url: process.env['ROAVVY_LOGO_URL'] }
+            ...(roavvyLogoUrl.value()
+              ? { logo_url: roavvyLogoUrl.value() }
               : {}),
             message:
               'Thank you for your Roavvy order! Made with your travel memories. 🌍',
