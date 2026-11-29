@@ -197,6 +197,37 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # The real plist is gitignored. app_test.dart never calls
+      # Firebase.initializeApp() (Firebase providers are overridden), so a
+      # placeholder with demo values is enough to build — and keeps PR CI
+      # away from prod Firebase config.
+      - name: Write placeholder GoogleService-Info.plist
+        run: |
+          cat > ios/Runner/GoogleService-Info.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>API_KEY</key><string>ci-placeholder</string>
+            <key>GCM_SENDER_ID</key><string>000000000000</string>
+            <key>BUNDLE_ID</key><string>com.roavvy.ci</string>
+            <key>PROJECT_ID</key><string>demo-roavvy</string>
+            <key>STORAGE_BUCKET</key><string>demo-roavvy.appspot.com</string>
+            <key>GOOGLE_APP_ID</key><string>1:000000000000:ios:0000000000000000</string>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/mobile_flutter/ios/Pods
+            ~/Library/Caches/CocoaPods
+          # Podfile.lock is gitignored; the committed pubspec.lock pins the
+          # plugin versions that drive the pods. pod install still reconciles.
+          key: pods-${{ runner.os }}-${{ hashFiles('apps/mobile_flutter/pubspec.lock') }}
+
       - name: Boot iOS simulator
         run: |
           UDID=$(xcrun simctl list devices available | grep "iPhone 16" | head -1 | grep -oE '[A-Z0-9-]{36}')
