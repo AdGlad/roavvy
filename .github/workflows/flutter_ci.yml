@@ -76,6 +76,48 @@ jobs:
           path: apps/mobile_flutter/coverage/lcov_filtered.info
           retention-days: 7
 
+  # ── Shared packages + Design Lab ─────────────────────────────────────────────
+  # Pure-Dart packages run `dart test`; Flutter packages run `flutter test`.
+  # Library packages resolve fresh (their lockfiles are not committed);
+  # design_lab is an app and uses its committed pubspec.lock.
+  packages:
+    name: Package tests (${{ matrix.package }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: packages/design_forge, runner: dart, os: ubuntu-latest }
+          - { package: packages/country_lookup, runner: dart, os: ubuntu-latest }
+          - { package: packages/region_lookup, runner: dart, os: ubuntu-latest }
+          - { package: packages/shared_models, runner: dart, os: ubuntu-latest }
+          - { package: packages/design_forge_render, runner: flutter, os: ubuntu-latest }
+          - { package: packages/design_studio, runner: flutter, os: ubuntu-latest }
+          - { package: apps/design_lab, runner: flutter, os: ubuntu-latest }
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.x"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Test (dart)
+        if: matrix.runner == 'dart'
+        run: dart test
+
+      - name: Test (flutter)
+        if: matrix.runner == 'flutter'
+        run: flutter test
+
   # ── Cloud Functions: TypeScript unit tests ────────────────────────────────────
   functions_test:
     name: Functions test
@@ -95,6 +137,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
 
       - name: Run tests
         run: npm test
