@@ -1,5 +1,46 @@
 # Next tasks (planner handoff, updated 2026-11-29)
 
+# PLAN: Dev/Prod environments + promotion, M227–M233 (do BEFORE Roavvy Tee v3)
+
+**Goal:** the app is live on the App Store. Day-to-day development moves to **roavvy-dev**, using a separate installable **Roavvy Dev** app (`com.roavvy.dev`). Changes reach **roavvy-prod** only through an approved promotion.
+**Decisions (owner, 2026-11-29):**
+- separate dev app;
+- auto-deploy to dev on merge, owner-approved promotion to prod;
+- plan first.
+
+**Architecture:** ADR-187. **Issues:** M227 #175, M229 #176, M230 #177, M228 #178, M231 #179, M233 #180, M232 #181.
+
+| # | Milestone | Depends | Size | Wave |
+|---|---|---|---|---|
+| M227 | Bring roavvy-dev up to parity (Firestore DB, auth, extension, RC, apps, App Check, seed) | — | M | 1 |
+| M229 | Separate backend secrets + Shopify/Printful dev stores; remove FB secret from git | — | M | 1 |
+| M230 | CI baseline green + required checks | — | S | 1 |
+| M228 | App flavors: Roavvy Dev / Roavvy, per-flavor Firebase config, env guard | M227 | M | 1–2 |
+| M231 | Auto-deploy backend to dev on merge (WIF, prod-deploy guard) | M227, M229, M230 | S–M | 2 |
+| M233 | App release pipeline: Fastlane TestFlight dev → App Store prod | M228 | M | 2–3 |
+| M232 | Promote-to-prod workflow with approval, tags, rollback, RC diff | M231 | M | 3 |
+
+**Waves:**
+- **Wave 1:** M227, M229 and M230 run in parallel. M228's code scaffolding can start too; it finishes once M227 has registered the dev apps.
+- **Wave 2:** M231 and M233 run in parallel (backend CI vs app Fastlane).
+- **Wave 3:** M232.
+- After that, Roavvy Tee v3 (M215–M226) is built and tested on dev and promoted.
+
+**Owner tasks:**
+- **Apple Developer:** bundle ID `com.roavvy.dev` with Sign in with Apple, App Attest and Push; a dev Sign in with Apple service ID; an APNs key.
+- **App Store Connect:** a "Roavvy Dev" app plus internal testers.
+- **Stores:** a Shopify dev store and a Printful dev store.
+- **Meta:** rotate the Facebook app secret (it's committed in `firebase.json`).
+- **GitHub:** add yourself as the `production` environment reviewer.
+
+**Risks found:**
+- Dev functions use the **prod Shopify/Printful keys** (shared `.env`).
+- The `.firebaserc` default is **prod**.
+- roavvy-dev has no Firestore database.
+- CI is red, so it's no gate.
+
+---
+
 # PLAN: Roavvy Tee v3 — one T-shirt workflow, M215–M226
 
 **Goal:** replace all 12 old tee/merch paths with **one flow**, TeeFlow:

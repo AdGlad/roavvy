@@ -1955,3 +1955,28 @@ The Printful integration is split:
 - Legacy screens and remote config switches become dead weight until removed in a later cleanup.
 - Two-placement pricing needs a Shopify catalog change.
 - The garment choice (Gildan 64000 vs Bella+Canvas 3001) is open until M215.
+
+## ADR-187 — Dev and prod environments with approved promotion
+
+**Status:** Proposed (2026-11-29, M227–M233)
+
+**Context:**
+Roavvy is live on the App Store, but development still points at production:
+- the app is hard-wired to roavvy-prod (`firebase_options.dart`, one bundle ID `com.roavvy.prod`);
+- the `.firebaserc` default is prod;
+- dev and prod Functions share one secrets file, so dev can reach the real Shopify store and Printful account;
+- roavvy-dev has Functions but no Firestore database, apps or extensions;
+- CI only tests, and it is red.
+
+**Decision:**
+1. **Two installable apps.** Flutter flavors `dev` (`com.roavvy.dev`, "Roavvy Dev", talks to roavvy-dev) and `prod` (`com.roavvy.prod`, talks to roavvy-prod). Development and TestFlight-internal testing use dev. Real user data never leaves prod, and dev is seeded with synthetic data.
+2. **Environment is explicit.** `--flavor` plus `ROAVVY_ENV` must agree, and a prod release fails fast otherwise. `.firebaserc` defaults to dev, and local prod deploys are refused without an explicit promote flag.
+3. **Secrets per project** in Secret Manager. Dev uses its own Shopify dev store and Printful dev store (or prod Printful with orders forced to drafts).
+4. **Backend promotion.** A merge to `main` passes required CI, then auto-deploys to dev. The `promote-prod` workflow then deploys **the same commit** to prod, with owner approval (GitHub Environment `production`), a tag, release notes and a rollback job. Remote Config promotion is a separate approved diff/import.
+5. **App release.** Fastlane: dev flavor → TestFlight (Roavvy Dev, internal only); prod flavor from an `app-v*` tag → TestFlight → App Store. The backend is promoted before an app release that needs it.
+6. **Deploy credentials.** CI deploys with Workload Identity Federation; no long-lived keys.
+
+**Consequences:**
+- A second App Store Connect app and bundle ID to maintain.
+- Remote Config and Auth provider settings must be kept in sync by script.
+- Every backend change waits for an approval click before reaching users.
