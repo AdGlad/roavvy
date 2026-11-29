@@ -17,10 +17,18 @@ roavvy-dev already has Functions, but **no Firestore database, no registered app
 - **Remote Config:** export the prod template and import it to dev (script `scripts/rc-sync.sh export|import|diff`). Dev keeps `studio_v2_fulfilment_enabled` on for testing.
 - **Register apps in Firebase:** iOS `com.roavvy.dev` (Roavvy Dev), Android `com.roavvy.dev`, Web. Download the config files (used by M228).
 - **App Check:** register App Attest/DeviceCheck for `com.roavvy.dev`; add debug tokens for simulator/dev phones.
-- **Push:** upload the APNs key to dev.
+- **Push:** not needed. The app uses no remote push, and prod has no Push capability.
 - **Seed data:** `scripts/seed-dev.ts` creates test users with synthetic visits/trips. **Never copy prod user data.**
 - **Owner (Apple Developer):** register the bundle ID `com.roavvy.dev` with Sign in with Apple, App Attest and Push, plus a Sign in with Apple service ID for dev. (The App Store Connect tool can create the bundle ID once you approve.)
 
 ## Definition of done
 
 - [ ] A dev build can sign in, scan, sync to Firestore and call functions on roavvy-dev only.
+
+## Progress
+
+- 2026-11-29: bundle ID `com.roavvy.dev` ("Roavvy Dev", iOS, ASC id `MN782C34WZ`) registered via the App Store Connect API, with Sign in with Apple (primary app consent) and In-App Purchase (default).
+- Still to do by the owner in the Apple portal:
+  - **App Attest** capability (the API can't enable it);
+  - Sign in with Apple **Service ID** for dev;
+  - the **Roavvy Dev** app record in App Store Connect (Apple's API can't create apps).
