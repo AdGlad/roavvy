@@ -37,7 +37,9 @@ void main() {
     test('500 km → 5 pts (1 per 100 km)', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.distanceBonus, 5);
     });
@@ -45,7 +47,9 @@ void main() {
     test('1000 km → 10 pts', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 1000, landingLat: 0, landingLon: 0,
+        distanceKm: 1000,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.distanceBonus, 10);
     });
@@ -53,7 +57,9 @@ void main() {
     test('99 km → 0 pts (floor rounds down)', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 99, landingLat: 0, landingLon: 0,
+        distanceKm: 99,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.distanceBonus, 0);
     });
@@ -61,7 +67,9 @@ void main() {
     test('12000 km → 120 pts distance bonus', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 12000, landingLat: 0, landingLon: 0,
+        distanceKm: 12000,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.distanceBonus, 120);
     });
@@ -71,7 +79,9 @@ void main() {
     test('7999 km → no long-shot bonus', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 7999, landingLat: 0, landingLon: 0,
+        distanceKm: 7999,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.longShotBonus, 0);
     });
@@ -79,7 +89,9 @@ void main() {
     test('exactly 8000 km → +200 (tier 1)', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 8000, landingLat: 0, landingLon: 0,
+        distanceKm: 8000,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.longShotBonus, WorldLeapConfig.longShotBonus1);
     });
@@ -87,7 +99,9 @@ void main() {
     test('8001 km → +200 (tier 1)', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 8001, landingLat: 0, landingLon: 0,
+        distanceKm: 8001,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.longShotBonus, WorldLeapConfig.longShotBonus1);
     });
@@ -95,7 +109,9 @@ void main() {
     test('11999 km → +200 (still tier 1)', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 11999, landingLat: 0, landingLon: 0,
+        distanceKm: 11999,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.longShotBonus, WorldLeapConfig.longShotBonus1);
     });
@@ -103,7 +119,9 @@ void main() {
     test('exactly 12000 km → +500 (tier 2)', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 12000, landingLat: 0, landingLon: 0,
+        distanceKm: 12000,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.longShotBonus, WorldLeapConfig.longShotBonus2);
     });
@@ -111,7 +129,9 @@ void main() {
     test('12001 km → +500 (tier 2)', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 12001, landingLat: 0, landingLon: 0,
+        distanceKm: 12001,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.longShotBonus, WorldLeapConfig.longShotBonus2);
     });
@@ -121,7 +141,9 @@ void main() {
     test('no sites → zero heritage bonus', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.heritageBonus, 0);
       expect(result.heritageSiteName, isNull);
@@ -133,7 +155,9 @@ void main() {
       ]);
       // London is ~340 km from Paris — outside tier 1
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 51.5074, landingLon: -0.1278,
+        distanceKm: 500,
+        landingLat: 51.5074,
+        landingLon: -0.1278,
       );
       expect(result.heritageBonus, 0);
     });
@@ -144,7 +168,9 @@ void main() {
         WhsSite(name: 'NearSite', lat: 0.54, lon: 0),
       ]);
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.heritageBonus, WorldLeapConfig.heritageTier1Bonus);
       expect(result.heritageSiteName, 'NearSite');
@@ -156,7 +182,9 @@ void main() {
         WhsSite(name: 'CloseSite', lat: 0.30, lon: 0),
       ]);
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.heritageBonus, WorldLeapConfig.heritageTier2Bonus);
     });
@@ -167,18 +195,22 @@ void main() {
         WhsSite(name: 'DirectHit', lat: 0.05, lon: 0),
       ]);
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.heritageBonus, WorldLeapConfig.heritageTier3Bonus);
     });
 
     test('nearest site wins when multiple sites present', () {
       final svc = _scoringWithSites([
-        WhsSite(name: 'Far', lat: 5.0, lon: 0),   // ~555 km
+        WhsSite(name: 'Far', lat: 5.0, lon: 0), // ~555 km
         WhsSite(name: 'Close', lat: 0.05, lon: 0), // ~5.5 km
       ]);
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.heritageSiteName, 'Close');
       expect(result.heritageBonus, WorldLeapConfig.heritageTier3Bonus);
@@ -189,7 +221,9 @@ void main() {
     test('isNewContinent=true → +250', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
         isNewContinent: true,
       );
       expect(result.continentBonus, WorldLeapConfig.continentBonus);
@@ -198,7 +232,9 @@ void main() {
     test('isNewContinent=false (default) → 0', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.continentBonus, 0);
     });
@@ -206,11 +242,15 @@ void main() {
     test('hasContinentBonus reflects bonus presence', () {
       final svc = _noHeritageScoringService();
       final withBonus = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
         isNewContinent: true,
       );
       final withoutBonus = svc.computeScore(
-        distanceKm: 500, landingLat: 0, landingLon: 0,
+        distanceKm: 500,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(withBonus.hasContinentBonus, isTrue);
       expect(withoutBonus.hasContinentBonus, isFalse);
@@ -236,7 +276,9 @@ void main() {
     test('minimum score (short hop, no bonuses) = 100 + dist', () {
       final svc = _noHeritageScoringService();
       final result = svc.computeScore(
-        distanceKm: 200, landingLat: 0, landingLon: 0,
+        distanceKm: 200,
+        landingLat: 0,
+        landingLon: 0,
       );
       expect(result.total, 102); // 100 + 2
     });
@@ -246,7 +288,9 @@ void main() {
       int runTotal = 0;
       for (final km in [500.0, 1000.0, 2000.0]) {
         final r = svc.computeScore(
-          distanceKm: km, landingLat: 0, landingLon: 0,
+          distanceKm: km,
+          landingLat: 0,
+          landingLon: 0,
         );
         runTotal += r.total;
       }
@@ -261,7 +305,9 @@ void main() {
         WhsSite(name: 'RoundTrip', lat: 0.05, lon: 0),
       ]);
       final original = svc.computeScore(
-        distanceKm: 12001, landingLat: 0, landingLon: 0,
+        distanceKm: 12001,
+        landingLat: 0,
+        landingLon: 0,
         isNewContinent: true,
       );
       final restored = WorldLeapScoreBreakdown.fromJson(original.toJson());

@@ -87,10 +87,8 @@ Future<void> _startScan(
   await tester.pump(); // let _scan() start listening on controller.stream
 }
 
-List<PhotoRecord> _dummyPhotos(int n) => List.generate(
-  n,
-  (_) => const PhotoRecord(lat: 51.5, lng: -0.1),
-);
+List<PhotoRecord> _dummyPhotos(int n) =>
+    List.generate(n, (_) => const PhotoRecord(lat: 51.5, lng: -0.1));
 
 void main() {
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);

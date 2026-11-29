@@ -16,37 +16,41 @@ void main() {
     countryCodes: const ['fr', 'jp', 'us', 'br'],
   );
 
-  test('recipes carry continuous treatment genes, captured in identity/json',
-      () {
-    final r = gen.generate(ctx, seed: 5).designs.first.recipe;
-    final j = r.toJson();
-    expect(j.keys, containsAll(['distress', 'grain', 'halftone', 'fade']));
-    // Genes are within range.
-    for (final g in [r.distress, r.grain, r.halftone, r.fade]) {
-      expect(g, inInclusiveRange(0.0, 1.0));
-    }
-    expect(r.recipeId, contains(r.distress.toStringAsFixed(3)));
-  });
-
-  test('a treated recipe maps to a non-clean PrintStyleParams carrying genes',
-      () {
-    // Find a recipe with active treatment across seeds.
-    ProceduralDesignRecipe? treated;
-    for (var s = 0; s < 30 && treated == null; s++) {
-      for (final d in gen.generate(ctx, seed: s).designs) {
-        if (d.recipe.hasTreatment) treated = d.recipe;
+  test(
+    'recipes carry continuous treatment genes, captured in identity/json',
+    () {
+      final r = gen.generate(ctx, seed: 5).designs.first.recipe;
+      final j = r.toJson();
+      expect(j.keys, containsAll(['distress', 'grain', 'halftone', 'fade']));
+      // Genes are within range.
+      for (final g in [r.distress, r.grain, r.halftone, r.fade]) {
+        expect(g, inInclusiveRange(0.0, 1.0));
       }
-    }
-    expect(treated, isNotNull);
-    final p = treated!.toPrintStyleParams();
-    expect(p.isClean, isFalse); // pipeline will actually apply it
-    // Active genes (>0) override the preset amounts; a 0 gene keeps the preset's
-    // structural value (so styles like edgeTear keep their torn edges).
-    if (treated.distress > 0) expect(p.distress, treated.distress);
-    if (treated.grain > 0) expect(p.grain, treated.grain);
-    if (treated.halftone > 0) expect(p.halftone, treated.halftone);
-    if (treated.fade > 0) expect(p.fade, treated.fade);
-  });
+      expect(r.recipeId, contains(r.distress.toStringAsFixed(3)));
+    },
+  );
+
+  test(
+    'a treated recipe maps to a non-clean PrintStyleParams carrying genes',
+    () {
+      // Find a recipe with active treatment across seeds.
+      ProceduralDesignRecipe? treated;
+      for (var s = 0; s < 30 && treated == null; s++) {
+        for (final d in gen.generate(ctx, seed: s).designs) {
+          if (d.recipe.hasTreatment) treated = d.recipe;
+        }
+      }
+      expect(treated, isNotNull);
+      final p = treated!.toPrintStyleParams();
+      expect(p.isClean, isFalse); // pipeline will actually apply it
+      // Active genes (>0) override the preset amounts; a 0 gene keeps the preset's
+      // structural value (so styles like edgeTear keep their torn edges).
+      if (treated.distress > 0) expect(p.distress, treated.distress);
+      if (treated.grain > 0) expect(p.grain, treated.grain);
+      if (treated.halftone > 0) expect(p.halftone, treated.halftone);
+      if (treated.fade > 0) expect(p.fade, treated.fade);
+    },
+  );
 
   test('an untreated recipe maps to a clean (no-op) PrintStyleParams', () {
     const r = ProceduralDesignRecipe(

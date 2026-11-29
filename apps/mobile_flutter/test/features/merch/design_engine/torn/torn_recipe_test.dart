@@ -42,10 +42,12 @@ void main() {
     var wins = 0;
     for (var seed = 0; seed < 12; seed++) {
       final r = sampleTornRecipe(TearStyle.asymmetricTear, seed);
-      final maxW =
-          FlagEdge.values.map(r.edgeWeight).reduce((a, b) => a > b ? a : b);
-      final minW =
-          FlagEdge.values.map(r.edgeWeight).reduce((a, b) => a < b ? a : b);
+      final maxW = FlagEdge.values
+          .map(r.edgeWeight)
+          .reduce((a, b) => a > b ? a : b);
+      final minW = FlagEdge.values
+          .map(r.edgeWeight)
+          .reduce((a, b) => a < b ? a : b);
       if (maxW - minW > 0.5) wins++;
     }
     expect(wins, greaterThan(9), reason: 'asymmetric should be lopsided');
@@ -63,16 +65,23 @@ void main() {
   test('lightlyWorn keeps a low-damage edge (asymmetry preserved)', () {
     // The hoist/top should stay much less torn than the fly/bottom.
     final r = sampleTornRecipe(TearStyle.lightlyWorn, 3);
-    final primary = [r.edgeWeight(FlagEdge.right), r.edgeWeight(FlagEdge.bottom)]
-        .reduce((a, b) => a > b ? a : b);
-    final secondary = [r.edgeWeight(FlagEdge.left), r.edgeWeight(FlagEdge.top)]
-        .reduce((a, b) => a < b ? a : b);
+    final primary = [
+      r.edgeWeight(FlagEdge.right),
+      r.edgeWeight(FlagEdge.bottom),
+    ].reduce((a, b) => a > b ? a : b);
+    final secondary = [
+      r.edgeWeight(FlagEdge.left),
+      r.edgeWeight(FlagEdge.top),
+    ].reduce((a, b) => a < b ? a : b);
     expect(primary, greaterThan(secondary));
   });
 
   test('toJson carries the fields', () {
     final j = sampleTornRecipe(TearStyle.battleWorn, 7).toJson();
-    expect(j.keys, containsAll(['style', 'edgeWeights', 'maxTearDepth', 'seed']));
+    expect(
+      j.keys,
+      containsAll(['style', 'edgeWeights', 'maxTearDepth', 'seed']),
+    );
     expect((j['edgeWeights'] as Map).length, 4);
   });
 }

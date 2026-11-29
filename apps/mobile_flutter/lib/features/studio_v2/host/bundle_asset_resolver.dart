@@ -106,7 +106,7 @@ Future<String> _loadFlag(String path) {
           : Future<String>.error(StateError('no bundled flag at $path'));
   final known = _bundledAssets;
   if (known != null) return answer(known);
-  return AssetManifest.loadFromAssetBundle(rootBundle).then(
-    (m) => answer(_bundledAssets = m.listAssets().toSet()),
-  );
+  return AssetManifest.loadFromAssetBundle(
+    rootBundle,
+  ).then((m) => answer(_bundledAssets = m.listAssets().toSet()));
 }

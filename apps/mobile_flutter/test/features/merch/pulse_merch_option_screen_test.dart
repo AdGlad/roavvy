@@ -24,10 +24,7 @@ void main() {
     testWidgets('renders nothing when options list is empty', (tester) async {
       await tester.pumpWidget(
         _wrap(
-          const MerchOptionAlternativesStrip(
-            options: [],
-            allCodes: ['GB'],
-          ),
+          const MerchOptionAlternativesStrip(options: [], allCodes: ['GB']),
         ),
       );
       await tester.pump();
@@ -36,7 +33,9 @@ void main() {
       expect(find.byType(ListView), findsNothing);
     });
 
-    testWidgets('renders a scrollable row for non-empty options', (tester) async {
+    testWidgets('renders a scrollable row for non-empty options', (
+      tester,
+    ) async {
       final opts = [
         _opt(CardTemplateType.passport),
         _opt(CardTemplateType.grid),
@@ -44,10 +43,7 @@ void main() {
       await tester.runAsync(() async {
         await tester.pumpWidget(
           _wrap(
-            MerchOptionAlternativesStrip(
-              options: opts,
-              allCodes: const ['GB'],
-            ),
+            MerchOptionAlternativesStrip(options: opts, allCodes: const ['GB']),
           ),
         );
         await tester.pump();

@@ -37,7 +37,10 @@ void main() {
     test('true when the tap is exactly at the origin', () {
       expect(
         isWithinTapRadius(
-            const Offset(100, 100), const math.Point(100, 100), 40),
+          const Offset(100, 100),
+          const math.Point(100, 100),
+          40,
+        ),
         isTrue,
       );
     });
@@ -45,7 +48,10 @@ void main() {
     test('true when the tap is inside the radius', () {
       expect(
         isWithinTapRadius(
-            const Offset(120, 100), const math.Point(100, 100), 40),
+          const Offset(120, 100),
+          const math.Point(100, 100),
+          40,
+        ),
         isTrue,
       );
     });
@@ -53,7 +59,10 @@ void main() {
     test('false when the tap is outside the radius', () {
       expect(
         isWithinTapRadius(
-            const Offset(150, 100), const math.Point(100, 100), 40),
+          const Offset(150, 100),
+          const math.Point(100, 100),
+          40,
+        ),
         isFalse,
       );
     });
@@ -62,18 +71,23 @@ void main() {
       // Exactly 40px away (dx=40, dy=0) — distance == radius.
       expect(
         isWithinTapRadius(
-            const Offset(140, 100), const math.Point(100, 100), 40),
+          const Offset(140, 100),
+          const math.Point(100, 100),
+          40,
+        ),
         isTrue,
       );
     });
 
-    test('diagonal distance uses true Euclidean distance, not axis deltas',
-        () {
+    test('diagonal distance uses true Euclidean distance, not axis deltas', () {
       // dx=30, dy=30 → distance ≈ 42.4, just outside a 40px radius even
       // though each individual axis delta is within it.
       expect(
         isWithinTapRadius(
-            const Offset(130, 130), const math.Point(100, 100), 40),
+          const Offset(130, 130),
+          const math.Point(100, 100),
+          40,
+        ),
         isFalse,
       );
     });
@@ -82,7 +96,10 @@ void main() {
   group('SlingshotWidget — stuck pointer after a mid-drag state exit', () {
     late WorldLeapController controller;
 
-    Future<void> pumpHarness(WidgetTester tester, {bool beginnerMode = false}) async {
+    Future<void> pumpHarness(
+      WidgetTester tester, {
+      bool beginnerMode = false,
+    }) async {
       // Wrapped in a ListenableBuilder on the controller, mirroring how
       // world_leap_screen.dart actually mounts SlingshotWidget: the parent
       // rebuilds (reconstructing a fresh SlingshotWidget) on every
@@ -96,11 +113,12 @@ void main() {
           home: Scaffold(
             body: ListenableBuilder(
               listenable: controller,
-              builder: (context, _) => SlingshotWidget(
-                controller: controller,
-                beginnerMode: beginnerMode,
-                maxDragPixels: 200,
-              ),
+              builder:
+                  (context, _) => SlingshotWidget(
+                    controller: controller,
+                    beginnerMode: beginnerMode,
+                    maxDragPixels: 200,
+                  ),
             ),
           ),
         ),
@@ -118,7 +136,8 @@ void main() {
         geo: geo,
         countryService: const WorldLeapCountryService(),
         scoring: WorldLeapScoringService(
-            WorldLeapHeritageBonusService(const [], geo)),
+          WorldLeapHeritageBonusService(const [], geo),
+        ),
         // Always resolves to a neutral country so launch() succeeds via the
         // difficulty-tolerance path regardless of exact target — mirrors
         // world_leap_difficulty_test.dart's approach.
@@ -169,7 +188,8 @@ void main() {
           lat2: target.lat,
           lon2: target.lon,
         );
-        final power = ((targetDistKm + 100) / WorldLeapConfig.maxLaunchDistanceKm)
+        final power = ((targetDistKm + 100) /
+                WorldLeapConfig.maxLaunchDistanceKm)
             .clamp(0.0, 1.0);
         controller.updateAim(bearingDeg: bearing, power: power);
         // Fire-and-forget, matching world_leap_beginner_mode_test.dart's
@@ -226,8 +246,10 @@ void main() {
 
 class _FakeDailyService implements IWorldLeapDailyService {
   @override
-  Future<({String code, String name})?> getStartCountry(String date) async =>
-      (code: 'US', name: 'United States');
+  Future<({String code, String name})?> getStartCountry(String date) async => (
+    code: 'US',
+    name: 'United States',
+  );
 
   @override
   Future<bool> hasExistingRun(String userId, String date) async => false;

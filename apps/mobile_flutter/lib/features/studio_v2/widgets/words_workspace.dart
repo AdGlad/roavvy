@@ -274,10 +274,7 @@ class _WordsWorkspaceState extends State<WordsWorkspace> {
                   ),
                   Text(
                     helper,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Colors.white38,
-                    ),
+                    style: const TextStyle(fontSize: 11, color: Colors.white38),
                   ),
                 ],
               ),

@@ -26,11 +26,7 @@ void main() {
 
   /// Fraction of points inside [clip] that are also inside some flag [tiles]
   /// rect. `optionalRegion` restricts sampling (e.g. the bottom-right quadrant).
-  double coverage(
-    ui.Path clip,
-    List<FlagGridTile> tiles, {
-    Rect? region,
-  }) {
+  double coverage(ui.Path clip, List<FlagGridTile> tiles, {Rect? region}) {
     final b = region ?? clip.getBounds();
     const n = 80;
     var inside = 0;
@@ -57,74 +53,106 @@ void main() {
     return inside == 0 ? 1.0 : covered / inside;
   }
 
-  test('Australia outline clip is fully covered by flags with coverGrid (fix)',
-      () async {
-    final outline = await CountryPathService.pathFor('au', const Size(800, 533));
-    expect(outline, isNotNull,
-        reason: 'au.json outline must load from the bundled asset');
+  test(
+    'Australia outline clip is fully covered by flags with coverGrid (fix)',
+    () async {
+      final outline = await CountryPathService.pathFor(
+        'au',
+        const Size(800, 533),
+      );
+      expect(
+        outline,
+        isNotNull,
+        reason: 'au.json outline must load from the bundled asset',
+      );
 
-    final clip = clipPathForTesting(
-      size,
-      GridClipShape.countryOutline,
-      outlinePath: outline,
-      topOffset: topOffset,
-      bottomOffset: bottomOffset,
-    );
+      final clip = clipPathForTesting(
+        size,
+        GridClipShape.countryOutline,
+        outlinePath: outline,
+        topOffset: topOffset,
+        bottomOffset: bottomOffset,
+      );
 
-    List<FlagGridTile> tiles({
-      required bool coverGrid,
-      FlagGridLayoutMode mode = FlagGridLayoutMode.packedRow,
-    }) =>
-        FlagGridLayoutEngine.compute(
-          codes: const ['au'],
-          canvasSize: size,
-          topOffset: topOffset,
-          bottomOffset: bottomOffset,
-          rowCount: 3,
-          // A realistic single-country repeat (the rows slider) — montage
-          // scatters this many tiles, which is where the gaps appeared.
-          flagRepeatCount: 9,
-          mode: mode,
-          coverGrid: coverGrid,
-        );
+      List<FlagGridTile> tiles({
+        required bool coverGrid,
+        FlagGridLayoutMode mode = FlagGridLayoutMode.packedRow,
+      }) => FlagGridLayoutEngine.compute(
+        codes: const ['au'],
+        canvasSize: size,
+        topOffset: topOffset,
+        bottomOffset: bottomOffset,
+        rowCount: 3,
+        // A realistic single-country repeat (the rows slider) — montage
+        // scatters this many tiles, which is where the gaps appeared.
+        flagRepeatCount: 9,
+        mode: mode,
+        coverGrid: coverGrid,
+      );
 
-    final withFix = tiles(coverGrid: true);
-    final withoutFix = tiles(coverGrid: false);
+      final withFix = tiles(coverGrid: true);
+      final withoutFix = tiles(coverGrid: false);
 
-    final clipB = clip.getBounds();
-    // The bottom-right quadrant — exactly where the user's screenshot was cut.
-    final bottomRight = Rect.fromLTRB(
-      clipB.center.dx,
-      clipB.center.dy,
-      clipB.right,
-      clipB.bottom,
-    );
+      final clipB = clip.getBounds();
+      // The bottom-right quadrant — exactly where the user's screenshot was cut.
+      final bottomRight = Rect.fromLTRB(
+        clipB.center.dx,
+        clipB.center.dy,
+        clipB.right,
+        clipB.bottom,
+      );
 
-    final covFull = coverage(clip, withFix);
-    final covFullBR = coverage(clip, withFix, region: bottomRight);
-    final covOldBR = coverage(clip, withoutFix, region: bottomRight);
+      final covFull = coverage(clip, withFix);
+      final covFullBR = coverage(clip, withFix, region: bottomRight);
+      final covOldBR = coverage(clip, withoutFix, region: bottomRight);
 
-    // With the fix, essentially the entire outline (and its bottom-right
-    // corner) has flags under it — no straight-edge shear.
-    expect(covFull, greaterThan(0.98), reason: 'whole outline must be covered');
-    expect(covFullBR, greaterThan(0.98),
-        reason: 'bottom-right corner (the reported cut) must be covered');
-    // And the fix genuinely matters: the old centred layout left the
-    // bottom-right materially uncovered.
-    expect(covFullBR, greaterThan(covOldBR),
-        reason: 'coverGrid must improve coverage vs the old behaviour');
+      // With the fix, essentially the entire outline (and its bottom-right
+      // corner) has flags under it — no straight-edge shear.
+      expect(
+        covFull,
+        greaterThan(0.98),
+        reason: 'whole outline must be covered',
+      );
+      expect(
+        covFullBR,
+        greaterThan(0.98),
+        reason: 'bottom-right corner (the reported cut) must be covered',
+      );
+      // And the fix genuinely matters: the old centred layout left the
+      // bottom-right materially uncovered.
+      expect(
+        covFullBR,
+        greaterThan(covOldBR),
+        reason: 'coverGrid must improve coverage vs the old behaviour',
+      );
 
-    // ── Montage mode (the reported case) ─────────────────────────────────────
-    final montageFix = tiles(coverGrid: true, mode: FlagGridLayoutMode.montage);
-    final montageOld = tiles(coverGrid: false, mode: FlagGridLayoutMode.montage);
-    final montageCov = coverage(clip, montageFix);
-    final montageCovBR = coverage(clip, montageFix, region: bottomRight);
-    final montageOldBR = coverage(clip, montageOld, region: bottomRight);
-    expect(montageCov, greaterThan(0.98),
-        reason: 'montage must fully fill the outline under a clip');
-    expect(montageCovBR, greaterThan(0.98),
-        reason: 'montage bottom-right (the reported cut) must be filled');
-    expect(montageCovBR, greaterThan(montageOldBR),
-        reason: 'coverGrid montage must improve coverage vs the old scatter');
-  });
+      // ── Montage mode (the reported case) ─────────────────────────────────────
+      final montageFix = tiles(
+        coverGrid: true,
+        mode: FlagGridLayoutMode.montage,
+      );
+      final montageOld = tiles(
+        coverGrid: false,
+        mode: FlagGridLayoutMode.montage,
+      );
+      final montageCov = coverage(clip, montageFix);
+      final montageCovBR = coverage(clip, montageFix, region: bottomRight);
+      final montageOldBR = coverage(clip, montageOld, region: bottomRight);
+      expect(
+        montageCov,
+        greaterThan(0.98),
+        reason: 'montage must fully fill the outline under a clip',
+      );
+      expect(
+        montageCovBR,
+        greaterThan(0.98),
+        reason: 'montage bottom-right (the reported cut) must be filled',
+      );
+      expect(
+        montageCovBR,
+        greaterThan(montageOldBR),
+        reason: 'coverGrid montage must improve coverage vs the old scatter',
+      );
+    },
+  );
 }

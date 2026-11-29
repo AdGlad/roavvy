@@ -15,15 +15,14 @@ TripRecord _trip(
   required DateTime start,
   required DateTime end,
   int photos = 10,
-}) =>
-    TripRecord(
-      id: '$code-${start.toIso8601String()}',
-      countryCode: code,
-      startedOn: start,
-      endedOn: end,
-      photoCount: photos,
-      isManual: false,
-    );
+}) => TripRecord(
+  id: '$code-${start.toIso8601String()}',
+  countryCode: code,
+  startedOn: start,
+  endedOn: end,
+  photoCount: photos,
+  isManual: false,
+);
 
 void main() {
   group('DesignParams — genome', () {
@@ -47,9 +46,10 @@ void main() {
     });
 
     test('toPresetConfig maps the shared genes', () {
-      final cfg = base
-          .copyWith(density: MerchDensity.dense, jitter: 0.4)
-          .toPresetConfig();
+      final cfg =
+          base
+              .copyWith(density: MerchDensity.dense, jitter: 0.4)
+              .toPresetConfig();
       expect(cfg.layout, CardTemplateType.grid);
       expect(cfg.source, MerchCountrySource.allTime);
       expect(cfg.density, MerchDensity.dense);
@@ -117,10 +117,9 @@ void main() {
     });
 
     test('single country → soloDeepDive + all-time set', () {
-      final p = TravelProfileAnalyzer.analyze(
-        [_trip('JP', start: d(2025), end: d(2025, 2))],
-        now: now,
-      );
+      final p = TravelProfileAnalyzer.analyze([
+        _trip('JP', start: d(2025), end: d(2025, 2)),
+      ], now: now);
       expect(p.countryCount, 1);
       expect(p.persona, TravelPersona.soloDeepDive);
       expect(p.density, MerchDensityClass.solo);
@@ -128,39 +127,31 @@ void main() {
     });
 
     test('all-time set is always present and complete', () {
-      final p = TravelProfileAnalyzer.analyze(
-        [
-          _trip('FR', start: d(2020), end: d(2020, 2)),
-          _trip('DE', start: d(2021), end: d(2021, 2)),
-          _trip('IT', start: d(2022), end: d(2022, 2)),
-        ],
-        now: now,
+      final p = TravelProfileAnalyzer.analyze([
+        _trip('FR', start: d(2020), end: d(2020, 2)),
+        _trip('DE', start: d(2021), end: d(2021, 2)),
+        _trip('IT', start: d(2022), end: d(2022, 2)),
+      ], now: now);
+      final allTime = p.candidateSets.firstWhere(
+        (s) => s.source == MerchCountrySource.allTime,
       );
-      final allTime =
-          p.candidateSets.firstWhere((s) => s.source == MerchCountrySource.allTime);
       expect(allTime.codes.toSet(), {'FR', 'DE', 'IT'});
     });
 
     test('signature country is the one with the most photos', () {
-      final p = TravelProfileAnalyzer.analyze(
-        [
-          _trip('FR', start: d(2020), end: d(2020, 2), photos: 5),
-          _trip('JP', start: d(2021), end: d(2021, 2), photos: 200),
-          _trip('DE', start: d(2022), end: d(2022, 2), photos: 10),
-        ],
-        now: now,
-      );
+      final p = TravelProfileAnalyzer.analyze([
+        _trip('FR', start: d(2020), end: d(2020, 2), photos: 5),
+        _trip('JP', start: d(2021), end: d(2021, 2), photos: 200),
+        _trip('DE', start: d(2022), end: d(2022, 2), photos: 10),
+      ], now: now);
       expect(p.signatureCountries.first, 'JP');
     });
 
     test('recent-heavy small history → recentAdventurer', () {
-      final p = TravelProfileAnalyzer.analyze(
-        [
-          _trip('TH', start: d(2026, 3), end: d(2026, 4), photos: 100),
-          _trip('VN', start: d(2026, 4), end: d(2026, 5), photos: 100),
-        ],
-        now: now,
-      );
+      final p = TravelProfileAnalyzer.analyze([
+        _trip('TH', start: d(2026, 3), end: d(2026, 4), photos: 100),
+        _trip('VN', start: d(2026, 4), end: d(2026, 5), photos: 100),
+      ], now: now);
       expect(p.isRecencyHeavy, isTrue);
       expect(p.persona, TravelPersona.recentAdventurer);
     });
@@ -169,7 +160,9 @@ void main() {
       final trips = <TripRecord>[];
       for (var i = 0; i < 26; i++) {
         final code = String.fromCharCodes([65 + (i ~/ 26), 65 + (i % 26)]);
-        trips.add(_trip(code, start: d(2010 + i % 15), end: d(2010 + i % 15, 2)));
+        trips.add(
+          _trip(code, start: d(2010 + i % 15), end: d(2010 + i % 15, 2)),
+        );
       }
       final p = TravelProfileAnalyzer.analyze(trips, now: now);
       expect(p.countryCount, greaterThanOrEqualTo(25));
@@ -177,16 +170,14 @@ void main() {
     });
 
     test('this-year set appears when distinct from all-time', () {
-      final p = TravelProfileAnalyzer.analyze(
-        [
-          _trip('FR', start: d(2019), end: d(2019, 2)),
-          _trip('DE', start: d(2020), end: d(2020, 2)),
-          _trip('JP', start: d(2026, 3), end: d(2026, 4)),
-        ],
-        now: now,
+      final p = TravelProfileAnalyzer.analyze([
+        _trip('FR', start: d(2019), end: d(2019, 2)),
+        _trip('DE', start: d(2020), end: d(2020, 2)),
+        _trip('JP', start: d(2026, 3), end: d(2026, 4)),
+      ], now: now);
+      final thisYear = p.candidateSets.where(
+        (s) => s.source == MerchCountrySource.thisYear,
       );
-      final thisYear =
-          p.candidateSets.where((s) => s.source == MerchCountrySource.thisYear);
       expect(thisYear, isNotEmpty);
       expect(thisYear.first.codes, ['JP']);
     });

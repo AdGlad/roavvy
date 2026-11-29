@@ -33,23 +33,28 @@ void main() {
     }
 
     final likedCount = styles.where((s) => s.liked).length;
-    final dna = likedCount >= minLikedForAggregate
-        ? RoavvyDesignDna.aggregate(styles)
-        : kRoavvyDesignDnaDefault;
+    final dna =
+        likedCount >= minLikedForAggregate
+            ? RoavvyDesignDna.aggregate(styles)
+            : kRoavvyDesignDnaDefault;
 
     final out = File('assets/design_engine/roavvy_design_dna.json');
     out.parent.createSync(recursive: true);
     out.writeAsStringSync(
-        const JsonEncoder.withIndent('  ').convert(dna.toJson()));
+      const JsonEncoder.withIndent('  ').convert(dna.toJson()),
+    );
 
     // ignore: avoid_print
-    print('[rebuild-dna] ${styles.length} record(s), $likedCount liked → '
-        '${likedCount >= minLikedForAggregate ? "aggregated" : "default"} DNA '
-        'written to ${out.path}');
+    print(
+      '[rebuild-dna] ${styles.length} record(s), $likedCount liked → '
+      '${likedCount >= minLikedForAggregate ? "aggregated" : "default"} DNA '
+      'written to ${out.path}',
+    );
 
     // The asset must round-trip cleanly (the app parses it at startup).
     final reparsed = RoavvyDesignDna.fromJson(
-        jsonDecode(out.readAsStringSync()) as Map<String, dynamic>);
+      jsonDecode(out.readAsStringSync()) as Map<String, dynamic>,
+    );
     expect(reparsed.targets.length, dna.targets.length);
   });
 }
@@ -68,8 +73,10 @@ StyleDna _styleFromRecord(Map<String, dynamic> rec) {
     final vd = (a['visualDensityHint'] as num?)?.toDouble();
     final col = (a['colourfulness'] as num?)?.toDouble();
     if (focal != null) {
-      values[DesignPrinciple.visualHierarchy] =
-          ((focal - 0.1) / 0.5).clamp(0.0, 1.0);
+      values[DesignPrinciple.visualHierarchy] = ((focal - 0.1) / 0.5).clamp(
+        0.0,
+        1.0,
+      );
     }
     if (vd != null) {
       values[DesignPrinciple.visualDensity] = vd;

@@ -150,9 +150,7 @@ void main() {
             heritageRepositoryProvider.overrideWithValue(
               HeritageRepository(resolvedDb),
             ),
-            xpRepositoryProvider.overrideWithValue(
-              XpRepository(resolvedDb),
-            ),
+            xpRepositoryProvider.overrideWithValue(XpRepository(resolvedDb)),
             currentUidProvider.overrideWithValue(null),
             polygonsProvider.overrideWithValue(const []),
           ],
@@ -200,7 +198,9 @@ void main() {
                 PhotoDateRecord(
                   countryCode: isJp ? 'JP' : 'FR',
                   capturedAt:
-                      isJp ? DateTime.utc(2019, 1, 1) : DateTime.utc(2021, 6, 1),
+                      isJp
+                          ? DateTime.utc(2019, 1, 1)
+                          : DateTime.utc(2021, 6, 1),
                   assetId: photos.first.assetId,
                 ),
               ],
@@ -256,25 +256,24 @@ void main() {
               ],
               // Near the synthetic Test Landmark seeded in setUpAll — only
               // the FR batch resolves close enough to match.
-              photoGps: isFr
-                  ? [
-                      PhotoGpsRecord(
-                        countryCode: 'FR',
-                        capturedAt: DateTime.utc(2023, 1, 1),
-                        lat: 48.8584,
-                        lng: 2.2945,
-                      ),
-                    ]
-                  : const [],
+              photoGps:
+                  isFr
+                      ? [
+                        PhotoGpsRecord(
+                          countryCode: 'FR',
+                          capturedAt: DateTime.utc(2023, 1, 1),
+                          lat: 48.8584,
+                          lng: 2.2945,
+                        ),
+                      ]
+                      : const [],
             );
           },
         );
 
         controller.add(
           ScanBatchEvent(
-            photos: [
-              PhotoRecord(lat: 48.8584, lng: 2.2945, assetId: 'fr-1'),
-            ],
+            photos: [PhotoRecord(lat: 48.8584, lng: 2.2945, assetId: 'fr-1')],
           ),
         );
         controller.add(

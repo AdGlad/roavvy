@@ -69,17 +69,12 @@ class _StudioV2SizeSheetState extends State<StudioV2SizeSheet> {
             const SizedBox(height: 20),
             Row(
               children: [
-                const Text(
-                  'Quantity',
-                  style: TextStyle(color: Colors.white70),
-                ),
+                const Text('Quantity', style: TextStyle(color: Colors.white70)),
                 const Spacer(),
                 IconButton(
                   key: const Key('v2-qty-less'),
                   onPressed:
-                      _quantity > 1
-                          ? () => setState(() => _quantity--)
-                          : null,
+                      _quantity > 1 ? () => setState(() => _quantity--) : null,
                   icon: const Icon(Icons.remove_circle_outline),
                   color: Colors.white70,
                 ),
@@ -95,9 +90,7 @@ class _StudioV2SizeSheetState extends State<StudioV2SizeSheet> {
                 IconButton(
                   key: const Key('v2-qty-more'),
                   onPressed:
-                      _quantity < 10
-                          ? () => setState(() => _quantity++)
-                          : null,
+                      _quantity < 10 ? () => setState(() => _quantity++) : null,
                   icon: const Icon(Icons.add_circle_outline),
                   color: Colors.white70,
                 ),

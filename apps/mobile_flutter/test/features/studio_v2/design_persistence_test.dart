@@ -192,9 +192,10 @@ void main() {
       final want = <String, double>{};
       for (final control in dials.values) {
         final at = control.read(c.current);
-        final to = at > (control.min + control.max) / 2
-            ? control.min + (control.max - control.min) * 0.2
-            : control.min + (control.max - control.min) * 0.8;
+        final to =
+            at > (control.min + control.max) / 2
+                ? control.min + (control.max - control.min) * 0.2
+                : control.min + (control.max - control.min) * 0.8;
         c.beginEdit();
         c.applyLive(control.write(c.current, to));
         c.endEdit();
@@ -293,24 +294,27 @@ void main() {
       expect(fresh.ribbonAllCountries, isTrue);
     });
 
-    test('the next edit builds on the RESTORED travels, not the drift', () async {
-      // The whole point of persisting the session. Reopening puts the right
-      // artwork on screen either way; only the first regeneration reveals
-      // whether the Studio came back with it.
-      final c = make();
-      addTearDown(c.dispose);
-      c.setSelectedCountries(['fr', 'jp']);
+    test(
+      'the next edit builds on the RESTORED travels, not the drift',
+      () async {
+        // The whole point of persisting the session. Reopening puts the right
+        // artwork on screen either way; only the first regeneration reveals
+        // whether the Studio came back with it.
+        final c = make();
+        addTearDown(c.dispose);
+        c.setSelectedCountries(['fr', 'jp']);
 
-      final fresh = await reopenInFreshStudio(
-        c,
-        drift: (d) => d.selectAllCountries(),
-      );
-      addTearDown(fresh.dispose);
+        final fresh = await reopenInFreshStudio(
+          c,
+          drift: (d) => d.selectAllCountries(),
+        );
+        addTearDown(fresh.dispose);
 
-      fresh.applyDetailChoice('heart'); // a real regeneration
-      expect(fresh.context.flagCodes, ['fr', 'jp']);
-      expect(fresh.current.content.flags.map((f) => f.code), ['fr', 'jp']);
-    });
+        fresh.applyDetailChoice('heart'); // a real regeneration
+        expect(fresh.context.flagCodes, ['fr', 'jp']);
+        expect(fresh.current.content.flags.map((f) => f.code), ['fr', 'jp']);
+      },
+    );
 
     test('a reopened design starts its own undo history', () async {
       final c = make();
@@ -372,43 +376,51 @@ void main() {
       );
     });
 
-    test('the session is refreshed on re-save, not frozen at the first', () async {
-      final c = make();
-      addTearDown(c.dispose);
-      c.setFrontFit(FrontFit.chest);
-      await c.saveGarment();
-      // Front configuration is print state beside the design, so it does not
-      // change the garment id — which is exactly why re-saving has to carry
-      // the newer session onto the SAME entry.
-      c.setFrontFit(FrontFit.none);
-      await c.saveGarment();
+    test(
+      'the session is refreshed on re-save, not frozen at the first',
+      () async {
+        final c = make();
+        addTearDown(c.dispose);
+        c.setFrontFit(FrontFit.chest);
+        await c.saveGarment();
+        // Front configuration is print state beside the design, so it does not
+        // change the garment id — which is exactly why re-saving has to carry
+        // the newer session onto the SAME entry.
+        c.setFrontFit(FrontFit.none);
+        await c.saveGarment();
 
-      final entry = library.library.garments.single;
-      expect(StudioSession.fromJson(entry.session!).frontFit, FrontFit.none);
-      expect(entry.updatedAtEpochMs, isNotNull);
-    });
+        final entry = library.library.garments.single;
+        expect(StudioSession.fromJson(entry.session!).frontFit, FrontFit.none);
+        expect(entry.updatedAtEpochMs, isNotNull);
+      },
+    );
   });
 
   // ───────────────────────────────────────────────────────────────────────────
   group('duplicate and delete', () {
-    test('a duplicate is the same design under a new name — never a reroll',
-        () async {
-      final c = make();
-      addTearDown(c.dispose);
-      await c.saveGarment();
-      final original = library.library.garments.single;
+    test(
+      'a duplicate is the same design under a new name — never a reroll',
+      () async {
+        final c = make();
+        addTearDown(c.dispose);
+        await c.saveGarment();
+        final original = library.library.garments.single;
 
-      final copyId = await library.duplicate(original.id);
-      expect(copyId, isNotNull);
-      expect(copyId, isNot(original.id));
+        final copyId = await library.duplicate(original.id);
+        expect(copyId, isNotNull);
+        expect(copyId, isNot(original.id));
 
-      final copy = library.library.get(copyId!)!;
-      expect(copy.garment!.front!.recipeId, original.garment!.front!.recipeId);
-      expect(copy.garment!.back!.recipeId, original.garment!.back!.recipeId);
-      expect(copy.garment!.garmentColour, original.garment!.garmentColour);
-      expect(copy.session, original.session);
-      expect(library.library.garments, hasLength(2));
-    });
+        final copy = library.library.get(copyId!)!;
+        expect(
+          copy.garment!.front!.recipeId,
+          original.garment!.front!.recipeId,
+        );
+        expect(copy.garment!.back!.recipeId, original.garment!.back!.recipeId);
+        expect(copy.garment!.garmentColour, original.garment!.garmentColour);
+        expect(copy.session, original.session);
+        expect(library.library.garments, hasLength(2));
+      },
+    );
 
     test('a duplicate opens as the design it copied', () async {
       final c = make();
@@ -426,17 +438,19 @@ void main() {
       expect(fresh.currentTitle, 'TWICE OVER');
     });
 
-    test('a duplicate has not been ordered, whatever the original did',
-        () async {
-      final c = make();
-      addTearDown(c.dispose);
-      c.markOrdered();
-      final original = library.library.garments.single;
-      expect(original.usedForTshirt, isTrue);
+    test(
+      'a duplicate has not been ordered, whatever the original did',
+      () async {
+        final c = make();
+        addTearDown(c.dispose);
+        c.markOrdered();
+        final original = library.library.garments.single;
+        expect(original.usedForTshirt, isTrue);
 
-      final copyId = await library.duplicate(original.id);
-      expect(library.library.get(copyId!)!.usedForTshirt, isFalse);
-    });
+        final copyId = await library.duplicate(original.id);
+        expect(library.library.get(copyId!)!.usedForTshirt, isFalse);
+      },
+    );
 
     test('deleting takes one design and nothing else', () async {
       final c = make();
@@ -483,46 +497,51 @@ void main() {
       expect(reloaded.library.unreadableEntries, 1);
     });
 
-    test('a corrupt file is an empty wardrobe, never an invented design',
-        () async {
-      for (final junk in ['', '   ', 'not json at all', '{"designs":']) {
-        final lib = PersistentDesignLibrary(_MemoryStore(junk));
-        await lib.load();
-        expect(lib.library.garments, isEmpty);
-        expect(lib.library.length, 0);
-      }
-    });
+    test(
+      'a corrupt file is an empty wardrobe, never an invented design',
+      () async {
+        for (final junk in ['', '   ', 'not json at all', '{"designs":']) {
+          final lib = PersistentDesignLibrary(_MemoryStore(junk));
+          await lib.load();
+          expect(lib.library.garments, isEmpty);
+          expect(lib.library.length, 0);
+        }
+      },
+    );
 
-    test('a design saved before sessions existed still opens exactly', () async {
-      final c = make();
-      addTearDown(c.dispose);
-      c.commitTitle('BEFORE THE SCHEMA');
-      await c.saveGarment();
-      final want = c.garment.garmentId;
+    test(
+      'a design saved before sessions existed still opens exactly',
+      () async {
+        final c = make();
+        addTearDown(c.dispose);
+        c.commitTitle('BEFORE THE SCHEMA');
+        await c.saveGarment();
+        final want = c.garment.garmentId;
 
-      // Rewrite the file as version 1 wrote it: no session, no entry version.
-      final decoded = jsonDecode(store.contents!) as Map<String, Object?>;
-      decoded['version'] = 1;
-      for (final d in (decoded['designs'] as List).cast<Map>()) {
-        d.remove('session');
-        d.remove('v');
-      }
-      store.contents = jsonEncode(decoded);
+        // Rewrite the file as version 1 wrote it: no session, no entry version.
+        final decoded = jsonDecode(store.contents!) as Map<String, Object?>;
+        decoded['version'] = 1;
+        for (final d in (decoded['designs'] as List).cast<Map>()) {
+          d.remove('session');
+          d.remove('v');
+        }
+        store.contents = jsonEncode(decoded);
 
-      final reloaded = PersistentDesignLibrary(store);
-      await reloaded.load();
-      final entry = reloaded.library.garments.single;
-      expect(entry.session, isNull);
-      expect(entry.version, 1);
+        final reloaded = PersistentDesignLibrary(store);
+        await reloaded.load();
+        final entry = reloaded.library.garments.single;
+        expect(entry.session, isNull);
+        expect(entry.version, 1);
 
-      final fresh = make(lib: reloaded);
-      addTearDown(fresh.dispose);
-      // The artwork is the design, and it is all there. Only the editor state
-      // is missing, and its absence costs the filter — never the shirt.
-      expect(fresh.openSaved(entry), isTrue);
-      expect(fresh.garment.garmentId, want);
-      expect(fresh.currentTitle, 'BEFORE THE SCHEMA');
-    });
+        final fresh = make(lib: reloaded);
+        addTearDown(fresh.dispose);
+        // The artwork is the design, and it is all there. Only the editor state
+        // is missing, and its absence costs the filter — never the shirt.
+        expect(fresh.openSaved(entry), isTrue);
+        expect(fresh.garment.garmentId, want);
+        expect(fresh.currentTitle, 'BEFORE THE SCHEMA');
+      },
+    );
 
     test('a session from a build we do not know degrades to its defaults', () {
       final s = StudioSession.fromJson({
@@ -596,12 +615,14 @@ void main() {
       expect(library.lastWriteFailed, isFalse);
     });
 
-    test('a wardrobe that cannot be READ opens empty rather than failing',
-        () async {
-      final lib = PersistentDesignLibrary(_ThrowingStore());
-      await lib.load().catchError((_) {});
-      expect(lib.library.garments, isEmpty);
-    });
+    test(
+      'a wardrobe that cannot be READ opens empty rather than failing',
+      () async {
+        final lib = PersistentDesignLibrary(_ThrowingStore());
+        await lib.load().catchError((_) {});
+        expect(lib.library.garments, isEmpty);
+      },
+    );
   });
 
   // ───────────────────────────────────────────────────────────────────────────

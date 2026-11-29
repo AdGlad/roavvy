@@ -36,8 +36,11 @@ void main() {
       for (final entry in map.countries.entries) {
         final b = entry.value.getBounds();
         expect(frame.contains(b.topLeft), isTrue, reason: '${entry.key} TL');
-        expect(frame.contains(b.bottomRight), isTrue,
-            reason: '${entry.key} BR');
+        expect(
+          frame.contains(b.bottomRight),
+          isTrue,
+          reason: '${entry.key} BR',
+        );
       }
       // Outline within the frame too (shared transform).
       final ob = map.outline.getBounds();

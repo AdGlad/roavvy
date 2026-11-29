@@ -366,10 +366,7 @@ class _ReviewWorkspaceState extends State<ReviewWorkspace> {
               widget.priceLabel == null
                   ? 'Add to cart'
                   : 'Add to cart  ·  ${widget.priceLabel}',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
   );
 
@@ -394,10 +391,7 @@ class _ReviewWorkspaceState extends State<ReviewWorkspace> {
             const SizedBox(width: 10),
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
           ],
         ),

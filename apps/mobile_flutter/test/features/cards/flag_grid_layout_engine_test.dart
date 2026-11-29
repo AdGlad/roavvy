@@ -41,26 +41,29 @@ void main() {
       expect(tiles.where((t) => t.code == 'de').length, 3);
     });
 
-    test('no two adjacent tiles have the same code (2 countries × 3 repeats)',
-        () {
-      final tiles = FlagGridLayoutEngine.compute(
-        codes: ['au', 'nz'],
-        canvasSize: canvasSize,
-        topOffset: 40,
-        bottomOffset: 40,
-        flagRepeatCount: 3,
-      );
-
-      // Check that no two consecutive tiles share a code.
-      for (int i = 0; i < tiles.length - 1; i++) {
-        expect(
-          tiles[i].code,
-          isNot(equals(tiles[i + 1].code)),
-          reason: 'Tiles at positions $i and ${i + 1} have the same code '
-              '(${tiles[i].code})',
+    test(
+      'no two adjacent tiles have the same code (2 countries × 3 repeats)',
+      () {
+        final tiles = FlagGridLayoutEngine.compute(
+          codes: ['au', 'nz'],
+          canvasSize: canvasSize,
+          topOffset: 40,
+          bottomOffset: 40,
+          flagRepeatCount: 3,
         );
-      }
-    });
+
+        // Check that no two consecutive tiles share a code.
+        for (int i = 0; i < tiles.length - 1; i++) {
+          expect(
+            tiles[i].code,
+            isNot(equals(tiles[i + 1].code)),
+            reason:
+                'Tiles at positions $i and ${i + 1} have the same code '
+                '(${tiles[i].code})',
+          );
+        }
+      },
+    );
 
     test('single country with repeatCount: 1 produces 1 tile', () {
       final tiles = FlagGridLayoutEngine.compute(
@@ -94,8 +97,7 @@ void main() {
       expect(r.right, lessThanOrEqualTo(portrait.width - pad + 0.01));
       // … and vertically, and preserves the flag's aspect ratio (≈ 4:3).
       expect(r.top, greaterThanOrEqualTo(top + pad - 0.01));
-      expect(r.bottom,
-          lessThanOrEqualTo(portrait.height - bot - pad + 0.01));
+      expect(r.bottom, lessThanOrEqualTo(portrait.height - bot - pad + 0.01));
       expect(r.width / r.height, closeTo(4 / 3, 0.02));
     });
 
@@ -192,19 +194,21 @@ void main() {
       expect(bb.bottom, greaterThanOrEqualTo(gridBottom - gutter - 1));
     });
 
-    test('without coverGrid the single-country block is centred (has a margin)',
-        () {
-      final tiles = FlagGridLayoutEngine.compute(
-        codes: ['au'],
-        canvasSize: canvas,
-        topOffset: top,
-        bottomOffset: bot,
-        rowCount: 3,
-      );
-      // Default (unclipped) keeps the tidy centred behaviour — not full width.
-      final bb = bounds(tiles);
-      expect(bb.right, lessThanOrEqualTo(gridRight + 1));
-    });
+    test(
+      'without coverGrid the single-country block is centred (has a margin)',
+      () {
+        final tiles = FlagGridLayoutEngine.compute(
+          codes: ['au'],
+          canvasSize: canvas,
+          topOffset: top,
+          bottomOffset: bot,
+          rowCount: 3,
+        );
+        // Default (unclipped) keeps the tidy centred behaviour — not full width.
+        final bb = bounds(tiles);
+        expect(bb.right, lessThanOrEqualTo(gridRight + 1));
+      },
+    );
   });
 
   group('FlagGridLayoutEngine — montage (M188)', () {
@@ -214,16 +218,15 @@ void main() {
       List<String> codes, {
       int seed = 0,
       int flagRepeatCount = 1,
-    }) =>
-        FlagGridLayoutEngine.compute(
-          codes: codes,
-          canvasSize: canvasSize,
-          topOffset: 40,
-          bottomOffset: 40,
-          mode: FlagGridLayoutMode.montage,
-          flagRepeatCount: flagRepeatCount,
-          seed: seed,
-        );
+    }) => FlagGridLayoutEngine.compute(
+      codes: codes,
+      canvasSize: canvasSize,
+      topOffset: 40,
+      bottomOffset: 40,
+      mode: FlagGridLayoutMode.montage,
+      flagRepeatCount: flagRepeatCount,
+      seed: seed,
+    );
 
     test('every selected country appears at least once (coverage)', () {
       final tiles = montage(['fr', 'de', 'it', 'es', 'pt']);
@@ -258,8 +261,16 @@ void main() {
     });
 
     test('all tiles stay within the canvas bounds', () {
-      final tiles = montage(['fr', 'de', 'it', 'es', 'pt', 'nl', 'be', 'ch'],
-          seed: 99);
+      final tiles = montage([
+        'fr',
+        'de',
+        'it',
+        'es',
+        'pt',
+        'nl',
+        'be',
+        'ch',
+      ], seed: 99);
       for (final t in tiles) {
         expect(t.rect.left, greaterThanOrEqualTo(-0.01));
         expect(t.rect.top, greaterThanOrEqualTo(-0.01));

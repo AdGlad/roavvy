@@ -33,78 +33,78 @@ void main() {
   }
 
   group('World Leap lobby — tutorial auto-show', () {
-    testWidgets(
-      'shows the tutorial automatically on first visit',
-      (tester) async {
-        await pumpLobby(tester);
+    testWidgets('shows the tutorial automatically on first visit', (
+      tester,
+    ) async {
+      await pumpLobby(tester);
 
-        expect(find.text('How to Play'), findsWidgets);
-        expect(find.textContaining('Drag on the highlighted country'),
-            findsOneWidget);
-      },
-    );
+      expect(find.text('How to Play'), findsWidgets);
+      expect(
+        find.textContaining('Drag on the highlighted country'),
+        findsOneWidget,
+      );
+    });
 
-    testWidgets(
-      'does not auto-show again once already seen',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({
-          'world_leap_tutorial_seen': true,
-        });
+    testWidgets('does not auto-show again once already seen', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'world_leap_tutorial_seen': true,
+      });
 
-        await pumpLobby(tester);
+      await pumpLobby(tester);
 
-        expect(find.textContaining('Drag on the highlighted country'),
-            findsNothing);
-        // The on-demand link is still present.
-        expect(find.text('How to Play'), findsOneWidget);
-      },
-    );
+      expect(
+        find.textContaining('Drag on the highlighted country'),
+        findsNothing,
+      );
+      // The on-demand link is still present.
+      expect(find.text('How to Play'), findsOneWidget);
+    });
 
-    testWidgets(
-      'the "How to Play" link reopens the tutorial on demand',
-      (tester) async {
-        SharedPreferences.setMockInitialValues({
-          'world_leap_tutorial_seen': true,
-        });
+    testWidgets('the "How to Play" link reopens the tutorial on demand', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'world_leap_tutorial_seen': true,
+      });
 
-        await pumpLobby(tester);
+      await pumpLobby(tester);
 
-        await tester.tap(find.text('How to Play').first);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('How to Play').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-        expect(find.text('Got it'), findsOneWidget);
-        expect(find.textContaining('Hit the highlighted target country'),
-            findsOneWidget);
+      expect(find.text('Got it'), findsOneWidget);
+      expect(
+        find.textContaining('Hit the highlighted target country'),
+        findsOneWidget,
+      );
 
-        await tester.tap(find.text('Got it'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(find.text('Got it'), findsNothing);
-      },
-    );
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Got it'), findsNothing);
+    });
 
-    testWidgets(
-      'step 2 copy reflects Beginner vs Classic mode',
-      (tester) async {
-        await pumpLobby(tester);
+    testWidgets('step 2 copy reflects Beginner vs Classic mode', (
+      tester,
+    ) async {
+      await pumpLobby(tester);
 
-        // Default mode is Classic.
-        expect(find.textContaining('letting go launches'), findsOneWidget);
+      // Default mode is Classic.
+      expect(find.textContaining('letting go launches'), findsOneWidget);
 
-        await tester.tap(find.text('Got it'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Got it'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-        await tester.tap(find.text('Beginner'));
-        await tester.pump();
-        await tester.tap(find.text('How to Play').first);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('Beginner'));
+      await tester.pump();
+      await tester.tap(find.text('How to Play').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-        expect(find.textContaining('tap FIRE when ready'), findsOneWidget);
-      },
-    );
+      expect(find.textContaining('tap FIRE when ready'), findsOneWidget);
+    });
   });
 
   group('hasSeenWorldLeapTutorial / showWorldLeapTutorial', () {
@@ -115,11 +115,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
-            builder: (context) => ElevatedButton(
-              onPressed: () =>
-                  showWorldLeapTutorial(context, beginnerMode: false),
-              child: const Text('open'),
-            ),
+            builder:
+                (context) => ElevatedButton(
+                  onPressed:
+                      () => showWorldLeapTutorial(context, beginnerMode: false),
+                  child: const Text('open'),
+                ),
           ),
         ),
       );

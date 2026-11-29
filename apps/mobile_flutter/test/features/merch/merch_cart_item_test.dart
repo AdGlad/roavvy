@@ -47,14 +47,16 @@ void main() {
       }
     });
 
-    test('fromDoc tolerates a missing imageSize key (backward compat) → medium',
-        () {
-      final data = _item(imageSize: ImageSize.large).toMap()
-        ..remove('imageSize');
-      expect(data.containsKey('imageSize'), isFalse);
-      final restored = MerchCartItem.fromDoc('cart-1', data);
-      expect(restored.imageSize, ImageSize.medium);
-    });
+    test(
+      'fromDoc tolerates a missing imageSize key (backward compat) → medium',
+      () {
+        final data =
+            _item(imageSize: ImageSize.large).toMap()..remove('imageSize');
+        expect(data.containsKey('imageSize'), isFalse);
+        final restored = MerchCartItem.fromDoc('cart-1', data);
+        expect(restored.imageSize, ImageSize.medium);
+      },
+    );
 
     test('fromDoc tolerates an unknown imageSize value → medium', () {
       final data = _item().toMap()..['imageSize'] = 'gigantic';
@@ -64,8 +66,10 @@ void main() {
 
     test('copyWith overrides imageSize and preserves it otherwise', () {
       final base = _item(imageSize: ImageSize.small);
-      expect(base.copyWith(imageSize: ImageSize.large).imageSize,
-          ImageSize.large);
+      expect(
+        base.copyWith(imageSize: ImageSize.large).imageSize,
+        ImageSize.large,
+      );
       // Unrelated copyWith keeps the existing imageSize.
       expect(
         base.copyWith(status: MerchCartItemStatus.checkoutStarted).imageSize,

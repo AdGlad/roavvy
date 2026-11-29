@@ -49,10 +49,7 @@ void main() {
     testWidgets('renders custom title when set', (tester) async {
       await tester.pumpWidget(
         _wrap(
-          MerchCartItemCard(
-            item: _item(title: 'My Europe Tour'),
-            uid: 'uid-1',
-          ),
+          MerchCartItemCard(item: _item(title: 'My Europe Tour'), uid: 'uid-1'),
         ),
       );
       expect(find.text('My Europe Tour'), findsAtLeastNWidgets(1));
@@ -95,9 +92,7 @@ void main() {
       (MerchCartItemStatus.failed, 'Failed'),
     ]) {
       testWidgets('shows "$label" for $status', (tester) async {
-        await tester.pumpWidget(
-          _wrap(MerchCartStatusBadge(status: status)),
-        );
+        await tester.pumpWidget(_wrap(MerchCartStatusBadge(status: status)));
         expect(find.text(label), findsOneWidget);
       });
     }

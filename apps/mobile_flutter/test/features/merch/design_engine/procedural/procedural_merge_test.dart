@@ -17,14 +17,21 @@ void main() {
     expect(fams2, contains(CompositionFamily.duoBlend));
 
     final single = DesignContext.of(
-        scope: DesignScope.singleCountry, countryCodes: const ['jp']);
+      scope: DesignScope.singleCountry,
+      countryCodes: const ['jp'],
+    );
     final many = DesignContext.of(
-        scope: DesignScope.multiCountry,
-        countryCodes: List.generate(6, (i) => 'a$i'.padRight(2, 'x')));
-    expect(eligibleFamilies(single).map((f) => f.family),
-        isNot(contains(CompositionFamily.duoBlend)));
-    expect(eligibleFamilies(many).map((f) => f.family),
-        isNot(contains(CompositionFamily.duoBlend)));
+      scope: DesignScope.multiCountry,
+      countryCodes: List.generate(6, (i) => 'a$i'.padRight(2, 'x')),
+    );
+    expect(
+      eligibleFamilies(single).map((f) => f.family),
+      isNot(contains(CompositionFamily.duoBlend)),
+    );
+    expect(
+      eligibleFamilies(many).map((f) => f.family),
+      isNot(contains(CompositionFamily.duoBlend)),
+    );
   });
 
   test('generator produces merged two-flag recipes for a duo context', () {
@@ -61,7 +68,9 @@ void main() {
   test('MergedFlagRenderer returns null for a non-merged recipe', () async {
     final renderer = await MergedFlagRenderer.load();
     final single = DesignContext.of(
-        scope: DesignScope.singleCountry, countryCodes: const ['jp']);
+      scope: DesignScope.singleCountry,
+      countryCodes: const ['jp'],
+    );
     final recipe = gen.generate(single, seed: 1).designs.first.recipe;
     expect(recipe.isMerged, isFalse);
     expect(await renderer.renderPng(recipe), isNull);

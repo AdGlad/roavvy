@@ -287,9 +287,7 @@ void main() {
     test('an effect leaves the print finish alone, and the reverse', () {
       final c = buildStudioV2Controller();
       addTearDown(c.dispose);
-      c.commitFineTune(
-        choiceNamed(c, 'printStyle').write(c.current, 'riso'),
-      );
+      c.commitFineTune(choiceNamed(c, 'printStyle').write(c.current, 'riso'));
       expect(c.current.effects!.riso, greaterThan(0));
 
       c.commitFineTune(
@@ -396,34 +394,37 @@ void main() {
   });
 
   group('reset', () {
-    test('it puts colour, effects and print back and leaves the rest alone', () {
-      final c = buildStudioV2Controller();
-      addTearDown(c.dispose);
-      c.applyDetailChoice('heart');
-      c.setGarment('#FF1B2B');
-      c.commitTitle('EUROPE 2026');
-      final codes = c.selectedCountryCodes;
+    test(
+      'it puts colour, effects and print back and leaves the rest alone',
+      () {
+        final c = buildStudioV2Controller();
+        addTearDown(c.dispose);
+        c.applyDetailChoice('heart');
+        c.setGarment('#FF1B2B');
+        c.commitTitle('EUROPE 2026');
+        final codes = c.selectedCountryCodes;
 
-      c.commitFineTune(
-        choiceNamed(c, 'colourTreatment').write(c.current, 'duotone'),
-      );
-      c.commitFineTune(
-        choiceNamed(c, 'printStyle').write(c.current, 'photocopy'),
-      );
-      expect(choiceNamed(c, 'colourTreatment').read(c.current), 'duotone');
+        c.commitFineTune(
+          choiceNamed(c, 'colourTreatment').write(c.current, 'duotone'),
+        );
+        c.commitFineTune(
+          choiceNamed(c, 'printStyle').write(c.current, 'photocopy'),
+        );
+        expect(choiceNamed(c, 'colourTreatment').read(c.current), 'duotone');
 
-      c.resetFineTune();
+        c.resetFineTune();
 
-      // A design left in Duotone with the "Full colour" chip lit is the bug
-      // this asserts against: the strategy and its accents are finish state.
-      expect(c.current.palette!.strategy, isNot(ColourStrategy.duotone));
-      expect(choiceNamed(c, 'printStyle').read(c.current), 'standard');
-      // …and nothing chosen earlier in the flow moved.
-      expect(c.selectedCountryCodes, codes);
-      expect(c.currentDetailId, 'heart');
-      expect(c.current.palette?.garmentColour, '#FF1B2B');
-      expect(c.currentTitle, 'EUROPE 2026');
-    });
+        // A design left in Duotone with the "Full colour" chip lit is the bug
+        // this asserts against: the strategy and its accents are finish state.
+        expect(c.current.palette!.strategy, isNot(ColourStrategy.duotone));
+        expect(choiceNamed(c, 'printStyle').read(c.current), 'standard');
+        // …and nothing chosen earlier in the flow moved.
+        expect(c.selectedCountryCodes, codes);
+        expect(c.currentDetailId, 'heart');
+        expect(c.current.palette?.garmentColour, '#FF1B2B');
+        expect(c.currentTitle, 'EUROPE 2026');
+      },
+    );
   });
 
   group('the screen', () {
@@ -475,7 +476,9 @@ void main() {
       expect(controller.history.length, history);
     });
 
-    testWidgets('a tap is one undo step, and the shirt follows', (tester) async {
+    testWidgets('a tap is one undo step, and the shirt follows', (
+      tester,
+    ) async {
       await pumpColour(tester);
       final history = controller.history.length;
       await reveal(tester, const Key('v2-finetune-printStyle-riso'));

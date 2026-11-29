@@ -15,17 +15,26 @@ Future<ui.Image> _solid(int size, int r, int g, int b) {
     rgba[i * 4 + 3] = 255;
   }
   final c = Completer<ui.Image>();
-  ui.decodeImageFromPixels(rgba, size, size, ui.PixelFormat.rgba8888, c.complete);
+  ui.decodeImageFromPixels(
+    rgba,
+    size,
+    size,
+    ui.PixelFormat.rgba8888,
+    c.complete,
+  );
   return c.future;
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('flag_blend.frag compiles + loads (GLSL is valid and bundled)', () async {
-    final renderer = await SkiaEffectRenderer.load();
-    expect(renderer.isAvailable, isTrue);
-  });
+  test(
+    'flag_blend.frag compiles + loads (GLSL is valid and bundled)',
+    () async {
+      final renderer = await SkiaEffectRenderer.load();
+      expect(renderer.isAvailable, isTrue);
+    },
+  );
 
   test('blendFlags produces an image (best-effort; skips if headless GPU lacks '
       'fragment-shader exec)', () async {

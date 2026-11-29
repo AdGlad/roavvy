@@ -8,15 +8,14 @@ TripRecord _trip({
   required DateTime end,
   int photos = 10,
   bool isManual = false,
-}) =>
-    TripRecord(
-      id: start.toIso8601String(),
-      countryCode: 'JP',
-      startedOn: start,
-      endedOn: end,
-      photoCount: photos,
-      isManual: isManual,
-    );
+}) => TripRecord(
+  id: start.toIso8601String(),
+  countryCode: 'JP',
+  startedOn: start,
+  endedOn: end,
+  photoCount: photos,
+  isManual: isManual,
+);
 
 void main() {
   group('CountryStats.compute', () {

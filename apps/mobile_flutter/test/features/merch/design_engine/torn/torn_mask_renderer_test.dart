@@ -29,54 +29,73 @@ void main() {
 
   test('keepMask produces an image within the size cap', () async {
     final img = await TornMaskRenderer.instance.keepMask(
-        sampleTornRecipe(TearStyle.ragged, 1),
-        width: 4000,
-        height: 2000,
-        cap: 512);
+      sampleTornRecipe(TearStyle.ragged, 1),
+      width: 4000,
+      height: 2000,
+      cap: 512,
+    );
     expect(img.width, 512);
     expect(img.height, 256);
   });
 
-  test('applyTo carves the torn perimeter but keeps the centre opaque',
-      () async {
-    final flag = await _solid(160, 0xFF3366CC);
-    final torn = await TornMaskRenderer.instance
-        .applyTo(flag, sampleTornRecipe(TearStyle.heavyEdgeDamage, 2));
-    expect(torn.width, 160);
-    // Centre survives (interior never tears).
-    expect(await _alphaAt(torn, 80, 80), 255);
-    flag.dispose();
-    torn.dispose();
-  });
+  test(
+    'applyTo carves the torn perimeter but keeps the centre opaque',
+    () async {
+      final flag = await _solid(160, 0xFF3366CC);
+      final torn = await TornMaskRenderer.instance.applyTo(
+        flag,
+        sampleTornRecipe(TearStyle.heavyEdgeDamage, 2),
+      );
+      expect(torn.width, 160);
+      // Centre survives (interior never tears).
+      expect(await _alphaAt(torn, 80, 80), 255);
+      flag.dispose();
+      torn.dispose();
+    },
+  );
 
-  test('an asymmetric recipe removes more of the fly edge than the hoist',
-      () async {
-    final flag = await _solid(200, 0xFFFFFFFF);
-    final torn = await TornMaskRenderer.instance
-        .applyTo(flag, sampleTornRecipe(TearStyle.asymmetricTear, 3));
-    final data =
-        (await torn.toByteData(format: ui.ImageByteFormat.rawRgba))!;
-    int transparentColumn(int x) {
-      var n = 0;
-      for (var y = 0; y < torn.height; y++) {
-        final a = data.getUint8((y * torn.width + x) * 4 + 3);
-        if (a < 32) n++;
+  test(
+    'an asymmetric recipe removes more of the fly edge than the hoist',
+    () async {
+      final flag = await _solid(200, 0xFFFFFFFF);
+      final torn = await TornMaskRenderer.instance.applyTo(
+        flag,
+        sampleTornRecipe(TearStyle.asymmetricTear, 3),
+      );
+      final data = (await torn.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      int transparentColumn(int x) {
+        var n = 0;
+        for (var y = 0; y < torn.height; y++) {
+          final a = data.getUint8((y * torn.width + x) * 4 + 3);
+          if (a < 32) n++;
+        }
+        return n;
       }
-      return n;
-    }
 
-    final fly = transparentColumn(torn.width - 2); // right edge
-    final hoist = transparentColumn(1); // left edge
-    expect(fly, greaterThan(hoist),
-        reason: 'fly edge should be more torn than the hoist');
-    flag.dispose();
-    torn.dispose();
-  });
+      final fly = transparentColumn(torn.width - 2); // right edge
+      final hoist = transparentColumn(1); // left edge
+      expect(
+        fly,
+        greaterThan(hoist),
+        reason: 'fly edge should be more torn than the hoist',
+      );
+      flag.dispose();
+      torn.dispose();
+    },
+  );
 
   test('masks are cached and reused for the same recipe + size', () async {
     final r = sampleTornRecipe(TearStyle.battleWorn, 7);
-    final a = await TornMaskRenderer.instance.keepMask(r, width: 128, height: 128);
-    final b = await TornMaskRenderer.instance.keepMask(r, width: 128, height: 128);
+    final a = await TornMaskRenderer.instance.keepMask(
+      r,
+      width: 128,
+      height: 128,
+    );
+    final b = await TornMaskRenderer.instance.keepMask(
+      r,
+      width: 128,
+      height: 128,
+    );
     expect(identical(a, b), isTrue);
   });
 }

@@ -78,19 +78,18 @@ void main() {
       },
     );
 
-    testWidgets(
-      'deselecting all disables the "Design with" button',
-      (tester) async {
-        await tester.pumpWidget(_pump([_visit('GB'), _visit('FR')]));
-        await tester.pumpAndSettle();
+    testWidgets('deselecting all disables the "Design with" button', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_pump([_visit('GB'), _visit('FR')]));
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.widgetWithText(FilterChip, 'All countries'));
-        await tester.pump();
+      await tester.tap(find.widgetWithText(FilterChip, 'All countries'));
+      await tester.pump();
 
-        final btn = tester.widget<FilledButton>(find.byType(FilledButton));
-        expect(btn.onPressed, isNull);
-      },
-    );
+      final btn = tester.widget<FilledButton>(find.byType(FilledButton));
+      expect(btn.onPressed, isNull);
+    });
 
     testWidgets(
       'manually deselecting one country switches away from "All countries" '

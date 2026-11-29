@@ -61,10 +61,14 @@ class FrontWorkspace extends StatelessWidget {
             icon: Icons.swap_horiz_rounded,
             title: 'Chest side',
             helper: 'Which side of the chest the badge sits on.',
-            child: _chips(const [
-              ('v2-front-chest-left', 'Left', false),
-              ('v2-front-chest-right', 'Right', true),
-            ], controller.chestRight, controller.setChestSide),
+            child: _chips(
+              const [
+                ('v2-front-chest-left', 'Left', false),
+                ('v2-front-chest-right', 'Right', true),
+              ],
+              controller.chestRight,
+              controller.setChestSide,
+            ),
           ),
         if (_prints)
           _card(
@@ -110,10 +114,14 @@ class FrontWorkspace extends StatelessWidget {
             icon: Icons.public_rounded,
             title: 'Ribbon shows',
             helper: 'Changes the front ribbon only.',
-            child: _chips(const [
-              ('v2-front-ribbon-selected', 'Selected travels', false),
-              ('v2-front-ribbon-all', 'All travelled', true),
-            ], controller.ribbonAllCountries, controller.setRibbonCoverage),
+            child: _chips(
+              const [
+                ('v2-front-ribbon-selected', 'Selected travels', false),
+                ('v2-front-ribbon-all', 'All travelled', true),
+              ],
+              controller.ribbonAllCountries,
+              controller.setRibbonCoverage,
+            ),
           ),
         if (!_prints)
           const Padding(
@@ -360,8 +368,7 @@ class _ShirtDiagram extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ShirtDiagram old) =>
-      old.area != area || old.ink != ink;
+  bool shouldRepaint(_ShirtDiagram old) => old.area != area || old.ink != ink;
 }
 
 /// One front-artwork option: what it is, and what it means, on one row.
@@ -412,8 +419,7 @@ class _ArtRow extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color:
-                            selected ? StudioV2Theme.accent : Colors.white,
+                        color: selected ? StudioV2Theme.accent : Colors.white,
                       ),
                     ),
                     Text(
