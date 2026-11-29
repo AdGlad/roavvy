@@ -28,7 +28,5 @@ roavvy-dev already has Functions, but **no Firestore database, no registered app
 ## Progress
 
 - 2026-11-29: bundle ID `com.roavvy.dev` ("Roavvy Dev", iOS, ASC id `MN782C34WZ`) registered via the App Store Connect API, with Sign in with Apple (primary app consent) and In-App Purchase (default).
-- Still to do by the owner in the Apple portal:
-  - **App Attest** capability (the API can't enable it);
-  - Sign in with Apple **Service ID** for dev;
-  - the **Roavvy Dev** app record in App Store Connect (Apple's API can't create apps).
+- Owner enabled **App Attest** on `com.roavvy.dev` and created the App Store Connect app **Roavvy Dev** (id `6840499476`).
+- Sign in with Apple **Service ID**: deliberately skipped. Native iOS sign-in only needs the App ID. Create `com.roavvy.dev.signin` (return URL `https://roavvy-dev.firebaseapp.com/__/auth/handler`) only if web or Android Apple sign-in is needed on dev.
