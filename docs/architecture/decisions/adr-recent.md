@@ -1927,3 +1927,31 @@ The owner wants signature T-shirts that combine two countries: split flags, a sh
 - The Lab and app need pair pickers (M207, M213).
 - More than two countries (Heart Wall) extends the same arity field to `n` later (M214, backlog).
 - The app has no home country, so "home + destination" pairs need a new setting if the owner wants them.
+
+## ADR-186 — One tee workflow (TeeFlow) on the Printful pipeline; legacy merch disabled
+
+**Status:** Proposed (2026-11-29, M215–M226)
+
+**Context:**
+There are 12 tee/merch paths, all routed through `CommerceEntry`, that use different design systems (V1 card templates, procedural, Studio V2, signatures). The approved direction is signature packs (single, pair, list; ADR-181/185).
+
+The Printful integration is split:
+- mockups use v2 `/v2/mockup-tasks`, and orders use v1 `/orders`;
+- full-front prints are composited as a 3.5" logo;
+- mockup placement ignores the print layout;
+- the Shopify webhook HMAC is not enforced;
+- there are no order-status webhooks.
+
+**Decision:**
+1. **One flow.** `TeeFlow` (Who → Design → Make it yours → Review & buy) with one entry API, `CommerceEntry.openTee(TeeFlowArgs)`. It is pre-filled by context and filters packs by country count (1 → single, 2 → pair, n → list).
+2. **Legacy disabled, not deleted.** The compile-time flag `ROAVVY_LEGACY_MERCH` defaults to off, and the code is frozen for reference. The Orders screen stays.
+3. **The print path is unchanged.** A tee is always one `DesignRecipe` + `PrintLayout` → `renderPrintFiles` → `createMerchCart` → Shopify checkout → Printful order.
+4. **Printful v2 everywhere, if proven.** Orders move to v2 (`placements[].layers[]`, draft → confirm) only after a dev draft-order probe shows placements survive. v1 stays as a server-flagged fallback. v2 is open beta but production-supported, and no v1 sunset is announced.
+5. **The server is the source of truth for placements.** The zone → placement → print area → mockup style matrix (M215) drives print-file handling, mockup tasks and pricing. Full-front is passed through, not composited.
+6. **Security before selling.** Shopify HMAC and Printful webhook signatures are enforced and fail closed.
+7. **Every design is proven printable.** A CI suite renders every pack × layout × colour and checks it against Printful constraints. A live dev harness and physical samples gate release.
+
+**Consequences:**
+- Legacy screens and remote config switches become dead weight until removed in a later cleanup.
+- Two-placement pricing needs a Shopify catalog change.
+- The garment choice (Gildan 64000 vs Bella+Canvas 3001) is open until M215.
