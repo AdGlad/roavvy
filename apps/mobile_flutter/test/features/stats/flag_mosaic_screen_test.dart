@@ -20,9 +20,7 @@ Future<void> _pumpMosaic(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [
-        effectiveVisitsProvider.overrideWith((_) async => visits),
-      ],
+      overrides: [effectiveVisitsProvider.overrideWith((_) async => visits)],
       child: const MaterialApp(home: FlagMosaicScreen()),
     ),
   );
@@ -72,10 +70,11 @@ void main() {
         // ── Coloured (visited) tiles — Opacity 0.30 is only on dimmed tiles ─
         // Unvisited tiles use Opacity(opacity: 0.30). Visited tiles do not.
         // So Opacity(0.30) count = total - 3 visited (>100 unvisited).
-        final dimmedOpacity = tester
-            .widgetList<Opacity>(find.byType(Opacity))
-            .where((w) => w.opacity == 0.30)
-            .toList();
+        final dimmedOpacity =
+            tester
+                .widgetList<Opacity>(find.byType(Opacity))
+                .where((w) => w.opacity == 0.30)
+                .toList();
         // Exactly 3 fewer dimmed-opacity tiles than ColorFiltered (legend has 0.4 opacity).
         expect(dimmedOpacity.length, equals(dimmedTiles.length - 1));
         // All dimmed tiles identified: total countries - 3 visited.
@@ -96,10 +95,11 @@ void main() {
       expect(dimmedTiles.length, greaterThan(100));
 
       // All Opacity(0.30) tiles = all country tiles (no visited).
-      final dimmedOpacity = tester
-          .widgetList<Opacity>(find.byType(Opacity))
-          .where((w) => w.opacity == 0.30)
-          .toList();
+      final dimmedOpacity =
+          tester
+              .widgetList<Opacity>(find.byType(Opacity))
+              .where((w) => w.opacity == 0.30)
+              .toList();
       expect(dimmedOpacity.length, equals(dimmedTiles.length - 1));
     });
 
@@ -120,8 +120,9 @@ void main() {
   });
 
   group('FlagMosaicScreen — visit detail sheet', () {
-    testWidgets('tapping a visited flag opens bottom sheet with country name',
-        (tester) async {
+    testWidgets('tapping a visited flag opens bottom sheet with country name', (
+      tester,
+    ) async {
       final visits = [
         const EffectiveVisitedCountry(
           countryCode: 'FR',

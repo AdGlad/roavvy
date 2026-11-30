@@ -22,21 +22,22 @@ import 'package:region_lookup/region_lookup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Everything about a session that must not move by accident.
-typedef Session = ({
-  String back,
-  String front,
-  String subject,
-  String? detail,
-  LabStyle? vibe,
-  SizeClass size,
-  String? garment,
-  String? title,
-  FrontFit fit,
-  FrontArt art,
-  // A String, not the Set: collections compare by identity, so a record
-  // holding one is never equal to itself a moment later.
-  String countries,
-});
+typedef Session =
+    ({
+      String back,
+      String front,
+      String subject,
+      String? detail,
+      LabStyle? vibe,
+      SizeClass size,
+      String? garment,
+      String? title,
+      FrontFit fit,
+      FrontArt art,
+      // A String, not the Set: collections compare by identity, so a record
+      // holding one is never equal to itself a moment later.
+      String countries,
+    });
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -136,7 +137,8 @@ void main() {
     c.onStyleTap(style, styled); // M15
     c.setSize(SizeClass.small); // M17
     c.commitFineTune(
-      c.colourChoices()
+      c
+          .colourChoices()
           .firstWhere((x) => x.id == 'printStyle')
           .write(c.current, 'riso'), // M19
     );
@@ -188,25 +190,28 @@ void main() {
   });
 
   group('each step mutates only what it owns', () {
-    test('Direction keeps Travels; Detail keeps Direction; Vibe keeps both', () {
-      final c = buildStudioV2Controller();
-      addTearDown(c.dispose);
-      final countries = c.selectedCountryCodes;
+    test(
+      'Direction keeps Travels; Detail keeps Direction; Vibe keeps both',
+      () {
+        final c = buildStudioV2Controller();
+        addTearDown(c.dispose);
+        final countries = c.selectedCountryCodes;
 
-      c.selectSubject(subjectIndex('Flags'));
-      expect(c.selectedCountryCodes, countries, reason: 'M13 moved Travels');
+        c.selectSubject(subjectIndex('Flags'));
+        expect(c.selectedCountryCodes, countries, reason: 'M13 moved Travels');
 
-      c.applyDetailChoice('heart');
-      expect(c.subjectLabel, 'Flags', reason: 'M14 moved Direction');
-      expect(c.selectedCountryCodes, countries);
+        c.applyDetailChoice('heart');
+        expect(c.subjectLabel, 'Flags', reason: 'M14 moved Direction');
+        expect(c.selectedCountryCodes, countries);
 
-      final (style, styled) = c.vibeStyleOptions()[LabStyle.retro.index];
-      c.onStyleTap(style, styled);
-      expect(c.currentStyle, LabStyle.retro);
-      expect(c.subjectLabel, 'Flags', reason: 'M15 moved Direction');
-      expect(c.currentDetailId, 'heart', reason: 'M15 moved Detail');
-      expect(c.selectedCountryCodes, countries);
-    });
+        final (style, styled) = c.vibeStyleOptions()[LabStyle.retro.index];
+        c.onStyleTap(style, styled);
+        expect(c.currentStyle, LabStyle.retro);
+        expect(c.subjectLabel, 'Flags', reason: 'M15 moved Direction');
+        expect(c.currentDetailId, 'heart', reason: 'M15 moved Detail');
+        expect(c.selectedCountryCodes, countries);
+      },
+    );
 
     test('the Fine Tune steps do not undo each other', () {
       final c = buildStudioV2Controller();
@@ -227,7 +232,8 @@ void main() {
       expect(scale.read(c.current), scaled, reason: 'M18 undid M17');
 
       c.commitFineTune(
-        c.colourChoices()
+        c
+            .colourChoices()
             .firstWhere((x) => x.id == 'colourTreatment')
             .write(c.current, 'mono'),
       );
@@ -356,7 +362,8 @@ void main() {
       final state = await pump(tester);
       await go(tester, state, StudioStage.vibe);
       final r0 = controller.current.recipeId;
-      final (style, styled) = controller.vibeStyleOptions()[LabStyle.grunge.index];
+      final (style, styled) =
+          controller.vibeStyleOptions()[LabStyle.grunge.index];
       controller.onStyleTap(style, styled);
       await settle(tester);
       final r1 = controller.current.recipeId;
@@ -442,7 +449,11 @@ void main() {
         ),
       );
       await settle(tester);
-      expect(controller.wordsApply, isFalse, reason: 'setup: Words must vanish');
+      expect(
+        controller.wordsApply,
+        isFalse,
+        reason: 'setup: Words must vanish',
+      );
 
       await tester.tap(find.byKey(const Key('v2-customise-next')));
       await settle(tester);

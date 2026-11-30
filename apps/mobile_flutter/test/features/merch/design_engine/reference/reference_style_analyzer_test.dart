@@ -45,7 +45,11 @@ void main() {
   });
 
   test('high-contrast split reads as high legibility', () {
-    final bytes = _rgba(w, h, (x, y) => y < h / 2 ? [8, 8, 8] : [245, 245, 245]);
+    final bytes = _rgba(
+      w,
+      h,
+      (x, y) => y < h / 2 ? [8, 8, 8] : [245, 245, 245],
+    );
     final f = analyzeReferenceRgba(bytes, w, h);
     expect(f.legibility, 'high');
     expect(f.contrast, greaterThan(0.22));
@@ -53,18 +57,30 @@ void main() {
 
   test('saturated content reads as more colourful than greys', () {
     final grey = analyzeReferenceRgba(
-        _rgba(w, h, (_, __) => [120, 120, 120]), w, h);
+      _rgba(w, h, (_, __) => [120, 120, 120]),
+      w,
+      h,
+    );
     final vivid = analyzeReferenceRgba(
-        _rgba(w, h, (x, y) => x < w / 2 ? [220, 20, 30] : [20, 40, 220]), w, h);
+      _rgba(w, h, (x, y) => x < w / 2 ? [220, 20, 30] : [20, 40, 220]),
+      w,
+      h,
+    );
     expect(vivid.colourfulness, greaterThan(grey.colourfulness));
-    expect(vivid.principleEstimates()[DesignPrinciple.colourRelationships]!,
-        greaterThan(
-            grey.principleEstimates()[DesignPrinciple.colourRelationships]!));
+    expect(
+      vivid.principleEstimates()[DesignPrinciple.colourRelationships]!,
+      greaterThan(
+        grey.principleEstimates()[DesignPrinciple.colourRelationships]!,
+      ),
+    );
   });
 
   test('objective principle estimates are all within [0,1]', () {
     final f = analyzeReferenceRgba(
-        _rgba(w, h, (x, y) => [(x % 255), (y % 255), 128]), w, h);
+      _rgba(w, h, (x, y) => [(x % 255), (y % 255), 128]),
+      w,
+      h,
+    );
     for (final v in f.principleEstimates().values) {
       expect(v, inInclusiveRange(0.0, 1.0));
     }

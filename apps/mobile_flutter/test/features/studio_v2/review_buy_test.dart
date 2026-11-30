@@ -47,7 +47,8 @@ void main() {
     final (style, styled) = c.vibeStyleOptions()[LabStyle.retro.index];
     c.onStyleTap(style, styled); // M15
     c.commitFineTune(
-      c.colourChoices()
+      c
+          .colourChoices()
           .firstWhere((x) => x.id == 'printStyle')
           .write(c.current, 'riso'), // M19
     );
@@ -146,7 +147,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(sessionOf(controller), before);
-      expect(controller.history.length, history, reason: 'review is not an edit');
+      expect(
+        controller.history.length,
+        history,
+        reason: 'review is not an edit',
+      );
       expect(controller.currentDetailId, 'heart');
       expect(controller.currentStyle, LabStyle.retro);
       expect(controller.hero.effects!.riso, greaterThan(0), reason: 'M19');
@@ -241,7 +246,11 @@ void main() {
 
       final lib = controller.library!.library;
       expect(lib.contains(controller.garment.garmentId), isTrue);
-      expect(sessionOf(controller), before, reason: 'saving changed the design');
+      expect(
+        sessionOf(controller),
+        before,
+        reason: 'saving changed the design',
+      );
     });
 
     testWidgets('Favourite hearts the design through the existing library', (

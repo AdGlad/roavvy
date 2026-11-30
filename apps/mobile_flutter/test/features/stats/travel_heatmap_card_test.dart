@@ -21,9 +21,7 @@ void main() {
     });
 
     test('single visit creates one bucket', () {
-      final data = buildHeatmapData([
-        _visit('JP', DateTime.utc(2023, 7, 15)),
-      ]);
+      final data = buildHeatmapData([_visit('JP', DateTime.utc(2023, 7, 15))]);
       expect(data, hasLength(1));
       expect(data[(2023, 7)], equals(['JP']));
     });

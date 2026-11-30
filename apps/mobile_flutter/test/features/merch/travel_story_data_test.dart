@@ -110,7 +110,10 @@ void main() {
       );
 
       // No 2025 visits → falls back to allCodes.first (or first from allVisits)
-      expect(data.countryCodes.isNotEmpty || data.heroCountryCode.isNotEmpty, isTrue);
+      expect(
+        data.countryCodes.isNotEmpty || data.heroCountryCode.isNotEmpty,
+        isTrue,
+      );
     });
   });
 }

@@ -69,10 +69,9 @@ void main() {
 
     test('default cap matches kMontageQueueCap', () {
       final queue = <String>[];
-      extendMontageQueue(
-        [for (var i = 0; i < kMontageQueueCap + 10; i++) d('id$i')],
-        queue,
-      );
+      extendMontageQueue([
+        for (var i = 0; i < kMontageQueueCap + 10; i++) d('id$i'),
+      ], queue);
       expect(queue.length, kMontageQueueCap);
       expect(queue.last, 'id${kMontageQueueCap + 9}');
     });
@@ -143,76 +142,72 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
 
-    testWidgets(
-      'scan completes without error when few photos are collected '
-      '(below the sparse threshold — montage renders nothing)',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(400, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets('scan completes without error when few photos are collected '
+        '(below the sparse threshold — montage renders nothing)', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        await pumpScan(
-          tester,
-          scanEvents: [
-            ScanBatchEvent(
-              photos: [PhotoRecord(lat: 35.6, lng: 139.7, assetId: 'jp-1')],
+      await pumpScan(
+        tester,
+        scanEvents: [
+          ScanBatchEvent(
+            photos: [PhotoRecord(lat: 35.6, lng: 139.7, assetId: 'jp-1')],
+          ),
+          const ScanDoneEvent(inspected: 1, withLocation: 1),
+        ],
+        batchResolver:
+            (_) async => BatchResult(
+              accum: {'JP': const CountryAccum(photoCount: 1)},
+              photoDates: [
+                PhotoDateRecord(
+                  countryCode: 'JP',
+                  capturedAt: DateTime.utc(2023, 1, 1),
+                  assetId: 'jp-1',
+                ),
+              ],
+              photoGps: [],
             ),
-            const ScanDoneEvent(inspected: 1, withLocation: 1),
-          ],
-          batchResolver:
-              (_) async => BatchResult(
-                accum: {'JP': const CountryAccum(photoCount: 1)},
-                photoDates: [
+      );
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('scan completes without error when many photos accumulate '
+        '(above the sparse threshold — montage is active)', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final photos = [
+        for (var i = 0; i < 10; i++)
+          PhotoRecord(lat: 35.6, lng: 139.7, assetId: 'jp-$i'),
+      ];
+
+      await pumpScan(
+        tester,
+        scanEvents: [
+          ScanBatchEvent(photos: photos),
+          const ScanDoneEvent(inspected: 10, withLocation: 10),
+        ],
+        batchResolver:
+            (_) async => BatchResult(
+              accum: {'JP': const CountryAccum(photoCount: 10)},
+              photoDates: [
+                for (var i = 0; i < 10; i++)
                   PhotoDateRecord(
                     countryCode: 'JP',
                     capturedAt: DateTime.utc(2023, 1, 1),
-                    assetId: 'jp-1',
+                    assetId: 'jp-$i',
                   ),
-                ],
-                photoGps: [],
-              ),
-        );
+              ],
+              photoGps: [],
+            ),
+      );
+      // Let at least one montage advance tick fire.
+      await tester.pump(const Duration(seconds: 1));
 
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'scan completes without error when many photos accumulate '
-      '(above the sparse threshold — montage is active)',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(400, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-
-        final photos = [
-          for (var i = 0; i < 10; i++)
-            PhotoRecord(lat: 35.6, lng: 139.7, assetId: 'jp-$i'),
-        ];
-
-        await pumpScan(
-          tester,
-          scanEvents: [
-            ScanBatchEvent(photos: photos),
-            const ScanDoneEvent(inspected: 10, withLocation: 10),
-          ],
-          batchResolver:
-              (_) async => BatchResult(
-                accum: {'JP': const CountryAccum(photoCount: 10)},
-                photoDates: [
-                  for (var i = 0; i < 10; i++)
-                    PhotoDateRecord(
-                      countryCode: 'JP',
-                      capturedAt: DateTime.utc(2023, 1, 1),
-                      assetId: 'jp-$i',
-                    ),
-                ],
-                photoGps: [],
-              ),
-        );
-        // Let at least one montage advance tick fire.
-        await tester.pump(const Duration(seconds: 1));
-
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(tester.takeException(), isNull);
+    });
   });
 }

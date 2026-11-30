@@ -224,22 +224,18 @@ void main() {
       },
     );
 
-    testWidgets(
-      'Proceed is disabled with a message when checkoutUrl is null',
-      (tester) async {
-        await tester.pumpWidget(
-          pumpCheckout(
-            _item(
-              status: MerchCartItemStatus.checkoutStarted,
-              checkoutUrl: null,
-            ),
-          ),
-        );
-        await tester.pump();
+    testWidgets('Proceed is disabled with a message when checkoutUrl is null', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        pumpCheckout(
+          _item(status: MerchCartItemStatus.checkoutStarted, checkoutUrl: null),
+        ),
+      );
+      await tester.pump();
 
-        expect(proceedButton(tester).onPressed, isNull);
-        expect(find.textContaining("isn't ready for checkout"), findsOneWidget);
-      },
-    );
+      expect(proceedButton(tester).onPressed, isNull);
+      expect(find.textContaining("isn't ready for checkout"), findsOneWidget);
+    });
   });
 }

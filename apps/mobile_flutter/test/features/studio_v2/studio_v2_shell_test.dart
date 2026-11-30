@@ -193,7 +193,11 @@ void main() {
     // Workflow Back pops the STAGE only — the recipe is not reverted.
     await tester.tap(find.byKey(const Key('v2-workflow-back')));
     await tester.pump();
-    expect(state.stage, StudioStage.placement, reason: 'back one step, not home');
+    expect(
+      state.stage,
+      StudioStage.placement,
+      reason: 'back one step, not home',
+    );
     expect(controller.current.recipeId, r1);
     expect(controller.history.length, 1);
 

@@ -28,12 +28,13 @@ const _goldenDir =
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final presets = _presetDir
-      .listSync()
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.preset.json'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final presets =
+      _presetDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.preset.json'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
 
   test('the Lab presets are visible to the app', () {
     expect(presets, isNotEmpty);
@@ -42,27 +43,34 @@ void main() {
   for (final file in presets) {
     final stem = file.uri.pathSegments.last.replaceAll('.preset.json', '');
 
-    testWidgets('$stem renders identically in Roavvy and the Lab',
-        (tester) async {
+    testWidgets('$stem renders identically in Roavvy and the Lab', (
+      tester,
+    ) async {
       final preset = TornFlagPreset.fromJson(
-          (jsonDecode(file.readAsStringSync()) as Map).cast<String, Object?>());
+        (jsonDecode(file.readAsStringSync()) as Map).cast<String, Object?>(),
+      );
       expect(preset.recipeIdMatchesFile, isTrue);
 
       late RenderResult app, lab;
       await tester.runAsync(() async {
-        app = await RenderService(createBundleAssetResolver())
-            .renderArtwork(preset.recipe, longSide: 800);
-        lab = await RenderService(SvgFlagResolver(
-                (c) => File('assets/flags/svg/$c.svg').readAsString()))
-            .renderArtwork(preset.recipe, longSide: 800);
+        app = await RenderService(
+          createBundleAssetResolver(),
+        ).renderArtwork(preset.recipe, longSide: 800);
+        lab = await RenderService(
+          SvgFlagResolver(
+            (c) => File('assets/flags/svg/$c.svg').readAsString(),
+          ),
+        ).renderArtwork(preset.recipe, longSide: 800);
       });
 
       expect(app.image.width, 640);
       expect(app.image.height, 800);
-      expect(app.imageHash, lab.imageHash,
-          reason: 'bundle-resolved and disk-resolved renders differ');
-      await expectLater(
-          app.image, matchesGoldenFile('$_goldenDir/$stem.png'));
+      expect(
+        app.imageHash,
+        lab.imageHash,
+        reason: 'bundle-resolved and disk-resolved renders differ',
+      );
+      await expectLater(app.image, matchesGoldenFile('$_goldenDir/$stem.png'));
     });
   }
 }

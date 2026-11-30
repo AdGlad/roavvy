@@ -29,10 +29,7 @@ void main() {
       expect(MerchPrices.formatMoney(null), isNull);
       expect(MerchPrices.formatMoney('29.99'), isNull);
       expect(MerchPrices.formatMoney({'currencyCode': 'AUD'}), isNull);
-      expect(
-        MerchPrices.formatMoney({'amount': 'not-a-number'}),
-        isNull,
-      );
+      expect(MerchPrices.formatMoney({'amount': 'not-a-number'}), isNull);
     });
   });
 }

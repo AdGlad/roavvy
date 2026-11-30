@@ -47,9 +47,7 @@ Widget _pumpShopScreen({
       continentCountProvider.overrideWith(
         (_) => Future<int>.value(continentCount),
       ),
-      tripListProvider.overrideWith(
-        (_) => Future<List<TripRecord>>.value([]),
-      ),
+      tripListProvider.overrideWith((_) => Future<List<TripRecord>>.value([])),
       achievementRepositoryProvider.overrideWithValue(
         _FakeAchievementRepository(),
       ),
@@ -80,9 +78,7 @@ void main() {
     testWidgets('"Design a shirt →" tap opens MerchDesignEntryScreen', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _pumpShopScreen(visits: _visits(['GB', 'FR'])),
-      );
+      await tester.pumpWidget(_pumpShopScreen(visits: _visits(['GB', 'FR'])));
       await tester.pump();
 
       await tester.tap(find.text('Design a shirt →'));

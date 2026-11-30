@@ -60,12 +60,7 @@ void main() {
   group('MerchLockedDesignCard', () {
     testWidgets('shows lock icon and progress when locked', (tester) async {
       await tester.pumpWidget(
-        _wrap(
-          MerchLockedDesignCard(
-            design: _design50,
-            ctx: _ctx40,
-          ),
-        ),
+        _wrap(MerchLockedDesignCard(design: _design50, ctx: _ctx40)),
       );
       await tester.pump();
 
@@ -75,14 +70,11 @@ void main() {
       expect(find.text('✦ Unlocked for you'), findsNothing);
     });
 
-    testWidgets('shows unlocked badge when condition satisfied', (tester) async {
+    testWidgets('shows unlocked badge when condition satisfied', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        _wrap(
-          MerchLockedDesignCard(
-            design: _design50,
-            ctx: _ctx50,
-          ),
-        ),
+        _wrap(MerchLockedDesignCard(design: _design50, ctx: _ctx50)),
       );
       await tester.pump();
 

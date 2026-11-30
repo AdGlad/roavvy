@@ -28,8 +28,8 @@ void main() {
           assetPath: 'assets/mockups/Red-tshirt-front.jpeg',
           printAreaNorm: Rect.fromLTWH(0.25, 0.22, 0.50, 0.40),
         );
-        final (garment, shading) =
-            await LocalMockupImageCache.instance.loadWithShading(spec);
+        final (garment, shading) = await LocalMockupImageCache.instance
+            .loadWithShading(spec);
         addTearDown(LocalMockupImageCache.instance.dispose);
 
         expect(

@@ -19,19 +19,26 @@ void main() {
       expect(results.first.tier, equals(RarityTier.ultraRare));
     });
 
-    test('returns countries sorted by ascending rarity score (rarest first)', () {
-      // TV = 0.001, NR = 0.002, KI = 0.003
-      final results = rarestVisited(['KI', 'TV', 'NR'], limit: 3);
-      expect(results.map((r) => r.countryCode).toList(),
-          equals(['TV', 'NR', 'KI']));
-    });
+    test(
+      'returns countries sorted by ascending rarity score (rarest first)',
+      () {
+        // TV = 0.001, NR = 0.002, KI = 0.003
+        final results = rarestVisited(['KI', 'TV', 'NR'], limit: 3);
+        expect(
+          results.map((r) => r.countryCode).toList(),
+          equals(['TV', 'NR', 'KI']),
+        );
+      },
+    );
 
     test('cap at limit=3 by default, taking rarest', () {
       // Pass 5 rare countries; only top 3 rarest returned
       final results = rarestVisited(['KI', 'TV', 'NR', 'MH', 'FM']);
       expect(results, hasLength(3));
-      expect(results.map((r) => r.countryCode).toList(),
-          equals(['TV', 'NR', 'KI']));
+      expect(
+        results.map((r) => r.countryCode).toList(),
+        equals(['TV', 'NR', 'KI']),
+      );
     });
 
     test('limit parameter is respected', () {

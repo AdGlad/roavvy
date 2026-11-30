@@ -19,8 +19,8 @@ class FirestoreRestoreService {
   FirestoreRestoreService({
     required RoavvyDatabase db,
     FirebaseFirestore? firestore,
-  })  : _db = db,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  }) : _db = db,
+       _firestore = firestore ?? FirebaseFirestore.instance;
 
   final RoavvyDatabase _db;
   final FirebaseFirestore _firestore;
@@ -68,13 +68,17 @@ class FirestoreRestoreService {
           final inferredAt =
               DateTime.tryParse(data['inferredAt'] as String? ?? '')?.toUtc();
           if (inferredAt == null) continue;
-          final firstSeen = data['firstSeen'] != null
-              ? DateTime.tryParse(data['firstSeen'] as String)?.toUtc()
-              : null;
-          final lastSeen = data['lastSeen'] != null
-              ? DateTime.tryParse(data['lastSeen'] as String)?.toUtc()
-              : null;
-          await _db.into(_db.inferredCountryVisits).insertOnConflictUpdate(
+          final firstSeen =
+              data['firstSeen'] != null
+                  ? DateTime.tryParse(data['firstSeen'] as String)?.toUtc()
+                  : null;
+          final lastSeen =
+              data['lastSeen'] != null
+                  ? DateTime.tryParse(data['lastSeen'] as String)?.toUtc()
+                  : null;
+          await _db
+              .into(_db.inferredCountryVisits)
+              .insertOnConflictUpdate(
                 InferredCountryVisitsCompanion(
                   countryCode: Value(doc.id),
                   inferredAt: Value(inferredAt),
@@ -97,7 +101,9 @@ class FirestoreRestoreService {
           final addedAt =
               DateTime.tryParse(data['addedAt'] as String? ?? '')?.toUtc();
           if (addedAt == null) continue;
-          await _db.into(_db.userAddedCountries).insertOnConflictUpdate(
+          await _db
+              .into(_db.userAddedCountries)
+              .insertOnConflictUpdate(
                 UserAddedCountriesCompanion(
                   countryCode: Value(doc.id),
                   addedAt: Value(addedAt),
@@ -117,7 +123,9 @@ class FirestoreRestoreService {
           final removedAt =
               DateTime.tryParse(data['removedAt'] as String? ?? '')?.toUtc();
           if (removedAt == null) continue;
-          await _db.into(_db.userRemovedCountries).insertOnConflictUpdate(
+          await _db
+              .into(_db.userRemovedCountries)
+              .insertOnConflictUpdate(
                 UserRemovedCountriesCompanion(
                   countryCode: Value(doc.id),
                   removedAt: Value(removedAt),
@@ -142,15 +150,16 @@ class FirestoreRestoreService {
           if (countryCode == null || startedOn == null || endedOn == null) {
             continue;
           }
-          await _db.into(_db.trips).insertOnConflictUpdate(
+          await _db
+              .into(_db.trips)
+              .insertOnConflictUpdate(
                 TripsCompanion(
                   id: Value(doc.id),
                   countryCode: Value(countryCode),
                   startedOn: Value(startedOn),
                   endedOn: Value(endedOn),
                   photoCount: Value((data['photoCount'] as int?) ?? 0),
-                  isManual:
-                      Value((data['isManual'] as bool? ?? false) ? 1 : 0),
+                  isManual: Value((data['isManual'] as bool? ?? false) ? 1 : 0),
                   isDirty: const Value(0),
                 ),
               );
@@ -168,7 +177,9 @@ class FirestoreRestoreService {
           final unlockedAt =
               DateTime.tryParse(data['unlockedAt'] as String? ?? '')?.toUtc();
           if (unlockedAt == null) continue;
-          await _db.into(_db.unlockedAchievements).insertOnConflictUpdate(
+          await _db
+              .into(_db.unlockedAchievements)
+              .insertOnConflictUpdate(
                 UnlockedAchievementsCompanion.insert(
                   achievementId: doc.id,
                   unlockedAt: unlockedAt,

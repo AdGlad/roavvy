@@ -208,7 +208,11 @@ void main() {
     test('poster mode (opaque) → classic dark ink on a parchment fill', () {
       final p = resolveTimelinePalette(transparentBackground: false);
       expect(p.ink.computeLuminance(), lessThan(0.5));
-      expect(p.fill, isNotNull, reason: 'parchment fill painted in poster mode');
+      expect(
+        p.fill,
+        isNotNull,
+        reason: 'parchment fill painted in poster mode',
+      );
       expect(p.fill!.computeLuminance(), greaterThan(0.5));
     });
   });

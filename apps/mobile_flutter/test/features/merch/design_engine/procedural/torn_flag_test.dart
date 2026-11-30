@@ -16,61 +16,63 @@ ProceduralDesignRecipe _tornFlag({
   double grain = 0.22,
   String garment = 'White',
   ColorTreatment colour = ColorTreatment.none,
-}) =>
-    ProceduralDesignRecipe(
-      engineVersion: 'x',
-      grammarVersion: 'x',
-      seed: 424242,
-      scopeKey: 'singleCountry:us',
-      family: CompositionFamily.singleHero,
-      hierarchy: HierarchyMode.singleFocal,
-      template: CardTemplateType.grid,
-      layoutMode: FlagGridLayoutMode.packedRow,
-      mask: GridClipShape.none,
-      maskCode: null,
-      rowCount: 1,
-      countryCodes: const ['us'],
-      heroCode: 'us',
-      source: MerchCountrySource.singleCountry,
-      density: MerchDensity.balanced,
-      jitter: 0.08,
-      stampMode: MerchStampMode.entryExit,
-      isPortrait: false,
-      imageSize: ImageSize.large,
-      garmentColour: garment,
-      flagTreatment: FlagTreatment.fullColour,
-      colourTreatment: colour,
-      printStyle: style,
-      heroScale: 0.85,
-      placement: PlacementAnchor.center,
-      placementOffset: 0,
-      cropMode: CropMode.bleed,
-      rotationDeg: 0,
-      layerMode: LayerMode.flat,
-      distress: distress,
-      grain: grain,
-    );
+}) => ProceduralDesignRecipe(
+  engineVersion: 'x',
+  grammarVersion: 'x',
+  seed: 424242,
+  scopeKey: 'singleCountry:us',
+  family: CompositionFamily.singleHero,
+  hierarchy: HierarchyMode.singleFocal,
+  template: CardTemplateType.grid,
+  layoutMode: FlagGridLayoutMode.packedRow,
+  mask: GridClipShape.none,
+  maskCode: null,
+  rowCount: 1,
+  countryCodes: const ['us'],
+  heroCode: 'us',
+  source: MerchCountrySource.singleCountry,
+  density: MerchDensity.balanced,
+  jitter: 0.08,
+  stampMode: MerchStampMode.entryExit,
+  isPortrait: false,
+  imageSize: ImageSize.large,
+  garmentColour: garment,
+  flagTreatment: FlagTreatment.fullColour,
+  colourTreatment: colour,
+  printStyle: style,
+  heroScale: 0.85,
+  placement: PlacementAnchor.center,
+  placementOffset: 0,
+  cropMode: CropMode.bleed,
+  rotationDeg: 0,
+  layerMode: LayerMode.flat,
+  distress: distress,
+  grain: grain,
+);
 
 void main() {
-  test('torn-flag recipe applies Edge Tear\'s torn edges (roughEdges) + genes',
-      () {
-    final p = _tornFlag().toPrintStyleParams();
-    expect(p.isClean, isFalse); // it WILL transform the flag
-    expect(p.id, PrintStyleId.edgeTear);
-    // The defining torn edge comes from the preset and must survive.
-    expect(p.roughEdges, greaterThan(0.5));
-    // The continuous genes override the amounts.
-    expect(p.distress, 0.45);
-    expect(p.grain, 0.22);
-  });
+  test(
+    'torn-flag recipe applies Edge Tear\'s torn edges (roughEdges) + genes',
+    () {
+      final p = _tornFlag().toPrintStyleParams();
+      expect(p.isClean, isFalse); // it WILL transform the flag
+      expect(p.id, PrintStyleId.edgeTear);
+      // The defining torn edge comes from the preset and must survive.
+      expect(p.roughEdges, greaterThan(0.5));
+      // The continuous genes override the amounts.
+      expect(p.distress, 0.45);
+      expect(p.grain, 0.22);
+    },
+  );
 
   test('mono tattered variant collapses to a single ink', () {
-    final p = _tornFlag(
-      garment: 'Black',
-      colour: ColorTreatment.monoInk,
-      distress: 0.62,
-      grain: 0.3,
-    ).toPrintStyleParams();
+    final p =
+        _tornFlag(
+          garment: 'Black',
+          colour: ColorTreatment.monoInk,
+          distress: 0.62,
+          grain: 0.3,
+        ).toPrintStyleParams();
     expect(p.colorTreatment, ColorTreatment.monoInk);
     expect(p.roughEdges, greaterThan(0.5)); // still torn
   });

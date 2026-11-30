@@ -20,8 +20,11 @@ String _makeAsset({
 }) {
   polys ??= [
     [
-      [0, 0], [500, 0], [500, 300], [0, 300],
-    ]
+      [0, 0],
+      [500, 0],
+      [500, 300],
+      [0, 300],
+    ],
   ];
   return json.encode({'w': w, 'h': h, 'polys': polys});
 }
@@ -37,29 +40,39 @@ void main() {
     // We inject via AssetBundle.loadString by binding the test bundle.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMessageHandler('flutter/assets', (message) async {
-      // message contains the asset key as a UTF-8 string.
-      // Decode key from ByteData.
-      final key = utf8.decode(message!.buffer.asUint8List());
-      String? content;
-      if (key == 'assets/country_paths/jp.json') {
-        // Multi-polygon country (two separate contours).
-        content = _makeAsset(
-          w: 1000,
-          h: 900,
-          polys: [
-            [[0, 0], [200, 0], [200, 200], [0, 200]],
-            [[300, 300], [500, 300], [500, 500], [300, 500]],
-          ],
-        );
-      } else if (key == 'assets/country_paths/au.json') {
-        content = _makeAsset(w: 1000, h: 600);
-      } else if (key == 'assets/continent_paths/europe.json') {
-        content = _makeAsset(w: 1000, h: 500);
-      }
-      if (content == null) return null;
-      final bytes = utf8.encode(content);
-      return ByteData.view(Uint8List.fromList(bytes).buffer);
-    });
+          // message contains the asset key as a UTF-8 string.
+          // Decode key from ByteData.
+          final key = utf8.decode(message!.buffer.asUint8List());
+          String? content;
+          if (key == 'assets/country_paths/jp.json') {
+            // Multi-polygon country (two separate contours).
+            content = _makeAsset(
+              w: 1000,
+              h: 900,
+              polys: [
+                [
+                  [0, 0],
+                  [200, 0],
+                  [200, 200],
+                  [0, 200],
+                ],
+                [
+                  [300, 300],
+                  [500, 300],
+                  [500, 500],
+                  [300, 500],
+                ],
+              ],
+            );
+          } else if (key == 'assets/country_paths/au.json') {
+            content = _makeAsset(w: 1000, h: 600);
+          } else if (key == 'assets/continent_paths/europe.json') {
+            content = _makeAsset(w: 1000, h: 500);
+          }
+          if (content == null) return null;
+          final bytes = utf8.encode(content);
+          return ByteData.view(Uint8List.fromList(bytes).buffer);
+        });
   });
 
   tearDown(() {
@@ -69,13 +82,19 @@ void main() {
 
   group('CountryPathService', () {
     test('parses single-polygon country and returns non-empty path', () async {
-      final path = await CountryPathService.pathFor('au', const ui.Size(400, 300));
+      final path = await CountryPathService.pathFor(
+        'au',
+        const ui.Size(400, 300),
+      );
       expect(path, isNotNull);
       expect(path!.getBounds(), isNot(ui.Rect.zero));
     });
 
     test('parses multi-polygon country (JP) as single ui.Path', () async {
-      final path = await CountryPathService.pathFor('jp', const ui.Size(400, 360));
+      final path = await CountryPathService.pathFor(
+        'jp',
+        const ui.Size(400, 360),
+      );
       expect(path, isNotNull);
       // Path has bounds — both contours contribute.
       expect(path!.getBounds().width, greaterThan(0));
@@ -92,12 +111,18 @@ void main() {
     });
 
     test('loads continent path from continent_paths directory', () async {
-      final path = await CountryPathService.pathFor('europe', const ui.Size(400, 300));
+      final path = await CountryPathService.pathFor(
+        'europe',
+        const ui.Size(400, 300),
+      );
       expect(path, isNotNull);
     });
 
     test('returns null for unknown country code', () async {
-      final path = await CountryPathService.pathFor('xx', const ui.Size(400, 300));
+      final path = await CountryPathService.pathFor(
+        'xx',
+        const ui.Size(400, 300),
+      );
       expect(path, isNull);
     });
 

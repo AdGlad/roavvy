@@ -313,8 +313,7 @@ class _ChoiceRow extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           SizedBox(
-            height:
-                choice.options.any((o) => o.sample != null) ? 54 : 40,
+            height: choice.options.any((o) => o.sample != null) ? 54 : 40,
             child: ListView(
               key: Key('v2-finetune-choice-${choice.id}'),
               scrollDirection: Axis.horizontal,
@@ -362,8 +361,7 @@ class _ChoiceRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color:
-                          selected ? StudioV2Theme.accent : Colors.white70,
+                      color: selected ? StudioV2Theme.accent : Colors.white70,
                     ),
                   )
                   : Column(
@@ -378,8 +376,7 @@ class _ChoiceRow extends StatelessWidget {
                           fontFamily: o.fontFamily,
                           fontSize: 19,
                           height: 1.1,
-                          color:
-                              selected ? StudioV2Theme.accent : Colors.white,
+                          color: selected ? StudioV2Theme.accent : Colors.white,
                         ),
                       ),
                       Text(
@@ -387,9 +384,7 @@ class _ChoiceRow extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 9,
                           color:
-                              selected
-                                  ? StudioV2Theme.accent
-                                  : Colors.white38,
+                              selected ? StudioV2Theme.accent : Colors.white38,
                         ),
                       ),
                     ],

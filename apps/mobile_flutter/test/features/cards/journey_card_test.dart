@@ -4,17 +4,17 @@ import 'package:mobile_flutter/features/cards/journey_card.dart';
 import 'package:shared_models/shared_models.dart';
 
 TripRecord _trip(String code, int year) => TripRecord(
-      id: '${code}_$year',
-      countryCode: code,
-      startedOn: DateTime(year, 6, 1),
-      endedOn: DateTime(year, 6, 8),
-      photoCount: 3,
-      isManual: false,
-    );
+  id: '${code}_$year',
+  countryCode: code,
+  startedOn: DateTime(year, 6, 1),
+  endedOn: DateTime(year, 6, 8),
+  photoCount: 3,
+  isManual: false,
+);
 
 Widget _wrap(Widget child) => MaterialApp(
-      home: Scaffold(body: Center(child: SizedBox(width: 300, child: child))),
-    );
+  home: Scaffold(body: Center(child: SizedBox(width: 300, child: child))),
+);
 
 void main() {
   group('JourneyCard.tripYears', () {
@@ -70,8 +70,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('scales to fit a large trip history without exception',
-        (tester) async {
+    testWidgets('scales to fit a large trip history without exception', (
+      tester,
+    ) async {
       // 80 trips spanning 2010–2026 — previously truncated at 30 (oldest first).
       final many = [
         for (var i = 0; i < 80; i++)
@@ -90,18 +91,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('caps an extreme trip history (150) without exception',
-        (tester) async {
+    testWidgets('caps an extreme trip history (150) without exception', (
+      tester,
+    ) async {
       final huge = [
         for (var i = 0; i < 150; i++)
           _trip(['US', 'FR', 'JP'][i % 3], 2005 + i % 22),
       ];
       await tester.pumpWidget(
-        _wrap(JourneyCard(
-          countryCodes: const ['US'],
-          trips: huge,
-          style: JourneyStyle.trips,
-        )),
+        _wrap(
+          JourneyCard(
+            countryCodes: const ['US'],
+            trips: huge,
+            style: JourneyStyle.trips,
+          ),
+        ),
       );
       expect(tester.takeException(), isNull);
     });

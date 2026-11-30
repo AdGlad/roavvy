@@ -33,8 +33,10 @@ import 'package:mobile_flutter/features/world_leap/world_leap_config.dart';
 
 class _FakeDailyService implements IWorldLeapDailyService {
   @override
-  Future<({String code, String name})?> getStartCountry(String date) async =>
-      (code: 'US', name: 'United States');
+  Future<({String code, String name})?> getStartCountry(String date) async => (
+    code: 'US',
+    name: 'United States',
+  );
 
   @override
   Future<bool> hasExistingRun(String userId, String date) async => false;
@@ -54,7 +56,8 @@ class _FakeRunRepository implements IWorldLeapRunRepository {
   Future<void> syncRunToFirestore(WorldLeapRun run) async {}
 
   @override
-  Stream<WorldLeapRun?> watchRun(String userId, String date) => const Stream.empty();
+  Stream<WorldLeapRun?> watchRun(String userId, String date) =>
+      const Stream.empty();
 
   @override
   Future<void> clearLocalRun() async {}
@@ -63,7 +66,9 @@ class _FakeRunRepository implements IWorldLeapRunRepository {
   Future<void> deleteRun(String userId, String date) async {}
 }
 
-Future<WorldLeapController> _buildController({required bool beginnerMode}) async {
+Future<WorldLeapController> _buildController({
+  required bool beginnerMode,
+}) async {
   final geo = WorldLeapGeoService();
   final controller = WorldLeapController(
     userId: 'test-user',
@@ -72,7 +77,9 @@ Future<WorldLeapController> _buildController({required bool beginnerMode}) async
     repository: _FakeRunRepository(),
     geo: geo,
     countryService: const WorldLeapCountryService(),
-    scoring: WorldLeapScoringService(WorldLeapHeritageBonusService(const [], geo)),
+    scoring: WorldLeapScoringService(
+      WorldLeapHeritageBonusService(const [], geo),
+    ),
     beginnerMode: beginnerMode,
     // Never resolved in this test (no launch() call), but required to avoid
     // touching the real bundled geodata.
@@ -170,31 +177,30 @@ void main() {
     },
   );
 
-  testWidgets(
-    'classic mode: release fires immediately, no frozen aim',
-    (tester) async {
-      final controller = await _buildController(beginnerMode: false);
-      await tester.pumpWidget(_harness(controller));
-      await tester.pumpAndSettle();
+  testWidgets('classic mode: release fires immediately, no frozen aim', (
+    tester,
+  ) async {
+    final controller = await _buildController(beginnerMode: false);
+    await tester.pumpWidget(_harness(controller));
+    await tester.pumpAndSettle();
 
-      const anchor = Offset(200, 400);
-      final gesture = await tester.startGesture(anchor);
-      await gesture.moveTo(anchor + const Offset(60, 40));
-      await tester.pump();
-      await gesture.up();
-      await tester.pump();
+    const anchor = Offset(200, 400);
+    final gesture = await tester.startGesture(anchor);
+    await gesture.moveTo(anchor + const Offset(60, 40));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
 
-      // Classic mode fires on release immediately — the state has already
-      // left Aiming before the flight/save delay even completes.
-      expect(controller.state, isNot(isA<WorldLeapStateAiming>()));
+    // Classic mode fires on release immediately — the state has already
+    // left Aiming before the flight/save delay even completes.
+    expect(controller.state, isNot(isA<WorldLeapStateAiming>()));
 
-      // Let launch()'s internal delayed future resolve so no timer is left
-      // pending at teardown (our fake countryLookup always misses, so this
-      // settles into a Failed state — irrelevant to what this test checks).
-      await tester.pump(
-        const Duration(milliseconds: WorldLeapConfig.launchAnimationMs + 100),
-      );
-      controller.dispose();
-    },
-  );
+    // Let launch()'s internal delayed future resolve so no timer is left
+    // pending at teardown (our fake countryLookup always misses, so this
+    // settles into a Failed state — irrelevant to what this test checks).
+    await tester.pump(
+      const Duration(milliseconds: WorldLeapConfig.launchAnimationMs + 100),
+    );
+    controller.dispose();
+  });
 }

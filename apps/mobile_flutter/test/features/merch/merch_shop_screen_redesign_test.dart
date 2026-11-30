@@ -56,7 +56,9 @@ List<Override> _baseOverrides() {
     continentCountProvider.overrideWith((ref) async => 2),
     tripListProvider.overrideWith((ref) async => <TripRecord>[]),
     earliestVisitYearProvider.overrideWith((ref) async => 2023),
-    achievementRepositoryProvider.overrideWithValue(_FakeAchievementRepository()),
+    achievementRepositoryProvider.overrideWithValue(
+      _FakeAchievementRepository(),
+    ),
     currentUidProvider.overrideWithValue(null),
     merchCartProvider.overrideWith((ref) => Stream.value([])),
     merchOrdersProvider.overrideWith((ref) async => <MerchOrderSummary>[]),
@@ -64,17 +66,20 @@ List<Override> _baseOverrides() {
 }
 
 Widget _wrap(Widget child, {List<Override>? overrides}) => ProviderScope(
-      overrides: overrides ?? _baseOverrides(),
-      child: MaterialApp(home: child),
-    );
+  overrides: overrides ?? _baseOverrides(),
+  child: MaterialApp(home: child),
+);
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 void main() {
   group('MerchIdentityHeader', () {
-    testWidgets('renders identity name and stats once providers resolve',
-        (tester) async {
-      await tester.pumpWidget(_wrap(const Scaffold(body: MerchIdentityHeader())));
+    testWidgets('renders identity name and stats once providers resolve', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(const Scaffold(body: MerchIdentityHeader())),
+      );
       // Let FutureProviders resolve.
       await tester.pumpAndSettle();
 
@@ -93,22 +98,23 @@ void main() {
         effectiveVisitsProvider.overrideWith(
           (ref) => Completer<List<EffectiveVisitedCountry>>().future,
         ),
-        continentCountProvider.overrideWith(
-          (ref) => Completer<int>().future,
-        ),
+        continentCountProvider.overrideWith((ref) => Completer<int>().future),
         tripListProvider.overrideWith(
           (ref) => Completer<List<TripRecord>>().future,
         ),
         earliestVisitYearProvider.overrideWith(
           (ref) => Completer<int?>().future,
         ),
-        achievementRepositoryProvider
-            .overrideWithValue(_FakeAchievementRepository()),
+        achievementRepositoryProvider.overrideWithValue(
+          _FakeAchievementRepository(),
+        ),
       ];
-      await tester.pumpWidget(_wrap(
-        const Scaffold(body: MerchIdentityHeader()),
-        overrides: overrides,
-      ));
+      await tester.pumpWidget(
+        _wrap(
+          const Scaffold(body: MerchIdentityHeader()),
+          overrides: overrides,
+        ),
+      );
       // Only one frame — providers haven't resolved yet.
       await tester.pump();
 
@@ -128,13 +134,16 @@ void main() {
         tripListProvider.overrideWith(
           (ref) => Completer<List<TripRecord>>().future,
         ),
-        achievementRepositoryProvider
-            .overrideWithValue(_FakeAchievementRepository()),
+        achievementRepositoryProvider.overrideWithValue(
+          _FakeAchievementRepository(),
+        ),
       ];
-      await tester.pumpWidget(_wrap(
-        const Scaffold(body: MerchReadyToDesignSection()),
-        overrides: overrides,
-      ));
+      await tester.pumpWidget(
+        _wrap(
+          const Scaffold(body: MerchReadyToDesignSection()),
+          overrides: overrides,
+        ),
+      );
       await tester.pump();
 
       // Shimmer: 3 placeholder containers shown in a horizontal ListView.
@@ -161,8 +170,9 @@ void main() {
   });
 
   group('MerchCollectionsSection', () {
-    testWidgets('shows "All Countries" collection for non-empty visits',
-        (tester) async {
+    testWidgets('shows "All Countries" collection for non-empty visits', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(const Scaffold(body: MerchCollectionsSection())),
       );
@@ -171,8 +181,9 @@ void main() {
       expect(find.text('All Countries'), findsOneWidget);
     });
 
-    testWidgets('shows year-based collection when current-year visits exist',
-        (tester) async {
+    testWidgets('shows year-based collection when current-year visits exist', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(400, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       // All 5 visits have firstSeen in current year.
@@ -191,14 +202,18 @@ void main() {
         continentCountProvider.overrideWith((ref) async => 2),
         tripListProvider.overrideWith((ref) async => <TripRecord>[]),
         earliestVisitYearProvider.overrideWith((ref) async => thisYear),
-        achievementRepositoryProvider
-            .overrideWithValue(_FakeAchievementRepository()),
+        achievementRepositoryProvider.overrideWithValue(
+          _FakeAchievementRepository(),
+        ),
         currentUidProvider.overrideWithValue(null),
         merchCartProvider.overrideWith((ref) => Stream.value([])),
         merchOrdersProvider.overrideWith((ref) async => <MerchOrderSummary>[]),
       ];
       await tester.pumpWidget(
-        _wrap(const Scaffold(body: MerchCollectionsSection()), overrides: overrides),
+        _wrap(
+          const Scaffold(body: MerchCollectionsSection()),
+          overrides: overrides,
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -207,8 +222,9 @@ void main() {
   });
 
   group('MerchShopScreen', () {
-    testWidgets('renders design banner and collections section (M169)',
-        (tester) async {
+    testWidgets('renders design banner and collections section (M169)', (
+      tester,
+    ) async {
       await tester.pumpWidget(_wrap(const MerchShopScreen()));
       await tester.pumpAndSettle();
 
