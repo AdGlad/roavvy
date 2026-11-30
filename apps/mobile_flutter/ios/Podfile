@@ -1,4 +1,6 @@
-source 'https://github.com/CocoaPods/Specs.git'
+# CDN trunk (CocoaPods default) — same specs as the GitHub Specs repo without
+# a full 860k-file git clone on every cold CI run.
+source 'https://cdn.cocoapods.org/'
 platform :ios, '13.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
