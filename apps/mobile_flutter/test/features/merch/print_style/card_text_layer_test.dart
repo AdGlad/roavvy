@@ -31,15 +31,19 @@ Future<Uint8List> _solidPng(int w, int h, ui.Color color) async {
 Future<Uint8List> _rawRgbaOf(Uint8List png) async {
   final codec = await ui.instantiateImageCodec(png);
   final frame = await codec.getNextFrame();
-  final data =
-      await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
   frame.image.dispose();
   return data!.buffer.asUint8List();
 }
 
 /// Number of pixels with alpha > [threshold] in rows [y0, y1).
-int _opaqueCountRows(Uint8List rgba, int w, int y0, int y1,
-    {int threshold = 0}) {
+int _opaqueCountRows(
+  Uint8List rgba,
+  int w,
+  int y0,
+  int y1, {
+  int threshold = 0,
+}) {
   var c = 0;
   for (var y = y0; y < y1; y++) {
     for (var x = 0; x < w; x++) {
@@ -68,10 +72,16 @@ void main() {
         textColor: Colors.white,
       );
       final rgba = await _rawRgbaOf(out);
-      expect(_opaqueCountRows(rgba, _w, 0, titleRows), greaterThan(0),
-          reason: 'title text present');
-      expect(_opaqueCountRows(rgba, _w, footerTop, _h), greaterThan(0),
-          reason: 'footer text present');
+      expect(
+        _opaqueCountRows(rgba, _w, 0, titleRows),
+        greaterThan(0),
+        reason: 'title text present',
+      );
+      expect(
+        _opaqueCountRows(rgba, _w, footerTop, _h),
+        greaterThan(0),
+        reason: 'footer text present',
+      );
     });
 
     test('title off, footer on → only the footer zone has text', () async {
@@ -163,15 +173,18 @@ void main() {
         // Over the styled (torn/gashed) artwork the zones must be AT LEAST as
         // opaque as the pure text coverage — i.e. every glyph pixel is present.
         final composedRgba = await _rawRgbaOf(composed);
-        expect(_opaqueCountRows(composedRgba, _w, 0, titleRows),
-            greaterThanOrEqualTo(titleGlyphs));
-        expect(_opaqueCountRows(composedRgba, _w, footerTop, _h),
-            greaterThanOrEqualTo(footerGlyphs));
+        expect(
+          _opaqueCountRows(composedRgba, _w, 0, titleRows),
+          greaterThanOrEqualTo(titleGlyphs),
+        );
+        expect(
+          _opaqueCountRows(composedRgba, _w, footerTop, _h),
+          greaterThanOrEqualTo(footerGlyphs),
+        );
       });
     }
 
-    test('tone tint re-colours text without removing any glyph pixels',
-        () async {
+    test('tone tint re-colours text without removing any glyph pixels', () async {
       final transparent = await _solidPng(_w, _h, const ui.Color(0x00000000));
       final tinted = await CardTextLayer.compose(
         transparent,
@@ -202,16 +215,30 @@ void main() {
       // (The softest sub-pixel edges may shift by the extra compositing pass;
       // that's cosmetic and does not clip the text.)
       const core = 200;
-      final titlePlain = _opaqueCountRows(plainRgba, _w, 0, titleRows,
-          threshold: core);
-      final footerPlain =
-          _opaqueCountRows(plainRgba, _w, footerTop, _h, threshold: core);
+      final titlePlain = _opaqueCountRows(
+        plainRgba,
+        _w,
+        0,
+        titleRows,
+        threshold: core,
+      );
+      final footerPlain = _opaqueCountRows(
+        plainRgba,
+        _w,
+        footerTop,
+        _h,
+        threshold: core,
+      );
       expect(titlePlain, greaterThan(0));
       expect(footerPlain, greaterThan(0));
-      expect(_opaqueCountRows(tintedRgba, _w, 0, titleRows, threshold: core),
-          titlePlain);
-      expect(_opaqueCountRows(tintedRgba, _w, footerTop, _h, threshold: core),
-          footerPlain);
+      expect(
+        _opaqueCountRows(tintedRgba, _w, 0, titleRows, threshold: core),
+        titlePlain,
+      );
+      expect(
+        _opaqueCountRows(tintedRgba, _w, footerTop, _h, threshold: core),
+        footerPlain,
+      );
     });
   });
 }

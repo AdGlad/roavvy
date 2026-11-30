@@ -131,8 +131,9 @@ void main() {
     test('different seed → different output', () async {
       final img = await solid(24, 24, 180, 40, 40);
       final png = await pngOf(img);
-      final base =
-          kPrintStylePresets[PrintStyleId.grunge]!.resolvedFor(ArtworkDetail.none);
+      final base = kPrintStylePresets[PrintStyleId.grunge]!.resolvedFor(
+        ArtworkDetail.none,
+      );
       final a = await pipeline.applyToBytes(png, base.copyWith(seed: 1));
       final b = await pipeline.applyToBytes(png, base.copyWith(seed: 2));
       expect(a, isNot(equals(b)));
@@ -186,9 +187,11 @@ void main() {
       final highProtection = base.copyWith(detailFactor: 0.2);
 
       final lossLow =
-          beforeAlpha - totalAlpha(await rgbaOf(await pipeline.apply(img, lowProtection)));
+          beforeAlpha -
+          totalAlpha(await rgbaOf(await pipeline.apply(img, lowProtection)));
       final lossHigh =
-          beforeAlpha - totalAlpha(await rgbaOf(await pipeline.apply(img, highProtection)));
+          beforeAlpha -
+          totalAlpha(await rgbaOf(await pipeline.apply(img, highProtection)));
 
       // More protection (lower detailFactor) → less ink removed.
       expect(lossHigh, lessThan(lossLow));
@@ -196,28 +199,30 @@ void main() {
   });
 
   group('halftone', () {
-    test('creates a dot screen: gaps go partly transparent, dots stay inked',
-        () async {
-      final img = await solid(64, 64, 40, 90, 200);
-      final params = const PrintStyleParams(
-        id: PrintStyleId.halftone,
-        halftone: 0.85,
-        halftoneScale: 0.1,
-      ).resolvedFor(ArtworkDetail.none);
-      final after = await rgbaOf(await pipeline.apply(img, params));
-      // Dots keep full ink somewhere…
-      var maxA = 0;
-      var minA = 255;
-      for (var i = 0; i < 64 * 64; i++) {
-        final a = after[i * 4 + 3];
-        if (a > maxA) maxA = a;
-        if (a < minA) minA = a;
-      }
-      expect(maxA, 255);
-      // …and gaps lose ink somewhere.
-      expect(minA, lessThan(255));
-      expect(gapFraction(after), greaterThan(0.0));
-    });
+    test(
+      'creates a dot screen: gaps go partly transparent, dots stay inked',
+      () async {
+        final img = await solid(64, 64, 40, 90, 200);
+        final params = const PrintStyleParams(
+          id: PrintStyleId.halftone,
+          halftone: 0.85,
+          halftoneScale: 0.1,
+        ).resolvedFor(ArtworkDetail.none);
+        final after = await rgbaOf(await pipeline.apply(img, params));
+        // Dots keep full ink somewhere…
+        var maxA = 0;
+        var minA = 255;
+        for (var i = 0; i < 64 * 64; i++) {
+          final a = after[i * 4 + 3];
+          if (a > maxA) maxA = a;
+          if (a < minA) minA = a;
+        }
+        expect(maxA, 255);
+        // …and gaps lose ink somewhere.
+        expect(minA, lessThan(255));
+        expect(gapFraction(after), greaterThan(0.0));
+      },
+    );
 
     test('dot frequency is resolution-independent', () async {
       const params = PrintStyleParams(
@@ -282,39 +287,41 @@ void main() {
   });
 
   group('edge tear', () {
-    test('frays the boundary: outer ring loses more ink than the centre',
-        () async {
-      const size = 80;
-      final img = await solid(size, size, 200, 40, 40);
-      final params = kPrintStylePresets[PrintStyleId.edgeTear]!
-          .copyWith(seed: 21)
-          .resolvedFor(ArtworkDetail.none);
-      final after = await rgbaOf(await pipeline.apply(img, params));
+    test(
+      'frays the boundary: outer ring loses more ink than the centre',
+      () async {
+        const size = 80;
+        final img = await solid(size, size, 200, 40, 40);
+        final params = kPrintStylePresets[PrintStyleId.edgeTear]!
+            .copyWith(seed: 21)
+            .resolvedFor(ArtworkDetail.none);
+        final after = await rgbaOf(await pipeline.apply(img, params));
 
-      // Mean alpha in a 4px outer ring vs a central block.
-      var ringSum = 0, ringN = 0, coreSum = 0, coreN = 0;
-      const band = 4;
-      final lo = size ~/ 2 - 6, hi = size ~/ 2 + 6;
-      for (var y = 0; y < size; y++) {
-        for (var x = 0; x < size; x++) {
-          final a = after[(y * size + x) * 4 + 3];
-          final onRing =
-              x < band || x >= size - band || y < band || y >= size - band;
-          if (onRing) {
-            ringSum += a;
-            ringN++;
-          } else if (x >= lo && x < hi && y >= lo && y < hi) {
-            coreSum += a;
-            coreN++;
+        // Mean alpha in a 4px outer ring vs a central block.
+        var ringSum = 0, ringN = 0, coreSum = 0, coreN = 0;
+        const band = 4;
+        final lo = size ~/ 2 - 6, hi = size ~/ 2 + 6;
+        for (var y = 0; y < size; y++) {
+          for (var x = 0; x < size; x++) {
+            final a = after[(y * size + x) * 4 + 3];
+            final onRing =
+                x < band || x >= size - band || y < band || y >= size - band;
+            if (onRing) {
+              ringSum += a;
+              ringN++;
+            } else if (x >= lo && x < hi && y >= lo && y < hi) {
+              coreSum += a;
+              coreN++;
+            }
           }
         }
-      }
-      final ringMean = ringSum / ringN;
-      final coreMean = coreSum / coreN;
-      // The torn border erodes; the interior stays largely inked.
-      expect(ringMean, lessThan(coreMean));
-      expect(coreMean, greaterThan(180));
-    });
+        final ringMean = ringSum / ringN;
+        final coreMean = coreSum / coreN;
+        // The torn border erodes; the interior stays largely inked.
+        expect(ringMean, lessThan(coreMean));
+        expect(coreMean, greaterThan(180));
+      },
+    );
   });
 
   group('acid wash', () {
@@ -375,25 +382,27 @@ void main() {
   });
 
   group('ripped flag', () {
-    test('keeps a central vertical band and clears the sides (the gash)',
-        () async {
-      final img = await solid(64, 64, 200, 40, 40);
-      final params = kPrintStylePresets[PrintStyleId.rippedFlag]!
-          .copyWith(seed: 5)
-          .resolvedFor(ArtworkDetail.none);
-      final after = await rgbaOf(await pipeline.apply(img, params));
-      int alphaAt(int x, int y) => after[(y * 64 + x) * 4 + 3];
+    test(
+      'keeps a central vertical band and clears the sides (the gash)',
+      () async {
+        final img = await solid(64, 64, 200, 40, 40);
+        final params = kPrintStylePresets[PrintStyleId.rippedFlag]!
+            .copyWith(seed: 5)
+            .resolvedFor(ArtworkDetail.none);
+        final after = await rgbaOf(await pipeline.apply(img, params));
+        int alphaAt(int x, int y) => after[(y * 64 + x) * 4 + 3];
 
-      // The centre column keeps ink across most rows…
-      var centreInk = 0;
-      for (var y = 0; y < 64; y++) {
-        if (alphaAt(32, y) > 128) centreInk++;
-      }
-      expect(centreInk, greaterThan(20));
+        // The centre column keeps ink across most rows…
+        var centreInk = 0;
+        for (var y = 0; y < 64; y++) {
+          if (alphaAt(32, y) > 128) centreInk++;
+        }
+        expect(centreInk, greaterThan(20));
 
-      // …and the far edges are torn away (transparent — the garment shows).
-      expect(alphaAt(1, 32), 0);
-      expect(alphaAt(62, 32), 0);
-    });
+        // …and the far edges are torn away (transparent — the garment shows).
+        expect(alphaAt(1, 32), 0);
+        expect(alphaAt(62, 32), 0);
+      },
+    );
   });
 }

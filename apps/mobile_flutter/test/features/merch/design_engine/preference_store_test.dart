@@ -26,13 +26,17 @@ void main() {
     final store = _FakeStore();
     final notifier = PreferenceProfileNotifier(store);
     // starts neutral
-    expect(const PreferenceScorer().score(recipe, notifier.state),
-        closeTo(0.5, 1e-9));
+    expect(
+      const PreferenceScorer().score(recipe, notifier.state),
+      closeTo(0.5, 1e-9),
+    );
 
     notifier.record(recipe, PreferenceSignal.saved);
 
-    expect(const PreferenceScorer().score(recipe, notifier.state),
-        greaterThan(0.5));
+    expect(
+      const PreferenceScorer().score(recipe, notifier.state),
+      greaterThan(0.5),
+    );
     expect(store.saves, 1);
     expect(store.saved.sampleCount, 1);
   });
@@ -42,15 +46,20 @@ void main() {
     // pre-seed a profile that likes this recipe.
     var seeded = UserDesignPreferenceProfile.neutral;
     for (var i = 0; i < 3; i++) {
-      seeded = const PreferenceLearner()
-          .observe(seeded, recipe, PreferenceSignal.selectedForMockup);
+      seeded = const PreferenceLearner().observe(
+        seeded,
+        recipe,
+        PreferenceSignal.selectedForMockup,
+      );
     }
     store.saved = seeded;
 
     final notifier = PreferenceProfileNotifier(store);
     await Future<void>.delayed(Duration.zero); // let _load() run
     expect(notifier.state.sampleCount, 3);
-    expect(const PreferenceScorer().score(recipe, notifier.state),
-        greaterThan(0.5));
+    expect(
+      const PreferenceScorer().score(recipe, notifier.state),
+      greaterThan(0.5),
+    );
   });
 }

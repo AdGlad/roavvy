@@ -88,24 +88,33 @@ void main() {
 
     test('zero delta → empty list', () {
       final dots = computeTrajectoryDots(
-        anchor: anchor, dx: 0, dy: 0,
-        count: 10, maxDragPixels: 200,
+        anchor: anchor,
+        dx: 0,
+        dy: 0,
+        count: 10,
+        maxDragPixels: 200,
       );
       expect(dots, isEmpty);
     });
 
     test('returns exactly count dots', () {
       final dots = computeTrajectoryDots(
-        anchor: anchor, dx: 100, dy: 0,
-        count: 20, maxDragPixels: 200,
+        anchor: anchor,
+        dx: 100,
+        dy: 0,
+        count: 20,
+        maxDragPixels: 200,
       );
       expect(dots.length, 20);
     });
 
     test('last dot ends at anchor + delta when delta <= maxDragPixels', () {
       final dots = computeTrajectoryDots(
-        anchor: anchor, dx: 80, dy: 0,
-        count: 10, maxDragPixels: 200,
+        anchor: anchor,
+        dx: 80,
+        dy: 0,
+        count: 10,
+        maxDragPixels: 200,
       );
       expect(dots.last.dx, closeTo(anchor.dx + 80, 0.01));
       expect(dots.last.dy, closeTo(anchor.dy, 0.01));
@@ -113,8 +122,11 @@ void main() {
 
     test('first dot is 1/count fraction along the delta', () {
       final dots = computeTrajectoryDots(
-        anchor: anchor, dx: 100, dy: 0,
-        count: 5, maxDragPixels: 200,
+        anchor: anchor,
+        dx: 100,
+        dy: 0,
+        count: 5,
+        maxDragPixels: 200,
       );
       expect(dots.first.dx, closeTo(anchor.dx + 20, 0.01));
     });
@@ -123,8 +135,11 @@ void main() {
       // maxDragPixels only gates the zero-check; dot positions use raw dx/dy.
       // dx=400 > maxDragPixels=200 — still returns count dots using raw delta.
       final dots = computeTrajectoryDots(
-        anchor: anchor, dx: 400, dy: 0,
-        count: 10, maxDragPixels: 200,
+        anchor: anchor,
+        dx: 400,
+        dy: 0,
+        count: 10,
+        maxDragPixels: 200,
       );
       expect(dots.length, 10);
       // last dot is at anchor + full dx

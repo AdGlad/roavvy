@@ -123,23 +123,22 @@ class StudioV2CartAdapter {
     if (chosen == null || !context.mounted) return;
 
     _busy = true;
-    final messenger = ScaffoldMessenger.of(context)
-      ..showSnackBar(
-        const SnackBar(
-          duration: Duration(minutes: 2),
-          content: Row(
-            children: [
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              SizedBox(width: 14),
-              Text('Preparing your print files…'),
-            ],
-          ),
+    final messenger = ScaffoldMessenger.of(context)..showSnackBar(
+      const SnackBar(
+        duration: Duration(minutes: 2),
+        content: Row(
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: 14),
+            Text('Preparing your print files…'),
+          ],
         ),
-      );
+      ),
+    );
 
     final StudioV2CartOutcome outcome;
     try {

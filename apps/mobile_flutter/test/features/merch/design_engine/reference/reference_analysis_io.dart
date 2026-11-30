@@ -10,7 +10,9 @@ bool _isImage(String path) =>
     _imageExts.contains(path.substring(path.lastIndexOf('.')).toLowerCase());
 
 String _stem(String filename) {
-  final base = filename.substring(filename.lastIndexOf(Platform.pathSeparator) + 1);
+  final base = filename.substring(
+    filename.lastIndexOf(Platform.pathSeparator) + 1,
+  );
   final dot = base.lastIndexOf('.');
   return dot < 0 ? base : base.substring(0, dot);
 }
@@ -25,7 +27,10 @@ Future<ReferenceFeatures?> analyzeImageFile(File file) async {
     final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (data == null) return null;
     return analyzeReferenceRgba(
-        data.buffer.asUint8List(), img.width, img.height);
+      data.buffer.asUint8List(),
+      img.width,
+      img.height,
+    );
   } finally {
     img.dispose();
   }
@@ -46,13 +51,15 @@ Map<String, dynamic> mergeRecord(
   record['reasons'] = record['reasons'] ?? <String>[];
 
   final feats = Map<String, dynamic>.of(
-      (record['features'] as Map?)?.cast<String, dynamic>() ?? {});
+    (record['features'] as Map?)?.cast<String, dynamic>() ?? {},
+  );
   // Only overwrite the objective, machine-measured fields.
   feats.addAll(f.toFeaturesJson());
   record['features'] = feats;
 
   final prov = Map<String, dynamic>.of(
-      (record['provenance'] as Map?)?.cast<String, dynamic>() ?? {});
+    (record['provenance'] as Map?)?.cast<String, dynamic>() ?? {},
+  );
   prov['source'] = prov['source'] ?? 'own-render';
   prov['rightsCleared'] = prov['rightsCleared'] ?? false;
   record['provenance'] = prov;
@@ -79,12 +86,10 @@ Future<int> analyzeReferenceFolder({
     final out = File('${analysisDir.path}/$stem.json');
     Map<String, dynamic>? existing;
     if (out.existsSync()) {
-      existing =
-          jsonDecode(out.readAsStringSync()) as Map<String, dynamic>;
+      existing = jsonDecode(out.readAsStringSync()) as Map<String, dynamic>;
     }
     final record = mergeRecord(existing, stem, verdict, features);
-    out.writeAsStringSync(
-        const JsonEncoder.withIndent('  ').convert(record));
+    out.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(record));
     count++;
   }
   return count;

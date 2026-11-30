@@ -98,39 +98,50 @@ void main() {
   group('greatCircleDistanceKm', () {
     test('same point returns 0', () {
       final d = geo.greatCircleDistanceKm(
-        lat1: 51.5, lon1: -0.1, lat2: 51.5, lon2: -0.1,
+        lat1: 51.5,
+        lon1: -0.1,
+        lat2: 51.5,
+        lon2: -0.1,
       );
       expect(d, closeTo(0.0, 0.01));
     });
 
     test('London to Paris ≈ 340 km', () {
       final d = geo.greatCircleDistanceKm(
-        lat1: 51.5074, lon1: -0.1278,
-        lat2: 48.8566, lon2: 2.3522,
+        lat1: 51.5074,
+        lon1: -0.1278,
+        lat2: 48.8566,
+        lon2: 2.3522,
       );
       expect(d, closeTo(340, 10));
     });
 
     test('London to New York ≈ 5570 km', () {
       final d = geo.greatCircleDistanceKm(
-        lat1: 51.5074, lon1: -0.1278,
-        lat2: 40.7128, lon2: -74.0060,
+        lat1: 51.5074,
+        lon1: -0.1278,
+        lat2: 40.7128,
+        lon2: -74.0060,
       );
       expect(d, closeTo(5570, 50));
     });
 
     test('Sydney to London ≈ 16993 km', () {
       final d = geo.greatCircleDistanceKm(
-        lat1: -33.87, lon1: 151.21,
-        lat2: 51.51, lon2: -0.13,
+        lat1: -33.87,
+        lon1: 151.21,
+        lat2: 51.51,
+        lon2: -0.13,
       );
       expect(d, closeTo(16993, 100));
     });
 
     test('anti-meridian crossing: Fiji to Samoa', () {
       final d = geo.greatCircleDistanceKm(
-        lat1: -18.17, lon1: 178.44,
-        lat2: -13.76, lon2: -172.10,
+        lat1: -18.17,
+        lon1: 178.44,
+        lat2: -13.76,
+        lon2: -172.10,
       );
       expect(d, closeTo(1100, 100));
     });
@@ -139,7 +150,8 @@ void main() {
   group('trajectoryPoints', () {
     test('returns exactly count points', () {
       final pts = geo.trajectoryPoints(
-        fromLat: 0, fromLon: 0,
+        fromLat: 0,
+        fromLon: 0,
         bearingDeg: 0,
         distanceKm: 1000,
         count: 10,
@@ -149,12 +161,14 @@ void main() {
 
     test('last point equals destinationPoint', () {
       final dest = geo.destinationPoint(
-        startLat: 0, startLon: 0,
+        startLat: 0,
+        startLon: 0,
         bearingDeg: 45,
         distanceKm: 5000,
       );
       final pts = geo.trajectoryPoints(
-        fromLat: 0, fromLon: 0,
+        fromLat: 0,
+        fromLon: 0,
         bearingDeg: 45,
         distanceKm: 5000,
         count: 20,
@@ -165,7 +179,8 @@ void main() {
 
     test('first point is partway along the arc', () {
       final pts = geo.trajectoryPoints(
-        fromLat: 0, fromLon: 0,
+        fromLat: 0,
+        fromLon: 0,
         bearingDeg: 0,
         distanceKm: 1000,
         count: 5,
@@ -174,26 +189,32 @@ void main() {
       expect(pts.first.lat, closeTo(1.8, 0.2));
     });
 
-    test('points are monotonically increasing distance from start (north bearing)', () {
-      final pts = geo.trajectoryPoints(
-        fromLat: 0, fromLon: 0,
-        bearingDeg: 0,
-        distanceKm: 2000,
-        count: 10,
-      );
-      for (int i = 1; i < pts.length; i++) {
-        expect(pts[i].lat, greaterThan(pts[i - 1].lat));
-      }
-    });
+    test(
+      'points are monotonically increasing distance from start (north bearing)',
+      () {
+        final pts = geo.trajectoryPoints(
+          fromLat: 0,
+          fromLon: 0,
+          bearingDeg: 0,
+          distanceKm: 2000,
+          count: 10,
+        );
+        for (int i = 1; i < pts.length; i++) {
+          expect(pts[i].lat, greaterThan(pts[i - 1].lat));
+        }
+      },
+    );
 
     test('count 1 returns single destination point', () {
       final dest = geo.destinationPoint(
-        startLat: 10, startLon: 20,
+        startLat: 10,
+        startLon: 20,
         bearingDeg: 90,
         distanceKm: 3000,
       );
       final pts = geo.trajectoryPoints(
-        fromLat: 10, fromLon: 20,
+        fromLat: 10,
+        fromLon: 20,
         bearingDeg: 90,
         distanceKm: 3000,
         count: 1,
@@ -206,23 +227,21 @@ void main() {
 
   group('initialBearingDeg', () {
     test('bearing from equator point due east is 90°', () {
-      final b = geo.initialBearingDeg(
-        lat1: 0, lon1: 0, lat2: 0, lon2: 10,
-      );
+      final b = geo.initialBearingDeg(lat1: 0, lon1: 0, lat2: 0, lon2: 10);
       expect(b, closeTo(90.0, 1.0));
     });
 
     test('bearing from equator point due north is 0°', () {
-      final b = geo.initialBearingDeg(
-        lat1: 0, lon1: 0, lat2: 10, lon2: 0,
-      );
+      final b = geo.initialBearingDeg(lat1: 0, lon1: 0, lat2: 10, lon2: 0);
       expect(b, closeTo(0.0, 1.0));
     });
 
     test('bearing from London to New York is roughly west (270° range)', () {
       final b = geo.initialBearingDeg(
-        lat1: 51.5, lon1: -0.1,
-        lat2: 40.7, lon2: -74.0,
+        lat1: 51.5,
+        lon1: -0.1,
+        lat2: 40.7,
+        lon2: -74.0,
       );
       // Great circle from London to NYC heads west-northwest
       expect(b, greaterThan(250));

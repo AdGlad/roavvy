@@ -47,7 +47,10 @@ jobs:
 
       - name: Filter coverage (generated files)
         run: |
+          # lcov 2.x fails on exclude patterns that match nothing; some of
+          # these (e.g. *.freezed.dart) have no files today.
           lcov --remove coverage/lcov.info \
+            --ignore-errors unused \
             '*.g.dart' \
             '*.freezed.dart' \
             '*.mocks.dart' \
@@ -76,6 +79,48 @@ jobs:
           path: apps/mobile_flutter/coverage/lcov_filtered.info
           retention-days: 7
 
+  # ── Shared packages + Design Lab ─────────────────────────────────────────────
+  # Pure-Dart packages run `dart test`; Flutter packages run `flutter test`.
+  # Library packages resolve fresh (their lockfiles are not committed);
+  # design_lab is an app and uses its committed pubspec.lock.
+  packages:
+    name: Package tests (${{ matrix.package }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: packages/design_forge, runner: dart, os: ubuntu-latest }
+          - { package: packages/country_lookup, runner: dart, os: ubuntu-latest }
+          - { package: packages/region_lookup, runner: dart, os: ubuntu-latest }
+          - { package: packages/shared_models, runner: dart, os: ubuntu-latest }
+          - { package: packages/design_forge_render, runner: flutter, os: ubuntu-latest }
+          - { package: packages/design_studio, runner: flutter, os: ubuntu-latest }
+          - { package: apps/design_lab, runner: flutter, os: ubuntu-latest }
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.x"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Test (dart)
+        if: matrix.runner == 'dart'
+        run: dart test
+
+      - name: Test (flutter)
+        if: matrix.runner == 'flutter'
+        run: flutter test
+
   # ── Cloud Functions: TypeScript unit tests ────────────────────────────────────
   functions_test:
     name: Functions test
@@ -95,6 +140,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
 
       - name: Run tests
         run: npm test
@@ -148,6 +196,37 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      # The real plist is gitignored. app_test.dart never calls
+      # Firebase.initializeApp() (Firebase providers are overridden), so a
+      # placeholder with demo values is enough to build — and keeps PR CI
+      # away from prod Firebase config.
+      - name: Write placeholder GoogleService-Info.plist
+        run: |
+          cat > ios/Runner/GoogleService-Info.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>API_KEY</key><string>ci-placeholder</string>
+            <key>GCM_SENDER_ID</key><string>000000000000</string>
+            <key>BUNDLE_ID</key><string>com.roavvy.ci</string>
+            <key>PROJECT_ID</key><string>demo-roavvy</string>
+            <key>STORAGE_BUCKET</key><string>demo-roavvy.appspot.com</string>
+            <key>GOOGLE_APP_ID</key><string>1:000000000000:ios:0000000000000000</string>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/mobile_flutter/ios/Pods
+            ~/Library/Caches/CocoaPods
+          # Podfile.lock is gitignored; the committed pubspec.lock pins the
+          # plugin versions that drive the pods. pod install still reconciles.
+          key: pods-${{ runner.os }}-${{ hashFiles('apps/mobile_flutter/pubspec.lock') }}
 
       - name: Boot iOS simulator
         run: |

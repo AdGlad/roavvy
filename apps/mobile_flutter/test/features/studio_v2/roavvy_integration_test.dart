@@ -351,18 +351,19 @@ void main() {
       expect(find.byKey(const Key('v2-instant-deck')), findsNothing);
     });
 
-    testWidgets('a traveller with nothing found is told so, not shown fiction', (
-      tester,
-    ) async {
-      await pumpHost(tester, studio: StudioContext.empty);
+    testWidgets(
+      'a traveller with nothing found is told so, not shown fiction',
+      (tester) async {
+        await pumpHost(tester, studio: StudioContext.empty);
 
-      expect(find.byKey(const Key('v2-no-travel')), findsOneWidget);
-      expect(find.byKey(const Key('v2-instant-deck')), findsNothing);
-      await tester.tap(find.byKey(const Key('v2-no-travel-close')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Roavvy Shop'), findsOneWidget);
-    });
+        expect(find.byKey(const Key('v2-no-travel')), findsOneWidget);
+        expect(find.byKey(const Key('v2-instant-deck')), findsNothing);
+        await tester.tap(find.byKey(const Key('v2-no-travel-close')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Roavvy Shop'), findsOneWidget);
+      },
+    );
 
     testWidgets('the live app path opens the session on Roavvy\'s own travel', (
       tester,
@@ -381,11 +382,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      final screen = tester.widget<StudioV2Screen>(
-        find.byType(StudioV2Screen),
-      );
+      final screen = tester.widget<StudioV2Screen>(find.byType(StudioV2Screen));
       expect(screen.controller.allTravelledCodes.toSet(), {'pt', 'ma'});
-      expect((screen.controller.yearLo, screen.controller.yearHi), (2019, 2024));
+      expect(
+        (screen.controller.yearLo, screen.controller.yearHi),
+        (2019, 2024),
+      );
     });
 
     testWidgets('a travel read that failed is never reported as no travel', (

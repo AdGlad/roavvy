@@ -124,8 +124,14 @@ void main() {
     });
 
     test('small < medium < large, all within (0, 1]', () {
-      expect(ImageSize.small.fillFraction, lessThan(ImageSize.medium.fillFraction));
-      expect(ImageSize.medium.fillFraction, lessThan(ImageSize.large.fillFraction));
+      expect(
+        ImageSize.small.fillFraction,
+        lessThan(ImageSize.medium.fillFraction),
+      );
+      expect(
+        ImageSize.medium.fillFraction,
+        lessThan(ImageSize.large.fillFraction),
+      );
       for (final s in ImageSize.values) {
         expect(s.fillFraction, greaterThan(0.0));
         expect(s.fillFraction, lessThanOrEqualTo(1.0));
@@ -142,19 +148,17 @@ void main() {
   });
 
   group('M190 — specsFor image size within a fixed printable area', () {
-    Rect areaFor(
-      String placement,
-      String frontPosition,
-      ImageSize size,
-    ) => ProductMockupSpecs.specsFor(
-      MerchProduct.tshirt,
-      colour: 'Black',
-      placement: placement,
-      frontPosition: frontPosition,
-      imageSize: size,
-    ).printAreaNorm;
+    Rect areaFor(String placement, String frontPosition, ImageSize size) =>
+        ProductMockupSpecs.specsFor(
+          MerchProduct.tshirt,
+          colour: 'Black',
+          placement: placement,
+          frontPosition: frontPosition,
+          imageSize: size,
+        ).printAreaNorm;
 
-    Offset centreOf(Rect r) => Offset(r.left + r.width / 2, r.top + r.height / 2);
+    Offset centreOf(Rect r) =>
+        Offset(r.left + r.width / 2, r.top + r.height / 2);
 
     void expectOffsetClose(Offset a, Offset b) {
       expect(a.dx, closeTo(b.dx, 1e-9));
@@ -181,14 +185,20 @@ void main() {
       }
     });
 
-    test('every size is centred on the same point (scaled about the centre)', () {
-      for (final p in placements) {
-        final large = areaFor(p.$1, p.$2, ImageSize.large);
-        for (final size in ImageSize.values) {
-          expectOffsetClose(centreOf(areaFor(p.$1, p.$2, size)), centreOf(large));
+    test(
+      'every size is centred on the same point (scaled about the centre)',
+      () {
+        for (final p in placements) {
+          final large = areaFor(p.$1, p.$2, ImageSize.large);
+          for (final size in ImageSize.values) {
+            expectOffsetClose(
+              centreOf(areaFor(p.$1, p.$2, size)),
+              centreOf(large),
+            );
+          }
         }
-      }
-    });
+      },
+    );
 
     test('aspect ratio is preserved across sizes (uniform scaling)', () {
       for (final p in placements) {

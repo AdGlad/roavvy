@@ -73,7 +73,10 @@ void main() {
       // A fresh launch: nothing in memory, everything read back off disk.
       final reopened = await wardrobeFor(alice);
       expect(reopened.library.entries, hasLength(1));
-      expect(reopened.library.entries.single.garment?.garmentId, saved.garmentId);
+      expect(
+        reopened.library.entries.single.garment?.garmentId,
+        saved.garmentId,
+      );
     });
 
     test('another account on the same phone sees none of it', () async {
@@ -88,7 +91,10 @@ void main() {
 
     test('signing out does not hand the designs to the device', () async {
       await saveOne(StudioOwner.of('uid-alice'));
-      expect((await wardrobeFor(StudioOwner.signedOut)).library.entries, isEmpty);
+      expect(
+        (await wardrobeFor(StudioOwner.signedOut)).library.entries,
+        isEmpty,
+      );
     });
 
     test('designs saved before accounts follow the first account in', () async {
@@ -109,7 +115,10 @@ void main() {
       // …and only that account: the legacy key is gone, not copied around.
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(kStudioLibraryKey), isNull);
-      expect((await wardrobeFor(StudioOwner.of('uid-bob'))).library.entries, isEmpty);
+      expect(
+        (await wardrobeFor(StudioOwner.of('uid-bob'))).library.entries,
+        isEmpty,
+      );
     });
 
     test('an account that already has a wardrobe keeps its own', () async {
@@ -120,7 +129,10 @@ void main() {
       await prefs.setString(kStudioLibraryKey, '{"version":2,"designs":[]}');
 
       final reopened = await wardrobeFor(alice);
-      expect(reopened.library.entries.single.garment?.garmentId, mine.garmentId);
+      expect(
+        reopened.library.entries.single.garment?.garmentId,
+        mine.garmentId,
+      );
     });
   });
 

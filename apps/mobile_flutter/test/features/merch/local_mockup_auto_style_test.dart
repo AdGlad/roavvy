@@ -76,25 +76,30 @@ void main() {
       // pixel count must drop — the filter demonstrably ran on the re-render.
       final before = _opaqueCount(await _rawRgba(clean));
       final after = _opaqueCount(await _rawRgba(styled));
-      expect(after, lessThan(before),
-          reason: 'grunge should erode a solid fill');
+      expect(
+        after,
+        lessThan(before),
+        reason: 'grunge should erode a solid fill',
+      );
     });
 
-    test('clean filter + both toggles off is a byte-perfect pass-through',
-        () async {
-      final clean = await _solidPng(_w, _h, const ui.Color(0xFFFFFFFF));
-      final out = await styleAutoDesignArtwork(
-        clean,
-        params: const PrintStyleParams(id: PrintStyleId.clean),
-        showTitle: false,
-        showFooter: false,
-        title: '1 Country',
-        countryCount: 1,
-        textColor: Colors.white,
-      );
-      // Same instance returned — the untouched/normal path stays free.
-      expect(identical(out, clean), isTrue);
-    });
+    test(
+      'clean filter + both toggles off is a byte-perfect pass-through',
+      () async {
+        final clean = await _solidPng(_w, _h, const ui.Color(0xFFFFFFFF));
+        final out = await styleAutoDesignArtwork(
+          clean,
+          params: const PrintStyleParams(id: PrintStyleId.clean),
+          showTitle: false,
+          showFooter: false,
+          title: '1 Country',
+          countryCount: 1,
+          textColor: Colors.white,
+        );
+        // Same instance returned — the untouched/normal path stays free.
+        expect(identical(out, clean), isTrue);
+      },
+    );
 
     test('title toggle composites text even under a clean filter', () async {
       // Transparent base so any opaque pixel afterwards is the composited text.
@@ -108,8 +113,11 @@ void main() {
         countryCount: 3,
         textColor: Colors.white,
       );
-      expect(_opaqueCount(await _rawRgba(out)), greaterThan(0),
-          reason: 'the title layer should draw legible glyphs on top');
+      expect(
+        _opaqueCount(await _rawRgba(out)),
+        greaterThan(0),
+        reason: 'the title layer should draw legible glyphs on top',
+      );
     });
   });
 

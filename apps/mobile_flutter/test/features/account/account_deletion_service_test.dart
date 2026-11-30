@@ -151,44 +151,41 @@ void main() {
       expect(await repo.loadInferred(), isEmpty);
     });
 
-    test(
-      'wipes every local table, not just the travel record',
-      () async {
-        // Regression: deleting an account left achievements, XP and other
-        // tables on the device, and cached providers kept showing old trips.
-        final db = RoavvyDatabase(NativeDatabase.memory());
-        final repo = VisitRepository(db);
-        await repo.saveInferred(
-          InferredCountryVisit(
-            countryCode: 'GB',
-            inferredAt: DateTime.utc(2024),
-            photoCount: 1,
-          ),
-        );
-        await AchievementRepository(
-          db,
-        ).upsertAll({'first_country'}, DateTime.utc(2024));
-        await XpRepository(db).award(
-          XpEvent(
-            id: 'xp-1',
-            reason: XpReason.share,
-            amount: 30,
-            awardedAt: DateTime.utc(2024),
-          ),
-        );
+    test('wipes every local table, not just the travel record', () async {
+      // Regression: deleting an account left achievements, XP and other
+      // tables on the device, and cached providers kept showing old trips.
+      final db = RoavvyDatabase(NativeDatabase.memory());
+      final repo = VisitRepository(db);
+      await repo.saveInferred(
+        InferredCountryVisit(
+          countryCode: 'GB',
+          inferredAt: DateTime.utc(2024),
+          photoCount: 1,
+        ),
+      );
+      await AchievementRepository(
+        db,
+      ).upsertAll({'first_country'}, DateTime.utc(2024));
+      await XpRepository(db).award(
+        XpEvent(
+          id: 'xp-1',
+          reason: XpReason.share,
+          amount: 30,
+          awardedAt: DateTime.utc(2024),
+        ),
+      );
 
-        await _makeService(
-          auth: _SuccessAuth(),
-          firestore: FakeFirebaseFirestore(),
-          repo: repo,
-        ).deleteAccount(uid);
+      await _makeService(
+        auth: _SuccessAuth(),
+        firestore: FakeFirebaseFirestore(),
+        repo: repo,
+      ).deleteAccount(uid);
 
-        for (final table in db.allTables) {
-          final rows = await db.select(table).get();
-          expect(rows, isEmpty, reason: '${table.actualTableName} not wiped');
-        }
-      },
-    );
+      for (final table in db.allTables) {
+        final rows = await db.select(table).get();
+        expect(rows, isEmpty, reason: '${table.actualTableName} not wiped');
+      }
+    });
 
     test('calls revokeFirestoreOnly when shareToken is provided', () async {
       final firestore = FakeFirebaseFirestore();

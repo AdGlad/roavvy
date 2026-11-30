@@ -20,11 +20,20 @@ void main() {
 
     test('key distinguishes style and seed', () {
       final a = PrintStylePreviewCache.keyFor(
-          artworkHash: 'h', styleId: 'vintage', seed: 1);
+        artworkHash: 'h',
+        styleId: 'vintage',
+        seed: 1,
+      );
       final b = PrintStylePreviewCache.keyFor(
-          artworkHash: 'h', styleId: 'retro', seed: 1);
+        artworkHash: 'h',
+        styleId: 'retro',
+        seed: 1,
+      );
       final c = PrintStylePreviewCache.keyFor(
-          artworkHash: 'h', styleId: 'vintage', seed: 2);
+        artworkHash: 'h',
+        styleId: 'vintage',
+        seed: 2,
+      );
       expect(a, isNot(b));
       expect(a, isNot(c));
     });

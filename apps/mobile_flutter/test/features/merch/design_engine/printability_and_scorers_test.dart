@@ -13,13 +13,13 @@ import 'package:mobile_flutter/features/merch/product_mockup_specs.dart';
 import 'package:shared_models/shared_models.dart';
 
 TripRecord _trip(String code) => TripRecord(
-      id: '$code-t',
-      countryCode: code,
-      startedOn: DateTime(2022, 1, 1),
-      endedOn: DateTime(2022, 1, 10),
-      photoCount: 12,
-      isManual: false,
-    );
+  id: '$code-t',
+  countryCode: code,
+  startedOn: DateTime(2022, 1, 1),
+  endedOn: DateTime(2022, 1, 10),
+  photoCount: 12,
+  isManual: false,
+);
 
 /// A broad 8-country profile (grid ranks #1, globe-trotter loves all-time).
 final TravelProfile _profile8 = TravelProfileAnalyzer.analyze(
@@ -29,9 +29,9 @@ final TravelProfile _profile8 = TravelProfileAnalyzer.analyze(
 
 /// A synthetic large country set to stress the sub-pixel / min-feature gate.
 List<String> _manyCodes(int n) => List.generate(
-      n,
-      (i) => String.fromCharCode(65 + i ~/ 26) + String.fromCharCode(65 + i % 26),
-    );
+  n,
+  (i) => String.fromCharCode(65 + i ~/ 26) + String.fromCharCode(65 + i % 26),
+);
 
 const _goodGrid = DesignParams(
   template: CardTemplateType.grid,
@@ -54,17 +54,17 @@ void main() {
     });
 
     test('a healthy grid design passes every constraint', () {
-      expect(const PrintabilityGate().isPrintable(_goodGrid, _profile8), isTrue);
+      expect(
+        const PrintabilityGate().isPrintable(_goodGrid, _profile8),
+        isTrue,
+      );
     });
 
     test('dark-on-black is rejected (injected dark ink), adaptive passes', () {
       // Inject a resolver that pins dark ink → invisible on a black shirt.
       final darkOnBlack = GarmentContrastConstraint(inkLuminance: (_) => 0.10);
       expect(darkOnBlack.violation(_goodGrid, _profile8), isNotNull);
-      expect(
-        darkOnBlack.violation(_goodGrid, _profile8),
-        contains('contrast'),
-      );
+      expect(darkOnBlack.violation(_goodGrid, _profile8), contains('contrast'));
       // The default adaptive model contrasts on every supported garment.
       const adaptive = GarmentContrastConstraint();
       for (final colour in ['Black', 'White', 'Blue', 'Grey', 'Red']) {
@@ -139,13 +139,17 @@ void main() {
       }
     });
 
-    test('a focal single-country outline beats a busy 8-flag grid on hierarchy',
-        () {
-      const focal = FocalHierarchyScorer();
-      final outline = samples.last; // AU country outline
-      expect(focal.score(outline, _profile8),
-          greaterThan(focal.score(_goodGrid, _profile8)));
-    });
+    test(
+      'a focal single-country outline beats a busy 8-flag grid on hierarchy',
+      () {
+        const focal = FocalHierarchyScorer();
+        final outline = samples.last; // AU country outline
+        expect(
+          focal.score(outline, _profile8),
+          greaterThan(focal.score(_goodGrid, _profile8)),
+        );
+      },
+    );
 
     test('profile fit prefers the ranked template + matching source', () {
       const fit = ProfileFitScorer();

@@ -8,14 +8,17 @@ void main() {
     });
 
     test('London to Paris is ~341 km', () {
-      final km =
-          DistanceUtils.haversineKm(51.5074, -0.1278, 48.8566, 2.3522);
+      final km = DistanceUtils.haversineKm(51.5074, -0.1278, 48.8566, 2.3522);
       expect(km, closeTo(341, 5));
     });
 
     test('Sydney to Melbourne is ~714 km', () {
-      final km =
-          DistanceUtils.haversineKm(-33.8688, 151.2093, -37.8136, 144.9631);
+      final km = DistanceUtils.haversineKm(
+        -33.8688,
+        151.2093,
+        -37.8136,
+        144.9631,
+      );
       expect(km, closeTo(714, 10));
     });
 
@@ -57,20 +60,32 @@ void main() {
 
   group('DistanceUtils.bearingLabel', () {
     test('0° is North', () => expect(DistanceUtils.bearingLabel(0), 'North'));
-    test('45° is North-East',
-        () => expect(DistanceUtils.bearingLabel(45), 'North-East'));
+    test(
+      '45° is North-East',
+      () => expect(DistanceUtils.bearingLabel(45), 'North-East'),
+    );
     test('90° is East', () => expect(DistanceUtils.bearingLabel(90), 'East'));
-    test('135° is South-East',
-        () => expect(DistanceUtils.bearingLabel(135), 'South-East'));
-    test('180° is South',
-        () => expect(DistanceUtils.bearingLabel(180), 'South'));
-    test('225° is South-West',
-        () => expect(DistanceUtils.bearingLabel(225), 'South-West'));
+    test(
+      '135° is South-East',
+      () => expect(DistanceUtils.bearingLabel(135), 'South-East'),
+    );
+    test(
+      '180° is South',
+      () => expect(DistanceUtils.bearingLabel(180), 'South'),
+    );
+    test(
+      '225° is South-West',
+      () => expect(DistanceUtils.bearingLabel(225), 'South-West'),
+    );
     test('270° is West', () => expect(DistanceUtils.bearingLabel(270), 'West'));
-    test('315° is North-West',
-        () => expect(DistanceUtils.bearingLabel(315), 'North-West'));
-    test('359° is North',
-        () => expect(DistanceUtils.bearingLabel(359), 'North'));
+    test(
+      '315° is North-West',
+      () => expect(DistanceUtils.bearingLabel(315), 'North-West'),
+    );
+    test(
+      '359° is North',
+      () => expect(DistanceUtils.bearingLabel(359), 'North'),
+    );
   });
 
   group('DistanceUtils.travelTime', () {

@@ -8,11 +8,7 @@ import 'package:mobile_flutter/features/merch/print_style/print_style_textures.d
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 /// Builds a WxH RGBA buffer. [pixel] returns (r,g,b,a) for a coordinate.
-Uint8List buildRgba(
-  int w,
-  int h,
-  List<int> Function(int x, int y) pixel,
-) {
+Uint8List buildRgba(int w, int h, List<int> Function(int x, int y) pixel) {
   final out = Uint8List(w * h * 4);
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
@@ -66,24 +62,24 @@ void main() {
   group('computeArtworkDetail', () {
     // A busy, fully-inked checkerboard: max edge density + full coverage.
     ArtworkDetail busy() => computeArtworkDetail(
-          buildRgba(32, 32, (x, y) {
-            final on = (x + y).isEven;
-            final v = on ? 255 : 0;
-            return [v, v, v, 255];
-          }),
-          32,
-          32,
-        );
+      buildRgba(32, 32, (x, y) {
+        final on = (x + y).isEven;
+        final v = on ? 255 : 0;
+        return [v, v, v, 255];
+      }),
+      32,
+      32,
+    );
 
     // A sparse design: small uniform opaque block on a transparent field.
     ArtworkDetail sparse() => computeArtworkDetail(
-          buildRgba(32, 32, (x, y) {
-            final inBlock = x >= 12 && x < 20 && y >= 12 && y < 20;
-            return inBlock ? [10, 120, 200, 255] : [0, 0, 0, 0];
-          }),
-          32,
-          32,
-        );
+      buildRgba(32, 32, (x, y) {
+        final inBlock = x >= 12 && x < 20 && y >= 12 && y < 20;
+        return inBlock ? [10, 120, 200, 255] : [0, 0, 0, 0];
+      }),
+      32,
+      32,
+    );
 
     test('busy artwork has higher protection than sparse', () {
       expect(busy().protection, greaterThan(sparse().protection));
@@ -101,13 +97,13 @@ void main() {
     test('protection is monotonic in coverage (edge held flat)', () {
       // Uniform opaque colour → zero interior edges; only coverage varies.
       ArtworkDetail withCoverage(int opaqueRows) => computeArtworkDetail(
-            buildRgba(16, 16, (x, y) {
-              final opaque = y < opaqueRows;
-              return opaque ? [80, 80, 80, 255] : [80, 80, 80, 0];
-            }),
-            16,
-            16,
-          );
+        buildRgba(16, 16, (x, y) {
+          final opaque = y < opaqueRows;
+          return opaque ? [80, 80, 80, 255] : [80, 80, 80, 0];
+        }),
+        16,
+        16,
+      );
       final low = withCoverage(4);
       final high = withCoverage(12);
       expect(high.coverage, greaterThan(low.coverage));

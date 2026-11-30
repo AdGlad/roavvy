@@ -16,24 +16,15 @@ import 'package:mobile_flutter/features/merch/grid_clip_shape_orientation.dart';
 void main() {
   group('isPortraitForClipShape — no natural orientation', () {
     test('returns null for GridClipShape.none regardless of code', () async {
-      expect(
-        await isPortraitForClipShape(GridClipShape.none, 'AU'),
-        isNull,
-      );
+      expect(await isPortraitForClipShape(GridClipShape.none, 'AU'), isNull);
     });
 
     test('returns null for GridClipShape.heart regardless of code', () async {
-      expect(
-        await isPortraitForClipShape(GridClipShape.heart, 'AU'),
-        isNull,
-      );
+      expect(await isPortraitForClipShape(GridClipShape.heart, 'AU'), isNull);
     });
 
     test('returns null for GridClipShape.circle regardless of code', () async {
-      expect(
-        await isPortraitForClipShape(GridClipShape.circle, 'AU'),
-        isNull,
-      );
+      expect(await isPortraitForClipShape(GridClipShape.circle, 'AU'), isNull);
     });
 
     test('returns null when clipCode is null, for any shape', () async {
