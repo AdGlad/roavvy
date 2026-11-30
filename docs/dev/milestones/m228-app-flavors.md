@@ -98,3 +98,10 @@
 4. Optionally put `google-services.json` in `android/app/src/dev/`.
 5. **App Check:** register `com.roavvy.dev` (App Attest) in roavvy-dev and add a debug token for the simulator.
 6. **Owner:** move the prod plist from `ios/Runner/` to `ios/config/prod/` in the main checkout. The build falls back with a warning until then.
+
+**Simulator check (2026-11-30, iPhone 16 Pro, Debug-dev):**
+- Roavvy Dev launches.
+- Startup log: `env: dev (roavvy-dev)` → `firebase-and-notifications-ready` → `appcheck-activated` (App Check debug token issued) → `remote-config-initialised` → `database-opened-calling-runApp`.
+- Remote Config network calls go to `firebaseremoteconfig.googleapis.com/v1/projects/roavvy-dev`, with no Firebase errors.
+- The sign-in screen shows the orange DEV ribbon and Apple, Google, email and anonymous sign-in, with no Facebook button.
+- Anonymous or Firestore sign-in was **not** exercised: there's no tap automation on the simulator.
