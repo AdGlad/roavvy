@@ -21,6 +21,7 @@ import {
   shopifyStorefrontToken,
 } from './env';
 import { PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS } from './printDimensions';
+import { canonicalVariantGid, priceVariantGids, storeVariantGid } from './catalogue';
 export { scheduleDailyChallenge, getDailyChallenge } from './dailyChallenge';
 export { critiqueDesigns } from './aiCritic';
 
@@ -183,13 +184,11 @@ export function normalizeBuyerCountry(raw: string | undefined, fallback = 'AU'):
 // ── getMerchPrices ────────────────────────────────────────────────────────────
 
 // Representative Storefront ProductVariant GIDs used only to fetch a live
-// "from" price. These are the SAME known-good variant IDs the cart uses (see
-// printDimensions.ts), so the query resolves reliably — unlike a hardcoded
-// product ID, which silently returns null if the product is recreated or not
-// published to the Storefront sales channel (the cause of the stale-fallback
-// price bug).
-const TSHIRT_PRICE_VARIANT_GID = 'gid://shopify/ProductVariant/47577103466683';
-const POSTER_PRICE_VARIANT_GID = 'gid://shopify/ProductVariant/47577104318651';
+// "from" price come from catalogue.ts, per environment. They are the SAME
+// known-good variant IDs the cart uses, so the query resolves reliably —
+// unlike a hardcoded product ID, which silently returns null if the product is
+// recreated or not published to the Storefront sales channel. Posters are
+// prod-only: on dev the poster price is null ("confirmed at checkout").
 
 const MERCH_PRICES_QUERY = `
   query GetMerchPrices($ids: [ID!]!, $country: CountryCode) @inContext(country: $country) {
@@ -223,7 +222,7 @@ interface ShopifyPricesResponse {
  */
 export const getMerchPrices = onCall<
   { countryCode?: string },
-  Promise<{ tshirtPrice: ShopifyMoneyV2; posterPrice: ShopifyMoneyV2 }>
+  Promise<{ tshirtPrice: ShopifyMoneyV2; posterPrice: ShopifyMoneyV2 | null }>
 >({ secrets: STOREFRONT_SECRETS }, async (request) => {
   assertCommerceEnabled();
   const storefrontToken = shopifyStorefrontToken.value();
@@ -234,6 +233,11 @@ export const getMerchPrices = onCall<
 
   // Validate and normalise the country code (must be 2-letter uppercase alpha).
   const country = normalizeBuyerCountry(request.data.countryCode, 'GB');
+  const priceGids = priceVariantGids();
+  if (!priceGids.tshirt) {
+    throw new HttpsError('internal', 'No tee variant in this store.');
+  }
+  const queryIds = [priceGids.tshirt, ...(priceGids.poster ? [priceGids.poster] : [])];
 
   const shopifyRes = await fetch(
     `https://${storeDomain}/api/2025-01/graphql.json`,
@@ -246,7 +250,7 @@ export const getMerchPrices = onCall<
       body: JSON.stringify({
         query: MERCH_PRICES_QUERY,
         variables: {
-          ids: [TSHIRT_PRICE_VARIANT_GID, POSTER_PRICE_VARIANT_GID],
+          ids: queryIds,
           country,
         },
       }),
@@ -271,10 +275,12 @@ export const getMerchPrices = onCall<
     const node = nodes.find((n) => n?.id === gid) ?? nodes[fallbackIndex];
     return node?.product?.priceRange?.minVariantPrice ?? node?.price;
   };
-  const tshirt = priceOf(TSHIRT_PRICE_VARIANT_GID, 0);
-  const poster = priceOf(POSTER_PRICE_VARIANT_GID, 1);
+  const tshirt = priceOf(priceGids.tshirt, 0);
+  // No poster in this store (dev): null, which the app shows as
+  // "Price confirmed at checkout".
+  const poster = priceGids.poster ? priceOf(priceGids.poster, 1) : null;
 
-  if (!tshirt || !poster) {
+  if (!tshirt || poster === undefined) {
     console.error(
       '[getMerchPrices] incomplete price data — raw response:',
       JSON.stringify(shopifyData)
@@ -327,7 +333,7 @@ export const createMerchCart = onCall<
     console.log(`[cart] ${fnElapsed()} auth ok uid=${uid}`);
 
     // Input validation
-    const { variantId, buyerCountry, selectedCountryCodes, quantity, cardId, clientCardBase64, frontImageBase64, backImageBase64, artworkConfirmationId, mockupApprovalId, frontPosition, backPosition, giftSubject, giftMessage, clientConfigId } = request.data;
+    const { variantId: rawVariantId, buyerCountry, selectedCountryCodes, quantity, cardId, clientCardBase64, frontImageBase64, backImageBase64, artworkConfirmationId, mockupApprovalId, frontPosition, backPosition, giftSubject, giftMessage, clientConfigId } = request.data;
     // M195: buyer's country → Shopify presentment currency. Defaults to 'AU'
     // (not the store default GBP). Distinct from selectedCountryCodes, which are
     // the design's travel countries and must NOT drive currency.
@@ -336,9 +342,11 @@ export const createMerchCart = onCall<
     const effectiveFrontPosition: string = (typeof frontPosition === 'string' && frontPosition.length > 0) ? frontPosition : 'center';
     // 'center' | 'none' — defaults to 'center'
     const effectiveBackPosition: string = (typeof backPosition === 'string' && backPosition.length > 0) ? backPosition : 'center';
-    if (!variantId || typeof variantId !== 'string') {
+    if (!rawVariantId || typeof rawVariantId !== 'string') {
       throw new HttpsError('invalid-argument', 'variantId is required.');
     }
+    // Internal tables are keyed by prod GIDs; a dev-store GID maps back (M229).
+    const variantId = canonicalVariantGid(rawVariantId);
     if (
       !Array.isArray(selectedCountryCodes) ||
       selectedCountryCodes.length === 0
@@ -365,6 +373,14 @@ export const createMerchCart = onCall<
       throw new HttpsError(
         'invalid-argument',
         `Unknown variantId: ${variantId}`
+      );
+    }
+    // The GID in THIS environment's Shopify store (posters are prod-only).
+    const cartVariantGid = storeVariantGid(variantId);
+    if (!cartVariantGid) {
+      throw new HttpsError(
+        'failed-precondition',
+        'This product is not available in this environment.'
       );
     }
 
@@ -665,7 +681,7 @@ export const createMerchCart = onCall<
     }
 
     const variables = {
-      lines: [{ merchandiseId: variantId, quantity }],
+      lines: [{ merchandiseId: cartVariantGid, quantity }],
       attributes: [{ key: 'merchConfigId', value: configId }],
       // M195: presents the buyer's currency on the checkout page.
       country: effectiveBuyerCountry,
@@ -963,7 +979,7 @@ export const shopifyOrderCreated = onRequest(
       return;
     }
 
-    const printfulVariantId = PRINTFUL_VARIANT_IDS[config.variantId];
+    const printfulVariantId = PRINTFUL_VARIANT_IDS[canonicalVariantGid(config.variantId)];
     if (!printfulVariantId) {
       console.error(
         `[shopifyOrderCreated] No Printful variant ID for Shopify GID: ${config.variantId}`
@@ -1107,7 +1123,7 @@ async function _regeneratePrintFile(
   config: MerchConfig,
   shopifyOrderId: string
 ): Promise<{ backPrintFileSignedUrl: string } | null> {
-  const printDims = PRINT_DIMENSIONS[config.variantId];
+  const printDims = PRINT_DIMENSIONS[canonicalVariantGid(config.variantId)];
   if (!printDims) {
     console.error(
       `[_regeneratePrintFile] No print dimensions for variant ${config.variantId}`

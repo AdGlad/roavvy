@@ -79,6 +79,16 @@ describe('Shopify store domain', () => {
     expect(allowedShopifyStoreDomain()).toBeNull();
   });
 
+  test("dev refuses the live store's myshopify domain", () => {
+    setEnv({ GCLOUD_PROJECT: 'roavvy-dev', ROAVVY_ENV: 'dev', SHOPIFY_STORE_DOMAIN: 'z8utts-zq.myshopify.com' });
+    expect(allowedShopifyStoreDomain()).toBeNull();
+  });
+
+  test('prod allows the live myshopify domain', () => {
+    setEnv({ GCLOUD_PROJECT: 'roavvy-prod', ROAVVY_ENV: 'prod', SHOPIFY_STORE_DOMAIN: 'z8utts-zq.myshopify.com' });
+    expect(allowedShopifyStoreDomain()).toBe('z8utts-zq.myshopify.com');
+  });
+
   test('dev allows a dev store', () => {
     setEnv({ GCLOUD_PROJECT: 'roavvy-dev', ROAVVY_ENV: 'dev', SHOPIFY_STORE_DOMAIN: 'roavvy-dev.myshopify.com' });
     expect(allowedShopifyStoreDomain()).toBe('roavvy-dev.myshopify.com');

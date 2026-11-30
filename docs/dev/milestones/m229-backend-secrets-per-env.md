@@ -45,15 +45,25 @@ Today **dev and prod Functions share one gitignored `.env`**, so dev uses the **
 - **`firebase_options.dart`:** checked. It holds only public Firebase client API keys.
 - **`extensions/delete-user-data.env` (prod bucket) and `.env.roavvy-dev` (dev bucket):** committed. They contain no secrets.
 
+**Shopify dev store (2026-11-30):**
+- Done:
+  - dev store `roavvy-dev.myshopify.com` and the "Roavvy Dev" app (`infra/shopify/roavvy-dev/`);
+  - `SHOPIFY_CLIENT_SECRET` and `SHOPIFY_STOREFRONT_TOKEN` set in roavvy-dev Secret Manager;
+  - `SHOPIFY_STORE_DOMAIN` set in `.env.roavvy-dev`.
+- Outside prod, both live store domains are refused: `roavvy.myshopify.com` and `z8utts-zq.myshopify.com`.
+- **Per-env catalogue** (`apps/functions/src/catalogue.ts`):
+  - Internal tables stay keyed by prod GIDs, and incoming dev GIDs are mapped back to them.
+  - Cart lines use this store's GID.
+  - Posters are prod-only. On dev, `getMerchPrices` returns `posterPrice: null` (the app shows "Price confirmed at checkout"), and a poster cart fails with `failed-precondition`.
+- **Pending (owner):** the Printful dev store. `PRINTFUL_API_KEY` is **not yet set** on roavvy-dev.
+- **Follow-up after M228 / PR #185 merges:** `apps/mobile_flutter/lib/features/merch/merch_variant_lookup.dart` hard-codes prod GIDs. It should pick dev GIDs from `AppEnv`. Until then, dev functions accept prod GIDs and map them.
+
 **Owner steps (before the next functions deploy to either project):**
 1. **roavvy-prod:**
    - Run `scripts/secrets/set-secrets.sh roavvy-prod` with today's values from `apps/functions/.env`.
    - Then delete the secret lines from `apps/functions/.env`, or the whole file. The CLI rejects a name that is both a `.env` var and a secret.
    - **A prod functions deploy fails until this is done.**
-2. **roavvy-dev:**
-   - Create a Shopify development store and set `SHOPIFY_STORE_DOMAIN` in `.env.roavvy-dev`.
-   - Create a separate Printful store, or reuse the prod key: dev orders are always drafts.
-   - Run `scripts/secrets/set-secrets.sh roavvy-dev`.
+2. **roavvy-dev:** the Shopify part is done. Still to do: create a separate Printful store (or reuse the prod key, since dev orders are always drafts), then run `firebase functions:secrets:set PRINTFUL_API_KEY --project roavvy-dev`.
 3. **Webhooks:** register each environment's `orders/create` (Shopify) and mockup (Printful) webhooks to that project's function URLs.
 4. **Facebook:**
    - Rotate the app secret in Meta: App settings → Basic → App secret → Reset.

@@ -50,8 +50,14 @@ export const roavvyLogoUrl = defineString('ROAVVY_LOGO_URL', {
 // ── Environment detection ───────────────────────────────────────────────────
 export const PROD_PROJECT_ID = 'roavvy-prod';
 
-/** The live store. Dev functions must never talk to it. */
-export const PROD_SHOPIFY_DOMAIN = 'roavvy.myshopify.com';
+/**
+ * The live store's domains: its primary domain and its real `.myshopify.com`
+ * domain. Dev functions must never talk to either.
+ */
+export const PROD_SHOPIFY_DOMAINS: readonly string[] = [
+  'roavvy.myshopify.com',
+  'z8utts-zq.myshopify.com',
+];
 
 function currentProjectId(): string {
   try {
@@ -93,7 +99,7 @@ export function printfulOrderUrl(isTestOrder: boolean): string {
 export function allowedShopifyStoreDomain(): string | null {
   const domain = shopifyStoreDomain.value().trim();
   if (!domain) return null;
-  if (!isProdEnvironment() && domain.toLowerCase() === PROD_SHOPIFY_DOMAIN) {
+  if (!isProdEnvironment() && PROD_SHOPIFY_DOMAINS.includes(domain.toLowerCase())) {
     console.error('[env] refusing the live Shopify store outside prod');
     return null;
   }
