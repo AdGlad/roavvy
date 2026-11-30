@@ -23,7 +23,7 @@ import 'core/providers.dart';
 import 'features/heritage/world_heritage_lookup_service.dart';
 import 'data/db/roavvy_database.dart';
 
-import 'firebase_options.dart';
+import 'core/env/app_env.dart';
 
 /// Startup breadcrumb visible in the Xcode console / Console.app in ALL build
 /// modes (uses print, not debugPrint, so release builds emit it too). Used to
@@ -57,9 +57,7 @@ Future<void> main() async {
     // launch. Failure here is survivable (no account → designs stay with the
     // device), so it must not take the dev build down with it either.
     try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
+      await Firebase.initializeApp(options: AppEnv.current.firebaseOptions);
     } catch (e) {
       _stage('STUDIO_V2: Firebase unavailable ($e) — device-scoped');
     }
@@ -117,11 +115,10 @@ Future<void> main() async {
 
         // Notification plugin init is local and independent of Firebase —
         // run both concurrently.
+        _stage('env: ${AppEnv.current.name} (${AppEnv.current.projectId})');
         await (
           NotificationService.instance.init(),
-          Firebase.initializeApp(
-            options: DefaultFirebaseOptions.currentPlatform,
-          ),
+          Firebase.initializeApp(options: AppEnv.current.firebaseOptions),
         ).wait;
         _stage('firebase-and-notifications-ready');
 

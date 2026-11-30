@@ -82,6 +82,30 @@ describe('COMMERCE_ENABLED on', () => {
     await expect(call(getMerchPrices, { countryCode: 'GB' })).rejects
       .toMatchObject({ code: 'internal' });
   });
+
+  test('on dev, getMerchPrices queries only the dev tee; poster price is null', async () => {
+    process.env['GCLOUD_PROJECT'] = 'roavvy-dev';
+    process.env['ROAVVY_ENV'] = 'dev';
+    process.env['SHOPIFY_STOREFRONT_TOKEN'] = 'tok';
+    process.env['SHOPIFY_STORE_DOMAIN'] = 'roavvy-dev.myshopify.com';
+    const devTee = 'gid://shopify/ProductVariant/48028779249753';
+    const money = { amount: '29.99', currencyCode: 'GBP' };
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ data: { nodes: [{ id: devTee, price: money }] } }),
+    });
+    try {
+      const res = await call(getMerchPrices, { countryCode: 'GB' });
+      expect(res).toEqual({ tshirtPrice: money, posterPrice: null });
+      const [url, init] = mockFetch.mock.calls[0];
+      expect(url).toContain('roavvy-dev.myshopify.com');
+      expect(JSON.parse(init.body).variables.ids).toEqual([devTee]);
+    } finally {
+      for (const k of ['GCLOUD_PROJECT', 'ROAVVY_ENV', 'SHOPIFY_STOREFRONT_TOKEN', 'SHOPIFY_STORE_DOMAIN']) {
+        delete process.env[k];
+      }
+    }
+  });
 });
 
 describe('COMMERCE_ENABLED unset', () => {

@@ -30,6 +30,24 @@ android {
         versionName = flutter.versionName
     }
 
+    // M228 / ADR-187: Roavvy Dev (roavvy-dev) and Roavvy (roavvy-prod) install
+    // side by side. Firebase options come from Dart (AppEnv); the per-flavor
+    // google-services.json files under src/<flavor>/ are kept for reference
+    // (the google-services Gradle plugin is not applied).
+    flavorDimensions += "env"
+    productFlavors {
+        create("dev") {
+            dimension = "env"
+            applicationId = "com.roavvy.dev"
+            manifestPlaceholders["appName"] = "Roavvy Dev"
+        }
+        create("prod") {
+            dimension = "env"
+            applicationId = "com.roavvy.prod"
+            manifestPlaceholders["appName"] = "Roavvy"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

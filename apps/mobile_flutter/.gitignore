@@ -46,3 +46,5 @@ app.*.map.json
 
 # Test coverage output
 coverage/
+# M228: per-flavor Firebase config (download from the Firebase console)
+ios/config/*/GoogleService-Info.plist

@@ -1,0 +1,52 @@
+import { isProdEnvironment } from './env';
+import devGidMap from './assets/shopify/prod_to_dev_gids.json';
+
+/**
+ * Per-environment Shopify catalogue (M229).
+ *
+ * The functions' own tables (PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS) are keyed
+ * by the PROD Shopify variant GIDs. The roavvy-dev development store has its
+ * own copy of the tee product with different GIDs
+ * (infra/shopify/roavvy-dev/prod_to_dev_gids.json, mirrored into
+ * src/assets/shopify/). The poster product was NOT copied: posters are
+ * prod-only.
+ *
+ * Until the app picks GIDs per environment (follow-up after M228/#185), a dev
+ * build may still send prod GIDs, so dev accepts both forms.
+ */
+
+const PROD_TO_DEV: Record<string, string> = devGidMap.variants;
+const DEV_TO_PROD: Record<string, string> = Object.fromEntries(
+  Object.entries(PROD_TO_DEV).map(([prod, dev]) => [dev, prod]),
+);
+
+/** Prod GID of the tee variant used for the "from" price. */
+export const PROD_TSHIRT_PRICE_VARIANT_GID = 'gid://shopify/ProductVariant/47577103466683';
+/** Prod GID of the poster variant used for the "from" price (prod only). */
+export const PROD_POSTER_PRICE_VARIANT_GID = 'gid://shopify/ProductVariant/47577104318651';
+
+/**
+ * The prod-keyed GID for internal lookups (print dimensions, Printful
+ * variant). Dev GIDs are mapped back; anything else passes through.
+ */
+export function canonicalVariantGid(gid: string): string {
+  return DEV_TO_PROD[gid] ?? gid;
+}
+
+/**
+ * The GID to send to THIS environment's Shopify store, or null when the
+ * variant does not exist there (e.g. a poster on dev).
+ */
+export function storeVariantGid(gid: string): string | null {
+  const prodGid = canonicalVariantGid(gid);
+  if (isProdEnvironment()) return prodGid;
+  return PROD_TO_DEV[prodGid] ?? null;
+}
+
+/** Storefront GIDs to query for the "from" prices in this environment. */
+export function priceVariantGids(): { tshirt: string | null; poster: string | null } {
+  return {
+    tshirt: storeVariantGid(PROD_TSHIRT_PRICE_VARIANT_GID),
+    poster: storeVariantGid(PROD_POSTER_PRICE_VARIANT_GID),
+  };
+}

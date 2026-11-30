@@ -11,6 +11,7 @@ import 'merch_cart_repository.dart';
 import 'merch_order_confirmation_screen.dart';
 import 'merch_post_purchase_screen.dart';
 import 'merch_variant_lookup.dart';
+import '../../core/env/app_env.dart';
 
 // ── Providers ─────────────────────────────────────────────────────────────────
 
@@ -184,7 +185,7 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
     final uri = base.replace(
       queryParameters: {
         ...base.queryParameters,
-        'return_to': 'roavvy://return',
+        'return_to': '${AppEnv.current.urlScheme}://return',
       },
     );
     if (!mounted) return;

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # M189 / ADR-180: build the App Store IPA for the free (commerce-off) app.
+# M228 / ADR-187: always the prod flavor (com.roavvy.prod → roavvy-prod).
 #
 # Usage: scripts/build_ios_release.sh [--dry-run] [--build-number N] [extra flutter args]
 #
@@ -19,9 +20,12 @@ while [[ $# -gt 0 ]]; do
     --build-number) ARGS+=("--build-number=$2"); shift ;;
     -t|--target) [[ "$2" == "lib/main.dart" ]] || fail "target must be lib/main.dart (got $2)"; shift ;;
     --target=*) [[ "${1#--target=}" == "lib/main.dart" ]] || fail "target must be lib/main.dart (got ${1#--target=})" ;;
+    --flavor|--flavor=*) fail "the release script always builds --flavor prod" ;;
     --dart-define-from-file*) fail "--dart-define-from-file is not allowed; pass defines explicitly" ;;
     --debug|--profile) fail "$1: only release builds are allowed" ;;
     *)
+      [[ "$1" == *"ROAVVY_ENV="* || ( "$1" == "--dart-define" && "${2:-}" == ROAVVY_ENV=* ) ]] \
+        && fail "ROAVVY_ENV is set by the script (prod)"
       for key in "${FORBIDDEN[@]}"; do
         [[ "$1" == *"$key="* ]] && fail "$key must not be set in a release build"
         [[ "$1" == "--dart-define" && "${2:-}" == "$key="* ]] && fail "$key must not be set in a release build"
@@ -37,7 +41,7 @@ for key in "${FORBIDDEN[@]}"; do
 done
 [[ -z "${DART_DEFINES:-}" ]] || fail "DART_DEFINES is set in the environment"
 
-CMD=(flutter build ipa --release -t lib/main.dart ${ARGS[@]+"${ARGS[@]}"})
+CMD=(flutter build ipa --release --flavor prod --dart-define=ROAVVY_ENV=prod -t lib/main.dart ${ARGS[@]+"${ARGS[@]}"})
 echo "build_ios_release: ${CMD[*]}"
 [[ $DRY_RUN -eq 1 ]] && exit 0
 

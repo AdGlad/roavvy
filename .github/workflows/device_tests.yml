@@ -54,7 +54,8 @@ jobs:
             > ~/Library/MobileDevice/Provisioning\ Profiles/roavvy-distribution.mobileprovision
 
       - name: Build iOS app (compile only)
-        run: flutter build ios --release --no-codesign
+        # ADR-187 / M228: the live app is the prod flavor.
+        run: flutter build ios --release --flavor prod --no-codesign --dart-define=ROAVVY_ENV=prod
         working-directory: apps/mobile_flutter
 
       - name: Build XCTest runner via xcodebuild
@@ -63,7 +64,7 @@ jobs:
           PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID"             /dev/stdin <<< $(security cms -D -i             ~/Library/MobileDevice/Provisioning\ Profiles/roavvy-distribution.mobileprovision))
           xcodebuild build-for-testing \
             -workspace ios/Runner.xcworkspace \
-            -scheme Runner \
+            -scheme prod \
             -destination "generic/platform=iOS" \
             -derivedDataPath build/xctest \
             CODE_SIGN_STYLE=Manual \

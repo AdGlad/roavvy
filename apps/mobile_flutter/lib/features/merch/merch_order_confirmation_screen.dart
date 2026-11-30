@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers.dart';
 import 'merch_share_exporter.dart';
 import 'shopify_pricing_repository.dart';
+import '../../core/env/app_env.dart';
 
 // Colour swatches — mirrors _kSwatchColours in local_mockup_preview_screen.dart.
 const _swatchColours = <String, Color>{
@@ -675,7 +676,7 @@ class _CheckoutProcessingScreenState
     final uri = base.replace(
       queryParameters: {
         ...base.queryParameters,
-        'return_to': 'roavvy://return',
+        'return_to': '${AppEnv.current.urlScheme}://return',
       },
     );
     if (!mounted) return;
