@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/env/app_env.dart';
 import '../../core/providers.dart';
 import '../account/account_deletion_service.dart';
 import '../legal/terms_screen.dart';
@@ -282,6 +284,19 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                   _SectionHeader('Legal'),
                   _termsTile(),
                   _privacyPolicyTile(),
+                  // ADR-187: which backend this build talks to. Shown in every
+                  // non-prod build, and in debug prod builds (live data!).
+                  if (!AppEnv.current.isProd || kDebugMode) ...[
+                    _SectionHeader('About'),
+                    ListTile(
+                      key: const Key('about-environment'),
+                      leading: const Icon(Icons.dns_outlined),
+                      title: const Text('Environment'),
+                      subtitle: Text(
+                        '${AppEnv.current.name} · ${AppEnv.current.projectId}',
+                      ),
+                    ),
+                  ],
                 ],
               ),
     );

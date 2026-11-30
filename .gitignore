@@ -149,3 +149,5 @@ design_studio/contact_sheets/signature/*/all-*/
 
 # Lab QA contact-sheet output (generated)
 design_studio/contact_sheets/
+# M228: per-flavor Firebase config (download from the Firebase console)
+apps/mobile_flutter/ios/config/*/GoogleService-Info.plist

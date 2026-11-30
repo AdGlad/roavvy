@@ -10,7 +10,7 @@ import 'package:country_lookup/country_lookup.dart';
 import 'package:region_lookup/region_lookup.dart';
 
 import 'core/providers.dart';
-import 'firebase_options.dart';
+import 'core/env/app_env.dart';
 import 'data/db/roavvy_database.dart';
 import 'features/studio_v2_commerce/studio_v2_entry.dart';
 
@@ -30,9 +30,7 @@ Future<void> main() async {
   // launch. Failure is survivable (no account → designs stay with the device),
   // so it must not take this entrypoint down either.
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    await Firebase.initializeApp(options: AppEnv.current.firebaseOptions);
   } catch (e) {
     debugPrint('[studio_v2] Firebase unavailable ($e) — device-scoped');
   }

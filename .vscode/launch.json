@@ -1,0 +1,35 @@
+{
+  // ADR-187 / M228: Roavvy Dev is the default. Prod runs talk to LIVE data.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Roavvy Dev (roavvy-dev)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/mobile_flutter",
+      "program": "lib/main.dart",
+      "args": ["--flavor", "dev", "--dart-define=ROAVVY_ENV=dev"]
+    },
+    {
+      "name": "Roavvy Dev + commerce",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/mobile_flutter",
+      "program": "lib/main.dart",
+      "args": [
+        "--flavor",
+        "dev",
+        "--dart-define=ROAVVY_ENV=dev",
+        "--dart-define=ROAVVY_COMMERCE=true"
+      ]
+    },
+    {
+      "name": "Roavvy PROD (live data!)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/mobile_flutter",
+      "program": "lib/main.dart",
+      "args": ["--flavor", "prod", "--dart-define=ROAVVY_ENV=prod"]
+    }
+  ]
+}
