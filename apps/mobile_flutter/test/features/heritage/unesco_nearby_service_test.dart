@@ -57,12 +57,12 @@ const _testJson = '''
 ]
 ''';
 
-double _haversineKm(
-    double lat1, double lng1, double lat2, double lng2) {
+double _haversineKm(double lat1, double lng1, double lat2, double lng2) {
   const r = 6371.0;
   final dLat = (lat2 - lat1) * math.pi / 180;
   final dLng = (lng2 - lng1) * math.pi / 180;
-  final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+  final a =
+      math.sin(dLat / 2) * math.sin(dLat / 2) +
       math.cos(lat1 * math.pi / 180) *
           math.cos(lat2 * math.pi / 180) *
           math.sin(dLng / 2) *
@@ -124,8 +124,10 @@ void main() {
     test('results are sorted by distanceKm ascending', () {
       final results = service.sitesWithin(0, 0, 1000, {});
       for (var i = 0; i < results.length - 1; i++) {
-        expect(results[i].distanceKm,
-            lessThanOrEqualTo(results[i + 1].distanceKm));
+        expect(
+          results[i].distanceKm,
+          lessThanOrEqualTo(results[i + 1].distanceKm),
+        );
       }
     });
 

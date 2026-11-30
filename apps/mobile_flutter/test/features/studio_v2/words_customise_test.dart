@@ -113,7 +113,12 @@ void main() {
       addTearDown(c.dispose);
       final ids = c.wordChoices().map((x) => x.id).toList();
       expect(ids, ['titleFont', 'textPlacement', 'textCase']);
-      for (final banned in ['textColour', 'textSize', 'textScale', 'rotation']) {
+      for (final banned in [
+        'textColour',
+        'textSize',
+        'textScale',
+        'rotation',
+      ]) {
         expect(ids, isNot(contains(banned)));
       }
     });
@@ -128,7 +133,11 @@ void main() {
         LabShowcaseGenerator.titleFonts,
       );
       for (final o in choiceNamed(c, 'titleFont').options) {
-        expect(o.sample, isNotNull, reason: 'a face has to be seen to be picked');
+        expect(
+          o.sample,
+          isNotNull,
+          reason: 'a face has to be seen to be picked',
+        );
         expect(o.fontFamily, o.id);
       }
     });
@@ -212,7 +221,8 @@ void main() {
       final (style, styled) = c.vibeStyleOptions()[LabStyle.retro.index];
       c.onStyleTap(style, styled);
       c.commitFineTune(
-        c.colourChoices()
+        c
+            .colourChoices()
             .firstWhere((x) => x.id == 'printStyle')
             .write(c.current, 'riso'),
       );
@@ -282,15 +292,9 @@ void main() {
       tester,
     ) async {
       await pumpWords(tester);
-      await tester.enterText(
-        find.byKey(const Key('v2-title-field')),
-        'A' * 80,
-      );
+      await tester.enterText(find.byKey(const Key('v2-title-field')), 'A' * 80);
       await tester.pump();
-      expect(
-        controller.currentTitle.length,
-        StudioController.maxTitleLength,
-      );
+      expect(controller.currentTitle.length, StudioController.maxTitleLength);
       expect(find.text('30/30'), findsOneWidget);
     });
 
@@ -316,7 +320,8 @@ void main() {
       c.setGarment('#FF1B2B');
       c.setSize(SizeClass.small);
       c.commitFineTune(
-        c.colourChoices()
+        c
+            .colourChoices()
             .firstWhere((x) => x.id == 'printStyle')
             .write(c.current, 'riso'),
       );
@@ -381,7 +386,10 @@ void main() {
       // where there is nothing for the type controls to treat.
       controller.commitTitle('');
       await pumpWords(tester);
-      expect(find.byKey(const Key('v2-finetune-choice-titleFont')), findsNothing);
+      expect(
+        find.byKey(const Key('v2-finetune-choice-titleFont')),
+        findsNothing,
+      );
 
       await tester.enterText(
         find.byKey(const Key('v2-title-field')),

@@ -30,10 +30,11 @@ import 'package:mobile_flutter/photo_scan_channel.dart';
 import 'package:shared_models/shared_models.dart';
 
 GlobePainter? _findScanGlobePainter(WidgetTester tester) {
-  final candidates = tester
-      .widgetList<CustomPaint>(find.byType(CustomPaint))
-      .map((cp) => cp.painter)
-      .whereType<GlobePainter>();
+  final candidates =
+      tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((cp) => cp.painter)
+          .whereType<GlobePainter>();
   return candidates.isEmpty ? null : candidates.first;
 }
 

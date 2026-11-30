@@ -193,15 +193,12 @@ void main() {
 
       await tester.runAsync(() async => renderPrintFiles(c));
 
-      expect(
-        (
-          c.hero.recipeId,
-          c.frontFace.recipeId,
-          c.history.length,
-          c.frontFit,
-        ),
-        before,
-      );
+      expect((
+        c.hero.recipeId,
+        c.frontFace.recipeId,
+        c.history.length,
+        c.frontFit,
+      ), before);
       expect(c.selectedCountryCodes, countries);
     });
   });
@@ -269,7 +266,10 @@ void main() {
 
       var askedFor = (0, 0);
       final printer = ProductionRenderer(
-        _RecordingRenderer(c.service.renderer, (t) => askedFor = (t.width, t.height)),
+        _RecordingRenderer(
+          c.service.renderer,
+          (t) => askedFor = (t.width, t.height),
+        ),
       );
       await tester.runAsync(() async => printer.render(c.hero, spec));
       expect(askedFor, (art.width.round(), art.height.round()));
@@ -316,24 +316,25 @@ void main() {
       expect(left.artworkArea.center.dx, isNot(right.artworkArea.center.dx));
     });
 
-    testWidgets('a full front fills the printable area, a chest logo does not', (
-      tester,
-    ) async {
-      final c = studio();
-      addTearDown(c.dispose);
-      c.setSide(true);
+    testWidgets(
+      'a full front fills the printable area, a chest logo does not',
+      (tester) async {
+        final c = studio();
+        addTearDown(c.dispose);
+        c.setSide(true);
 
-      c.setFrontFit(FrontFit.full);
-      final full = tshirtPrintSpec(frontPlacementOf(c))!;
-      c.setFrontFit(FrontFit.chest);
-      final chest = tshirtPrintSpec(frontPlacementOf(c))!;
+        c.setFrontFit(FrontFit.full);
+        final full = tshirtPrintSpec(frontPlacementOf(c))!;
+        c.setFrontFit(FrontFit.chest);
+        final chest = tshirtPrintSpec(frontPlacementOf(c))!;
 
-      expect(
-        full.artworkArea.height,
-        greaterThan(chest.artworkArea.height * 3),
-        reason: 'these are not the same print',
-      );
-    });
+        expect(
+          full.artworkArea.height,
+          greaterThan(chest.artworkArea.height * 3),
+          reason: 'these are not the same print',
+        );
+      },
+    );
 
     testWidgets('rendering the front leaves the back alone', (tester) async {
       final c = studio();
@@ -349,7 +350,10 @@ void main() {
           c.hero,
           tshirtPrintSpec(PrintPlacement.backFull)!,
         );
-        await printer.render(c.frontFace, tshirtPrintSpec(frontPlacementOf(c))!);
+        await printer.render(
+          c.frontFace,
+          tshirtPrintSpec(frontPlacementOf(c))!,
+        );
         backWithFront = await printer.render(
           c.hero,
           tshirtPrintSpec(PrintPlacement.backFull)!,
@@ -422,10 +426,7 @@ void main() {
     ) async {
       final c = studio();
       addTearDown(c.dispose);
-      const moved = MockupTransform(
-        translation: Offset(0.2, -0.1),
-        scale: 1.3,
-      );
+      const moved = MockupTransform(translation: Offset(0.2, -0.1), scale: 1.3);
 
       late ProductionArtwork still, shifted;
       await tester.runAsync(() async {
@@ -433,7 +434,10 @@ void main() {
         shifted = (await renderPrintFiles(c, backPlacement: moved)).first;
       });
       expect(shifted.imageHash, isNot(still.imageHash));
-      expect((shifted.widthPx, shifted.heightPx), (still.widthPx, still.heightPx));
+      expect(
+        (shifted.widthPx, shifted.heightPx),
+        (still.widthPx, still.heightPx),
+      );
     });
 
     testWidgets('an arrangement cannot print outside the printable area', (
@@ -448,13 +452,14 @@ void main() {
       c.setFrontFit(FrontFit.chest);
       c.setChestSide(false);
 
-      final spec = tshirtPrintSpec(
-        frontPlacementOf(c),
-        arrangement: const MockupTransform(
-          translation: Offset(0.9, 0.9),
-          scale: 3,
-        ),
-      )!;
+      final spec =
+          tshirtPrintSpec(
+            frontPlacementOf(c),
+            arrangement: const MockupTransform(
+              translation: Offset(0.9, 0.9),
+              scale: 3,
+            ),
+          )!;
 
       late List<int> outside;
       await tester.runAsync(() async {

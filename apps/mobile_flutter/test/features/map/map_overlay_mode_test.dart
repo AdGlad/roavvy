@@ -14,10 +14,7 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    expect(
-      container.read(mapOverlayModeProvider),
-      MapOverlayMode.heatmap,
-    );
+    expect(container.read(mapOverlayModeProvider), MapOverlayMode.heatmap);
   });
 
   test('setting the mode replaces it rather than adding a second flag', () {

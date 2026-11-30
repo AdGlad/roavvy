@@ -13,13 +13,10 @@ class PhotoGpsRepository {
   final RoavvyDatabase _db;
 
   /// Upserts a single GPS location for [assetId].
-  Future<void> store(String assetId, double lat, double lng) =>
-      _db.into(_db.photoGpsCache).insertOnConflictUpdate(
-        PhotoGpsCacheCompanion.insert(
-          assetId: assetId,
-          lat: lat,
-          lng: lng,
-        ),
+  Future<void> store(String assetId, double lat, double lng) => _db
+      .into(_db.photoGpsCache)
+      .insertOnConflictUpdate(
+        PhotoGpsCacheCompanion.insert(assetId: assetId, lat: lat, lng: lng),
       );
 
   /// Bulk upserts a list of locations. More efficient than calling [store]
@@ -49,10 +46,9 @@ class PhotoGpsRepository {
   /// Returns the set of assetIds that already have a cached GPS entry.
   /// Used by [PhotoGpsFetchService] to skip already-processed assets.
   Future<Set<String>> cachedAssetIds() async {
-    final rows = await (_db.select(_db.photoGpsCache)
-          ..orderBy([]))
-        .map((r) => r.assetId)
-        .get();
+    final rows =
+        await (_db.select(_db.photoGpsCache)
+          ..orderBy([])).map((r) => r.assetId).get();
     return rows.toSet();
   }
 }

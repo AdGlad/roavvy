@@ -49,12 +49,10 @@ void main() {
 
     test('single country adds a country-outline option', () {
       final opts = buildFlagClipOptions(codes: const ['au']);
-      expect(
-        opts.any((o) => o.shape == GridClipShape.countryOutline),
-        isTrue,
+      expect(opts.any((o) => o.shape == GridClipShape.countryOutline), isTrue);
+      final outline = opts.firstWhere(
+        (o) => o.shape == GridClipShape.countryOutline,
       );
-      final outline =
-          opts.firstWhere((o) => o.shape == GridClipShape.countryOutline);
       expect(outline.clipCode, 'au');
     });
 
@@ -67,16 +65,16 @@ void main() {
           SilhouetteOption(name: 'Opera House', slug: 'opera'),
         ],
       );
-      expect(opts.any((o) => o.shape == GridClipShape.animalSilhouette), isTrue);
+      expect(
+        opts.any((o) => o.shape == GridClipShape.animalSilhouette),
+        isTrue,
+      );
       expect(opts.any((o) => o.shape == GridClipShape.plantSilhouette), isTrue);
       expect(
         opts.any((o) => o.shape == GridClipShape.landmarkSilhouette),
         isTrue,
       );
-      expect(
-        opts.firstWhere((o) => o.label == 'Kangaroo').clipCode,
-        isNotNull,
-      );
+      expect(opts.firstWhere((o) => o.label == 'Kangaroo').clipCode, isNotNull);
     });
 
     test('continentKey adds a continent-outline option', () {
@@ -84,8 +82,9 @@ void main() {
         codes: const ['fr', 'de'],
         continentKey: 'europe',
       );
-      final continent =
-          opts.firstWhere((o) => o.shape == GridClipShape.continentOutline);
+      final continent = opts.firstWhere(
+        (o) => o.shape == GridClipShape.continentOutline,
+      );
       expect(continent.label, 'Europe');
       expect(continent.clipCode, 'europe');
     });

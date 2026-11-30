@@ -31,9 +31,10 @@ void main() {
     // `flutter test` behaviour byte-identical.
     final env = Platform.environment;
     final label = (env['EXPERIMENT_LABEL'] ?? '').trim();
-    final experimentId = (env['EXPERIMENT_ID'] ?? '').trim().isEmpty
-        ? 'baseline-v$kProceduralEngineVersion'
-        : env['EXPERIMENT_ID']!.trim();
+    final experimentId =
+        (env['EXPERIMENT_ID'] ?? '').trim().isEmpty
+            ? 'baseline-v$kProceduralEngineVersion'
+            : env['EXPERIMENT_ID']!.trim();
     final batchSuffix = label.isEmpty ? '' : '_$label';
 
     final contexts = representativeContexts();
@@ -69,19 +70,26 @@ void main() {
       'seeds': seeds,
       'contexts': [
         for (final e in contexts.entries)
-          {'name': e.key, 'scopeKey': e.value.scopeKey, 'countries': e.value.countryCount}
+          {
+            'name': e.key,
+            'scopeKey': e.value.scopeKey,
+            'countries': e.value.countryCount,
+          },
       ],
       'designCount': designsJson.length,
       'designs': designsJson,
     };
 
     final dir = Directory(
-        '../../design_studio/generated_batches/batch_v$kProceduralEngineVersion$batchSuffix');
+      '../../design_studio/generated_batches/batch_v$kProceduralEngineVersion$batchSuffix',
+    );
     dir.createSync(recursive: true);
-    File('${dir.path}/batch.json')
-        .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(batch));
-    File('${dir.path}/index.html').writeAsStringSync(_html(rows.toString(),
-        designsJson.length, contexts.length, seeds.length));
+    File(
+      '${dir.path}/batch.json',
+    ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(batch));
+    File('${dir.path}/index.html').writeAsStringSync(
+      _html(rows.toString(), designsJson.length, contexts.length, seeds.length),
+    );
 
     // ignore: avoid_print
     print('[batch] archived ${designsJson.length} recipes → ${dir.path}');

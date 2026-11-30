@@ -93,13 +93,12 @@ class _SavedDesignsSheetState extends State<SavedDesignsSheet> {
                   key: const Key('v2-saved-list'),
                   shrinkWrap: true,
                   padding: EdgeInsets.zero,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.66,
-                      ),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.66,
+                  ),
                   itemCount: saved.length,
                   itemBuilder: (context, i) => _card(context, saved[i]),
                 ),
@@ -260,11 +259,7 @@ class _SavedDesignsSheetState extends State<SavedDesignsSheet> {
                     onPressed: () => _toggleFavourite(entry),
                   ),
                 ),
-                Positioned(
-                  bottom: 2,
-                  right: 2,
-                  child: _menu(entry),
-                ),
+                Positioned(bottom: 2, right: 2, child: _menu(entry)),
               ],
             ),
           ),
@@ -293,11 +288,12 @@ class _SavedDesignsSheetState extends State<SavedDesignsSheet> {
     padding: EdgeInsets.zero,
     color: const Color(0xFF23262C),
     icon: const Icon(Icons.more_horiz_rounded, size: 18, color: Colors.white54),
-    onSelected: (value) => switch (value) {
-      'reorder' => _reorder(entry),
-      'duplicate' => _duplicate(entry),
-      _ => _delete(entry),
-    },
+    onSelected:
+        (value) => switch (value) {
+          'reorder' => _reorder(entry),
+          'duplicate' => _duplicate(entry),
+          _ => _delete(entry),
+        },
     itemBuilder:
         (_) => [
           if (widget.onAddToCart != null)

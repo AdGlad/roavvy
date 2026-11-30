@@ -144,10 +144,7 @@ Future<void> _completeCheckout(WidgetTester tester) async {
   // The swipe widget sits below the fold in the test viewport — reveal it first.
   await tester.ensureVisible(find.text('Swipe to confirm order'));
   await tester.pump();
-  await tester.drag(
-    find.text('Swipe to confirm order'),
-    const Offset(1000, 0),
-  );
+  await tester.drag(find.text('Swipe to confirm order'), const Offset(1000, 0));
   // Swipe fires onComplete after a 300 ms delay → pushReplacement to the
   // processing screen, whose initState awaits the (mocked) launchUrl.
   await tester.pump(const Duration(milliseconds: 400));
@@ -177,8 +174,9 @@ void main() {
       expect(find.textContaining('confirmed at checkout'), findsNothing);
     });
 
-    testWidgets('says price confirmed at checkout when exact price is null',
-        (tester) async {
+    testWidgets('says price confirmed at checkout when exact price is null', (
+      tester,
+    ) async {
       await tester.pumpWidget(_wrap(_defaultScreen()));
       await tester.pump();
       // No invented/defaulted amount is shown.
@@ -191,7 +189,10 @@ void main() {
       final observer = _MockNavigatorObserver();
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(navigatorObservers: [observer], home: _defaultScreen()),
+          child: MaterialApp(
+            navigatorObservers: [observer],
+            home: _defaultScreen(),
+          ),
         ),
       );
 

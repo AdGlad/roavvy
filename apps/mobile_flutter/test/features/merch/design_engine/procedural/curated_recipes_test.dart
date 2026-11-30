@@ -10,17 +10,34 @@ List<dynamic> _ex(DesignContext ctx) =>
 void main() {
   const gen = ProceduralDesignGenerator();
 
-  DesignContext single(String cc) => DesignContext.of(
-      scope: DesignScope.singleCountry, countryCodes: [cc]);
-  DesignContext multi(List<String> cs) => DesignContext.of(
-      scope: DesignScope.multiCountry, countryCodes: cs);
+  DesignContext single(String cc) =>
+      DesignContext.of(scope: DesignScope.singleCountry, countryCodes: [cc]);
+  DesignContext multi(List<String> cs) =>
+      DesignContext.of(scope: DesignScope.multiCountry, countryCodes: cs);
 
   test('every curated exemplar is valid + printable in its context', () {
     final contexts = <DesignContext>[
       single('us'),
       multi(const ['au', 'jp']),
       multi(const ['fr', 'de', 'it', 'es', 'gr', 'pt']),
-      multi(const ['fr', 'de', 'it', 'es', 'gr', 'pt', 'th', 'vn', 'au', 'nz', 'mx', 'ca', 'gb', 'ie', 'nl', 'be']),
+      multi(const [
+        'fr',
+        'de',
+        'it',
+        'es',
+        'gr',
+        'pt',
+        'th',
+        'vn',
+        'au',
+        'nz',
+        'mx',
+        'ca',
+        'gb',
+        'ie',
+        'nl',
+        'be',
+      ]),
     ];
     for (final ctx in contexts) {
       final ex = _ex(ctx);
@@ -43,16 +60,19 @@ void main() {
     final ex = _ex(single('us')).cast<ProceduralDesignRecipe>();
     // Every torn/ripped flag-hero (edgeTear / rippedFlag) has no title/footer —
     // the reference torn tees carry no text.
-    final tornOrRipped = ex.where((r) =>
-        r.printStyle.name == 'edgeTear' || r.printStyle.name == 'rippedFlag');
+    final tornOrRipped = ex.where(
+      (r) =>
+          r.printStyle.name == 'edgeTear' || r.printStyle.name == 'rippedFlag',
+    );
     expect(tornOrRipped, isNotEmpty);
     for (final r in tornOrRipped) {
       expect(r.showTitle, isFalse, reason: '${r.printStyle.name} title');
       expect(r.showFooter, isFalse, reason: '${r.printStyle.name} footer');
     }
     // The souvenir country-outline design keeps its label.
-    final outline =
-        ex.firstWhere((r) => r.mask == GridClipShape.countryOutline);
+    final outline = ex.firstWhere(
+      (r) => r.mask == GridClipShape.countryOutline,
+    );
     expect(outline.showTitle, isTrue);
     expect(outline.showFooter, isTrue);
   });
@@ -75,18 +95,44 @@ void main() {
   });
 
   test('several/large offer heart + mosaic exemplars', () {
-    final heart = _ex(multi(const ['fr', 'de', 'it', 'es', 'gr', 'pt']))
-        .cast<ProceduralDesignRecipe>();
+    final heart =
+        _ex(
+          multi(const ['fr', 'de', 'it', 'es', 'gr', 'pt']),
+        ).cast<ProceduralDesignRecipe>();
     expect(heart.any((r) => r.mask == GridClipShape.heart), isTrue);
 
-    final mosaic = _ex(multi(const ['fr', 'de', 'it', 'es', 'gr', 'pt', 'th', 'vn', 'au', 'nz', 'mx', 'ca', 'gb', 'ie', 'nl', 'be']))
-        .cast<ProceduralDesignRecipe>();
-    expect(mosaic.any((r) => r.layoutMode == FlagGridLayoutMode.treemap),
-        isTrue);
+    final mosaic =
+        _ex(
+          multi(const [
+            'fr',
+            'de',
+            'it',
+            'es',
+            'gr',
+            'pt',
+            'th',
+            'vn',
+            'au',
+            'nz',
+            'mx',
+            'ca',
+            'gb',
+            'ie',
+            'nl',
+            'be',
+          ]),
+        ).cast<ProceduralDesignRecipe>();
+    expect(
+      mosaic.any((r) => r.layoutMode == FlagGridLayoutMode.treemap),
+      isTrue,
+    );
   });
 
   test('the generator surfaces curated exemplars', () {
-    for (final ctx in [single('us'), multi(const ['au', 'jp'])]) {
+    for (final ctx in [
+      single('us'),
+      multi(const ['au', 'jp']),
+    ]) {
       var found = false;
       for (var s = 0; s < 30 && !found; s++) {
         for (final d in gen.generate(ctx, seed: s, count: 8).designs) {

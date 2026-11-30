@@ -15,7 +15,8 @@ import 'regression_fixtures.dart';
 void main() {
   const gen = ProceduralDesignGenerator();
   final baselineFile = File(
-      '../../design_studio/regression_tests/baselines/procedural_baseline.json');
+    '../../design_studio/regression_tests/baselines/procedural_baseline.json',
+  );
 
   // How far a context's mean quality may fall before it's a regression.
   const qualityTolerance = 0.03;
@@ -27,10 +28,13 @@ void main() {
     if (!baselineFile.existsSync() || regen) {
       baselineFile.parent.createSync(recursive: true);
       baselineFile.writeAsStringSync(
-          const JsonEncoder.withIndent('  ').convert(current));
+        const JsonEncoder.withIndent('  ').convert(current),
+      );
       // ignore: avoid_print
-      print('[regression] baseline written to ${baselineFile.path} '
-          '(${regen ? "REGEN" : "bootstrap"}). Re-run to compare.');
+      print(
+        '[regression] baseline written to ${baselineFile.path} '
+        '(${regen ? "REGEN" : "bootstrap"}). Re-run to compare.',
+      );
       return;
     }
 
@@ -47,11 +51,15 @@ void main() {
       final cur = (curPer[name] as Map)['meanQuality'] as double;
       final base = ((basePer[name] as Map?)?['meanQuality'] as double?) ?? cur;
       final delta = cur - base;
-      table.writeln('  ${name.padRight(20)} '
-          'base=${base.toStringAsFixed(3)} cur=${cur.toStringAsFixed(3)} '
-          'Δ=${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(3)}');
-      if (delta < -qualityTolerance) regressions.add('$name (Δ${delta.toStringAsFixed(3)})');
-      if (delta > qualityTolerance) improvements.add('$name (+${delta.toStringAsFixed(3)})');
+      table.writeln(
+        '  ${name.padRight(20)} '
+        'base=${base.toStringAsFixed(3)} cur=${cur.toStringAsFixed(3)} '
+        'Δ=${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(3)}',
+      );
+      if (delta < -qualityTolerance)
+        regressions.add('$name (Δ${delta.toStringAsFixed(3)})');
+      if (delta > qualityTolerance)
+        improvements.add('$name (+${delta.toStringAsFixed(3)})');
 
       // Diversity must not silently collapse.
       final curDiv = (curPer[name] as Map)['familyDiversity'] as int;
@@ -71,7 +79,8 @@ void main() {
     expect(
       regressions,
       isEmpty,
-      reason: 'Unexplained regressions (make the tradeoff explicit + '
+      reason:
+          'Unexplained regressions (make the tradeoff explicit + '
           'REGEN_BASELINE=1 if intended): ${regressions.join('; ')}',
     );
   });

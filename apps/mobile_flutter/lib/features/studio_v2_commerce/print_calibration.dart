@@ -70,7 +70,9 @@ abstract final class PrintCalibration {
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) {
-        throw ProductionRenderException('the calibration sheet would not encode');
+        throw ProductionRenderException(
+          'the calibration sheet would not encode',
+        );
       }
       final bytes = data.buffer.asUint8List();
       return ProductionArtwork(
@@ -96,9 +98,10 @@ abstract final class PrintCalibration {
 
   /// A one-inch grid across the whole canvas, with every inch countable.
   static void _inchGrid(ui.Canvas canvas, ui.Rect area, double dpi) {
-    final thin = ui.Paint()
-      ..color = faint
-      ..strokeWidth = 2;
+    final thin =
+        ui.Paint()
+          ..color = faint
+          ..strokeWidth = 2;
     for (var x = dpi; x < area.width; x += dpi) {
       canvas.drawLine(ui.Offset(x, 0), ui.Offset(x, area.height), thin);
     }
@@ -126,9 +129,10 @@ abstract final class PrintCalibration {
     ui.Color colour,
     double dpi,
   ) {
-    final p = ui.Paint()
-      ..color = colour
-      ..strokeWidth = 4;
+    final p =
+        ui.Paint()
+          ..color = colour
+          ..strokeWidth = 4;
     canvas.drawLine(
       ui.Offset(r.center.dx, r.top),
       ui.Offset(r.center.dx, r.bottom),
@@ -150,9 +154,10 @@ abstract final class PrintCalibration {
 
   /// Tick marks down the left edge and across the top, every inch, numbered.
   static void _rulers(ui.Canvas canvas, ui.Rect r, double dpi) {
-    final p = ui.Paint()
-      ..color = ink
-      ..strokeWidth = 4;
+    final p =
+        ui.Paint()
+          ..color = ink
+          ..strokeWidth = 4;
     for (var i = 1; i * dpi < r.height; i++) {
       final y = r.top + i * dpi;
       canvas.drawLine(
@@ -164,11 +169,7 @@ abstract final class PrintCalibration {
     }
     for (var i = 1; i * dpi < r.width; i++) {
       final x = r.left + i * dpi;
-      canvas.drawLine(
-        ui.Offset(x, r.top),
-        ui.Offset(x, r.top + dpi * 0.35),
-        p,
-      );
+      canvas.drawLine(ui.Offset(x, r.top), ui.Offset(x, r.top + dpi * 0.35), p);
       _text(canvas, '$i"', ui.Offset(x + 6, r.top + dpi * 0.38), 34);
     }
   }
@@ -214,7 +215,12 @@ abstract final class PrintCalibration {
   static void _edgeLabels(ui.Canvas canvas, ui.Rect r, double dpi) {
     _text(canvas, 'TOP', ui.Offset(r.center.dx + 12, r.top + 10), 56);
     _text(canvas, 'LEFT', ui.Offset(r.left + 14, r.center.dy + 12), 56);
-    _text(canvas, 'RIGHT', ui.Offset(r.right - dpi * 1.1, r.center.dy + 12), 56);
+    _text(
+      canvas,
+      'RIGHT',
+      ui.Offset(r.right - dpi * 1.1, r.center.dy + 12),
+      56,
+    );
     _text(
       canvas,
       'BOTTOM',
@@ -258,23 +264,24 @@ abstract final class PrintCalibration {
     double size, {
     ui.Color colour = ink,
   }) {
-    final builder = ui.ParagraphBuilder(
-      ui.ParagraphStyle(
-        fontFamily: labelFamily,
-        fontSize: size,
-        textDirection: ui.TextDirection.ltr,
-      ),
-    )
-      ..pushStyle(
-        ui.TextStyle(
-          color: colour,
-          fontSize: size,
-          fontFamily: labelFamily,
-        ),
-      )
-      ..addText(s);
-    final p = builder.build()
-      ..layout(const ui.ParagraphConstraints(width: 4000));
+    final builder =
+        ui.ParagraphBuilder(
+            ui.ParagraphStyle(
+              fontFamily: labelFamily,
+              fontSize: size,
+              textDirection: ui.TextDirection.ltr,
+            ),
+          )
+          ..pushStyle(
+            ui.TextStyle(
+              color: colour,
+              fontSize: size,
+              fontFamily: labelFamily,
+            ),
+          )
+          ..addText(s);
+    final p =
+        builder.build()..layout(const ui.ParagraphConstraints(width: 4000));
     canvas.drawParagraph(p, at);
   }
 }

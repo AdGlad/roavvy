@@ -43,21 +43,20 @@ Future<BuildContext> _pumpContext(WidgetTester tester) async {
 
 /// Drives one queued render to completion, pumping frames so both the render
 /// queue and CardImageRenderer's post-frame capture make progress.
-Future<Uint8List> _drive(
-  WidgetTester tester,
-  Future<Uint8List> future,
-) async {
+Future<Uint8List> _drive(WidgetTester tester, Future<Uint8List> future) async {
   late Uint8List bytes;
   var done = false;
   Object? error;
   // ignore: unawaited_futures
-  future.then((b) {
-    bytes = b;
-    done = true;
-  }).catchError((Object e) {
-    error = e;
-    done = true;
-  });
+  future
+      .then((b) {
+        bytes = b;
+        done = true;
+      })
+      .catchError((Object e) {
+        error = e;
+        done = true;
+      });
   for (var i = 0; i < 40 && !done; i++) {
     await Future<void>.delayed(Duration.zero);
     await tester.pump();
@@ -74,50 +73,64 @@ void main() {
   // glue over CardImageRenderer (independently tested) + an LRU cache; the novel
   // scoring logic is covered by pixel_scorers_test.dart, and the full render
   // path is validated on-device (M201). Kept here (skipped) as executable docs.
-  group('CardRenderThumbnailer', skip:
-      'CardImageRenderer headless frame-capture is timing-flaky — covered by '
-      'on-device QA (M201).', () {
-    testWidgets('renders a grid genome to non-empty PNG bytes', (tester) async {
-      final ctx = await _pumpContext(tester);
-      final thumb = CardRenderThumbnailer.forContext(
-        ctx,
-        // Cheap microtask yield + immediate asset fallback so the headless
-        // render doesn't hang waiting on real end-of-frame / SVG loads.
-        frameYield: () async {},
-        assetsTimeout: Duration.zero,
-      );
+  group(
+    'CardRenderThumbnailer',
+    skip:
+        'CardImageRenderer headless frame-capture is timing-flaky — covered by '
+        'on-device QA (M201).',
+    () {
+      testWidgets('renders a grid genome to non-empty PNG bytes', (
+        tester,
+      ) async {
+        final ctx = await _pumpContext(tester);
+        final thumb = CardRenderThumbnailer.forContext(
+          ctx,
+          // Cheap microtask yield + immediate asset fallback so the headless
+          // render doesn't hang waiting on real end-of-frame / SVG loads.
+          frameYield: () async {},
+          assetsTimeout: Duration.zero,
+        );
 
-      await tester.runAsync(() async {
-        final bytes = await _drive(tester, thumb.renderThumbnail(_grid, const []));
-        expect(bytes, isNotEmpty);
-        // PNG magic bytes.
-        expect(bytes[0], 0x89);
-        expect(bytes[1], 0x50);
-        expect(thumb.renderCount, 1);
-        expect(thumb.cacheSize, 1);
+        await tester.runAsync(() async {
+          final bytes = await _drive(
+            tester,
+            thumb.renderThumbnail(_grid, const []),
+          );
+          expect(bytes, isNotEmpty);
+          // PNG magic bytes.
+          expect(bytes[0], 0x89);
+          expect(bytes[1], 0x50);
+          expect(thumb.renderCount, 1);
+          expect(thumb.cacheSize, 1);
+        });
       });
-    });
 
-    testWidgets('a second identical genome hits the cache (no re-render)',
-        (tester) async {
-      final ctx = await _pumpContext(tester);
-      final thumb = CardRenderThumbnailer.forContext(
-        ctx,
-        frameYield: () async {},
-        assetsTimeout: Duration.zero,
-      );
+      testWidgets('a second identical genome hits the cache (no re-render)', (
+        tester,
+      ) async {
+        final ctx = await _pumpContext(tester);
+        final thumb = CardRenderThumbnailer.forContext(
+          ctx,
+          frameYield: () async {},
+          assetsTimeout: Duration.zero,
+        );
 
-      await tester.runAsync(() async {
-        final first =
-            await _drive(tester, thumb.renderThumbnail(_grid, const []));
-        expect(thumb.renderCount, 1);
+        await tester.runAsync(() async {
+          final first = await _drive(
+            tester,
+            thumb.renderThumbnail(_grid, const []),
+          );
+          expect(thumb.renderCount, 1);
 
-        // Same content hash → served from the LRU cache, no second raster.
-        final second =
-            await _drive(tester, thumb.renderThumbnail(_grid, const []));
-        expect(thumb.renderCount, 1, reason: 'cache hit must not re-render');
-        expect(identical(first, second), isTrue);
+          // Same content hash → served from the LRU cache, no second raster.
+          final second = await _drive(
+            tester,
+            thumb.renderThumbnail(_grid, const []),
+          );
+          expect(thumb.renderCount, 1, reason: 'cache hit must not re-render');
+          expect(identical(first, second), isTrue);
+        });
       });
-    });
-  });
+    },
+  );
 }

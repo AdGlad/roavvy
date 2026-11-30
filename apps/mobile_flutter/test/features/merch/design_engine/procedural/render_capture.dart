@@ -38,13 +38,15 @@ void main() {
   // configurable so a run can be chunked under the 10-min cap:
   //   RENDER_CONTEXTS="lifetime,massive-light"  RENDER_SEEDS="1,2,3"  RENDER_PERCTX="3"
   final ctxEnv = (Platform.environment['RENDER_CONTEXTS'] ?? '').trim();
-  final captureContexts = ctxEnv.isEmpty
-      ? representativeContexts().keys.toList()
-      : ctxEnv.split(',').map((s) => s.trim()).toList();
-  final seeds = (Platform.environment['RENDER_SEEDS'] ?? '1,2,3')
-      .split(',')
-      .map((s) => int.parse(s.trim()))
-      .toList();
+  final captureContexts =
+      ctxEnv.isEmpty
+          ? representativeContexts().keys.toList()
+          : ctxEnv.split(',').map((s) => s.trim()).toList();
+  final seeds =
+      (Platform.environment['RENDER_SEEDS'] ?? '1,2,3')
+          .split(',')
+          .map((s) => int.parse(s.trim()))
+          .toList();
   final perContext = int.parse(Platform.environment['RENDER_PERCTX'] ?? '3');
 
   testWidgets('capture rendered batch → design_studio', (tester) async {
@@ -61,8 +63,9 @@ void main() {
     );
 
     final contexts = representativeContexts();
-    final outDir =
-        Directory('../../design_studio/generated_batches/rendered_$label');
+    final outDir = Directory(
+      '../../design_studio/generated_batches/rendered_$label',
+    );
     final imgDir = Directory('${outDir.path}/img')..createSync(recursive: true);
 
     final manifest = <Map<String, dynamic>>[];
@@ -71,57 +74,66 @@ void main() {
 
     await tester.runAsync(() async {
       for (final seed in seeds) {
-      for (final name in captureContexts) {
-        final dctx = contexts[name];
-        if (dctx == null) continue;
-        final designs = gen.generate(dctx, seed: seed, count: perContext).designs;
-        for (var i = 0; i < designs.length; i++) {
-          final d = designs[i];
-          final stem = '${name}_s${seed}_${d.recipe.family.name}_$i';
-          try {
-            final bytes = await _drive(
-                tester, thumb.renderThumbnail(d.params, const []));
-            final isPng = bytes.length > 8 && bytes[0] == 0x89 && bytes[1] == 0x50;
-            if (!isPng || bytes.isEmpty) {
-              failed++;
-              continue;
-            }
-            File('${imgDir.path}/$stem.png').writeAsBytesSync(bytes);
-            ok++;
-            manifest.add({
-              'stem': stem,
-              'context': name,
-              'family': d.recipe.family.name,
-              'quality': d.quality.total,
-              'seed': seed,
-              'engineVersion': kProceduralEngineVersion,
-              'grammarVersion': kProceduralGrammarVersion,
-              'recipe': d.recipe.toJson(),
-            });
-            rows.writeln(
+        for (final name in captureContexts) {
+          final dctx = contexts[name];
+          if (dctx == null) continue;
+          final designs =
+              gen.generate(dctx, seed: seed, count: perContext).designs;
+          for (var i = 0; i < designs.length; i++) {
+            final d = designs[i];
+            final stem = '${name}_s${seed}_${d.recipe.family.name}_$i';
+            try {
+              final bytes = await _drive(
+                tester,
+                thumb.renderThumbnail(d.params, const []),
+              );
+              final isPng =
+                  bytes.length > 8 && bytes[0] == 0x89 && bytes[1] == 0x50;
+              if (!isPng || bytes.isEmpty) {
+                failed++;
+                continue;
+              }
+              File('${imgDir.path}/$stem.png').writeAsBytesSync(bytes);
+              ok++;
+              manifest.add({
+                'stem': stem,
+                'context': name,
+                'family': d.recipe.family.name,
+                'quality': d.quality.total,
+                'seed': seed,
+                'engineVersion': kProceduralEngineVersion,
+                'grammarVersion': kProceduralGrammarVersion,
+                'recipe': d.recipe.toJson(),
+              });
+              rows.writeln(
                 '<figure><img src="img/$stem.png" alt="$stem"/>'
-                '<figcaption>${d.recipe.family.name}<br><small>$name · q ${d.quality.total.toStringAsFixed(2)}</small></figcaption></figure>');
-          } catch (e) {
-            failed++;
-            // ignore: avoid_print
-            print('[render_capture] skip $stem: $e');
+                '<figcaption>${d.recipe.family.name}<br><small>$name · q ${d.quality.total.toStringAsFixed(2)}</small></figcaption></figure>',
+              );
+            } catch (e) {
+              failed++;
+              // ignore: avoid_print
+              print('[render_capture] skip $stem: $e');
+            }
           }
         }
-      }
       }
     });
 
     File('${outDir.path}/manifest.json').writeAsStringSync(
-        const JsonEncoder.withIndent('  ').convert({
-      'label': label,
-      'engineVersion': kProceduralEngineVersion,
-      'rendered': ok,
-      'failed': failed,
-      'note': 'C-00 Lane A best-effort host capture; SVG flag art needs the '
-          'on-device path. Text/stat content needs the TitleGen stat variant.',
-      'designs': manifest,
-    }));
-    File('${outDir.path}/index.html').writeAsStringSync(_html(rows.toString(), ok, failed));
+      const JsonEncoder.withIndent('  ').convert({
+        'label': label,
+        'engineVersion': kProceduralEngineVersion,
+        'rendered': ok,
+        'failed': failed,
+        'note':
+            'C-00 Lane A best-effort host capture; SVG flag art needs the '
+            'on-device path. Text/stat content needs the TitleGen stat variant.',
+        'designs': manifest,
+      }),
+    );
+    File(
+      '${outDir.path}/index.html',
+    ).writeAsStringSync(_html(rows.toString(), ok, failed));
 
     // ignore: avoid_print
     print('[render_capture] rendered=$ok failed=$failed → ${outDir.path}');
@@ -136,14 +148,18 @@ void main() {
 /// Live BuildContext with an Overlay for the renderer.
 Future<BuildContext> _pumpContext(WidgetTester tester) async {
   BuildContext? ctx;
-  await tester.pumpWidget(MaterialApp(
-    home: Scaffold(
-      body: Builder(builder: (context) {
-        ctx = context;
-        return const SizedBox.shrink();
-      }),
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) {
+            ctx = context;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
     ),
-  ));
+  );
   await tester.pump();
   return ctx!;
 }
@@ -154,13 +170,16 @@ Future<Uint8List> _drive(WidgetTester tester, Future<Uint8List> future) async {
   Object? error;
   var done = false;
   // ignore: unawaited_futures
-  future.then<void>((b) {
-    bytes = b;
-    done = true;
-  }, onError: (Object e) {
-    error = e;
-    done = true;
-  });
+  future.then<void>(
+    (b) {
+      bytes = b;
+      done = true;
+    },
+    onError: (Object e) {
+      error = e;
+      done = true;
+    },
+  );
   // Real wall-clock delays (under runAsync) so async SVG asset loads progress,
   // then pump to let the post-frame raster capture run. ~8s budget per design.
   for (var i = 0; i < 160 && !done; i++) {

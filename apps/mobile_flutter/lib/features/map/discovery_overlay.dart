@@ -260,9 +260,7 @@ class _DiscoveryOverlayState extends ConsumerState<DiscoveryOverlay> {
                   ],
                   // The new country's tee — commerce only (ADR-180). Takes the
                   // space left over, and gives it up on a short screen.
-                  Expanded(
-                    child: CommerceEntry.celebrationTee(widget.isoCode),
-                  ),
+                  Expanded(child: CommerceEntry.celebrationTee(widget.isoCode)),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                     child: FilledButton(

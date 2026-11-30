@@ -44,7 +44,8 @@ void main() {
     final (style, styled) = c.vibeStyleOptions()[LabStyle.retro.index];
     c.onStyleTap(style, styled);
     c.commitFineTune(
-      c.colourChoices()
+      c
+          .colourChoices()
           .firstWhere((x) => x.id == 'printStyle')
           .write(c.current, 'riso'), // M19
     );
@@ -328,7 +329,11 @@ void main() {
       await tester.pump();
 
       expect(controller.onFront, isTrue);
-      expect(controller.history.length, history, reason: 'looking is not an edit');
+      expect(
+        controller.history.length,
+        history,
+        reason: 'looking is not an edit',
+      );
       expect(backOf(controller), back);
       expect(controller.frontFace.recipeId, front);
     });

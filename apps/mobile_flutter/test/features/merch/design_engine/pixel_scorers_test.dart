@@ -32,9 +32,9 @@ Uint8List _solid(int r, int g, int b, int a, {int size = 32}) =>
 
 /// Opaque; left half black, right half white → maximal luminance separation.
 Uint8List _highContrastSplit({int size = 32}) => _paint(size, (x, y, set) {
-      final v = x < size ~/ 2 ? 0 : 255;
-      set(v, v, v, 255);
-    });
+  final v = x < size ~/ 2 ? 0 : 255;
+  set(v, v, v, 255);
+});
 
 /// Opaque; per-pixel random RGB → noisy, clashing, edges everywhere.
 Uint8List _noisy({int size = 32, int seed = 7}) {
@@ -48,12 +48,12 @@ Uint8List _noisy({int size = 32, int seed = 7}) {
 
 /// Opaque; two saturated complementary tones → coherent, harmonious palette.
 Uint8List _harmoniousTwoTone({int size = 32}) => _paint(size, (x, y, set) {
-      if (x < size ~/ 2) {
-        set(20, 60, 220, 255); // saturated blue
-      } else {
-        set(230, 140, 20, 255); // saturated orange (complement)
-      }
-    });
+  if (x < size ~/ 2) {
+    set(20, 60, 220, 255); // saturated blue
+  } else {
+    set(230, 140, 20, 255); // saturated orange (complement)
+  }
+});
 
 /// Opaque high-contrast checkerboard with a moderate cell size → mid-band
 /// detail (clear structure, not noise).
@@ -67,16 +67,17 @@ Uint8List _checkerboard({int size = 50, int cell = 5}) =>
 // ── Dummy genome / profile (pixel scorers ignore both) ───────────────────────
 
 TripRecord _trip(String code) => TripRecord(
-      id: '$code-t',
-      countryCode: code,
-      startedOn: DateTime(2022, 1, 1),
-      endedOn: DateTime(2022, 1, 10),
-      photoCount: 10,
-      isManual: false,
-    );
+  id: '$code-t',
+  countryCode: code,
+  startedOn: DateTime(2022, 1, 1),
+  endedOn: DateTime(2022, 1, 10),
+  photoCount: 10,
+  isManual: false,
+);
 
-final TravelProfile _profile =
-    TravelProfileAnalyzer.analyze(['FR', 'DE'].map(_trip).toList());
+final TravelProfile _profile = TravelProfileAnalyzer.analyze(
+  ['FR', 'DE'].map(_trip).toList(),
+);
 
 const DesignParams _params = DesignParams(
   template: CardTemplateType.grid,
@@ -84,9 +85,9 @@ const DesignParams _params = DesignParams(
   countryCodes: ['FR', 'DE'],
 );
 
-double _c(Uint8List? bytes, [double weight = 1.0]) =>
-    ContrastLegibilityScorer(weight: weight)
-        .score(_params, _profile, thumbnail: bytes);
+double _c(Uint8List? bytes, [double weight = 1.0]) => ContrastLegibilityScorer(
+  weight: weight,
+).score(_params, _profile, thumbnail: bytes);
 double _h(Uint8List? bytes) =>
     const ColorHarmonyScorer().score(_params, _profile, thumbnail: bytes);
 double _e(Uint8List? bytes) =>

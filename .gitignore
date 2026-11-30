@@ -8,6 +8,11 @@ apps/mobile_flutter/ios/Runner/GoogleService-Info.plist
 # Miscellaneous
 *.class
 *.lock
+# Apps commit their pubspec.lock so CI and every machine resolve the same
+# versions (a fresh resolve pulled image 4.11.0, which does not compile).
+# Library packages keep theirs ignored.
+!/apps/mobile_flutter/pubspec.lock
+!/apps/design_lab/pubspec.lock
 *.log
 *.pyc
 *.swp

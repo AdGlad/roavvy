@@ -26,8 +26,10 @@ import 'package:mobile_flutter/features/world_leap/world_leap_config.dart';
 
 class _FakeDailyService implements IWorldLeapDailyService {
   @override
-  Future<({String code, String name})?> getStartCountry(String date) async =>
-      (code: 'US', name: 'United States');
+  Future<({String code, String name})?> getStartCountry(String date) async => (
+    code: 'US',
+    name: 'United States',
+  );
 
   @override
   Future<bool> hasExistingRun(String userId, String date) async => false;
@@ -65,8 +67,9 @@ Future<WorldLeapController> _buildController(WorldLeapGeoService geo) async {
     repository: _FakeRunRepository(),
     geo: geo,
     countryService: const WorldLeapCountryService(),
-    scoring:
-        WorldLeapScoringService(WorldLeapHeritageBonusService(const [], geo)),
+    scoring: WorldLeapScoringService(
+      WorldLeapHeritageBonusService(const [], geo),
+    ),
     // Always resolves to a neutral country distinct from current/target, so
     // the hit/miss decision is forced through the difficulty-tolerance path
     // rather than an exact country-code match.
@@ -99,8 +102,10 @@ Future<void> _launchOvershootingTargetBy(
     lon2: target.lon,
   );
   final distanceKm = targetDistKm + overshootKm;
-  final power =
-      (distanceKm / WorldLeapConfig.maxLaunchDistanceKm).clamp(0.0, 1.0);
+  final power = (distanceKm / WorldLeapConfig.maxLaunchDistanceKm).clamp(
+    0.0,
+    1.0,
+  );
   controller.updateAim(bearingDeg: bearing, power: power);
   await controller.launch();
 }
@@ -130,56 +135,56 @@ void main() {
       controller.dispose();
     });
 
-    test('setDifficulty notifies listeners on real change, not on a no-op',
-        () async {
-      final geo = WorldLeapGeoService();
-      final controller = await _buildController(geo);
-
-      var notifyCount = 0;
-      controller.addListener(() => notifyCount++);
-
-      controller.setDifficulty(1); // already 1 — no-op
-      expect(notifyCount, 0);
-
-      controller.setDifficulty(3);
-      expect(notifyCount, 1);
-
-      controller.dispose();
-    });
-
     test(
-      'grade 1 (Easy, 500km) accepts an overshoot that grade 3 (Hard, 50km) '
-      'rejects',
+      'setDifficulty notifies listeners on real change, not on a no-op',
       () async {
         final geo = WorldLeapGeoService();
+        final controller = await _buildController(geo);
 
-        final easyController = await _buildController(geo);
-        easyController.setDifficulty(1);
-        await _launchOvershootingTargetBy(easyController, geo, 300);
-        await Future<void>.delayed(
-          const Duration(milliseconds: WorldLeapConfig.launchAnimationMs + 50),
-        );
-        expect(
-          easyController.state,
-          isA<WorldLeapStateLanded>(),
-          reason: 'a 300km overshoot should be within the 500km Easy '
-              'tolerance',
-        );
-        easyController.dispose();
+        var notifyCount = 0;
+        controller.addListener(() => notifyCount++);
 
-        final hardController = await _buildController(geo);
-        hardController.setDifficulty(3);
-        await _launchOvershootingTargetBy(hardController, geo, 300);
-        await Future<void>.delayed(
-          const Duration(milliseconds: WorldLeapConfig.launchAnimationMs + 50),
-        );
-        expect(
-          hardController.state,
-          isA<WorldLeapStateFailed>(),
-          reason: 'a 300km overshoot should exceed the 50km Hard tolerance',
-        );
-        hardController.dispose();
+        controller.setDifficulty(1); // already 1 — no-op
+        expect(notifyCount, 0);
+
+        controller.setDifficulty(3);
+        expect(notifyCount, 1);
+
+        controller.dispose();
       },
     );
+
+    test('grade 1 (Easy, 500km) accepts an overshoot that grade 3 (Hard, 50km) '
+        'rejects', () async {
+      final geo = WorldLeapGeoService();
+
+      final easyController = await _buildController(geo);
+      easyController.setDifficulty(1);
+      await _launchOvershootingTargetBy(easyController, geo, 300);
+      await Future<void>.delayed(
+        const Duration(milliseconds: WorldLeapConfig.launchAnimationMs + 50),
+      );
+      expect(
+        easyController.state,
+        isA<WorldLeapStateLanded>(),
+        reason:
+            'a 300km overshoot should be within the 500km Easy '
+            'tolerance',
+      );
+      easyController.dispose();
+
+      final hardController = await _buildController(geo);
+      hardController.setDifficulty(3);
+      await _launchOvershootingTargetBy(hardController, geo, 300);
+      await Future<void>.delayed(
+        const Duration(milliseconds: WorldLeapConfig.launchAnimationMs + 50),
+      );
+      expect(
+        hardController.state,
+        isA<WorldLeapStateFailed>(),
+        reason: 'a 300km overshoot should exceed the 50km Hard tolerance',
+      );
+      hardController.dispose();
+    });
   });
 }

@@ -25,7 +25,8 @@ TravelProfile _profile({
   TravelPersona persona = TravelPersona.continentHopper,
   List<CountrySetOption>? sets,
 }) {
-  final candidateSets = sets ??
+  final candidateSets =
+      sets ??
       const [
         CountrySetOption(
           source: MerchCountrySource.allTime,
@@ -64,13 +65,13 @@ TravelProfile _profile({
 }
 
 TripRecord _trip(String code) => TripRecord(
-      id: code,
-      countryCode: code,
-      startedOn: DateTime(2025),
-      endedOn: DateTime(2025, 2),
-      photoCount: 10,
-      isManual: false,
-    );
+  id: code,
+  countryCode: code,
+  startedOn: DateTime(2025),
+  endedOn: DateTime(2025, 2),
+  photoCount: 10,
+  isManual: false,
+);
 
 /// Renders dummy, non-empty bytes (never touches Flutter rasterisation).
 class _FakeRenderer implements DesignRenderer {
@@ -97,7 +98,11 @@ class _RuleScorer implements DesignScorer {
   @override
   double get weight => 1.0;
   @override
-  double score(DesignParams params, TravelProfile profile, {Uint8List? thumbnail}) {
+  double score(
+    DesignParams params,
+    TravelProfile profile, {
+    Uint8List? thumbnail,
+  }) {
     var s = params.template == CardTemplateType.grid ? 0.4 : 0.2;
     s += params.shirtColour == 'Black' ? 0.3 : 0.1;
     s += params.density == MerchDensity.dense ? 0.2 : 0.1;
@@ -113,7 +118,11 @@ class _PixelScorer implements DesignScorer {
   @override
   double get weight => 1.0;
   @override
-  double score(DesignParams params, TravelProfile profile, {Uint8List? thumbnail}) {
+  double score(
+    DesignParams params,
+    TravelProfile profile, {
+    Uint8List? thumbnail,
+  }) {
     final base = params.template == CardTemplateType.grid ? 0.5 : 0.3;
     return (base + (thumbnail != null ? 0.4 : 0.0)).clamp(0.0, 1.0);
   }
@@ -132,7 +141,8 @@ class _RejectAllConstraint implements PrintabilityConstraint {
 class _InvalidOnlyGenerator implements CandidateGenerator {
   const _InvalidOnlyGenerator();
   @override
-  List<DesignParams> seed(TravelProfile profile, {int count = 60}) => List.generate(
+  List<DesignParams> seed(TravelProfile profile, {int count = 60}) =>
+      List.generate(
         count,
         (i) => DesignParams(
           template: CardTemplateType.grid,
@@ -144,7 +154,13 @@ class _InvalidOnlyGenerator implements CandidateGenerator {
 }
 
 void main() {
-  final trips = [_trip('FR'), _trip('DE'), _trip('IT'), _trip('ES'), _trip('JP')];
+  final trips = [
+    _trip('FR'),
+    _trip('DE'),
+    _trip('IT'),
+    _trip('ES'),
+    _trip('JP'),
+  ];
 
   Future<List<DesignCandidate>> runLoop({
     TravelProfile? profile,
@@ -213,17 +229,23 @@ void main() {
       );
       final pop = gen.seed(profile, count: 30);
       expect(
-        pop.any((p) =>
-            p.template == CardTemplateType.grid &&
-            p.clipShape == GridClipShape.countryOutline &&
-            p.clipCode == 'JP'),
+        pop.any(
+          (p) =>
+              p.template == CardTemplateType.grid &&
+              p.clipShape == GridClipShape.countryOutline &&
+              p.clipCode == 'JP',
+        ),
         isTrue,
       );
     });
 
     test('deterministic for a fixed seed', () {
-      final a = RankerSeededGenerator(rng: math.Random(9)).seed(_profile(), count: 40);
-      final b = RankerSeededGenerator(rng: math.Random(9)).seed(_profile(), count: 40);
+      final a = RankerSeededGenerator(
+        rng: math.Random(9),
+      ).seed(_profile(), count: 40);
+      final b = RankerSeededGenerator(
+        rng: math.Random(9),
+      ).seed(_profile(), count: 40);
       expect(
         a.map((p) => p.contentHash).toList(),
         b.map((p) => p.contentHash).toList(),
@@ -270,7 +292,8 @@ void main() {
 
     test('mutate is deterministic for a fixed rng', () {
       final profile = _profile();
-      final seed = RankerSeededGenerator(rng: math.Random(8)).seed(profile).first;
+      final seed =
+          RankerSeededGenerator(rng: math.Random(8)).seed(profile).first;
       final x = mutator.mutate(seed, profile, math.Random(11));
       final y = mutator.mutate(seed, profile, math.Random(11));
       expect(x, y);
@@ -297,22 +320,25 @@ void main() {
       expect(emissions, 1);
     });
 
-    test('respects maxDuration budget (stops early with a slow renderer)', () async {
-      var emissions = 0;
-      final sw = Stopwatch()..start();
-      final result = await runLoop(
-        renderer: _FakeRenderer(delay: const Duration(milliseconds: 15)),
-        budget: const DesignEngineBudget(
-          maxDuration: Duration(milliseconds: 40),
-          maxGenerations: 50,
-        ),
-        onProgress: (_) => emissions++,
-      );
-      sw.stop();
-      expect(emissions, lessThan(50)); // did not run all generations
-      expect(result.length, lessThanOrEqualTo(3));
-      expect(sw.elapsed, lessThan(const Duration(seconds: 2)));
-    });
+    test(
+      'respects maxDuration budget (stops early with a slow renderer)',
+      () async {
+        var emissions = 0;
+        final sw = Stopwatch()..start();
+        final result = await runLoop(
+          renderer: _FakeRenderer(delay: const Duration(milliseconds: 15)),
+          budget: const DesignEngineBudget(
+            maxDuration: Duration(milliseconds: 40),
+            maxGenerations: 50,
+          ),
+          onProgress: (_) => emissions++,
+        );
+        sw.stop();
+        expect(emissions, lessThan(50)); // did not run all generations
+        expect(result.length, lessThanOrEqualTo(3));
+        expect(sw.elapsed, lessThan(const Duration(seconds: 2)));
+      },
+    );
 
     test('onProgress emits non-worsening (improving) best results', () async {
       final bests = <double>[];
@@ -334,10 +360,13 @@ void main() {
       expect(result, isEmpty); // cancelled before any generation completed
     });
 
-    test('generator that only makes invalid genomes → empty, no throw', () async {
-      final result = await runLoop(generator: const _InvalidOnlyGenerator());
-      expect(result, isEmpty);
-    });
+    test(
+      'generator that only makes invalid genomes → empty, no throw',
+      () async {
+        final result = await runLoop(generator: const _InvalidOnlyGenerator());
+        expect(result, isEmpty);
+      },
+    );
 
     test('a reject-all printability constraint → empty, no throw', () async {
       final result = await runLoop(constraints: const [_RejectAllConstraint()]);

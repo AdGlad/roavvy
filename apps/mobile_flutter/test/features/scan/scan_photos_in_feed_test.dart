@@ -119,7 +119,8 @@ void main() {
           ],
           child: MaterialApp(
             home: ScanScreen(
-              scanStarter: ({int limit = 2000}) => Stream.fromIterable(scanEvents),
+              scanStarter:
+                  ({int limit = 2000}) => Stream.fromIterable(scanEvents),
               batchResolver: batchResolver,
               syncService: const NoOpSyncService(),
             ),
@@ -212,9 +213,7 @@ void main() {
                 AchievementRepository(db),
               ),
               tripRepositoryProvider.overrideWithValue(TripRepository(db)),
-              regionRepositoryProvider.overrideWithValue(
-                RegionRepository(db),
-              ),
+              regionRepositoryProvider.overrideWithValue(RegionRepository(db)),
               heritageRepositoryProvider.overrideWithValue(
                 HeritageRepository(db),
               ),
