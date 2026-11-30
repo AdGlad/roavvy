@@ -181,6 +181,7 @@ jobs:
   integration:
     name: Integration tests
     runs-on: macos-latest
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: apps/mobile_flutter
