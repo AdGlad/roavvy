@@ -605,7 +605,7 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
               isVisible: isDone,
               onReplayAgain: _replayAgain,
               onCreateTShirt:
-                  CommerceEntry.isAvailable(ref)
+                  CommerceEntry.isLegacyAvailable(ref)
                       ? () => _createTShirt(context)
                       : null,
             ),

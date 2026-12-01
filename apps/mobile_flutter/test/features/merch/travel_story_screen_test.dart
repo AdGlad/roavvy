@@ -74,6 +74,8 @@ Future<void> _pumpLastPage(
     ProviderScope(
       overrides: [
         commerceBuildProvider.overrideWithValue(commerce),
+        // Legacy merch CTAs are behind ROAVVY_LEGACY_MERCH (M216).
+        legacyMerchBuildProvider.overrideWithValue(true),
         commerceRemoteSwitchProvider.overrideWithValue(true),
       ],
       child: MaterialApp(home: TravelStoryScreen(data: _buildData())),

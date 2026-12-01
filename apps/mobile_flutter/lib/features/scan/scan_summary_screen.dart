@@ -611,7 +611,7 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
               ),
             ),
             // Secondary CTA — commerce entry point (ADR-085, ADR-180)
-            CommerceGate(
+            LegacyMerchGate(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 child: TextButton(

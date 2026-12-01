@@ -302,7 +302,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
             // ── Merch Moments ─────────────────────────────────────────────
             // Commerce only (ADR-180): the whole section collapses when off.
             SliverToBoxAdapter(
-              child: CommerceGate(
+              child: LegacyMerchGate(
                 child: _stagger(
                   _merchAnim,
                   Padding(

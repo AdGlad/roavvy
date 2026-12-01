@@ -133,7 +133,7 @@ class AchievementUnlockSheet extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               if (achievement.merch != null)
-                CommerceGate(
+                LegacyMerchGate(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: FilledButton(

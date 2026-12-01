@@ -1358,7 +1358,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       // Check for newly-unlocked exclusive merch designs (M144, ADR-176).
       // ADR-180: exclusive designs are merch. With commerce off nothing is
       // recorded or announced, so turning commerce on later still notifies.
-      if (ref.read(commerceEnabledProvider)) {
+      if (ref.read(legacyMerchEnabledProvider)) {
         unawaited(_checkExclusiveDesignUnlocks(effective));
       }
 

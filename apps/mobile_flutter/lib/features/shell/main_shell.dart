@@ -281,6 +281,13 @@ class _MainShellState extends ConsumerState<MainShell> {
     final commerce = ref.watch(commerceEnabledProvider);
     // No cart reads at all when commerce is off (ADR-180).
     final cartCount = commerce ? ref.watch(merchCartCountProvider) : 0;
+    // M216: without the legacy flows the commerce tab is "Tees" (Signature
+    // tees + cart); the V1 "Shop" hub only comes back with ROAVVY_LEGACY_MERCH.
+    final legacy = ref.watch(legacyMerchEnabledProvider);
+    final shopLabel = legacy ? 'Shop' : 'Tees';
+    final shopIcon =
+        legacy ? Icons.storefront_outlined : Icons.checkroom_outlined;
+    final shopIconSelected = legacy ? Icons.storefront : Icons.checkroom;
     final tabs = AppTab.visible(commerce: commerce);
     // A tab that is not shown (Shop with commerce off) resolves to Map.
     final selected = AppTab.resolve(_selected, commerce: commerce);
@@ -404,15 +411,12 @@ class _MainShellState extends ConsumerState<MainShell> {
                 ),
                 if (commerce)
                   NavigationRailDestination(
-                    icon: _CartBadgeIcon(
-                      icon: Icons.storefront_outlined,
-                      cartCount: cartCount,
-                    ),
+                    icon: _CartBadgeIcon(icon: shopIcon, cartCount: cartCount),
                     selectedIcon: _CartBadgeIcon(
-                      icon: Icons.storefront,
+                      icon: shopIconSelected,
                       cartCount: cartCount,
                     ),
-                    label: const Text('Shop'),
+                    label: Text(shopLabel),
                   ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.sports_esports_outlined),
@@ -460,15 +464,12 @@ class _MainShellState extends ConsumerState<MainShell> {
           ),
           if (commerce)
             NavigationDestination(
-              icon: _CartBadgeIcon(
-                icon: Icons.storefront_outlined,
-                cartCount: cartCount,
-              ),
+              icon: _CartBadgeIcon(icon: shopIcon, cartCount: cartCount),
               selectedIcon: _CartBadgeIcon(
-                icon: Icons.storefront,
+                icon: shopIconSelected,
                 cartCount: cartCount,
               ),
-              label: 'Shop',
+              label: shopLabel,
             ),
           const NavigationDestination(
             icon: Icon(Icons.sports_esports_outlined),

@@ -352,7 +352,7 @@ class _PrintMerchButton extends ConsumerWidget {
     final allVisits =
         ref.watch(effectiveVisitsProvider).valueOrNull ?? const [];
 
-    if (!CommerceEntry.isAvailable(ref)) return const SizedBox.shrink();
+    if (!CommerceEntry.isLegacyAvailable(ref)) return const SizedBox.shrink();
     return OutlinedButton.icon(
       onPressed: () {
         final nav = Navigator.of(context);

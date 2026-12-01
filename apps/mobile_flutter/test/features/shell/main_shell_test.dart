@@ -23,12 +23,17 @@ RoavvyDatabase _makeDb() => RoavvyDatabase(NativeDatabase.memory());
 ///
 /// [polygonsProvider] is overridden with [] so MapScreen never calls
 /// [loadPolygons()]. All repositories use an in-memory DB.
-Widget _pumpShell({bool commerce = false, AppTab initialTab = AppTab.map}) {
+Widget _pumpShell({
+  bool commerce = false,
+  bool legacy = false,
+  AppTab initialTab = AppTab.map,
+}) {
   final db = _makeDb();
   return ProviderScope(
     overrides: [
       commerceBuildProvider.overrideWithValue(commerce),
       commerceRemoteSwitchProvider.overrideWithValue(true),
+      legacyMerchBuildProvider.overrideWithValue(legacy),
       // No Firestore in tests: the cart badge reads a fixed count.
       merchCartCountProvider.overrideWithValue(0),
       roavvyDatabaseProvider.overrideWithValue(db),
@@ -57,6 +62,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     bool commerce = false,
+    bool legacy = false,
     bool landscape = false,
     AppTab initialTab = AppTab.map,
   }) async {
@@ -65,7 +71,7 @@ void main() {
         landscape ? const Size(1100, 600) : const Size(600, 1100);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      _pumpShell(commerce: commerce, initialTab: initialTab),
+      _pumpShell(commerce: commerce, legacy: legacy, initialTab: initialTab),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -122,8 +128,20 @@ void main() {
   });
 
   group('MainShell — commerce on', () {
-    testWidgets('phone: five tabs including Shop', (tester) async {
+    testWidgets('phone: five tabs; the commerce tab is "Tees" (M216)', (
+      tester,
+    ) async {
       await pump(tester, commerce: true);
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.destinations.length, 5);
+      expect(find.text('Shop'), findsNothing);
+      expect(find.byIcon(Icons.checkroom_outlined), findsOneWidget);
+    });
+
+    testWidgets('phone: the V1 "Shop" tab only with ROAVVY_LEGACY_MERCH', (
+      tester,
+    ) async {
+      await pump(tester, commerce: true, legacy: true);
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
       expect(bar.destinations.length, 5);
       expect(find.text('Shop'), findsOneWidget);

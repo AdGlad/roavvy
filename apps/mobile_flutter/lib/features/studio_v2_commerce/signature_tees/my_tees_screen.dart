@@ -11,12 +11,24 @@ import 'signature_tees.dart';
 ///
 /// Opened only through `CommerceEntry.openMyTees`.
 class MyTeesScreen extends ConsumerWidget {
-  const MyTeesScreen({super.key, required this.onOpenTee, this.onOpenPairs});
+  const MyTeesScreen({
+    super.key,
+    required this.onOpenTee,
+    this.onOpenPairs,
+    this.onOpenCart,
+    this.title = 'My tees',
+  });
 
   final void Function(BuildContext context, String countryCode) onOpenTee;
 
   /// Opens the "Two countries" chooser (M213). Null hides that row.
   final void Function(BuildContext context)? onOpenPairs;
+
+  /// Opens the cart from the app bar (M216, the "Tees" tab). Null hides it.
+  final void Function(BuildContext context)? onOpenCart;
+
+  /// The app bar title: "My tees" when pushed, "Tees" as the tab (M216).
+  final String title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,7 +38,18 @@ class MyTeesScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My tees')),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          if (onOpenCart case final openCart?)
+            IconButton(
+              key: const Key('tees-cart'),
+              tooltip: 'Cart',
+              icon: const Icon(Icons.shopping_bag_outlined),
+              onPressed: () => openCart(context),
+            ),
+        ],
+      ),
       body: tees.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => const Center(child: Text("Couldn't load your tees.")),

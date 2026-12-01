@@ -59,7 +59,7 @@ class _TripDetailContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final commerce = CommerceEntry.isAvailable(ref);
+    final legacyMerch = CommerceEntry.isLegacyAvailable(ref);
     final cs = Theme.of(context).colorScheme;
     final cc = trip.countryCode.toUpperCase();
     final countryName = kCountryNames[cc] ?? cc;
@@ -132,7 +132,7 @@ class _TripDetailContent extends ConsumerWidget {
                     },
                   ),
                 ),
-                if (commerce) ...[
+                if (legacyMerch) ...[
                   const SizedBox(width: 8),
                   Expanded(
                     child: _ActionButton(
@@ -314,7 +314,7 @@ class _AchievementDetailContent extends StatelessWidget {
           const SizedBox(height: 20),
 
           // CTA button (commerce only, ADR-180)
-          CommerceGate(
+          LegacyMerchGate(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: FilledButton.icon(

@@ -452,7 +452,7 @@ class _CardEditorScreenState extends ConsumerState<CardEditorScreen> {
                           dateLabel,
                         ),
                     onPrint:
-                        CommerceEntry.isAvailable(ref)
+                        CommerceEntry.isLegacyAvailable(ref)
                             ? () => _onPrint(
                               context,
                               effectiveCodes,
@@ -627,7 +627,7 @@ class _CardEditorScreenState extends ConsumerState<CardEditorScreen> {
                       dateLabel,
                     ),
                 onPrint:
-                    CommerceEntry.isAvailable(ref)
+                    CommerceEntry.isLegacyAvailable(ref)
                         ? () => _onPrint(
                           context,
                           effectiveCodes,

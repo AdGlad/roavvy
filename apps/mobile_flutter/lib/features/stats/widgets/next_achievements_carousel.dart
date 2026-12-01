@@ -426,7 +426,7 @@ class _NextAchievementCard extends StatelessWidget {
             ],
           ),
           if (achievement.merch != null)
-            CommerceGate(
+            LegacyMerchGate(
               child: Padding(
                 padding: const EdgeInsets.only(top: 5),
                 child: Text(

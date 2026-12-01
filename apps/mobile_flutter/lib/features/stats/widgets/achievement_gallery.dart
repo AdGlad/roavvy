@@ -573,7 +573,7 @@ class _AchievementRow extends StatelessWidget {
                         const SizedBox(width: 6),
                         _RarityBadge(rarity: rarity),
                         if (isUnlocked && achievement.merch != null)
-                          CommerceGate(
+                          LegacyMerchGate(
                             child: Padding(
                               padding: const EdgeInsets.only(left: 6),
                               child: _MerchChip(achievement: achievement),

@@ -42,6 +42,8 @@ Future<void> pumpSummary(
       overrides: [
         xpNotifierProvider.overrideWith((_) => _StubXpNotifier()),
         commerceBuildProvider.overrideWithValue(commerce),
+        // Legacy merch CTAs are behind ROAVVY_LEGACY_MERCH (M216).
+        legacyMerchBuildProvider.overrideWithValue(true),
         commerceRemoteSwitchProvider.overrideWithValue(true),
       ],
       child: MaterialApp(

@@ -26,33 +26,39 @@ class MerchMomentsSection extends StatelessWidget {
 
     final display = eligible.take(5).toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-          child: Row(
-            children: [
-              Icon(
-                Icons.dry_cleaning_outlined,
-                size: 17,
-                color: RoavvyColours.roavvyGold,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Wear your achievements',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+    // Legacy merch (M216): hidden unless ROAVVY_LEGACY_MERCH, even if a
+    // caller forgets its own gate.
+    return LegacyMerchGate(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.dry_cleaning_outlined,
+                  size: 17,
+                  color: RoavvyColours.roavvyGold,
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  'Wear your achievements',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        ...display.map(
-          (a) =>
-              _MerchMomentTile(achievement: a, unlockedAt: unlockedById[a.id]!),
-        ),
-      ],
+          ...display.map(
+            (a) => _MerchMomentTile(
+              achievement: a,
+              unlockedAt: unlockedById[a.id]!,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
