@@ -62,7 +62,7 @@ class _TravelStoryScreenState extends State<TravelStoryScreen> {
     final commerce = ProviderScope.containerOf(
       context,
       listen: false,
-    ).read(commerceEnabledProvider);
+    ).read(legacyMerchEnabledProvider);
     final pages = <Widget>[
       // Page 1: Year banner
       _StoryPage(

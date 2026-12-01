@@ -367,7 +367,7 @@ class _TravelProgressHeroState extends State<TravelProgressHero>
                 ),
 
               // ── Merch CTA (commerce only, ADR-180) ───────────────────────
-              CommerceGate(
+              LegacyMerchGate(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: FilledButton.icon(

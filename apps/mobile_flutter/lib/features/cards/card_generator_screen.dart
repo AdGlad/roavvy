@@ -514,7 +514,7 @@ class _CardGeneratorScreenState extends ConsumerState<CardGeneratorScreen> {
                 printing: _printing,
                 onShare: () => _onShare(context, selectedCodes),
                 onPrint:
-                    CommerceEntry.isAvailable(ref)
+                    CommerceEntry.isLegacyAvailable(ref)
                         ? () => _onPrint(
                           context,
                           selectedCodes,

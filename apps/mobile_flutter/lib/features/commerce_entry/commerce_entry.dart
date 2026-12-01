@@ -11,6 +11,7 @@ import '../memory/memory_anniversary_photo.dart';
 import '../merch/achievement_merch_option_screen.dart';
 import '../merch/local_mockup_preview_screen.dart';
 import '../merch/merch_country_selection_screen.dart';
+import '../merch/merch_cart_screen.dart' show MerchCartScreen;
 import '../merch/merch_orders_screen.dart';
 import '../merch/merch_shop_screen.dart';
 import '../merch/pulse_merch_option_screen.dart';
@@ -35,10 +36,20 @@ abstract final class CommerceEntry {
   /// Whether commerce entry points should be shown. Rebuilds on change.
   static bool isAvailable(WidgetRef ref) => ref.watch(commerceEnabledProvider);
 
+  /// Whether the legacy tee/merch entry points should be shown (M216):
+  /// commerce on AND `ROAVVY_LEGACY_MERCH`. Rebuilds on change.
+  static bool isLegacyAvailable(WidgetRef ref) =>
+      ref.watch(legacyMerchEnabledProvider);
+
   static bool _on(BuildContext context) => ProviderScope.containerOf(
     context,
     listen: false,
   ).read(commerceEnabledProvider);
+
+  static bool _legacyOn(BuildContext context) => ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(legacyMerchEnabledProvider);
 
   static Future<void> _push(BuildContext context, WidgetBuilder builder) {
     if (!_on(context)) return Future<void>.value();
@@ -47,11 +58,17 @@ abstract final class CommerceEntry {
     ).push(MaterialPageRoute<void>(builder: builder));
   }
 
+  /// [_push] for a legacy flow (M216): a no-op unless legacy merch is on.
+  static Future<void> _pushLegacy(BuildContext context, WidgetBuilder builder) {
+    if (!_legacyOn(context)) return Future<void>.value();
+    return _push(context, builder);
+  }
+
   /// Merch options for an unlocked achievement.
   static Future<void> openAchievementMerch(
     BuildContext context,
     Achievement achievement,
-  ) => _push(
+  ) => _pushLegacy(
     context,
     (_) => AchievementMerchOptionScreen(achievement: achievement),
   );
@@ -62,7 +79,7 @@ abstract final class CommerceEntry {
     required MemoryAnniversaryPhoto hero,
     required List<TripRecord> allTrips,
     required List<EffectiveVisitedCountry> allVisits,
-  }) => _push(
+  }) => _pushLegacy(
     context,
     (_) => PulseMerchOptionScreen(
       hero: hero,
@@ -75,14 +92,14 @@ abstract final class CommerceEntry {
   static Future<void> openCountryMerch(
     BuildContext context, {
     List<String>? preSelectedCodes,
-  }) => _push(
+  }) => _pushLegacy(
     context,
     (_) => MerchCountrySelectionScreen(preSelectedCodes: preSelectedCodes),
   );
 
   /// Print a confirmed travel card on a garment.
   static Future<void> openCardPrint(BuildContext context, CardPrintRequest r) =>
-      _push(
+      _pushLegacy(
         context,
         (_) => LocalMockupPreviewScreen(
           selectedCodes: r.selectedCodes,
@@ -109,6 +126,10 @@ abstract final class CommerceEntry {
   /// The user's merch orders.
   static Future<void> openOrders(BuildContext context) =>
       _push(context, (_) => const MerchOrdersScreen());
+
+  /// The cart: where Signature tees wait for checkout.
+  static Future<void> openCart(BuildContext context) =>
+      _push(context, (_) => const MerchCartScreen());
 
   /// The signature tee product page for [countryCode] (M200), opened on
   /// design [packId] (null: the country's default design).
@@ -202,7 +223,22 @@ abstract final class CommerceEntry {
   static Widget studio() => const StudioV2Entry();
 
   /// The Shop tab body. The shell only builds it when commerce is on.
-  static Widget shopTab() => const MerchShopScreen();
+  ///
+  /// M216: the V1 shop hub only under `ROAVVY_LEGACY_MERCH`. Otherwise the
+  /// tab is "Tees": My tees (every visited country's Signature designs, the
+  /// two-country row on top) with the cart in the app bar. M224 replaces it.
+  static Widget shopTab() => Consumer(
+    builder:
+        (context, ref, _) =>
+            ref.watch(legacyMerchEnabledProvider)
+                ? const MerchShopScreen()
+                : MyTeesScreen(
+                  title: 'Tees',
+                  onOpenTee: openSignatureTee,
+                  onOpenPairs: openPairTees,
+                  onOpenCart: openCart,
+                ),
+  );
 }
 
 /// Everything a travel card hands to the garment preview when printed.
@@ -246,6 +282,18 @@ class CardPrintRequest {
   final double stampSizeMultiplier;
   final double stampJitterFactor;
   final int? stampLayoutSeed;
+}
+
+/// [CommerceGate] for a legacy tee/merch entry point (M216): shown only when
+/// commerce is on AND `ROAVVY_LEGACY_MERCH` is set; otherwise nothing.
+class LegacyMerchGate extends ConsumerWidget {
+  const LegacyMerchGate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      CommerceEntry.isLegacyAvailable(ref) ? child : const SizedBox.shrink();
 }
 
 /// Builds [child] only when commerce is on; otherwise nothing at all.

@@ -19,6 +19,8 @@ ProviderContainer _buildContainer({
   return ProviderContainer(
     overrides: [
       commerceBuildProvider.overrideWithValue(commerce),
+      // Legacy merch CTAs are behind ROAVVY_LEGACY_MERCH (M216).
+      legacyMerchBuildProvider.overrideWithValue(true),
       commerceRemoteSwitchProvider.overrideWithValue(true),
       effectiveVisitsProvider.overrideWith((ref) async => visits),
       tripListProvider.overrideWith((ref) async => trips),

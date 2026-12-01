@@ -109,6 +109,37 @@ void main() {
     expect(violations, isEmpty);
   });
 
+  test('legacy merch openers sit behind the legacy gate (M216)', () {
+    // Roavvy Tee v3: the old tee/merch flows are frozen behind
+    // ROAVVY_LEGACY_MERCH. CommerceEntry's legacy openers already refuse to
+    // navigate without it; this keeps every visible CTA for them hidden too.
+    // A file that calls one must also check the legacy gate, not just
+    // commerce (`LegacyMerchGate` / `isLegacyAvailable`).
+    const legacyOpeners = [
+      'openAchievementMerch',
+      'openPulseMerch',
+      'openCountryMerch',
+      'openCardPrint',
+    ];
+    final violations = <String>[];
+    for (final file
+        in Directory(lib).listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      final rel = file.path.replaceAll(r'\', '/').substring('$lib/'.length);
+      if (isCommerceOwner(rel)) continue;
+      final src = file.readAsStringSync();
+      final calls = legacyOpeners.where(
+        (o) => src.contains('CommerceEntry.$o('),
+      );
+      if (calls.isEmpty) continue;
+      final gated =
+          src.contains('LegacyMerchGate(') ||
+          src.contains('CommerceEntry.isLegacyAvailable(');
+      if (!gated) violations.add('$rel (${calls.join(', ')})');
+    }
+    expect(violations, isEmpty);
+  });
+
   test('the rule catches a direct import (self-check)', () {
     expect(isCommerceRoute('features/merch/merch_orders_screen.dart'), isTrue);
     expect(

@@ -36,3 +36,22 @@ final commerceEnabledProvider = Provider<bool>((ref) {
   if (!ref.watch(commerceBuildProvider)) return false;
   return ref.watch(commerceRemoteSwitchProvider);
 });
+
+/// Whether the legacy tee/merch flows (V1 shop hub, achievement / pulse /
+/// country merch, card print, merch moments, exclusive-design unlocks) are
+/// compiled in. M216, ADR-186.
+///
+/// Off unless the build passes `--dart-define=ROAVVY_LEGACY_MERCH=true`. The
+/// code stays in the tree, frozen, for reference; Roavvy Tee v3 replaces it
+/// with the Signature tees (My tees, country tee strips, two-country pairs).
+const bool kLegacyMerch = bool.fromEnvironment('ROAVVY_LEGACY_MERCH');
+
+/// The legacy-merch build flag, as a provider so tests can override it.
+final legacyMerchBuildProvider = Provider<bool>((ref) => kLegacyMerch);
+
+/// Whether legacy merch entry points are shown: commerce must be on AND the
+/// legacy flag set. Always `false` when [commerceEnabledProvider] is.
+final legacyMerchEnabledProvider = Provider<bool>((ref) {
+  if (!ref.watch(commerceEnabledProvider)) return false;
+  return ref.watch(legacyMerchBuildProvider);
+});

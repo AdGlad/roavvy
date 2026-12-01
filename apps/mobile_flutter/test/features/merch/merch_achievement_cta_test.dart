@@ -41,6 +41,8 @@ final _unlockedAt = DateTime(2025, 6, 1);
 Widget _wrap(Widget child) => ProviderScope(
   overrides: [
     commerceBuildProvider.overrideWithValue(true),
+    // Legacy merch CTAs are behind ROAVVY_LEGACY_MERCH (M216).
+    legacyMerchBuildProvider.overrideWithValue(true),
     commerceRemoteSwitchProvider.overrideWithValue(true),
   ],
   child: MaterialApp(home: Scaffold(body: child)),
