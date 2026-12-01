@@ -10,6 +10,7 @@ import type {
   ShopifyCartCreateResponse,
 } from './types';
 import { generateFlagGrid } from './imageGen';
+import { propagateMockupToCartItems, CartItemsSource } from './mockupCart';
 import { assertCommerceEnabled } from './commerceGate';
 import {
   STOREFRONT_SECRETS,
@@ -1269,6 +1270,16 @@ export const printfulMockupWebhook = onRequest(
       updatedAt: Timestamp.now(),
     });
     console.log(`[printfulMockupWebhook] taskId=${taskId} configId=${config.configId} mockupStatus=${mockupStatus} url=${frontMockupUrl ? '✓' : 'null'}`);
+
+    // Carry the image onto the cart item(s) made from this config, so the
+    // in-app cart shows it whichever flow created the item (users/{uid}/cartItems).
+    const cartItemsUpdated = await propagateMockupToCartItems(
+      docRef.parent.parent as unknown as CartItemsSource | null,
+      config.configId,
+      frontMockupUrl,
+      Timestamp.now(),
+    );
+    console.log(`[printfulMockupWebhook] configId=${config.configId} cartItemsUpdated=${cartItemsUpdated}`);
 
     // Delete the temporary mockup file from GCS — Printful has downloaded it.
     const mockupStoragePath = `mockup_files/${config.configId}.png`;
