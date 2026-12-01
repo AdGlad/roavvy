@@ -9,6 +9,11 @@
       "extensionInstances": {
         "delete-user-data": "6ff87d237fd19a2c8d7fedafbae18a5c07952f39c21cb82df7dc2c6029848496"
       }
+    },
+    "roavvy-dev": {
+      "extensionInstances": {
+        "delete-user-data": "e19e004fec4dca98d8be20627d84de0da2da638bba962ce79492f5d6dc5576e0"
+      }
     }
   }
 }
