@@ -175,7 +175,10 @@ class _MockupImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const height = 200.0;
+    // Printful's mockup is a square front-and-back collage. Show all of it:
+    // cropping to a short strip (BoxFit.cover) cut the back print off at the
+    // collar and made a correct placement look wrong.
+    const height = 300.0;
     final theme = Theme.of(context);
     final u = url;
     if (u != null && u.isNotEmpty) {
@@ -183,7 +186,7 @@ class _MockupImage extends StatelessWidget {
         u,
         height: height,
         width: double.infinity,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => _placeholder(theme, height),
       );
     }
