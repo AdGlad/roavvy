@@ -68,6 +68,7 @@ class ScanSummaryScreen extends ConsumerStatefulWidget {
     this.newTripIds = const [],
     this.newHeritageSiteNames = const [],
     this.totalTripCount,
+    this.isFirstImport = false,
   });
 
   /// Countries that are new since the pre-save snapshot.
@@ -95,6 +96,10 @@ class ScanSummaryScreen extends ConsumerStatefulWidget {
 
   /// Total inferred trip count after this scan — shown as subtitle (M127).
   final int? totalTripCount;
+
+  /// Whether this is the first-ever import (no countries before the scan).
+  /// The "Wear it" tee sheet (M222) is not offered on it.
+  final bool isFirstImport;
 
   @override
   ConsumerState<ScanSummaryScreen> createState() => _ScanSummaryScreenState();
@@ -264,6 +269,14 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
       );
     }
 
+    if (!mounted) return;
+    // M222: once the celebration is over, offer the new country's tee.
+    // Asked once per scan; it decides for itself whether to show anything.
+    await CommerceEntry.maybeShowWearIt(
+      context,
+      codes,
+      isFirstImport: widget.isFirstImport,
+    );
     if (!mounted) return;
     await _maybeShowMemoryPulseTray();
     if (!mounted) return;

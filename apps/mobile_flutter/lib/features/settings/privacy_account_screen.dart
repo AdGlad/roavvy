@@ -247,6 +247,24 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
     }
   }
 
+  /// Debug: the "Wear it" sheet for the newest visited country — or, held
+  /// down, for the newest two (the pair sheet). Japan when nothing is
+  /// visited yet.
+  Future<void> _previewWearIt({bool pair = false}) async {
+    final visits = await ref.read(effectiveVisitsProvider.future);
+    final sorted = [...visits]..sort(
+      (a, b) =>
+          (b.firstSeen ?? DateTime(0)).compareTo(a.firstSeen ?? DateTime(0)),
+    );
+    final codes = [for (final v in sorted) v.countryCode];
+    final pick =
+        codes.isEmpty
+            ? (pair ? ['JP', 'KR'] : ['JP'])
+            : codes.take(pair ? 2 : 1).toList();
+    if (!mounted) return;
+    await CommerceEntry.previewWearIt(context, pick);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -278,6 +296,7 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                   if (CommerceEntry.isAvailable(ref)) ...[
                     _SectionHeader('Orders'),
                     _ordersTile(),
+                    CommerceEntry.teeSuggestionsSwitch(),
                   ],
                   _SectionHeader('Account'),
                   _deleteAccountTile(),
@@ -296,6 +315,21 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                         '${AppEnv.current.name} · ${AppEnv.current.projectId}',
                       ),
                     ),
+                    // M222: see the "Wear it" tee sheet without finding a
+                    // new country. Debug, non-prod builds only.
+                    if (kDebugMode &&
+                        !AppEnv.current.isProd &&
+                        CommerceEntry.isAvailable(ref))
+                      ListTile(
+                        key: const Key('preview-wear-it'),
+                        leading: const Icon(Icons.checkroom_outlined),
+                        title: const Text("Preview 'Wear it' sheet"),
+                        subtitle: const Text(
+                          'Tap: newest country · Hold: newest two',
+                        ),
+                        onTap: _previewWearIt,
+                        onLongPress: () => _previewWearIt(pair: true),
+                      ),
                   ],
                 ],
               ),

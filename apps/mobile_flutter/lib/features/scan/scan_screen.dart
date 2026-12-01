@@ -1450,6 +1450,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 newTripIds: newTripIds,
                 newHeritageSiteNames: heritageNames,
                 totalTripCount: tripCount,
+                isFirstImport: preScanCodes.isEmpty,
                 onDone: () {
                   nav.pop(); // pop ScanSummaryScreen
                   nav.pop(); // pop ScanScreen (opaque:false — stays on stack otherwise, blocks all touches)

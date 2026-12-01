@@ -19,11 +19,9 @@ import 'package:mobile_flutter/data/region_repository.dart';
 import 'package:mobile_flutter/data/trip_repository.dart';
 import 'package:mobile_flutter/data/visit_repository.dart';
 import 'package:mobile_flutter/features/commerce_entry/commerce_entry.dart';
-import 'package:mobile_flutter/features/map/country_celebration_carousel.dart';
 import 'package:mobile_flutter/features/map/country_profile_screen.dart';
 import 'package:mobile_flutter/features/map/country_stats.dart';
 import 'package:mobile_flutter/features/map/country_visual_state.dart';
-import 'package:mobile_flutter/features/map/discovery_overlay.dart';
 import 'package:mobile_flutter/features/merch/shopify_pricing_repository.dart';
 import 'package:mobile_flutter/features/scan/hero_providers.dart';
 import 'package:mobile_flutter/features/stats/stats_screen.dart';
@@ -703,90 +701,8 @@ void main() {
     });
   });
 
-  group('new-country celebration', () {
-    Future<void> drain(WidgetTester tester) async {
-      // Confetti / globe timers.
-      await tester.pump(const Duration(seconds: 4));
-    }
-
-    testWidgets('single country: "Get this tee" when commerce is on', (
-      tester,
-    ) async {
-      await _tall(tester);
-      await tester.pumpWidget(
-        _app(
-          _overrides(commerce: true),
-          DiscoveryOverlay(isoCode: 'PT', xpEarned: 50, onDone: () {}),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(find.text('Get this tee'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('celebration-get-tee')));
-      await drain(tester);
-      await tester.pumpAndSettle();
-      expect(find.byType(SignatureTeeScreen), findsOneWidget);
-    });
-
-    testWidgets('single country: nothing when commerce is off', (tester) async {
-      await _tall(tester);
-      await tester.pumpWidget(
-        _app(
-          _overrides(commerce: false),
-          DiscoveryOverlay(isoCode: 'PT', xpEarned: 50, onDone: () {}),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(find.text('Get this tee'), findsNothing);
-      await drain(tester);
-    });
-
-    for (final commerce in [true, false]) {
-      testWidgets('carousel: "Get this tee" only with commerce ($commerce)', (
-        tester,
-      ) async {
-        await _tall(tester);
-        await tester.pumpWidget(
-          _app(
-            _overrides(commerce: commerce),
-            CountryCelebrationCarousel(
-              codes: const ['PT', 'ES'],
-              firstVisitedByCode: const {},
-              onDone: () {},
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump();
-        expect(
-          find.byKey(const Key('celebration-tee-PT')),
-          commerce ? findsOneWidget : findsNothing,
-        );
-        expect(
-          find.text('Get this tee'),
-          commerce ? findsOneWidget : findsNothing,
-        );
-        await drain(tester);
-      });
-    }
-
-    testWidgets('gives way on a screen too short for it', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(375, 620));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        _app(
-          _overrides(commerce: true),
-          DiscoveryOverlay(isoCode: 'PT', xpEarned: 50, onDone: () {}),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(find.text('Get this tee'), findsNothing);
-      expect(tester.takeException(), isNull);
-      await drain(tester);
-    });
-  });
+  // The celebration's inline tee strip moved to the "Wear it" sheet
+  // after it (M222): test/features/studio_v2_commerce/wear_it_test.dart.
 
   group('My tees', () {
     final visits = [
