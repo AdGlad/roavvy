@@ -21,7 +21,9 @@ import '../studio_v2_commerce/signature_tees/pair_tees_screen.dart';
 import '../studio_v2_commerce/signature_tees/signature_tee_screen.dart';
 import '../studio_v2_commerce/signature_tees/signature_tee_widgets.dart';
 import '../studio_v2_commerce/signature_tees/signature_tees.dart'
-    show TeePair, journeyPairFor;
+    show TeePair, journeyPairFor, signatureCatalogProvider;
+import '../studio_v2_commerce/signature_tees/wear_it.dart';
+import '../studio_v2_commerce/signature_tees/wear_it_sheet.dart';
 
 export '../merch/merch_cart_screen.dart' show merchCartCountProvider;
 
@@ -207,11 +209,116 @@ abstract final class CommerceEntry {
         ),
       );
 
-  /// The tee strip with "Get this tee" on a new-country celebration.
-  static Widget celebrationTee(String countryCode) => CommerceGate(
-    child: CelebrationTee(
-      countryCode: countryCode,
-      onOpen: (c, id) => openSignatureTee(c, countryCode, packId: id),
+  // ── "Wear it" after a new-country celebration (M222) ──────────────────────
+
+  /// After a scan's celebration: offers the new countries' tee in the
+  /// "Wear it" sheet when every guard rail allows (commerce on, "Tee
+  /// suggestions" on, not the first import, not muted by "Not now", and a
+  /// design fits). Completes once the sheet, and any tee page it opened, is
+  /// closed, so the caller can carry on with its flow.
+  ///
+  /// The scan flow calls this once per scan: that is the one-sheet-per-scan
+  /// rule.
+  static Future<void> maybeShowWearIt(
+    BuildContext context,
+    List<String> newCodes, {
+    required bool isFirstImport,
+  }) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final commerceOn = container.read(commerceEnabledProvider);
+    if (!commerceOn) return;
+    final WearItDecision decision;
+    try {
+      final store = container.read(wearItStoreProvider);
+      // The packs load once per session; the offer needs them.
+      await container.read(signatureCatalogProvider.future);
+      decision = decideWearIt(
+        commerceOn: commerceOn,
+        suggestionsOn: await container.read(teeSuggestionsProvider.future),
+        isFirstImport: isFirstImport,
+        mutedUntil: await store.mutedUntil(),
+        now: container.read(wearItClockProvider)(),
+        offer: container.read(wearItOfferProvider(wearItKey(newCodes))),
+      );
+    } catch (_) {
+      // A tee offer never gets in the way of the scan flow.
+      return;
+    }
+    if (decision != WearItDecision.show || !context.mounted) return;
+    await _runWearIt(
+      context,
+      container.read(wearItOfferProvider(wearItKey(newCodes)))!,
+    );
+  }
+
+  /// Debug/dev only (Settings → About): the sheet for [codes] with the guard
+  /// rails off, so it can be seen without finding a new country. Still needs
+  /// commerce on and a design that fits.
+  static Future<void> previewWearIt(
+    BuildContext context,
+    List<String> codes,
+  ) async {
+    if (!_on(context)) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    await container.read(signatureCatalogProvider.future);
+    final offer = container.read(wearItOfferProvider(wearItKey(codes)));
+    if (offer == null || !context.mounted) return;
+    await _runWearIt(context, offer, mute: false);
+  }
+
+  static Future<void> _runWearIt(
+    BuildContext context,
+    WearItOffer offer, {
+    bool mute = true,
+  }) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final log = container.read(wearItLoggerProvider);
+    log(kWearItShown, wearItParams(offer));
+    final result = await showWearItSheet(context, offer);
+    final open = result.open;
+    if (open != null) {
+      log(kWearItOpened, wearItParams(open));
+      if (context.mounted) await openWearIt(context, open);
+      return;
+    }
+    log(kWearItDismissed, {
+      ...wearItParams(offer),
+      'via': result.notNow ? 'not_now' : 'swipe',
+    });
+    if (result.notNow && mute) {
+      await container
+          .read(wearItStoreProvider)
+          .muteFrom(container.read(wearItClockProvider)());
+    }
+  }
+
+  /// Where "Make my tee" goes. One place, so TeeFlow (M217) can repoint it:
+  /// a single country opens its tee page, a pair opens the pair's tee page,
+  /// and several open the first (the sheet resolves a pick to a single).
+  static Future<void> openWearIt(
+    BuildContext context,
+    WearItOffer offer,
+  ) => switch (offer) {
+    WearItSingle(:final countryCode) => openSignatureTee(context, countryCode),
+    WearItPair(:final pair) => openPairTee(context, pair),
+    WearItMany(:final countryCodes) => openSignatureTee(
+      context,
+      countryCodes.first,
+    ),
+  };
+
+  /// Settings: the "Tee suggestions" switch for the "Wear it" sheet.
+  /// Hidden when commerce is off.
+  static Widget teeSuggestionsSwitch() => CommerceGate(
+    child: Consumer(
+      builder:
+          (context, ref, _) => SwitchListTile(
+            key: const Key('tee-suggestions-switch'),
+            title: const Text('Tee suggestions'),
+            subtitle: const Text('Offer a tee when you find a new country'),
+            value: ref.watch(teeSuggestionsProvider).valueOrNull ?? true,
+            onChanged: (v) => ref.read(teeSuggestionsProvider.notifier).set(v),
+          ),
     ),
   );
 
