@@ -120,6 +120,39 @@ void main() {
     expect(await store().refresh(), PackRefreshResult.needsNewerApp);
   });
 
+  test('a pack needing a newer engine is skipped, the rest kept', () async {
+    remote = _published(
+      ids: ['torn_flag', 'future_design', 'passport_stamp'],
+      extra: {
+        // Not decodable here: it uses a feature this build lacks.
+        'future_design.pack.json': '{"id": "future_design", "base": {}}',
+      },
+    );
+    final idx = jsonDecode(remote['index.json']!) as Map<String, dynamic>;
+    idx['needs'] = {'future_design': SignaturePackStore.engineLevel + 1};
+    remote['index.json'] = jsonEncode(idx);
+    final s = store();
+    expect(await s.refresh(), PackRefreshResult.updated);
+    expect(ids(await s.load()), ['torn_flag', 'passport_stamp']);
+    // Same remote index again: nothing to download.
+    fetches = 0;
+    expect(await s.refresh(), PackRefreshResult.upToDate);
+    expect(fetches, 1);
+  });
+
+  test(
+    'a pack this build can draw is kept even when listed in needs',
+    () async {
+      remote = _published(ids: ['torn_flag', 'passport_stamp']);
+      final idx = jsonDecode(remote['index.json']!) as Map<String, dynamic>;
+      idx['needs'] = {'passport_stamp': SignaturePackStore.engineLevel};
+      remote['index.json'] = jsonEncode(idx);
+      final s = store();
+      await s.refresh();
+      expect(ids(await s.load()), ['torn_flag', 'passport_stamp']);
+    },
+  );
+
   test('offline keeps the last download', () async {
     remote = _published(
       ids: ['torn_flag', 'torn_flag_2'],

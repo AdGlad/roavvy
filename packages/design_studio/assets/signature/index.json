@@ -15,6 +15,7 @@
     "diagonal_split",
     "shared_heart",
     "twin_hearts",
-    "heart_wall"
+    "heart_wall",
+    "flag_grid"
   ]
 }

@@ -2005,3 +2005,5 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 - Two copies exist, the repo (bundle) and Storage. Commit the packs after publishing so the next build's fallback stays current.
 - Storage rules are now deployed from the repo, so console edits will be overwritten.
 - Prod rollout (rules deploy and first publish) awaits owner approval. Until then prod uses the bundled packs.
+
+**Amendment (2026-12-03, M244):** packs can now need a newer engine. The publish script lists `needs: {packId: level}` for packs that use a recipe section newer than level 1 (`FEATURE_LEVEL`; Flag Grid = 2). The app skips packs above its `SignaturePackStore.engineLevel` and keeps the rest, instead of rejecting the whole update. The cache keeps the raw remote index (`remote_index.json`) for change detection and a filtered `index.json`. The index `schema` remains for index-format changes only.

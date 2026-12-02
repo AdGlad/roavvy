@@ -1,0 +1,64 @@
+{
+  "base": {
+    "assetsVersion": "0.0.1",
+    "composition": {
+      "family": "singleHero",
+      "orientation": "portrait",
+      "sizeClass": "large"
+    },
+    "content": {
+      "flags": "{{countries}}"
+    },
+    "engineVersion": "0.0.1",
+    "flagGrid": {
+      "cellAspect": 1.3333333333333333,
+      "contain": true,
+      "cornerRadius": 0.06,
+      "fill": 0.92,
+      "gap": 0.14,
+      "maxColumns": 8,
+      "outline": 0.012,
+      "tiltJitter": 0.0
+    },
+    "grammarVersion": "0.0.1",
+    "schemaVersion": 1,
+    "seed": 1
+  },
+  "countries": "n",
+  "envelope": {
+    "flagGrid.cornerRadius": {
+      "max": 0.14,
+      "min": 0
+    },
+    "flagGrid.gap": {
+      "max": 0.22,
+      "min": 0.1
+    },
+    "flagGrid.tiltJitter": {
+      "max": 4,
+      "min": 0
+    },
+    "seed": {
+      "integer": true,
+      "max": 1000000,
+      "min": 1
+    }
+  },
+  "format": "roavvy.signature_pack",
+  "formatVersion": 1,
+  "heroes": {},
+  "id": "flag_grid",
+  "locks": {
+    "fr,jp,us": "6e124c2a1000d9f3",
+    "fr,jp,us,br,np,za": "484c3b2a7655dd20",
+    "fr,jp,us,br,np,za,gb,mx,it,ch,kr,au": "77b3ee80f5d907ed",
+    "fr,jp,us,br,np,za,gb,mx,it,ch,kr,au,es,ca,in,pt,gr,ar,th,eg,de,tr,nz,pe": "7df52d272e2034a6",
+    "fr,jp,us,br,np,za,gb,mx,it,ch,kr,au,es,ca,in,pt,gr,ar,th,eg,de,tr,nz,pe,ie,ma,vn,se,cl,id,hr,ke,no,is,cu,ph,nl,bt,ae,fi,co,sg,at,cz,jm,lk,dk,pa": "3f8eabfcd64b5ee2"
+  },
+  "minCountries": 2,
+  "notes": "Every country's flag, the same size, in the order given, in rows that wrap onto new lines like text; a short last row is centred (M244).",
+  "overrides": {},
+  "status": "draft",
+  "title": "Flag Grid",
+  "version": 1
+}

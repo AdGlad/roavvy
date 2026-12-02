@@ -40,6 +40,16 @@ class SignaturePackStore {
   /// download is ignored.
   static const int supportedSchema = 1;
 
+  /// The engine level this build draws (M244: 2 = Flag Grid). The publish
+  /// script lists, under the index's `needs`, each pack that needs more than
+  /// level 1; a pack needing more than this build has is skipped, so older
+  /// apps keep getting every other design instead of rejecting the update.
+  static const int engineLevel = 2;
+
+  /// The raw remote index of the last download (change detection); the
+  /// cache's `index.json` lists only the packs this build kept.
+  static const String _remoteIndexFile = 'remote_index.json';
+
   static const String _cacheDirName = 'signature_packs';
 
   /// Reads one remote file by name (`index.json`, `torn_flag.pack.json`).
@@ -108,14 +118,21 @@ class SignaturePackStore {
       }
 
       final dir = await _cacheDir();
-      final cachedIndex = File('${dir.path}/${SignatureCatalog.indexFile}');
+      final cachedIndex = File('${dir.path}/$_remoteIndexFile');
       if (await cachedIndex.exists() &&
           await cachedIndex.readAsString() == indexRaw) {
         return PackRefreshResult.upToDate;
       }
 
-      final ids = (index['packs'] as List).cast<String>();
-      final files = <String, String>{SignatureCatalog.indexFile: indexRaw};
+      final needs = index['needs'];
+      final ids = [
+        for (final id in (index['packs'] as List).cast<String>())
+          if (needs is! Map || (needs[id] as num? ?? 1) <= engineLevel) id,
+      ];
+      final files = <String, String>{
+        SignatureCatalog.indexFile: jsonEncode({...index, 'packs': ids}),
+        _remoteIndexFile: indexRaw,
+      };
       final bodies = await Future.wait([
         for (final id in ids) fetch(SignatureCatalog.packFile(id)),
       ]);
