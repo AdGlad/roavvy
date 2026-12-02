@@ -2,6 +2,7 @@ import 'package:design_forge/design_forge.dart';
 import 'package:design_studio/design_studio.dart';
 import 'package:design_studio/garment_mockup.dart' show inkFollowsShirt;
 export 'package:design_studio/garment_mockup.dart' show inkFollowsShirt;
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_models/shared_models.dart'
@@ -157,51 +158,111 @@ final signatureTeeProvider = Provider.family<SignatureTee?, TeeKey>((ref, key) {
   return null;
 });
 
-// ── Two-country (pair) tees, M213 ───────────────────────────────────────────
+// ── Tees for several countries: pairs (M213), any count (M241) ─────────────
 
-/// Two countries on one shirt, in order: [a] prints on the left (or top),
-/// [b] on the right. Both upper-case ISO alpha-2. (a, b) and (b, a) are
-/// different designs (ADR-185), so a pair is never sorted.
-typedef TeePair = ({String a, String b});
+/// Two or more countries on one shirt, in print order: the first prints on
+/// the left (or top). Upper-case ISO alpha-2. Order is part of the design
+/// (ADR-185), so a group is never sorted. Two countries are a pair ([a],
+/// [b]); M241 lets a group have as many as a design takes.
+@immutable
+class TeeGroup {
+  TeeGroup(Iterable<String> codes)
+    : codes = List.unmodifiable([for (final c in codes) c.toUpperCase()]) {
+    assert(this.codes.length >= 2, 'a group has at least two countries');
+  }
 
-/// [a] and [b] as a [TeePair], upper-cased.
-TeePair teePair(String a, String b) => (a: a.toUpperCase(), b: b.toUpperCase());
+  final List<String> codes;
 
-/// Identifies one pair tee: the pair and a pack id (null: the pair's first
-/// design).
-typedef PairTeeKey = ({TeePair pair, String? packId});
+  /// The first country (left / top).
+  String get a => codes[0];
 
-/// "Greece & Italy".
-String pairTitle(TeePair p) =>
-    '${kCountryNames[p.a] ?? p.a} & ${kCountryNames[p.b] ?? p.b}';
+  /// The second country.
+  String get b => codes[1];
 
-/// The bundled packs that take two countries, in feed order: two-country
-/// packs and group packs (a two-country design taking any count, M237).
-/// Empty when there are none — and in a release build until one is approved
-/// in the Lab.
+  int get length => codes.length;
+
+  /// The countries after the first.
+  List<String> get rest => codes.sublist(1);
+
+  /// The same countries, in the other order.
+  TeeGroup get reversed => TeeGroup(codes.reversed);
+
+  /// `GR,IT,ES` — a stable id (e.g. widget keys).
+  String get key => codes.join(',');
+
+  @override
+  bool operator ==(Object other) => other is TeeGroup && other.key == key;
+
+  @override
+  int get hashCode => key.hashCode;
+
+  @override
+  String toString() => 'TeeGroup($key)';
+}
+
+/// The name the pair-tee code has always used for a [TeeGroup].
+typedef TeePair = TeeGroup;
+
+/// [a] then [b] as a group.
+TeeGroup teePair(String a, String b) => TeeGroup([a, b]);
+
+/// [first] then [rest] as a group.
+TeeGroup teeGroup(String first, Iterable<String> rest) =>
+    TeeGroup([first, ...rest]);
+
+/// Identifies one group tee: the group and a pack id (null: the group's
+/// first design).
+typedef PairTeeKey = ({TeeGroup pair, String? packId});
+
+/// "Greece & Italy"; "Greece, Italy & Spain".
+String pairTitle(TeeGroup p) => groupTitle(p.codes);
+
+/// [codes]' names: "Greece & Italy", "Greece, Italy & Spain".
+String groupTitle(List<String> codes) {
+  final names = [for (final c in codes) kCountryNames[c] ?? c];
+  if (names.length < 2) return names.join();
+  return '${names.sublist(0, names.length - 1).join(', ')} & ${names.last}';
+}
+
+/// The bundled packs for two or more countries, in feed order: two-country
+/// packs, group packs (a two-country design taking any count, M237) and
+/// many-country packs. Empty when there are none — and in a release build
+/// until one is approved in the Lab.
 final pairPacksProvider = Provider<List<SignatureRecipe>>(
   (ref) => [
     for (final p in ref.watch(signaturePacksProvider))
-      if (p.accepts(2)) p,
+      if (p.isPair || (p.isList && p.maxCountries >= 2)) p,
   ],
 );
 
-/// The designs [packs] give the pair, in pack order, as a pure function.
-/// Single-country packs and packs that cannot resolve the pair are left out.
-List<SignatureTee> teesForPair(List<SignatureRecipe> packs, TeePair pair) {
-  if (pair.a.length != 2 || pair.b.length != 2) return const [];
-  if (pair.a == pair.b) return const [];
+/// The most countries one tee can show ([pairPacksProvider]'s largest
+/// `maxCountries`); 0 without packs.
+final groupMaxCountriesProvider = Provider<int>((ref) {
+  var max = 0;
+  for (final p in ref.watch(pairPacksProvider)) {
+    final n = p.isPair ? 2 : p.maxCountries;
+    if (n > max) max = n;
+  }
+  return max;
+});
+
+/// The designs [packs] give the group, in pack order, as a pure function.
+/// Packs that don't take this many countries, or cannot resolve them, are
+/// left out.
+List<SignatureTee> teesForPair(List<SignatureRecipe> packs, TeeGroup pair) {
+  if (pair.codes.any((c) => c.length != 2)) return const [];
+  if (pair.codes.toSet().length != pair.length) return const [];
+  final codes = [for (final c in pair.codes) c.toLowerCase()];
   final out = <SignatureTee>[];
   for (final pack in packs) {
-    if (!pack.accepts(2)) continue;
-    final a = pair.a.toLowerCase(), b = pair.b.toLowerCase();
+    if (!pack.accepts(codes.length)) continue;
     try {
       out.add((
         pack: pack,
         recipe:
             pack.isList
-                ? SignatureResolver.heroList(pack, [a, b])
-                : SignatureResolver.heroPair(pack, a, b),
+                ? SignatureResolver.heroList(pack, codes)
+                : SignatureResolver.heroPair(pack, codes[0], codes[1]),
       ));
     } catch (_) {
       // Not offered for this pair.
@@ -210,8 +271,8 @@ List<SignatureTee> teesForPair(List<SignatureRecipe> packs, TeePair pair) {
   return out;
 }
 
-/// Every design a pair can be ordered in.
-final signaturePairTeesProvider = Provider.family<List<SignatureTee>, TeePair>(
+/// Every design a group can be ordered in.
+final signaturePairTeesProvider = Provider.family<List<SignatureTee>, TeeGroup>(
   (ref, pair) => teesForPair(ref.watch(pairPacksProvider), pair),
 );
 
@@ -284,26 +345,37 @@ TeePair? journeyPairFor(List<TripRecord> trips, TripRecord trip) {
   return null;
 }
 
-/// Suggested pairs, best first, as a pure function:
+/// Suggested groups, best first, as a pure function:
+///  0. when a design takes three or more ([maxGroup]), each journey of three
+///     or more countries as one group, most recent first, in travel order;
 ///  1. consecutive countries of each multi-country journey, most recent
 ///     journey first, in travel order;
 ///  2. the two most-visited countries (most trips; ties by photos, then by
 ///     name) — or, without trips, the two most recently discovered.
 /// A pair is suggested once, in whichever order comes first. At most [max].
-List<TeePair> pairSuggestions({
+List<TeeGroup> pairSuggestions({
   required List<TripRecord> trips,
   required List<EffectiveVisitedCountry> visits,
   int max = 8,
+  int maxGroup = 2,
 }) {
-  final out = <TeePair>[];
+  final out = <TeeGroup>[];
   final seen = <String>{};
-  void add(String a, String b) {
-    if (a == b || out.length >= max) return;
-    final k = ([a, b]..sort()).join('+');
-    if (seen.add(k)) out.add(teePair(a, b));
+  void addGroup(List<String> codes) {
+    if (codes.length < 2 || out.length >= max) return;
+    if (codes.toSet().length != codes.length) return;
+    final k = ([...codes]..sort()).join('+');
+    if (seen.add(k)) out.add(TeeGroup(codes));
   }
 
+  void add(String a, String b) => addGroup([a, b]);
+
   for (final j in journeysFrom(trips)) {
+    // M241: a journey of three or more, all on one shirt (its first
+    // [maxGroup] countries when it is longer than any design takes).
+    if (maxGroup >= 3 && j.length >= 3) {
+      addGroup(j.take(maxGroup).toList());
+    }
     for (var i = 0; i + 1 < j.length; i++) {
       add(j[i], j[i + 1]);
     }
@@ -353,10 +425,11 @@ final pairTeesAvailableProvider = Provider<bool>(
 );
 
 /// The traveller's suggested pairs ([pairSuggestions]).
-final pairSuggestionsProvider = Provider<List<TeePair>>(
+final pairSuggestionsProvider = Provider<List<TeeGroup>>(
   (ref) => pairSuggestions(
     trips: ref.watch(tripListProvider).valueOrNull ?? const [],
     visits: ref.watch(effectiveVisitsProvider).valueOrNull ?? const [],
+    maxGroup: ref.watch(groupMaxCountriesProvider),
   ),
 );
 
@@ -443,8 +516,10 @@ List<String> orderTees(List<EffectiveVisitedCountry> visits) {
 /// it ([garment]) instead of being written into its palette. The exception is
 /// a design whose ink follows the shirt ([teeRecipe]).
 ///
-/// A pair tee (M213) passes the second country as [pairWith]: the title
-/// becomes "Greece & Italy · (design title)" and both countries' trips ride along.
+/// A pair tee (M213) passes the second country as [pairWith], a group tee
+/// (M241) the countries after the first as [groupWith]: the title becomes
+/// "Greece, Italy & Spain · (design title)" and every country's trips ride
+/// along.
 ///
 /// [frontTee] prints a different design on the front ([tee] is the back's);
 /// ignored when the layout leaves the front blank.
@@ -456,11 +531,15 @@ GarmentCartRequest buildSignatureTeeCartRequest({
   List<TripRecord> trips = const [],
   PrintLayout? layout,
   String? pairWith,
+  List<String>? groupWith,
   SignatureTee? frontTee,
 }) {
   final cc = countryCode.toLowerCase();
-  final other = pairWith?.toLowerCase();
-  final codes = [cc, if (other != null) other];
+  final others = [
+    for (final o in groupWith ?? [if (pairWith != null) pairWith])
+      o.toLowerCase(),
+  ];
+  final codes = [cc, ...others];
   final scope = '${tee.pack.id}:${codes.join('+')}';
   final recipe = teeRecipe(tee, garment.$1);
   final printLayout = layout ?? teeLayout(tee);
@@ -495,9 +574,9 @@ GarmentCartRequest buildSignatureTeeCartRequest({
           ),
         );
   final name =
-      other == null
+      others.isEmpty
           ? kCountryNames[cc.toUpperCase()] ?? cc.toUpperCase()
-          : pairTitle(teePair(cc, other));
+          : groupTitle([for (final c in codes) c.toUpperCase()]);
   return buildGarmentCartRequest(
     session,
     garmentColour: garment,
@@ -507,7 +586,7 @@ GarmentCartRequest buildSignatureTeeCartRequest({
     designRef: TeeReorder.designRef(
       packId: tee.pack.id,
       countryCode: countryCode,
-      pairWith: pairWith,
+      groupWith: others,
       frontPackId: front?.pack.id,
     ),
   );

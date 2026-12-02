@@ -316,7 +316,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('need two countries'), findsOneWidget);
+      expect(find.textContaining('need two or more countries'), findsOneWidget);
     });
   });
 

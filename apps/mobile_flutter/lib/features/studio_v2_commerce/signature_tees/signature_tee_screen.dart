@@ -54,6 +54,7 @@ class SignatureTeeScreen extends ConsumerStatefulWidget {
     required this.countryCode,
     this.packId,
     this.pairWith,
+    this.groupWith,
     this.reorder,
     this.onAddToCart = _studioCart,
   });
@@ -70,6 +71,12 @@ class SignatureTeeScreen extends ConsumerStatefulWidget {
   /// one-country tee. The page then offers the two-country designs, titled
   /// "Greece & Italy", with a swap that reverses the order.
   final String? pairWith;
+
+  /// The countries after the first of a group tee (M241), in print order:
+  /// two or more countries on one shirt, titled "Greece, Italy & Spain",
+  /// with a button that reverses the order. Takes precedence over
+  /// [pairWith]; null or empty (with no [pairWith]) is a one-country tee.
+  final List<String>? groupWith;
 
   /// The design shown first; null (or a design the country doesn't have)
   /// shows the country's default design.
@@ -92,7 +99,13 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   /// Which face the design row is choosing for, when both faces print.
   PrintSide _designSide = PrintSide.back;
   late String _a = widget.countryCode.toUpperCase();
-  late String? _b = widget.pairWith?.toUpperCase();
+
+  /// The countries after [_a] (empty for a one-country tee).
+  late List<String> _others = [
+    for (final c
+        in widget.groupWith ?? [if (widget.pairWith != null) widget.pairWith!])
+      c.toUpperCase(),
+  ];
   late String? _size = widget.reorder?.sizeToOffer;
   bool _adding = false;
 
@@ -225,7 +238,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     _view = TeeView.back;
   });
 
-  TeePair? get _pair => _b == null ? null : teePair(_a, _b!);
+  TeeGroup? get _pair => _others.isEmpty ? null : teeGroup(_a, _others);
 
   /// The selected tee, falling back to the default design.
   SignatureTee? _tee(WidgetRef ref) {
@@ -250,14 +263,15 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
         : ref.watch(signaturePairTeesProvider(pair));
   }
 
-  /// Pair tees: reverse the order. The design is a different one (ADR-185:
-  /// A sits left), so the view and guides start fresh; the chosen layout and
-  /// design are kept.
+  /// Pair and group tees: reverse the order. The design is a different one
+  /// (ADR-185: the first sits left), so the view and guides start fresh; the
+  /// chosen layout and design are kept.
   void _swap() => setState(() {
-    final b = _b;
-    if (b == null) return;
-    _b = _a;
-    _a = b;
+    final pair = _pair;
+    if (pair == null) return;
+    final r = pair.reversed;
+    _a = r.a;
+    _others = r.rest;
   });
 
   Future<void> _addToCart() async {
@@ -282,7 +296,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
         garment: _garment,
         trips: ref.read(tripListProvider).valueOrNull ?? const [],
         layout: _layoutFor(tee),
-        pairWith: _b,
+        groupWith: _others,
         frontTee: _frontTee(_tees(ref), tee),
       );
       await widget.onAddToCart(
@@ -371,7 +385,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                             pair == null
                                                 ? 'tee-preview-${tee.pack.id}'
                                                 : 'tee-preview-${tee.pack.id}-'
-                                                    '${pair.a}-${pair.b}',
+                                                    '${pair.codes.join('-')}',
                                           ),
                                           service: service,
                                           recipe: teeRecipe(
@@ -440,7 +454,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                             return _DesignChoice(
                               key: Key('tee-design-${t.pack.id}'),
                               countryCode: _cc,
-                              pairWith: _b,
+                              groupWith: _others,
                               packId: t.pack.id,
                               title: t.pack.title,
                               garmentColour: _garment.$1,
@@ -624,11 +638,11 @@ class _DesignChoice extends StatelessWidget {
     required this.garmentColour,
     required this.selected,
     required this.onTap,
-    this.pairWith,
+    this.groupWith = const [],
   });
 
   final String countryCode;
-  final String? pairWith;
+  final List<String> groupWith;
   final String packId;
   final String title;
   final String garmentColour;
@@ -658,7 +672,7 @@ class _DesignChoice extends StatelessWidget {
           padding: const EdgeInsets.all(4),
           child: SignatureTeeArt(
             countryCode: countryCode,
-            pairWith: pairWith,
+            groupWith: groupWith,
             packId: packId,
             garmentColour: garmentColour,
           ),
@@ -669,11 +683,12 @@ class _DesignChoice extends StatelessWidget {
 }
 
 /// Pair tees: "Greece ⇄ Italy" — the two countries in print order, with a
-/// swap that reverses them.
+/// swap that reverses them. Group tees (M241): "Greece · Italy · Spain" with
+/// a button that reverses the order.
 class _PairHeader extends StatelessWidget {
   const _PairHeader({required this.pair, required this.onSwap});
 
-  final TeePair pair;
+  final TeeGroup pair;
   final VoidCallback onSwap;
 
   @override
@@ -689,6 +704,31 @@ class _PairHeader extends StatelessWidget {
         style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
+    if (pair.length > 2) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Text(
+              [for (final c in pair.codes) kCountryNames[c] ?? c].join(' · '),
+              key: const Key('tee-group-countries'),
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          IconButton(
+            key: const Key('tee-pair-swap'),
+            tooltip: 'Reverse order',
+            visualDensity: VisualDensity.compact,
+            color: cs.primary,
+            onPressed: onSwap,
+            icon: const Icon(Icons.swap_horiz),
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [

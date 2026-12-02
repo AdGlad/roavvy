@@ -29,19 +29,18 @@ final class WearItSingle extends WearItOffer {
   List<String> get countries => [countryCode];
 }
 
-/// Two new countries with a two-country design: that pair, on one shirt.
+/// Two or more new countries with a design for all of them: that pair (or
+/// group, M241), on one shirt.
 final class WearItPair extends WearItOffer {
   const WearItPair(this.pair);
-  final TeePair pair;
+  final TeeGroup pair;
   @override
-  List<String> get countries => [pair.a, pair.b];
+  List<String> get countries => pair.codes;
 }
 
-/// Several new countries: pick one. [countryCodes] is in scan order and
-/// every one of them has a tee.
-///
-/// "One tee with all N" (a many-country design, e.g. Heart Wall) joins this
-/// once such a pack has an app entry (TeeFlow, M217).
+/// Several new countries without a design for all of them: pick one.
+/// [countryCodes] is in scan order and every one of them has a tee. (With a
+/// design for all of them, the offer is that group, [WearItPair].)
 final class WearItMany extends WearItOffer {
   const WearItMany(this.countryCodes);
   final List<String> countryCodes;
@@ -56,12 +55,14 @@ final class WearItMany extends WearItOffer {
 /// - exactly two new countries and a two-country design for them →
 ///   [WearItPair] (in scan order: the first prints on the left);
 /// - two without a pair design → the first one's [WearItSingle];
-/// - three or more → [WearItMany] over those that have a tee (a single one
-///   left over is a [WearItSingle]).
+/// - three or more with a design for all of them (a group design, M241) →
+///   [WearItPair] of the whole group, in scan order;
+/// - three or more otherwise → [WearItMany] over those that have a tee (a
+///   single one left over is a [WearItSingle]).
 WearItOffer? wearItOfferFor(
   List<String> newCodes, {
   required bool Function(String countryCode) hasTee,
-  required bool Function(TeePair pair) hasPairTee,
+  required bool Function(TeeGroup pair) hasPairTee,
 }) {
   final codes = [
     for (final c in newCodes)
@@ -75,6 +76,10 @@ WearItOffer? wearItOfferFor(
     final pair = teePair(codes[0], codes[1]);
     if (hasPairTee(pair)) return WearItPair(pair);
     return withTee.isEmpty ? null : WearItSingle(withTee.first);
+  }
+  if (codes.length > 2 && codes.toSet().length == codes.length) {
+    final group = TeeGroup(codes);
+    if (hasPairTee(group)) return WearItPair(group);
   }
   if (withTee.isEmpty) return null;
   if (withTee.length == 1) return WearItSingle(withTee.single);

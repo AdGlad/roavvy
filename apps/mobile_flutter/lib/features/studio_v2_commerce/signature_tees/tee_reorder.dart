@@ -27,13 +27,18 @@ class TeeReorder {
     this.title,
     this.recipeIds = const [],
     this.complete = true,
-  }) : assert(countries.length == 1 || countries.length == 2);
+  }) : assert(countries.length >= 1);
 
   /// The field the design is saved under, on the cart item and the order.
   static const String field = 'teeDesign';
   static const int version = 1;
 
-  /// One country, or a pair in print order (the first prints on the left).
+  /// The most countries a saved tee may name: the most any design shows
+  /// (`SignatureList.maxLength`). The server keeps the same limit.
+  static const int maxCountries = 60;
+
+  /// One country, or a pair or group (M241) in print order (the first
+  /// prints on the left). At most [maxCountries].
   final List<String> countries;
 
   /// The Signature pack (design); null when an older order didn't record it
@@ -69,6 +74,9 @@ class TeeReorder {
   String get countryCode => countries.first;
   String? get pairWith => countries.length == 2 ? countries[1] : null;
 
+  /// The countries after the first (a pair's or group's), M241.
+  List<String> get groupWith => countries.sublist(1);
+
   /// The design reference a tee page hands the cart (on
   /// `GarmentCartRequest.designRef`); the cart adds the shirt, size and
   /// layout it actually orders ([forOrder]).
@@ -76,6 +84,7 @@ class TeeReorder {
     required String packId,
     required String countryCode,
     String? pairWith,
+    List<String>? groupWith,
     String? frontPackId,
   }) => {
     'packId': packId,
@@ -83,7 +92,8 @@ class TeeReorder {
       'frontPackId': frontPackId,
     'countries': [
       countryCode.toUpperCase(),
-      if (pairWith != null) pairWith.toUpperCase(),
+      for (final o in groupWith ?? [if (pairWith != null) pairWith])
+        o.toUpperCase(),
     ],
   };
 
@@ -251,6 +261,6 @@ class TeeReorder {
       for (final c in v)
         if (c is String && c.trim().length == 2) c.trim().toUpperCase(),
     ];
-    return out.length == 1 || out.length == 2 ? out : null;
+    return out.isNotEmpty && out.length <= maxCountries ? out : null;
   }
 }

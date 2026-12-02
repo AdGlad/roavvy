@@ -5,16 +5,19 @@ import '../../../core/country_names.dart';
 import 'signature_tee_widgets.dart';
 import 'signature_tees.dart';
 
-/// Opens the tee page for a pair (A on the left). Supplied by
-/// `CommerceEntry`, so every tap goes through the commerce seam.
-typedef OpenPairTee = void Function(BuildContext context, TeePair pair);
+/// Opens the tee page for a pair or group (the first on the left). Supplied
+/// by `CommerceEntry`, so every tap goes through the commerce seam.
+typedef OpenPairTee = void Function(BuildContext context, TeeGroup pair);
 
-/// "Two countries" (M213): choose two countries for one shirt.
+/// "Countries together" (M213; any count M241): choose two or more
+/// countries for one shirt.
 ///
-/// Suggested pairs come first ([pairSuggestionsProvider]: countries from the
-/// same journey, then the two most visited); below them the traveller can
-/// pick any two of their countries, in order, with a swap. The pair opens on
-/// the signature tee page, which offers every two-country design.
+/// Suggested groups come first ([pairSuggestionsProvider]: a whole journey,
+/// countries from the same journey, then the two most visited); below them
+/// the traveller can pick two or more of their countries — up to the most
+/// any design takes ([groupMaxCountriesProvider]) — in order, with a button
+/// that reverses it. The group opens on the signature tee page, which offers
+/// every design for that many countries.
 ///
 /// Opened only through `CommerceEntry.openPairTees`.
 class PairTeesScreen extends ConsumerStatefulWidget {
@@ -30,14 +33,21 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
   /// The picked countries, in print order (first = left).
   final List<String> _picked = [];
 
-  void _toggle(String cc) => setState(() {
+  /// Adds or removes [cc]. Full ([max] picked): the oldest pick makes way.
+  void _toggle(String cc, int max) => setState(() {
     if (_picked.remove(cc)) return;
-    if (_picked.length == 2) _picked.removeAt(0);
+    while (_picked.length >= max && _picked.isNotEmpty) {
+      _picked.removeAt(0);
+    }
     _picked.add(cc);
   });
 
   void _swap() => setState(() {
-    if (_picked.length == 2) _picked.setAll(0, [_picked[1], _picked[0]]);
+    if (_picked.length < 2) return;
+    final r = _picked.reversed.toList();
+    _picked
+      ..clear()
+      ..addAll(r);
   });
 
   @override
@@ -45,19 +55,22 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
     final countries = ref.watch(pairCountriesProvider);
     final suggestions = ref.watch(pairSuggestionsProvider);
     final hasPacks = ref.watch(pairPacksProvider).isNotEmpty;
+    final max = ref.watch(groupMaxCountriesProvider).clamp(2, 1000);
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     String name(String cc) => kCountryNames[cc] ?? cc;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Two countries')),
+      appBar: AppBar(
+        title: Text(max > 2 ? 'Countries together' : 'Two countries'),
+      ),
       body:
           !hasPacks || countries.length < 2
               ? const Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
                   child: Text(
-                    'Two-country tees need two countries. '
+                    'These tees need two or more countries. '
                     'Scan your photos to find yours.',
                     textAlign: TextAlign.center,
                   ),
@@ -79,7 +92,7 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
                         itemBuilder: (context, i) {
                           final p = suggestions[i];
                           return _PairTile(
-                            key: Key('pair-suggestion-${p.a}-${p.b}'),
+                            key: Key('pair-suggestion-${p.codes.join('-')}'),
                             pair: p,
                             onTap: () => widget.onOpenPair(context, p),
                           );
@@ -88,10 +101,15 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
                     ),
                     const SizedBox(height: 20),
                   ],
-                  Text('Pick any two', style: text.titleMedium),
+                  Text(
+                    max > 2 ? 'Pick two or more' : 'Pick any two',
+                    style: text.titleMedium,
+                  ),
                   const SizedBox(height: 4),
                   Text(
-                    'The first prints on the left.',
+                    max > 2
+                        ? 'Up to $max. The first prints on the left.'
+                        : 'The first prints on the left.',
                     style: text.bodyMedium?.copyWith(
                       color: cs.onSurfaceVariant,
                     ),
@@ -102,10 +120,12 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
                       Expanded(
                         child: Text(
                           _picked.isEmpty
-                              ? 'Choose two countries'
+                              ? (max > 2
+                                  ? 'Choose two or more countries'
+                                  : 'Choose two countries')
                               : _picked.length == 1
                               ? '${name(_picked[0])} & …'
-                              : '${name(_picked[0])} & ${name(_picked[1])}',
+                              : groupTitle(_picked),
                           key: const Key('pair-picked'),
                           style: text.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
@@ -114,17 +134,18 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
                       ),
                       IconButton(
                         key: const Key('pair-swap'),
-                        tooltip: 'Swap sides',
-                        onPressed: _picked.length == 2 ? _swap : null,
+                        tooltip:
+                            _picked.length > 2 ? 'Reverse order' : 'Swap sides',
+                        onPressed: _picked.length >= 2 ? _swap : null,
                         icon: const Icon(Icons.swap_horiz),
                       ),
                       FilledButton(
                         key: const Key('pair-open'),
                         onPressed:
-                            _picked.length == 2
+                            _picked.length >= 2
                                 ? () => widget.onOpenPair(
                                   context,
-                                  teePair(_picked[0], _picked[1]),
+                                  TeeGroup(_picked),
                                 )
                                 : null,
                         child: const Text('See tees'),
@@ -146,7 +167,7 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
                           ),
                           selected: _picked.contains(cc),
                           showCheckmark: false,
-                          onSelected: (_) => _toggle(cc),
+                          onSelected: (_) => _toggle(cc, max),
                         ),
                     ],
                   ),
@@ -160,7 +181,7 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
 class _PairTile extends StatelessWidget {
   const _PairTile({super.key, required this.pair, required this.onTap});
 
-  final TeePair pair;
+  final TeeGroup pair;
   final VoidCallback onTap;
 
   @override
@@ -185,7 +206,7 @@ class _PairTile extends StatelessWidget {
                   Expanded(
                     child: SignatureTeeArt(
                       countryCode: pair.a,
-                      pairWith: pair.b,
+                      groupWith: pair.rest,
                     ),
                   ),
                   const SizedBox(height: 6),

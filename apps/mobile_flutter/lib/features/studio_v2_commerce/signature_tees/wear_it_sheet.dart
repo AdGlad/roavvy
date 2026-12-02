@@ -5,6 +5,7 @@ import '../../../core/country_names.dart';
 import '../../merch/shopify_pricing_repository.dart'
     show shopifyPricingProvider;
 import 'signature_tee_widgets.dart';
+import 'signature_tees.dart' show groupTitle;
 import 'wear_it.dart';
 
 /// What the traveller did with the sheet.
@@ -73,7 +74,7 @@ class _WearItSheetState extends ConsumerState<WearItSheet> {
   };
 
   String get _headline => switch (widget.offer) {
-    WearItPair(:final pair) => 'Wear ${_name(pair.a)} & ${_name(pair.b)}',
+    WearItPair(:final pair) => 'Wear ${groupTitle(pair.codes)}',
     _ => 'Wear ${_name(_picked)}',
   };
 
@@ -218,7 +219,7 @@ class _Shirt extends StatelessWidget {
     final art = switch (offer) {
       WearItPair(:final pair) => SignatureTeeArt(
         countryCode: pair.a,
-        pairWith: pair.b,
+        groupWith: pair.rest,
       ),
       WearItSingle(:final countryCode) => SignatureTeeArt(
         countryCode: countryCode,
