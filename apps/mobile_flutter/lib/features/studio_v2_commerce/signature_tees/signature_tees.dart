@@ -443,6 +443,9 @@ List<String> orderTees(List<EffectiveVisitedCountry> visits) {
 ///
 /// A pair tee (M213) passes the second country as [pairWith]: the title
 /// becomes "Greece & Italy · (design title)" and both countries' trips ride along.
+///
+/// [frontTee] prints a different design on the front ([tee] is the back's);
+/// ignored when the layout leaves the front blank.
 GarmentCartRequest buildSignatureTeeCartRequest({
   required RenderService service,
   required SignatureTee tee,
@@ -451,12 +454,21 @@ GarmentCartRequest buildSignatureTeeCartRequest({
   List<TripRecord> trips = const [],
   PrintLayout? layout,
   String? pairWith,
+  SignatureTee? frontTee,
 }) {
   final cc = countryCode.toLowerCase();
   final other = pairWith?.toLowerCase();
   final codes = [cc, if (other != null) other];
   final scope = '${tee.pack.id}:${codes.join('+')}';
   final recipe = teeRecipe(tee, garment.$1);
+  final printLayout = layout ?? teeLayout(tee);
+  // A different front design only matters when the front prints.
+  final front =
+      frontTee != null &&
+              frontTee.pack.id != tee.pack.id &&
+              printLayout.front != null
+          ? frontTee
+          : null;
   final mine = [
     for (final t in trips)
       if (codes.contains(t.countryCode.toLowerCase()))
@@ -474,7 +486,11 @@ GarmentCartRequest buildSignatureTeeCartRequest({
         )
         ..setFrontFit(FrontFit.none)
         ..loadGarment(
-          GarmentDesign(front: recipe, back: recipe, garmentColour: garment.$1),
+          GarmentDesign(
+            front: front == null ? recipe : teeRecipe(front, garment.$1),
+            back: recipe,
+            garmentColour: garment.$1,
+          ),
         );
   final name =
       other == null
@@ -483,13 +499,21 @@ GarmentCartRequest buildSignatureTeeCartRequest({
   return buildGarmentCartRequest(
     session,
     garmentColour: garment,
-    title: '$name · ${tee.pack.title}',
-    layout: layout ?? teeLayout(tee),
+    title: '$name · ${teeDesignsTitle(tee, front)}',
+    layout: printLayout,
     // M235: saved with the order so it can be bought again.
     designRef: TeeReorder.designRef(
       packId: tee.pack.id,
       countryCode: countryCode,
       pairWith: pairWith,
+      frontPackId: front?.pack.id,
     ),
   );
 }
+
+/// The design name(s) of a tee: `Torn Flag`, or `Torn Flag + Stamp` (back
+/// first) when the front has its own design.
+String teeDesignsTitle(SignatureTee back, SignatureTee? front) =>
+    front == null || front.pack.id == back.pack.id
+        ? back.pack.title
+        : '${back.pack.title} + ${front.pack.title}';

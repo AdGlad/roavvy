@@ -84,6 +84,13 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   late (String, String) _garment =
       widget.reorder?.garmentIn(teeGarments) ?? teeGarments.first;
   late String? _packId = widget.packId ?? widget.reorder?.packId;
+
+  /// A different design for the front (pack id); null prints [_packId] on
+  /// both faces. Only shown and ordered while the layout prints both faces.
+  String? _frontPackId;
+
+  /// Which face the design row is choosing for, when both faces print.
+  PrintSide _designSide = PrintSide.back;
   late String _a = widget.countryCode.toUpperCase();
   late String? _b = widget.pairWith?.toUpperCase();
   late String? _size = widget.reorder?.sizeToOffer;
@@ -116,6 +123,10 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
       return;
     }
     _packId = tee.pack.id;
+    // Kept by id: it is looked up when shown ([_frontTee]), since a design
+    // that needs a trip may only be offered once the trips have loaded.
+    final front = r.frontPackId;
+    _frontPackId = front == tee.pack.id ? null : front;
     final layout = r.layout;
     if (layout != null) _layouts[tee.pack.id] = layout;
   }
@@ -152,6 +163,16 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
       _view ?? TeeView.forLayout(_layoutFor(tee));
 
   void _setLayout(SignatureTee tee, PrintLayout l) => setState(() {
+    final front = _frontPackId;
+    if (front != null && !_splits(l)) {
+      // Down to one face: that face's design becomes THE design, so what
+      // still prints is what the traveller chose for it.
+      _frontPackId = null;
+      if (l.back == null) {
+        _packId = front;
+        _layouts[front] = l;
+      }
+    }
     _layouts[tee.pack.id] = l;
     _guides = true;
     // Keep looking at a face that prints.
@@ -165,6 +186,44 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   });
 
   String get _cc => _a;
+
+  /// Whether [l] prints both faces, so each can have its own design.
+  static bool _splits(PrintLayout l) => l.front != null && l.back != null;
+
+  /// The design printed on the front: [_frontPackId]'s, else [tee] (the
+  /// back's, which is also the only design of a one-face tee).
+  SignatureTee _frontTee(List<SignatureTee> tees, SignatureTee tee) {
+    final id = _frontPackId;
+    if (id == null || !_splits(_layoutFor(tee))) return tee;
+    for (final t in tees) {
+      if (t.pack.id == id) return t;
+    }
+    return tee;
+  }
+
+  /// The design row picked [id] for the face being chosen for.
+  void _pickDesign(SignatureTee tee, String id) => setState(() {
+    final layout = _layoutFor(tee);
+    _guides = false;
+    if (!_splits(layout)) {
+      _packId = id;
+      _frontPackId = null;
+      _view = null;
+      return;
+    }
+    if (_designSide == PrintSide.front) {
+      _frontPackId = id == tee.pack.id ? null : id;
+      _view = TeeView.front;
+      return;
+    }
+    // A new back design: the front keeps its design and the layout
+    // stays as arranged.
+    _frontPackId ??= tee.pack.id;
+    if (_frontPackId == id) _frontPackId = null;
+    _layouts[id] = layout;
+    _packId = id;
+    _view = TeeView.back;
+  });
 
   TeePair? get _pair => _b == null ? null : teePair(_a, _b!);
 
@@ -224,6 +283,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
         trips: ref.read(tripListProvider).valueOrNull ?? const [],
         layout: _layoutFor(tee),
         pairWith: _b,
+        frontTee: _frontTee(_tees(ref), tee),
       );
       await widget.onAddToCart(
         context,
@@ -243,6 +303,9 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     _resolveReorder(_tees(ref));
     final tee = _tee(ref);
     final tees = _tees(ref);
+    final frontTee = tee == null ? null : _frontTee(tees, tee);
+    final split = tee != null && _splits(_layoutFor(tee));
+    final designSide = split ? _designSide : null;
     final loading = ref.watch(signatureCatalogProvider).isLoading;
     final pair = _pair;
     final name = pair == null ? kCountryNames[_cc] ?? _cc : pairTitle(pair);
@@ -311,7 +374,14 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                                     '${pair.a}-${pair.b}',
                                           ),
                                           service: service,
-                                          recipe: teeRecipe(tee, _garment.$1),
+                                          recipe: teeRecipe(
+                                            frontTee!,
+                                            _garment.$1,
+                                          ),
+                                          backRecipe: teeRecipe(
+                                            tee,
+                                            _garment.$1,
+                                          ),
                                           layout: _layoutFor(tee),
                                           view: _viewFor(tee),
                                           onViewChanged:
@@ -327,6 +397,35 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                         ),
                       ),
                     ),
+                    if (tees.length > 1 && designSide != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                        child: SegmentedButton<PrintSide>(
+                          key: const Key('tee-design-side'),
+                          showSelectedIcon: false,
+                          segments: [
+                            for (final side in const [
+                              PrintSide.front,
+                              PrintSide.back,
+                            ])
+                              ButtonSegment(
+                                value: side,
+                                label: Text(
+                                  side == PrintSide.front
+                                      ? 'Front design'
+                                      : 'Back design',
+                                  key: Key('tee-design-side-${side.name}'),
+                                ),
+                              ),
+                          ],
+                          selected: {designSide},
+                          onSelectionChanged:
+                              (s) => setState(() {
+                                _designSide = s.first;
+                                _view = TeeView.of(s.first);
+                              }),
+                        ),
+                      ),
                     if (tees.length > 1)
                       SizedBox(
                         height: 92,
@@ -345,13 +444,14 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               packId: t.pack.id,
                               title: t.pack.title,
                               garmentColour: _garment.$1,
-                              selected: t.pack.id == tee.pack.id,
-                              onTap:
-                                  () => setState(() {
-                                    _packId = t.pack.id;
-                                    _view = null;
-                                    _guides = false;
-                                  }),
+                              selected:
+                                  t.pack.id ==
+                                  (designSide == PrintSide.front
+                                          ? frontTee!
+                                          : tee)
+                                      .pack
+                                      .id,
+                              onTap: () => _pickDesign(tee, t.pack.id),
                             );
                           },
                         ),
@@ -366,7 +466,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              '${tee.pack.title} · $name',
+                              '${teeDesignsTitle(tee, frontTee)} · $name',
                               style: text.titleLarge?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
