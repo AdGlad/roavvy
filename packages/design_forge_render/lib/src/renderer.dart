@@ -12,6 +12,7 @@ import 'stages/composition_stage.dart';
 import 'stages/clip_stage.dart';
 import 'stages/brush_flag_stage.dart';
 import 'stages/heart_pair_stage.dart';
+import 'stages/flag_grid_stage.dart';
 import 'stages/heart_wall_stage.dart';
 import 'stages/globe_stage.dart';
 import 'stages/edge_treatment_stage.dart';
@@ -51,6 +52,7 @@ class CanvasRenderer implements Renderer {
         BrushFlagStage(),
         HeartPairStage(),
         HeartWallStage(),
+        FlagGridStage(),
         WatercolourStage(),
         EdgeTreatmentStage(),
         EffectsStage(),

@@ -10,6 +10,9 @@
 # Uploads every pack listed in index.json, then index.json LAST, stamped with
 #   "schema": 1  (bump only when an older app could not read the packs)
 #   "rev":  a hash of the index + every pack, so any edit changes the index.
+#   "needs": {pack: level} for packs that use an engine feature newer than
+#            level 1 (FEATURE_LEVEL below). An app whose engine is older
+#            skips just those packs and keeps every other design.
 # The app only downloads packs when the index changes, and only keeps a
 # download once every pack decodes, so a broken upload never replaces
 # working designs. Draft packs are uploaded too; release builds hide them
@@ -56,6 +59,17 @@ index = json.load(open(os.path.join(src, "index.json")))
 ids = index.get("packs")
 if not isinstance(ids, list) or not ids:
     sys.exit("index.json needs a non-empty \"packs\" list")
+# Engine level that introduced each recipe section (keep in sync with
+# SignaturePackStore.engineLevel in the app).
+FEATURE_LEVEL = {"flagGrid": 2}
+def level(node):
+    if isinstance(node, dict):
+        own = max([FEATURE_LEVEL.get(k, 1) for k in node] or [1])
+        return max([own] + [level(v) for v in node.values()])
+    if isinstance(node, list):
+        return max([1] + [level(v) for v in node])
+    return 1
+needs = {}
 h = hashlib.sha256()
 for pid in ids:
     name = f"{pid}.pack.json"
@@ -63,11 +77,16 @@ for pid in ids:
     pack = json.loads(raw)
     if pack.get("id") != pid:
         sys.exit(f"{name} declares id {pack.get('id')!r}")
+    lv = level(pack)
+    if lv > 1:
+        needs[pid] = lv
     h.update(name.encode() + b"\0" + raw + b"\0")
     open(os.path.join(out, name), "wb").write(raw)
-    print(f"  {pid:22} {pack.get('status', '?')}")
+    print(f"  {pid:22} {pack.get('status', '?')}" + (f"  needs engine {lv}" if lv > 1 else ""))
 h.update(json.dumps(ids).encode())
 staged = {"schema": 1, "rev": h.hexdigest()[:16], "packs": ids}
+if needs:
+    staged["needs"] = needs
 with open(os.path.join(out, "index.json"), "w") as f:
     json.dump(staged, f, indent=2)
     f.write("\n")

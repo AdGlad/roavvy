@@ -7,6 +7,7 @@ import 'split_pair.dart';
 import 'recipe_parts.dart';
 import 'torn_strips.dart';
 import 'heart_pair.dart';
+import 'flag_grid.dart';
 import 'heart_wall.dart';
 import 'watercolour.dart';
 import 'versions.dart';
@@ -470,6 +471,7 @@ class DesignRecipe {
     this.brushStroke,
     this.heartPair,
     this.heartWall,
+    this.flagGrid,
     this.captions,
     this.splitPair,
     this.motifs = const [],
@@ -520,6 +522,9 @@ class DesignRecipe {
   /// Many flags in a grid of brushed hearts (Heart Wall); null = none.
   final HeartWall? heartWall;
 
+  /// Many flags in a grid that wraps onto new rows (Flag Grid); null = none.
+  final FlagGrid? flagGrid;
+
   /// Text above / below the artwork; null = none.
   final Captions? captions;
 
@@ -561,6 +566,7 @@ class DesignRecipe {
         if (brushStroke != null) 'brushStroke': brushStroke!.toJson(),
         if (heartPair != null) 'heartPair': heartPair!.toJson(),
         if (heartWall != null) 'heartWall': heartWall!.toJson(),
+        if (flagGrid != null) 'flagGrid': flagGrid!.toJson(),
         if (captions != null) 'captions': captions!.toJson(),
         if (splitPair != null) 'splitPair': splitPair!.toJson(),
         if (motifs.isNotEmpty)
@@ -629,6 +635,7 @@ class DesignRecipe {
         brushStroke: _obj(json['brushStroke'], BrushStroke.fromJson),
         heartPair: _obj(json['heartPair'], HeartPair.fromJson),
         heartWall: _obj(json['heartWall'], HeartWall.fromJson),
+        flagGrid: _obj(json['flagGrid'], FlagGrid.fromJson),
         captions: _obj(json['captions'], Captions.fromJson),
         splitPair: _obj(json['splitPair'], SplitPair.fromJson),
         motifs: [
@@ -658,6 +665,7 @@ class DesignRecipe {
     BrushStroke? brushStroke,
     HeartPair? heartPair,
     HeartWall? heartWall,
+    FlagGrid? flagGrid,
     Captions? captions,
     SplitPair? splitPair,
     List<Motif>? motifs,
@@ -680,6 +688,7 @@ class DesignRecipe {
         brushStroke: brushStroke ?? this.brushStroke,
         heartPair: heartPair ?? this.heartPair,
         heartWall: heartWall ?? this.heartWall,
+        flagGrid: flagGrid ?? this.flagGrid,
         captions: captions ?? this.captions,
         splitPair: splitPair ?? this.splitPair,
         motifs: motifs ?? this.motifs,
