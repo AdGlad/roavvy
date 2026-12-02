@@ -11,8 +11,9 @@ import '../geometry/wear_raster.dart';
 import '../qa/pair_qa.dart';
 import 'render_stage.dart';
 
-/// Composition for [DesignFamily.splitPair]: two flags in one block meeting
-/// along a seam ([SplitPair], ADR-185 §5). The layout (block, seam, each
+/// Composition for [DesignFamily.splitPair]: two or more flags in one block
+/// meeting along seams ([SplitPair], ADR-185 §5; K flags and K − 1 seams
+/// since M238). The layout (block, seam, each
 /// flag's crop) is [SplitPairLayout] — the same maths pair QA reads through
 /// [PairGeometry] — so what is checked is what is drawn.
 ///
@@ -39,8 +40,7 @@ class SplitPairComposer {
     }
 
     final layout = SplitPairLayout.of(recipe, w, h,
-        aspectA: await aspectOf(codes[0].code),
-        aspectB: await aspectOf(codes[1].code));
+        aspects: [for (final c in codes) await aspectOf(c.code)]);
     if (layout == null) return;
     final p = layout.params;
 
@@ -57,6 +57,7 @@ class SplitPairComposer {
     // Vertical-stripe flags with nothing protected (France, Italy, Ireland)
     // are narrowed to show every stripe in their half instead of one colour.
     var flags = layout.flags;
+    final last = layout.seams.length;
     for (var k = 0; k < flags.length; k++) {
       final f = flags[k];
       if (f.rotated || FlagFocus.of(f.code).emblem != null) continue;
@@ -64,7 +65,7 @@ class SplitPairComposer {
       final bl = layout.blockLeft, bw = layout.blockWidth;
       final xs = [for (final (x, _) in f.region) x];
       final l = f.slot == 0 ? bl : xs.reduce(math.min);
-      final r = f.slot == 0 ? xs.reduce(math.max) : bl + bw;
+      final r = f.slot == last ? bl + bw : xs.reduce(math.max);
       // Never wider than the flag was, never narrower than half of it.
       final w = math.max(f.width * 0.5, math.min(f.width, r - l));
       flags = [...flags]..[k] = SplitFlagPlacement(
@@ -77,28 +78,33 @@ class SplitPairComposer {
           rotated: false,
           region: f.region);
     }
-    Future<ui.Image> compose(double gap, double shadow) => ctx.rasterise(
-        (canvas) => _draw(canvas, layout, flags, images, edges, gap, shadow));
+    Future<ui.Image> compose(List<double> gaps, double shadow) => ctx.rasterise(
+        (canvas) => _draw(canvas, layout, flags, images, edges, gaps, shadow));
 
-    // Shared rule: a channel when the flags look alike where they meet.
-    var gap = p.seamGap;
-    if (gap <= 0 && p.autoGap > 0) {
-      final probe = await compose(0, 0);
+    // Shared rule: a channel where two flags look alike where they meet
+    // (decided per seam).
+    final gaps = [for (final _ in layout.seams) p.seamGap];
+    if (p.seamGap <= 0 && p.autoGap > 0) {
+      final probe = await compose([for (final _ in gaps) 0.0], 0);
       final data =
           await probe.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-      final seam = PairSeam([
-        for (final (x, y) in layout.seamPoints) (x / w, y / h),
-      ]);
-      final dist = PairQa.seamLegibility(
-          data!.buffer.asUint8List(), probe.width, probe.height, seam);
-      // Margin over the QA limit: wear lowers the contrast further.
-      if (dist != null && dist < PairQa.minSeamDistance * 1.3) gap = p.autoGap;
+      for (var i = 0; i < gaps.length; i++) {
+        final seam = PairSeam([
+          for (final (x, y) in layout.seamPointsOf(i)) (x / w, y / h),
+        ]);
+        final dist = PairQa.seamLegibility(
+            data!.buffer.asUint8List(), probe.width, probe.height, seam);
+        // Margin over the QA limit: wear lowers the contrast further.
+        if (dist != null && dist < PairQa.minSeamDistance * 1.3) {
+          gaps[i] = p.autoGap;
+        }
+      }
     }
 
-    var art = await compose(gap, p.shadow);
+    var art = await compose(gaps, p.shadow);
 
     if (p.edge == SplitEdge.brush) {
-      art = await _brushEdge(art, layout, gap,
+      art = await _brushEdge(art, layout, gaps,
           DeterministicRng.hashString('splitBrush:${recipe.seed}'), ctx);
     }
 
@@ -134,9 +140,9 @@ class SplitPairComposer {
   /// block: the block outline is brushed (spikes carry the paint next to
   /// them), the inside keeps the composed art exactly (a seam channel or a
   /// shrunk flag's bare garment stays bare), and the channel's sides are
-  /// roughened by the same brush.
+  /// roughened by the same brush (each seam's channel, [gaps] one per seam).
   static Future<ui.Image> _brushEdge(ui.Image art, SplitPairLayout layout,
-      double gap, int seed, RenderContext ctx) async {
+      List<double> gaps, int seed, RenderContext ctx) async {
     final brush = layout.params.brush ?? const BrushStroke();
     final w = art.width, h = art.height;
     final block = ui.Rect.fromLTWH(layout.blockLeft, layout.blockTop,
@@ -154,12 +160,14 @@ class SplitPairComposer {
         seed,
         vertical: true);
 
-    // The channel between the halves, its sides roughened (no lift-off
-    // spikes: it is a gap, not a stroke end).
-    ui.Path? channel;
-    if (gap > 0) {
+    // The channel between neighbouring regions, its sides roughened (no
+    // lift-off spikes: it is a gap, not a stroke end).
+    final channels = <ui.Path>[];
+    for (var i = 0; i < gaps.length; i++) {
+      final gap = gaps[i];
+      if (gap <= 0) continue;
       final hg = gap / 2 * layout.blockWidth;
-      final pts = layout.seamPoints;
+      final pts = layout.seamPointsOf(i);
       final poly = <ui.Offset>[
         for (final (x, y) in pts) ui.Offset(x - hg, y),
         for (final (x, y) in pts.reversed) ui.Offset(x + hg, y),
@@ -171,11 +179,11 @@ class SplitPairComposer {
       poly[pts.length - 1] = poly[pts.length - 1].translate(0, over);
       poly[pts.length] = poly[pts.length].translate(0, over);
       poly[poly.length - 1] = poly[poly.length - 1].translate(0, -over);
-      channel = BrushEdge.outline(
+      channels.add(BrushEdge.outline(
           ui.Path()..addPolygon(poly, true),
           brush.copyWith(liftFray: 0, spill: 0, taper: 0, leadClean: 0),
-          seed ^ 0x5EA7,
-          vertical: true);
+          i == 0 ? seed ^ 0x5EA7 : seed ^ (0x5EA7 + 0x9E37 * i),
+          vertical: true));
     }
 
     return ctx.rasterise((canvas) {
@@ -191,7 +199,7 @@ class SplitPairComposer {
         ..drawRect(block, ui.Paint()..blendMode = ui.BlendMode.clear)
         ..drawImage(art, ui.Offset.zero, ui.Paint())
         ..restore();
-      if (channel != null) {
+      for (final channel in channels) {
         canvas.drawPath(
             channel,
             ui.Paint()
@@ -214,12 +222,13 @@ class SplitPairComposer {
       List<SplitFlagPlacement> flags,
       List<ui.Image> images,
       List<_EdgeColours> edges,
-      double gap,
+      List<double> gaps,
       double shadow) {
+    final last = layout.seams.length;
     for (var k = 0; k < flags.length; k++) {
       final f = flags[k];
       final img = images[k];
-      final region = _path(layout.regionOf(f.slot, gap: gap));
+      final region = _path(layout.regionOf(f.slot, gaps: gaps));
       canvas
         ..save()
         ..clipPath(region);
@@ -251,11 +260,12 @@ class SplitPairComposer {
               ..filterQuality = ui.FilterQuality.high
               ..isAntiAlias = true)
         ..restore();
-      // A soft shadow on A along the seam, as if B lies on top of it.
-      if (f.slot == 0 && shadow > 0) {
+      // A soft shadow on each flag along its right seam, as if the next one
+      // lies on top of it (A under B for two flags).
+      if (f.slot < last && shadow > 0) {
         final seam = ui.Path();
-        final pts = layout.seamPoints;
-        final off = gap / 2 * layout.blockWidth;
+        final pts = layout.seamPointsOf(f.slot);
+        final off = gaps[f.slot] / 2 * layout.blockWidth;
         for (var i = 0; i < pts.length; i++) {
           final (x, y) = pts[i];
           if (i == 0) {
