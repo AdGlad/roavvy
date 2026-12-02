@@ -307,6 +307,7 @@ class StudioV2CartService {
         frontPlacement: frontPlacement,
         backPlacement: backPlacement,
         layout: request.layout,
+        garmentHex: request.garmentColourHex,
       );
     } catch (e) {
       return StudioV2CartFailed(
