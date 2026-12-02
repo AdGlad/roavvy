@@ -96,14 +96,57 @@ class SignatureSweep {
       ? codes
       : (pack.samplePairs.isNotEmpty ? pack.samplePairs : defaultSamplePairs);
 
+  /// The second, deliberately hard sample order for group packs (M240):
+  /// its first n countries put look-alikes side by side (Indonesia | Monaco,
+  /// Romania | Chad), a non-rectangular flag (Nepal) and emblem flags (Mexico,
+  /// Portugal, Brazil, Spain, Saudi Arabia, Cyprus) in the middle.
+  static const List<String> groupMixedOrder = [
+    'id', 'mc', 'np', 'mx', 'ro', 'td', 'pt', 'br', 'es', 'sa', 'cy', 'ch', //
+    'nl', 'lu', 'ar', 'gr', 'fi', 'se', 'ie', 'ci', //
+  ];
+
+  /// The two sample lists of n countries a group pack is sheeted over
+  /// (M240): the first n of [SignatureList.sampleOrder], and the first n of
+  /// [groupMixedOrder] (topped up from the traveller's order past its end).
+  static List<String> groupSampleKeys(int n) {
+    final mixed = [
+      ...groupMixedOrder,
+      for (final c in SignatureList.sampleOrder)
+        if (!groupMixedOrder.contains(c)) c,
+    ];
+    return [
+      SignatureList(SignatureList.sampleOrder.take(n)).key,
+      SignatureList(mixed.take(n)).key,
+    ];
+  }
+
+  /// Whether [pack] is a group pack: a two-country design that takes any
+  /// number of countries (M237).
+  static bool isGroupPack(SignatureRecipe pack) =>
+      pack.isList && pack.minCountries <= 2;
+
   /// A list pack's sheet: its own sample lists, else — for a group pack (a
   /// two-country design taking any count, M237) — [defaultSamplePairs] as
-  /// two-country lists, then the standard sample lists within its bounds.
+  /// two-country lists, then two sample lists ([groupSampleKeys]) for each
+  /// count from 3 to its maximum (M240); else the standard sample lists
+  /// within its bounds.
   static List<String> listKeysFor(SignatureRecipe pack) {
     if (pack.sampleLists.isNotEmpty) return pack.sampleLists;
+    if (isGroupPack(pack)) {
+      final keys = <String>[
+        if (pack.accepts(2))
+          for (final p in defaultSamplePairs) p.replaceAll('+', ','),
+      ];
+      final top = pack.maxCountries.clamp(2, SignatureList.sampleOrder.length);
+      for (var n = 3; n <= top; n++) {
+        if (!pack.accepts(n)) continue;
+        for (final k in groupSampleKeys(n)) {
+          if (!keys.contains(k)) keys.add(k);
+        }
+      }
+      return keys;
+    }
     return [
-      if (pack.accepts(2))
-        for (final p in defaultSamplePairs) p.replaceAll('+', ','),
       for (final l in SignatureList.samples)
         if (pack.accepts(l.length)) l.key,
     ];
@@ -114,14 +157,64 @@ class SignatureSweep {
   /// ([PairQa]) and the swapped-order check apply.
   static bool isPairKey(SignatureRecipe pack, String key) =>
       pack.isPair ||
-      (pack.isList &&
-          pack.minCountries <= 2 &&
-          SignatureList.parse(key).length == 2);
+      (isGroupPack(pack) && SignatureList.parse(key).length == 2);
+
+  /// Whether [key] of [pack] is three or more countries of a group design,
+  /// so the group checks ([GroupQa]) and the reversed-order check apply
+  /// (M240).
+  static bool isGroupKey(SignatureRecipe pack, String key) =>
+      isGroupPack(pack) && SignatureList.parse(key).length >= 3;
 
   /// [key] with its two countries in the other order.
-  static String swappedKey(SignatureRecipe pack, String key) => pack.isPair
-      ? SignaturePair.parse(key).swapped.key
-      : SignatureList.parse(key).codes.reversed.join(',');
+  static String swappedKey(SignatureRecipe pack, String key) =>
+      pack.isPair ? SignaturePair.parse(key).swapped.key : reversedKey(key);
+
+  /// A list key with its countries in reverse order.
+  static String reversedKey(String key) =>
+      SignatureList.parse(key).codes.reversed.join(',');
+
+  /// The keys the command-line review export sheets ([env] is the process
+  /// environment): `GROUPS=gr,it,es;us,co,mx,br` or `LISTS=…` for a list
+  /// pack (`;` between lists), `PAIRS=us+co,fr+it` for a pair pack (or, as
+  /// two-country lists, a group pack), `COUNTRIES=us,jp` for a single pack;
+  /// else [keysFor]. Throws [ArgumentError] for a list the pack cannot take.
+  static List<String> cliKeys(
+    SignatureRecipe pack,
+    Map<String, String> env,
+    List<String> codes,
+  ) {
+    List<String>? split(String name, String sep) {
+      final v = env[name];
+      if (v == null) return null;
+      final out = [
+        for (final s in v.split(sep))
+          if (s.trim().isNotEmpty) s.trim().toLowerCase().replaceAll(' ', ''),
+      ];
+      return out.isEmpty ? null : out;
+    }
+
+    if (pack.isList) {
+      final keys =
+          split('GROUPS', ';') ??
+          split('LISTS', ';') ??
+          (isGroupPack(pack)
+              ? split('PAIRS', ',')?.map((p) => p.replaceAll('+', ',')).toList()
+              : null);
+      if (keys == null) return keysFor(pack, codes);
+      return [
+        for (final k in keys)
+          if (pack.accepts(SignatureList.parse(k).length))
+            SignatureList.parse(k).key
+          else
+            throw ArgumentError(
+              '${pack.id} takes ${pack.minCountries}–${pack.maxCountries} '
+              'countries, not ${SignatureList.parse(k).length} ($k)',
+            ),
+      ];
+    }
+    if (pack.isPair) return split('PAIRS', ',') ?? keysFor(pack, codes);
+    return split('COUNTRIES', ',') ?? codes;
+  }
 
   /// Default lock keys for approval.
   static List<String> defaultLocksFor(SignatureRecipe pack) => pack.isList
@@ -166,9 +259,10 @@ class SignatureSweep {
   /// once for the dark ones, and each render is checked only against its own
   /// garments — so a green dot means it reads on every shirt AS PRINTED.
   ///
-  /// [country] is a pack key: for a pair pack (`"a+b"`) the pair checks
-  /// ([PairQa]) are added, and a hero is also checked in the swapped order
-  /// unless [checkSwap] is false.
+  /// [country] is a pack key: for a pair pack (`"a+b"`) or a two-country
+  /// group key the pair checks ([PairQa]) are added, for a group key of 3+
+  /// countries the group checks ([GroupQa]); a hero is also checked in the
+  /// swapped / reversed order unless [checkSwap] is false.
   Future<SweepCell> cell(
     SignatureRecipe pack,
     String country,
@@ -177,10 +271,15 @@ class SignatureSweep {
     bool checkSwap = true,
   }) async {
     final c = await _cell(pack, country, index, keepImage: keepImage);
-    if (!isPairKey(pack, country) || !checkSwap || index != 0) return c;
+    final pair = isPairKey(pack, country);
+    if (!(pair || isGroupKey(pack, country)) || !checkSwap || index != 0) {
+      return c;
+    }
     final swap = swappedKey(pack, country);
     final swapped = await _cell(pack, swap, 0, keepImage: false);
-    final f = PairQa.swapFinding(swap, swapped.report);
+    final f = pair
+        ? PairQa.swapFinding(swap, swapped.report)
+        : GroupQa.reverseFinding(swap, swapped.report);
     if (f == null) return c;
     return SweepCell(
       country: c.country,
@@ -212,12 +311,21 @@ class SignatureSweep {
       );
     }
     Future<QaReport> withPair(QaReport base, ui.Image image) async =>
-        !isPairKey(pack, country)
-        ? base
-        : QaReport.merge([
+        isPairKey(pack, country)
+        ? QaReport.merge([
             base,
             await PairQa.checkImage(image, geometry: PairGeometry.of(recipe)),
-          ]);
+          ])
+        : isGroupKey(pack, country)
+        ? QaReport.merge([
+            base,
+            await GroupQa.checkImage(
+              image,
+              geometry: PairGeometry.of(recipe),
+              count: SignatureList.parse(country).length,
+            ),
+          ])
+        : base;
     try {
       if (!dependsOnGarment(recipe)) {
         final image = await service.imageFor(
