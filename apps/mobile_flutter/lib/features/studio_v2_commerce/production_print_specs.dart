@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:design_forge/design_forge.dart' show DesignRecipe;
 import 'package:design_studio/design_studio.dart';
 import 'package:design_studio/garment_mockup.dart' show StudioGarments;
@@ -153,7 +155,9 @@ ProductionRenderSpec? tshirtPrintSpec(
   assert(zone == null || zone.zone.placement == placement);
   final side = placement.side!;
   final layoutArea = layout?.areaInches(side);
-  final mark = side == PrintSide.back && (layout?.printsMark ?? false);
+  // Drawn into the back file only; a front-only tee's mark is the separate
+  // outside-label file ([renderLabelFile]).
+  final mark = side == PrintSide.back && (layout?.printsMarkOnBack ?? false);
   final dims = TshirtPrintProfile.dimensions;
   return ProductionRenderSpec(
     placement: placement,
@@ -182,6 +186,20 @@ ProductionRenderSpec? tshirtPrintSpec(
       rotation: arrangement.rotation,
       scale: arrangement.scale,
     ),
+  );
+}
+
+/// The outside back-neck label file (Printful `label_outside`, 3"×3" at the
+/// print profile's dpi) carrying the Roavvy mark — for a front-only tee whose
+/// [PrintLayout.printsMarkAsLabel] (M234). Null when the layout doesn't print
+/// the mark as a label (it is drawn into the back file instead, or is off).
+Future<Uint8List?> renderLabelFile(PrintLayout? layout, String? garmentHex) {
+  if (layout == null || !layout.printsMarkAsLabel) return Future.value(null);
+  return BrandMarkLabel.render(
+    shirt: StudioGarments.parseHex(garmentHex) ?? const Color(0xFF0E0E0E),
+    sizeInches: PrintLayout.labelFileInches,
+    markInches: PrintLayout.labelMarkInches,
+    dpi: TshirtPrintProfile.dimensions.dpi,
   );
 }
 

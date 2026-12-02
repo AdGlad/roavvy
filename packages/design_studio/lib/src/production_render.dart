@@ -143,6 +143,135 @@ class PrintMark {
   final String text;
 }
 
+/// The outside back-neck label file (Printful `label_outside`): the
+/// [BrandMark] alone on a transparent square — how a front-only tee carries
+/// the mark, since it has no back print to draw it into (M234).
+abstract final class BrandMarkLabel {
+  /// [sizeInches] square at [dpi], the mark in [markInches], inked for [shirt].
+  static Future<Uint8List> render({
+    required ui.Color shirt,
+    required ui.Size sizeInches,
+    required ui.Rect markInches,
+    int dpi = 150,
+  }) async {
+    final w = (sizeInches.width * dpi).round();
+    final h = (sizeInches.height * dpi).round();
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(
+      recorder,
+      ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+    );
+    BrandMark.paint(
+      canvas,
+      ui.Rect.fromLTWH(
+        markInches.left * dpi,
+        markInches.top * dpi,
+        markInches.width * dpi,
+        markInches.height * dpi,
+      ),
+      BrandMark.inkFor(shirt),
+    );
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(w, h);
+    picture.dispose();
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) {
+        throw ProductionRenderException('the label file could not be encoded');
+      }
+      return data.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  }
+}
+
+/// Where a design's ink is — its empty border excluded — so a t-shirt print
+/// (and its preview) can fill the printable area with the design itself
+/// rather than with the transparent margin around it (M234).
+///
+/// One rule, shared by the print file ([ProductionRenderer]) and the
+/// on-garment preview ([RenderService.trimmedImageFor]), so the two agree.
+abstract final class ArtworkBounds {
+  /// A pixel counts as ink above this alpha (of 255): faint anti-aliasing
+  /// and grain don't hold the border open.
+  static const int alphaThreshold = 10;
+
+  /// Kept around the measured ink on every side, as a fraction of the
+  /// design's canvas, so an edge measured at probe resolution is never
+  /// clipped at print resolution: 3 pixels of the 600 px probe (one probe
+  /// pixel is the most an edge can move between the two renders).
+  static const double pad = 0.005;
+
+  /// The ink's bounding box as fractions (0..1) of [image]; null when the
+  /// image has no ink at all.
+  static Future<ui.Rect?> ofImage(ui.Image image) async {
+    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (data == null) return null;
+    return ofRgba(data.buffer.asUint8List(), image.width, image.height);
+  }
+
+  /// [ofImage] over raw RGBA bytes ([w]×[h]).
+  static ui.Rect? ofRgba(Uint8List rgba, int w, int h) {
+    var minX = w, minY = h, maxX = -1, maxY = -1;
+    for (var y = 0; y < h; y++) {
+      final row = y * w * 4;
+      for (var x = 0; x < w; x++) {
+        if (rgba[row + x * 4 + 3] > alphaThreshold) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return null;
+    return ui.Rect.fromLTRB(
+      minX / w,
+      minY / h,
+      (maxX + 1) / w,
+      (maxY + 1) / h,
+    );
+  }
+
+  /// [r] grown by [pad] on every side, kept within the canvas.
+  static ui.Rect padded(ui.Rect r) => ui.Rect.fromLTRB(
+    math.max(0, r.left - pad),
+    math.max(0, r.top - pad),
+    math.min(1, r.right + pad),
+    math.min(1, r.bottom + pad),
+  );
+
+  /// [image] cropped to its padded ink; [image] itself when it is all ink
+  /// (or none). The caller owns the result.
+  static Future<ui.Image> trim(ui.Image image) async {
+    final ink = await ofImage(image);
+    if (ink == null) return image;
+    final r = padded(ink);
+    if (r == const ui.Rect.fromLTWH(0, 0, 1, 1)) return image;
+    final src = ui.Rect.fromLTRB(
+      (r.left * image.width).floorToDouble(),
+      (r.top * image.height).floorToDouble(),
+      (r.right * image.width).ceilToDouble(),
+      (r.bottom * image.height).ceilToDouble(),
+    );
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawImageRect(
+      image,
+      src,
+      ui.Rect.fromLTWH(0, 0, src.width, src.height),
+      ui.Paint()..filterQuality = ui.FilterQuality.none,
+    );
+    final picture = recorder.endRecording();
+    try {
+      return await picture.toImage(src.width.round(), src.height.round());
+    } finally {
+      picture.dispose();
+    }
+  }
+}
+
 /// Everything needed to turn one [DesignRecipe] into one print file, stated
 /// once and explicitly.
 ///
@@ -347,12 +476,13 @@ class ProductionRenderer {
     );
   }
 
-  /// The recipe's own aspect (width / height), from its orientation.
-  static double aspectOf(DesignRecipe r) => switch (r.composition.canvasOrientation) {
-    Orientation.portrait => 0.8,
-    Orientation.landscape => 1.25,
-    Orientation.square => 1.0,
-  };
+  /// The recipe's own aspect (width / height), from its orientation — the
+  /// shared convention ([canvasAspectOf]: portrait 3:4, Printful's print area).
+  static double aspectOf(DesignRecipe r) =>
+      canvasAspectOf(r.composition.canvasOrientation);
+
+  /// Long side of the cheap probe render used to find the design's ink.
+  static const int probeLongSide = 600;
 
   /// Renders [recipe] onto [spec]'s canvas.
   ///
@@ -365,11 +495,46 @@ class ProductionRenderer {
   ) async {
     final sw = Stopwatch()..start();
 
-    // Where the artwork lands, at the recipe's own aspect so nothing is
-    // stretched, and never wider than the printable area.
-    final art = fitInside(spec.artworkArea, aspectOf(recipe));
-    final artW = art.width.round(), artH = art.height.round();
-    if (artW <= 0 || artH <= 0) {
+    final aspect = aspectOf(recipe);
+    RenderTarget target(int w, int h) => RenderTarget(
+      width: w,
+      height: h,
+      quality: RenderQuality.print,
+      background: const ui.Color(0x00000000),
+      // The artwork alone: a print file composites onto fabric, so a
+      // garment fill baked in here would print as a coloured rectangle.
+      paintBackground: false,
+    );
+
+    // M234 — the design's own empty border is NOT printed. A cheap probe
+    // render finds where the ink is (as fractions of the design's canvas);
+    // the design is then rendered at the size that makes THAT region fill the
+    // printable area, and only that region is placed. Every edge (torn,
+    // brushed) is inside the measured region, so nothing is clipped.
+    final probeW =
+        aspect >= 1 ? probeLongSide : (probeLongSide * aspect).round();
+    final probeH =
+        aspect >= 1 ? (probeLongSide / aspect).round() : probeLongSide;
+    ui.Rect ink = const ui.Rect.fromLTWH(0, 0, 1, 1);
+    try {
+      final probe = await renderer.render(recipe, target(probeW, probeH));
+      try {
+        ink = ArtworkBounds.padded(
+          await ArtworkBounds.ofImage(probe.image) ?? ink,
+        );
+      } finally {
+        probe.image.dispose();
+      }
+    } catch (_) {
+      // No probe, no trim: the full canvas is placed, as before M234.
+    }
+
+    // Where the ink lands: at its own aspect, never wider than the area.
+    final inkAspect = ink.width * aspect / ink.height;
+    final dst = fitInside(spec.artworkArea, inkAspect);
+    final artW = (dst.width / ink.width).round();
+    final artH = (dst.height / ink.height).round();
+    if (dst.width < 1 || dst.height < 1 || artW <= 0 || artH <= 0) {
       throw ProductionRenderException(
         'the artwork would be ${artW}x$artH px on this print file',
         recipeId: recipe.recipeId,
@@ -380,18 +545,7 @@ class ProductionRenderer {
     // render scaled up here would be a blurred shirt at 150 dpi.
     final RenderResult rendered;
     try {
-      rendered = await renderer.render(
-        recipe,
-        RenderTarget(
-          width: artW,
-          height: artH,
-          quality: RenderQuality.print,
-          background: const ui.Color(0x00000000),
-          // The artwork alone: a print file composites onto fabric, so a
-          // garment fill baked in here would print as a coloured rectangle.
-          paintBackground: false,
-        ),
-      );
+      rendered = await renderer.render(recipe, target(artW, artH));
     } catch (e) {
       throw ProductionRenderException(
         'the renderer could not draw this design at $artW×$artH',
@@ -402,7 +556,14 @@ class ProductionRenderer {
 
     final ui.Image canvasImage;
     try {
-      canvasImage = await _compose(rendered.image, art, spec);
+      final img = rendered.image;
+      final src = ui.Rect.fromLTRB(
+        ink.left * img.width,
+        ink.top * img.height,
+        ink.right * img.width,
+        ink.bottom * img.height,
+      );
+      canvasImage = await _compose(img, src, dst, spec);
     } finally {
       rendered.image.dispose();
     }
@@ -448,6 +609,7 @@ class ProductionRenderer {
   /// moved design ended up.
   Future<ui.Image> _compose(
     ui.Image art,
+    ui.Rect src,
     ui.Rect dst,
     ProductionRenderSpec spec,
   ) async {
@@ -479,7 +641,7 @@ class ProductionRenderer {
     }
     canvas.drawImageRect(
       art,
-      ui.Rect.fromLTWH(0, 0, art.width.toDouble(), art.height.toDouble()),
+      src,
       dst,
       ui.Paint()..filterQuality = ui.FilterQuality.high,
     );

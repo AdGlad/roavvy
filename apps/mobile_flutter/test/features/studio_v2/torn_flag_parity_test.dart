@@ -51,16 +51,26 @@ void main() {
       );
       expect(preset.recipeIdMatchesFile, isTrue);
 
-      late RenderResult app, lab;
+      late RenderResult app, lab, appHost, labHost;
       await tester.runAsync(() async {
-        app = await RenderService(
-          createBundleAssetResolver(),
-        ).renderArtwork(preset.recipe, longSide: 800);
-        lab = await RenderService(
+        final appService = RenderService(createBundleAssetResolver());
+        final labService = RenderService(
           SvgFlagResolver(
             (c) => File('assets/flags/svg/$c.svg').readAsString(),
           ),
-        ).renderArtwork(preset.recipe, longSide: 800);
+        );
+        // The engine golden's own contract: a fixed 640×800 target.
+        const target = RenderTarget(
+          width: 640,
+          height: 800,
+          quality: RenderQuality.print,
+          paintBackground: false,
+        );
+        app = await appService.renderer.render(preset.recipe, target);
+        lab = await labService.renderer.render(preset.recipe, target);
+        // And the hosts' own print render (3:4 since M234), app vs Lab.
+        appHost = await appService.renderArtwork(preset.recipe, longSide: 800);
+        labHost = await labService.renderArtwork(preset.recipe, longSide: 800);
       });
 
       expect(app.image.width, 640);
@@ -69,6 +79,12 @@ void main() {
         app.imageHash,
         lab.imageHash,
         reason: 'bundle-resolved and disk-resolved renders differ',
+      );
+      expect((appHost.image.width, appHost.image.height), (600, 800));
+      expect(
+        appHost.imageHash,
+        labHost.imageHash,
+        reason: 'the app and the Lab render the 3:4 print canvas differently',
       );
       await expectLater(app.image, matchesGoldenFile('$_goldenDir/$stem.png'));
     });

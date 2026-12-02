@@ -264,15 +264,28 @@ void main() {
       );
       expect(art.height, greaterThan(1024));
 
-      var askedFor = (0, 0);
+      final asked = <(int, int)>[];
       final printer = ProductionRenderer(
         _RecordingRenderer(
           c.service.renderer,
-          (t) => askedFor = (t.width, t.height),
+          (t) => asked.add((t.width, t.height)),
         ),
       );
       await tester.runAsync(() async => printer.render(c.hero, spec));
-      expect(askedFor, (art.width.round(), art.height.round()));
+      // M234: a small probe finds the design's ink, then the design is
+      // rendered natively at the size where its INK fills the area — at least
+      // the fitted canvas size, larger when the design has an empty border.
+      expect(asked, hasLength(2));
+      final (pw, ph) = asked.first;
+      expect(
+        pw > ph ? pw : ph,
+        ProductionRenderer.probeLongSide,
+        reason: 'the probe is cheap',
+      );
+      final (w, h) = asked.last;
+      expect(w, greaterThanOrEqualTo(art.width.round()));
+      expect(h, greaterThanOrEqualTo(art.height.round()));
+      expect(w / h, closeTo(art.width / art.height, 0.01));
     });
   });
 

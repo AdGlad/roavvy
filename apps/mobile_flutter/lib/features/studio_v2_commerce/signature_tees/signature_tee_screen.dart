@@ -14,7 +14,7 @@ import '../../../core/country_names.dart';
 import '../../../core/providers.dart';
 import '../../merch/merch_variant_lookup.dart' show tshirtSizes;
 import '../../merch/shopify_pricing_repository.dart'
-    show shopifyPricingProvider;
+    show MerchPrices, shopifyPricingProvider;
 import '../../studio_v2/commerce/garment_cart_request.dart';
 import '../studio_v2_cart_adapter.dart';
 import '../studio_v2_cart_service.dart' show StudioV2PurchaseOptions;
@@ -175,9 +175,14 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final loading = ref.watch(signatureCatalogProvider).isLoading;
     final pair = _pair;
     final name = pair == null ? kCountryNames[_cc] ?? _cc : pairTitle(pair);
-    final price = ref
-        .watch(shopifyPricingProvider)
-        .whenOrNull(data: (p) => p.tshirtFromPrice);
+    final prices =
+        ref.watch(shopifyPricingProvider).whenOrNull(data: (p) => p) ??
+        MerchPrices.unknown;
+    // With the mark removed, the shown price includes the mark-free add-on.
+    final price =
+        tee == null
+            ? prices.tshirtFromPrice
+            : prices.teePrice(markFree: _layoutFor(tee).chargesMarkFree);
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final service = ref.watch(signatureTeeRenderServiceProvider);
@@ -307,6 +312,10 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               layout: _layoutFor(tee),
                               onChanged: (l) => _setLayout(tee, l),
                               onFocus: _focus,
+                              // M234: removing the mark is a paid add-on,
+                              // offered only where this store sells it.
+                              markFreePrice: prices.markFreeSurcharge,
+                              markRemovable: prices.markFreeAvailable,
                             ),
                             const SizedBox(height: 14),
                             Text(

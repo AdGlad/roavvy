@@ -4,6 +4,8 @@ import 'package:design_forge/design_forge.dart';
 import 'package:design_forge_render/design_forge_render.dart';
 import 'package:flutter/foundation.dart';
 
+import 'production_render.dart' show ArtworkBounds;
+
 /// Temporary startup diagnostics gate (mirrors the mobile host's flag). Enable
 /// with `--dart-define=STUDIO_V2_TRACE=true`; zero-cost otherwise.
 const bool _kTrace = bool.fromEnvironment('STUDIO_V2_TRACE');
@@ -42,8 +44,10 @@ class RenderService {
   Renderer get renderer => _renderer;
 
   /// Width/height for a design's orientation, with [longSide] the larger edge.
+  /// The short edge follows [kPortraitCanvasAspect] (3:4, the tee print area),
+  /// the same aspect the print file uses, so preview and print agree.
   static (int, int) dimsFor(Orientation o, int longSide) {
-    final short = (longSide * 0.8).round();
+    final short = (longSide * kPortraitCanvasAspect).round();
     switch (o) {
       case Orientation.portrait:
         return (short, longSide);
@@ -138,6 +142,31 @@ class RenderService {
       _cache.remove(_cache.keys.first);
     }
     return result.image;
+  }
+
+  final Map<String, ui.Image> _trimmed = {};
+
+  /// [imageFor] (transparent) cropped to the design's ink, its empty border
+  /// removed ([ArtworkBounds]) — what a t-shirt preview shows, because the
+  /// print file is made the same way (M234), so the design fills the print
+  /// area on screen exactly as it will on the shirt. Cached alongside.
+  Future<ui.Image> trimmedImageFor(
+    DesignRecipe recipe,
+    int longSide, {
+    ui.Color? background,
+  }) async {
+    final key = '${recipe.recipeId}@$longSide#trim'
+        '${background == null ? '' : '/${background.toARGB32().toRadixString(16)}'}';
+    final cached = _trimmed[key];
+    if (cached != null) return cached;
+    final full = await imageFor(recipe, longSide,
+        transparent: true, background: background);
+    final out = await ArtworkBounds.trim(full);
+    _trimmed[key] = out;
+    if (_trimmed.length > maxCacheEntries) {
+      _trimmed.remove(_trimmed.keys.first);
+    }
+    return out;
   }
 
   Future<RenderResult> renderFull(DesignRecipe recipe, int longSide) =>

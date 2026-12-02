@@ -450,10 +450,100 @@ void main() {
       expect(call.containsKey('backPrintStoragePath'), isFalse);
       expect(call.containsKey('backPosition'), isFalse);
       expect(call['frontPosition'], 'front_left');
-      expect(uploader.uploaded.keys.single, startsWith('front_print_files/'));
+      // The front file, and (M234) the Roavvy mark as the outside label.
+      expect(
+        uploader.uploaded.keys.where((k) => k.startsWith('front_print_files/')),
+        hasLength(1),
+      );
+      expect(
+        uploader.uploaded.keys.where((k) => k.startsWith('back_print_files/')),
+        isEmpty,
+      );
       final data = (await cart()).single.data();
       expect(data['frontPosition'], 'left_chest');
       expect(data['backPosition'], 'none');
+    });
+
+    group('M234: the Roavvy mark', () {
+      Future<ui.Image> decodePng(Uint8List png) async =>
+          (await (await ui.instantiateImageCodec(png)).getNextFrame()).image;
+
+      testWidgets('front-only: the mark travels as a 3"×3" label_outside file', (
+        tester,
+      ) async {
+        final c = studio();
+        addTearDown(c.dispose);
+        await order(
+          tester,
+          c,
+          layout: const PrintLayout(front: ZonePrint(PrintZone.leftChest)),
+        );
+        final call = calls.single;
+        final path = call['labelOutsideStoragePath'] as String;
+        expect(path, startsWith('label_files/'));
+        expect(call.containsKey('markFree'), isFalse);
+        late ui.Image img;
+        await tester.runAsync(() async {
+          img = await decodePng(uploader.uploaded[path]!);
+        });
+        expect((img.width, img.height), (450, 450));
+      });
+
+      testWidgets('a printed back carries the mark itself: no label file', (
+        tester,
+      ) async {
+        final c = studio();
+        addTearDown(c.dispose);
+        await order(tester, c, layout: PrintLayout.standard);
+        final call = calls.single;
+        expect(call.containsKey('labelOutsideStoragePath'), isFalse);
+        expect(call.containsKey('markFree'), isFalse);
+        expect(
+          uploader.uploaded.keys.where((k) => k.startsWith('label_files/')),
+          isEmpty,
+        );
+      });
+
+      testWidgets('mark removed: markFree is sent and no label is made', (
+        tester,
+      ) async {
+        final c = studio();
+        addTearDown(c.dispose);
+        await order(
+          tester,
+          c,
+          layout: PrintLayout.standard.withBrandMark(false),
+        );
+        expect(calls.single['markFree'], isTrue);
+        calls.clear();
+        await order(
+          tester,
+          c,
+          layout: const PrintLayout(
+            front: ZonePrint(PrintZone.leftChest),
+            brandMark: false,
+          ),
+        );
+        expect(calls.single['markFree'], isTrue);
+        expect(calls.single.containsKey('labelOutsideStoragePath'), isFalse);
+      });
+
+      testWidgets('a back-neck design has no mark to remove: never charged', (
+        tester,
+      ) async {
+        final c = studio();
+        addTearDown(c.dispose);
+        await order(
+          tester,
+          c,
+          layout: const PrintLayout(
+            front: ZonePrint(PrintZone.fullFront),
+            back: ZonePrint(PrintZone.backNeck),
+            brandMark: false,
+          ),
+        );
+        expect(calls.single.containsKey('markFree'), isFalse);
+      });
     });
 
     testWidgets('an upper-back layout prints on the back file as "back"', (

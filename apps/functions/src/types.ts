@@ -115,6 +115,13 @@ export interface MerchConfig {
    * Null for poster products or pre-M157 configs.
    */
   printfulMockupTaskId: number | null;
+  /**
+   * M234: the Roavvy mark as Printful's outside back-neck label
+   * (`label_outside`), for a tee with no back print. Absent on older configs.
+   */
+  labelOutsidePrintFileStoragePath?: string | null;
+  /** M234: the traveller paid to remove the Roavvy mark (add-on cart line). */
+  markFree?: boolean;
 }
 
 /** Request payload for createMerchCart onCall function */
@@ -195,6 +202,16 @@ export interface CreateMerchCartRequest {
    * Allows the client to attach a Firestore listener before the function returns.
    */
   clientConfigId?: string;
+  /**
+   * GCS path (`label_files/…`) of the Roavvy mark as Printful's outside
+   * back-neck label (M234). Only honoured without a back print file.
+   */
+  labelOutsideStoragePath?: string;
+  /**
+   * The traveller removed the Roavvy mark (M234): the cart gets the mark-free
+   * add-on line. Refused (failed-precondition) where the add-on isn't sold.
+   */
+  markFree?: boolean;
 }
 
 /** Response payload from createMerchCart */

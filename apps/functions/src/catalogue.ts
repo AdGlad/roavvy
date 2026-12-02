@@ -26,6 +26,31 @@ export const PROD_TSHIRT_PRICE_VARIANT_GID = 'gid://shopify/ProductVariant/47577
 export const PROD_POSTER_PRICE_VARIANT_GID = 'gid://shopify/ProductVariant/47577104318651';
 
 /**
+ * Mark-free upgrade (M234): the add-on line charged when a traveller removes
+ * the Roavvy mark from a tee. A separate, non-shipping Shopify product so the
+ * checkout shows and charges it; it is never sent to Printful (orders are
+ * built from the MerchConfig, not from Shopify line items).
+ *
+ * DEV: "Mark-free upgrade" on roavvy-dev.myshopify.com, $5.00, created
+ * 2026-12-02 (infra/shopify/roavvy-dev/README.md).
+ */
+export const DEV_MARK_FREE_VARIANT_GID = 'gid://shopify/ProductVariant/48056037834841';
+
+/**
+ * PROD — CONFIG GAP: the add-on product does not exist in
+ * roavvy.myshopify.com yet. Until it is created (same title, $5.00, no
+ * shipping, published to the storefront) and its variant GID set here, prod
+ * refuses `markFree` with failed-precondition and getMerchPrices reports no
+ * add-on price, so the app keeps the mark on and hides the paid option.
+ */
+export const PROD_MARK_FREE_VARIANT_GID: string | null = null;
+
+/** The mark-free add-on's variant GID in THIS environment's store, or null. */
+export function markFreeVariantGid(): string | null {
+  return isProdEnvironment() ? PROD_MARK_FREE_VARIANT_GID : DEV_MARK_FREE_VARIANT_GID;
+}
+
+/**
  * The prod-keyed GID for internal lookups (print dimensions, Printful
  * variant). Dev GIDs are mapped back; anything else passes through.
  */

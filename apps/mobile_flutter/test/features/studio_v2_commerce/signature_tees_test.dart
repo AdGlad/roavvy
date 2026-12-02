@@ -80,6 +80,7 @@ List<Override> _overrides({
   bool pack = true,
   List<EffectiveVisitedCountry> visits = const [],
   List<TripRecord> trips = const [],
+  bool markFreeSold = true,
 }) => [
   commerceBuildProvider.overrideWithValue(commerce),
   commerceRemoteSwitchProvider.overrideWithValue(true),
@@ -90,7 +91,14 @@ List<Override> _overrides({
     RenderService(_NoRender()),
   ),
   shopifyPricingProvider.overrideWith(
-    (ref) async => const MerchPrices(tshirtFromPrice: r'$39.00'),
+    (ref) async =>
+        markFreeSold
+            ? const MerchPrices(
+              tshirtFromPrice: r'$39.00',
+              tshirtMoney: {'amount': '39.00', 'currencyCode': 'USD'},
+              markFreeMoney: {'amount': '5.00', 'currencyCode': 'USD'},
+            )
+            : const MerchPrices(tshirtFromPrice: r'$39.00'),
   ),
   effectiveVisitsProvider.overrideWith((ref) async => visits),
   tripListProvider.overrideWith((ref) async => trips),
@@ -414,7 +422,7 @@ void main() {
       await tester.pumpAndSettle();
       // The pack has no layout: a full back print (below the Roavvy mark),
       // shown from the back.
-      expect(find.text('12″ × 14.5″', skipOffstage: false), findsOneWidget);
+      expect(find.text('12″ × 15″', skipOffstage: false), findsOneWidget);
       expect(find.byKey(const Key('tee-brand-mark')), findsOneWidget);
       final back = tester.widget<SegmentedButton<TeeView>>(
         find.byKey(const Key('tee-view')),
@@ -448,7 +456,7 @@ void main() {
     });
 
     testWidgets(
-      'the Roavvy mark can be switched off and that reaches the cart',
+      'M234: removing the Roavvy mark costs +\$5 and reaches the cart',
       (tester) async {
         await _tall(tester);
         final sent = <GarmentCartRequest>[];
@@ -462,14 +470,49 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await _tapKey(tester, 'layout-mark');
+        expect(
+          find.text(r'Remove Roavvy mark (+$5.00)', skipOffstage: false),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<Text>(find.byKey(const Key('tee-price'))).data,
+          r'$39.00',
+        );
+        await _tapKey(tester, 'layout-remove-mark');
         await tester.pump();
         expect(find.byKey(const Key('tee-brand-mark')), findsNothing);
+        // The shown price includes the add-on.
+        expect(
+          tester.widget<Text>(find.byKey(const Key('tee-price'))).data,
+          r'$44.00',
+        );
         await _tapKey(tester, 'tee-size-M');
         await tester.pump();
+        expect(find.text(r'Add to cart · $44.00'), findsOneWidget);
         await _tapKey(tester, 'tee-add-to-cart');
         await tester.pumpAndSettle();
         expect(sent.single.layout!.brandMark, isFalse);
+        expect(sent.single.layout!.chargesMarkFree, isTrue);
+      },
+    );
+
+    testWidgets(
+      'M234: where the add-on is not sold (prod today) the mark stays on',
+      (tester) async {
+        await _tall(tester);
+        await tester.pumpWidget(
+          _app(
+            _overrides(commerce: true, markFreeSold: false),
+            const SignatureTeeScreen(countryCode: 'jp'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final sw = tester.widget<Switch>(
+          find.byKey(const Key('layout-remove-mark'), skipOffstage: false),
+        );
+        expect(sw.value, isFalse);
+        expect(sw.onChanged, isNull);
+        expect(find.byKey(const Key('tee-brand-mark')), findsOneWidget);
       },
     );
 

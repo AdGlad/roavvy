@@ -228,28 +228,44 @@ class PrintLayout {
     : assert(front != null || back != null, 'a layout must print something');
 
   /// Whether the small Roavvy mark ([BrandMark]) prints below the back
-  /// collar. The traveller's (and the pack's) choice; it actually prints only
-  /// when [printsMark].
+  /// collar. On by default for every tee (M234); turning it off is the paid
+  /// mark-free option ([chargesMarkFree]). It actually prints only when
+  /// [printsMark].
   final bool brandMark;
 
   /// The mark's box on the back print file, in inches: centred, just below
   /// the collar line.
   static const Rect markInches = Rect.fromLTWH(4.75, 0.45, 2.5, 0.55);
 
-  /// With the mark, the back design starts at least this far down, so the
-  /// two never touch.
-  static const double markClearInches = 1.4;
+  /// With the mark, the back design starts at least this far down: just
+  /// clear of the mark's box (which ends at 1.0"), so a full back loses as
+  /// little height as possible (M234; was 1.4").
+  static const double markClearInches = 1.05;
 
-  /// The mark prints only on a shirt whose back is already printed — it never
-  /// adds a back print of its own — and not when the back's design IS the
-  /// back-neck print.
-  bool get printsMark =>
-      brandMark && back != null && back!.zone != PrintZone.backNeck;
+  /// Whether the mark could print with this layout at all: not when the
+  /// back's design IS the back-neck print (they share the spot).
+  bool get markPossible => back == null || back!.zone != PrintZone.backNeck;
+
+  /// Whether the mark prints.
+  bool get printsMark => brandMark && markPossible;
+
+  /// The mark is drawn INTO the back print file, just below the collar. On a
+  /// shirt whose back prints anyway it costs nothing extra.
+  bool get printsMarkOnBack => printsMark && back != null;
+
+  /// The mark prints as the fulfiller's own outside back-neck label (Printful
+  /// `label_outside`): a front-only tee has no back file to draw it into.
+  /// Printful refuses `label_outside` alongside a back print, so this is
+  /// never true when the back prints.
+  bool get printsMarkAsLabel => printsMark && back == null;
+
+  /// The traveller turned the mark off where it would otherwise print: the
+  /// paid mark-free option (an add-on line at checkout).
+  bool get chargesMarkFree => !brandMark && markPossible;
 
   /// Why [brandMark] is on but nothing prints; null when it prints (or is off).
   String? get markBlockedReason {
     if (!brandMark || printsMark) return null;
-    if (back == null) return 'Prints only with a back design';
     return 'The design is using the back neck';
   }
 
@@ -258,12 +274,14 @@ class PrintLayout {
 
   /// Where [side]'s design prints, in inches on its print file: its zone at
   /// its size — on the back, pushed below the mark when the mark prints
-  /// (the bottom edge stays put, so a full back loses 1.4" of height).
+  /// (the bottom edge stays put, so a full back loses 1.05" of height).
   Rect? areaInches(PrintSide side) {
     final z = on(side);
     if (z == null) return null;
     final r = z.areaInches;
-    if (side == PrintSide.front || !printsMark || r.top >= markClearInches) {
+    if (side == PrintSide.front ||
+        !printsMarkOnBack ||
+        r.top >= markClearInches) {
       return r;
     }
     return Rect.fromLTRB(r.left, markClearInches, r.right, r.bottom);
@@ -293,6 +311,13 @@ class PrintLayout {
 
   /// The mark's box on the back photograph.
   static Rect get markMockupRect => PrintZone.backInchesToMockup(markInches);
+
+  /// The outside-label print file (Printful `label_outside`): 3"×3".
+  static const Size labelFileInches = Size(3, 3);
+
+  /// Where the mark sits on the outside-label file, in inches: the same
+  /// 2.5"×0.55" box as on the back, centred, just below the label's top.
+  static const Rect labelMarkInches = Rect.fromLTWH(0.25, 0.15, 2.5, 0.55);
 
   /// The default: the design across the whole back.
   static const PrintLayout standard = PrintLayout(

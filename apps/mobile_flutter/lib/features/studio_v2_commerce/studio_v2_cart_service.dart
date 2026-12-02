@@ -248,6 +248,10 @@ class StudioV2CartService {
           ? 'back_print_files/$configId.png'
           : 'front_print_files/$configId.png';
 
+  /// Where the outside back-neck label file (M234) is uploaded.
+  static String labelStoragePathFor(String configId) =>
+      'label_files/$configId.png';
+
   /// Renders, uploads and (when fulfilment is open) orders.
   ///
   /// Atomic in the only sense that matters to a customer: a cart item is
@@ -337,7 +341,18 @@ class StudioV2CartService {
     final configId =
         '${request.garment.garmentId}-${now().millisecondsSinceEpoch}';
     final faces = <StudioV2PrintedFace>[];
+    String? labelPath;
     try {
+      // M234: a front-only tee carries the Roavvy mark as the fulfiller's own
+      // outside back-neck label (it has no back file to draw it into).
+      final label = await renderLabelFile(
+        request.layout,
+        request.garmentColourHex,
+      );
+      if (label != null) {
+        labelPath = labelStoragePathFor(configId);
+        await _storage.upload(label, labelPath);
+      }
       for (final f in files) {
         final path = storagePathFor(f.placement, configId);
         await _storage.upload(f.bytes, path);
@@ -402,6 +417,10 @@ class StudioV2CartService {
             'frontPrintStoragePath': f.storagePath,
             'frontPosition': printfulPlacement(f.placement),
           },
+        // M234: Printful `label_outside` — only ever without a back file.
+        if (labelPath != null) 'labelOutsideStoragePath': labelPath,
+        // M234: the traveller removed the Roavvy mark — the paid add-on line.
+        if (request.layout?.chargesMarkFree ?? false) 'markFree': true,
       });
     } catch (e) {
       return StudioV2CartFailed(
