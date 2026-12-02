@@ -1980,3 +1980,28 @@ Roavvy is live on the App Store, but development still points at production:
 - A second App Store Connect app and bundle ID to maintain.
 - Remote Config and Auth provider settings must be kept in sync by script.
 - Every backend change waits for an approval click before reaching users.
+
+## ADR-188 — Signature tee designs are content, delivered from Storage
+
+**Status:** Accepted (2026-12-03, M243, PRs #214/#215)
+
+**Context:**
+Each tee design is a Signature pack: JSON that the Design Lab writes and the engine resolves for each country. The packs were bundled app assets, so adding or re-tuning a design needed an App Store release. The owner wants to ship designs without an app update.
+
+**Decision:**
+1. **Packs are content, not code.** They are published to Firebase Storage `signature/` (default bucket per environment) by `scripts/publish-signature-packs.sh dev|prod`:
+   - prod requires `--yes`, i.e. owner approval;
+   - packs upload first and `index.json` last;
+   - the index is stamped with `schema` and a content-hash `rev`.
+2. **The remote index is the source of truth.** It may add, remove, reorder or approve designs. Release builds still hide `draft` packs.
+3. **The app falls back in layers.** It uses the last good download (app support dir), then the bundled packs. Designs never disappear when offline or on first launch.
+4. **Updates are all-or-nothing.** A download replaces the cache, by an atomic folder swap, only when every listed pack decodes. Unknown fields are rejected, so a broken or half-published upload can't replace working designs.
+5. **Cheap checks.** The app checks at app start, hourly, and on resume when the last check is over an hour old. Only `index.json` is fetched unless `rev` changed. The Tees tab has a manual "Check for new designs". It all runs behind the commerce seam (`CommerceEntry.keepDesignsFresh`).
+6. **Versioning.** An index `schema` newer than the app supports is ignored ("update Roavvy"). Bump it only when older apps must not read the packs.
+7. **Storage rules.** `signature/*` is public read and nobody can write from a client. The catch-all signed-in rule excludes `signature/`, so users can't overwrite designs. Only IAM credentials (the publish script) write. `firebase.json` now deploys `storage.rules`.
+
+**Consequences:**
+- New designs and re-tunes ship without a release. New engine recipes, art assets or pack *fields* still need an app release.
+- Two copies exist, the repo (bundle) and Storage. Commit the packs after publishing so the next build's fallback stays current.
+- Storage rules are now deployed from the repo, so console edits will be overwritten.
+- Prod rollout (rules deploy and first publish) awaits owner approval. Until then prod uses the bundled packs.
