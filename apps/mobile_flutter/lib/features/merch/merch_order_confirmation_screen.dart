@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'checkout_browser.dart';
 import '../../core/providers.dart';
 import 'merch_share_exporter.dart';
 import 'shopify_pricing_repository.dart';
@@ -719,6 +720,7 @@ class _CheckoutProcessingScreenState
         final snap = await docRef.get();
         if (snap.data()?['status'] == 'ordered') {
           _polling = false;
+          await closeCheckoutBrowser();
           if (!mounted) return;
           setState(() => _state = _CheckoutState.success);
           return;

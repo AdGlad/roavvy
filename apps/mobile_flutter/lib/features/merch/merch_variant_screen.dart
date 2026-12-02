@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'checkout_browser.dart';
+
 import '../cards/card_image_renderer.dart';
 import 'flag_grid_preview.dart';
 import 'merch_option_list_widgets.dart' show MerchFromPriceText;
@@ -239,6 +241,7 @@ class _MerchVariantScreenState extends State<MerchVariantScreen>
         final snap = await docRef.get();
         final status = snap.data()?['status'] as String?;
         if (status == 'ordered') {
+          await closeCheckoutBrowser();
           if (!mounted) return;
           await Navigator.of(context).push(
             MaterialPageRoute<void>(

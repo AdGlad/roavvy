@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/commerce/commerce_flag.dart';
 import '../../core/providers.dart';
+import 'checkout_browser.dart';
 import 'merch_cart_item.dart';
 import 'merch_cart_item_card.dart';
 import 'merch_cart_repository.dart';
@@ -128,8 +129,10 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
   bool _checkoutLaunched = false;
   bool _pollingInProgress = false;
 
-  static const int _pollIntervalSeconds = 5;
-  static const int _pollMaxAttempts = 20; // 100 s total
+  // Watch for the order for up to 10 minutes: filling in Shopify's checkout
+  // (address, card) often takes longer than the old 100 s window.
+  static const int _pollIntervalSeconds = 3;
+  static const int _pollMaxAttempts = 200; // 600 s total
 
   @override
   void initState() {
@@ -230,6 +233,8 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
         if (snap.data()?['status'] == 'purchased') {
           _checkoutLaunched = false;
           _pollingInProgress = false;
+          // Bring the traveller back from Shopify's page into the app.
+          await closeCheckoutBrowser();
           if (!mounted) return;
           final product =
               widget.item.isTshirt ? MerchProduct.tshirt : MerchProduct.poster;
