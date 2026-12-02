@@ -12,8 +12,10 @@ import 'render_stage.dart';
 /// composition drew (like the Brush Flag stage).
 ///
 /// * Shared Heart (M210): one heart, A in the left lobe, B in the right,
-///   meeting along the layout's seam.
-/// * Twin Hearts (M211): two hearts side by side, tilted toward each other.
+///   meeting along the layout's seam; K countries cut it into K slices
+///   (M239).
+/// * Twin Hearts (M211): two hearts side by side, tilted toward each other;
+///   K countries make K hearts in one or two rows (M239).
 ///
 /// Each heart is a [BrushEdge.paintHatch] mask (scribbled stroke ends
 /// spilling past the outline) filled with its flag. The flag is fitted by
@@ -31,11 +33,11 @@ class HeartPairStage extends RenderStage {
     final p = recipe.heartPair;
     final flags = recipe.content.flags;
     if (p == null || flags.length < 2) return;
-    final layout = HeartPairLayout.compute(p,
+    // Every flag (M239): K slices of one heart, or K hearts.
+    final layout = HeartPairLayout.computeAll(p,
         width: ctx.width.toDouble(),
         height: ctx.height.toDouble(),
-        a: flags[0].code,
-        b: flags[1].code);
+        codes: [for (final f in flags) f.code]);
     ctx.artwork = await paintHearts(
       ctx,
       layout.slots,
@@ -116,8 +118,8 @@ class HeartPairStage extends RenderStage {
               seed: strokeSeed ^ 0xC055);
         }
         canvas.saveLayer(full, ui.Paint()..blendMode = ui.BlendMode.srcIn);
-        // A is painted across the whole heart and B over its side of the
-        // seam, so the seam never shows a hairline gap.
+        // A is painted across the whole heart and each later slot over its
+        // side of the seam before it, so no seam shows a hairline gap.
         final region = s.region;
         if (region != null && i > 0) canvas.clipPath(_path(region));
         _paintFlag(canvas, images[i], s, unit, backed: shaped[i]);
