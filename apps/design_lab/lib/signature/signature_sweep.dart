@@ -91,21 +91,50 @@ class SignatureSweep {
   /// list pack.
   static List<String> keysFor(SignatureRecipe pack, List<String> codes) =>
       pack.isList
-      ? sampleListKeys
+      ? listKeysFor(pack)
       : !pack.isPair
       ? codes
       : (pack.samplePairs.isNotEmpty ? pack.samplePairs : defaultSamplePairs);
 
+  /// A list pack's sheet: its own sample lists, else — for a group pack (a
+  /// two-country design taking any count, M237) — [defaultSamplePairs] as
+  /// two-country lists, then the standard sample lists within its bounds.
+  static List<String> listKeysFor(SignatureRecipe pack) {
+    if (pack.sampleLists.isNotEmpty) return pack.sampleLists;
+    return [
+      if (pack.accepts(2))
+        for (final p in defaultSamplePairs) p.replaceAll('+', ','),
+      for (final l in SignatureList.samples)
+        if (pack.accepts(l.length)) l.key,
+    ];
+  }
+
+  /// Whether [key] of [pack] is two countries of a pair design — a pair
+  /// pack, or a two-country list of a group pack — so the pair checks
+  /// ([PairQa]) and the swapped-order check apply.
+  static bool isPairKey(SignatureRecipe pack, String key) =>
+      pack.isPair ||
+      (pack.isList &&
+          pack.minCountries <= 2 &&
+          SignatureList.parse(key).length == 2);
+
+  /// [key] with its two countries in the other order.
+  static String swappedKey(SignatureRecipe pack, String key) => pack.isPair
+      ? SignaturePair.parse(key).swapped.key
+      : SignatureList.parse(key).codes.reversed.join(',');
+
   /// Default lock keys for approval.
   static List<String> defaultLocksFor(SignatureRecipe pack) => pack.isList
-      ? sampleListKeys
+      ? (pack.minCountries <= 2
+            ? pack.groupLockKeys(defaultLockPairs)
+            : sampleListKeys)
       : pack.isPair
       ? defaultLockPairs
       : defaultLockCountries;
 
   /// A key every pack can render (fallbacks, orientation probes).
   static String probeKey(SignatureRecipe pack) => pack.isList
-      ? SignatureRecipe.defaultSampleList.key
+      ? pack.firstList.key
       : pack.isPair
       ? pack.firstPair.key
       : 'us';
@@ -148,8 +177,8 @@ class SignatureSweep {
     bool checkSwap = true,
   }) async {
     final c = await _cell(pack, country, index, keepImage: keepImage);
-    if (!pack.isPair || !checkSwap || index != 0) return c;
-    final swap = SignaturePair.parse(country).swapped.key;
+    if (!isPairKey(pack, country) || !checkSwap || index != 0) return c;
+    final swap = swappedKey(pack, country);
     final swapped = await _cell(pack, swap, 0, keepImage: false);
     final f = PairQa.swapFinding(swap, swapped.report);
     if (f == null) return c;
@@ -183,7 +212,7 @@ class SignatureSweep {
       );
     }
     Future<QaReport> withPair(QaReport base, ui.Image image) async =>
-        !pack.isPair
+        !isPairKey(pack, country)
         ? base
         : QaReport.merge([
             base,

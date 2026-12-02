@@ -175,12 +175,14 @@ typedef PairTeeKey = ({TeePair pair, String? packId});
 String pairTitle(TeePair p) =>
     '${kCountryNames[p.a] ?? p.a} & ${kCountryNames[p.b] ?? p.b}';
 
-/// The bundled two-country packs, in feed order. Empty when there are none —
-/// and in a release build until one is approved in the Lab.
+/// The bundled packs that take two countries, in feed order: two-country
+/// packs and group packs (a two-country design taking any count, M237).
+/// Empty when there are none — and in a release build until one is approved
+/// in the Lab.
 final pairPacksProvider = Provider<List<SignatureRecipe>>(
   (ref) => [
     for (final p in ref.watch(signaturePacksProvider))
-      if (p.isPair) p,
+      if (p.accepts(2)) p,
   ],
 );
 
@@ -191,15 +193,15 @@ List<SignatureTee> teesForPair(List<SignatureRecipe> packs, TeePair pair) {
   if (pair.a == pair.b) return const [];
   final out = <SignatureTee>[];
   for (final pack in packs) {
-    if (!pack.isPair) continue;
+    if (!pack.accepts(2)) continue;
+    final a = pair.a.toLowerCase(), b = pair.b.toLowerCase();
     try {
       out.add((
         pack: pack,
-        recipe: SignatureResolver.heroPair(
-          pack,
-          pair.a.toLowerCase(),
-          pair.b.toLowerCase(),
-        ),
+        recipe:
+            pack.isList
+                ? SignatureResolver.heroList(pack, [a, b])
+                : SignatureResolver.heroPair(pack, a, b),
       ));
     } catch (_) {
       // Not offered for this pair.

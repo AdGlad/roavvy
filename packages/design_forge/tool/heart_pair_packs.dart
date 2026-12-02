@@ -10,6 +10,8 @@ import 'dart:io';
 
 import 'package:design_forge/design_forge.dart';
 
+import 'src/group_caps.dart';
+
 DesignRecipe _base(HeartPair p, Orientation o) => DesignRecipe(
       seed: 1,
       content: const RecipeContent(flags: [
@@ -72,12 +74,18 @@ const heartWall = HeartWall(
   frayed: true,
 );
 
-const lockPairs = ['us+co', 'fr+it', 'mx+pt', 'jp+kr', 'np+ch', 'id+mc'];
+const lockPairs = groupLockPairs;
+
+/// Shared Heart and Twin Hearts are written as group packs (M237): two or
+/// more countries, capped at [groupMaxCountries]. No sample lists of their
+/// own: the Lab sheets them over its default sample pairs.
+SignatureRecipe _group(SignatureRecipe pair) =>
+    pair.asGroupPack(maxCountries: groupMaxCountries[pair.id]!);
 
 void main(List<String> args) {
   final dir = args.isEmpty ? '../design_studio/assets/signature' : args.first;
   final packs = [
-    SignatureRecipe(
+    _group(SignatureRecipe(
       id: 'shared_heart',
       title: 'Shared Heart',
       version: 1,
@@ -95,8 +103,8 @@ void main(List<String> args) {
         'heartPair.spill': {'min': 0.5, 'max': 0.8},
         'heartPair.scratches': {'min': 0.7, 'max': 1.0},
       }),
-    ),
-    SignatureRecipe(
+    )),
+    _group(SignatureRecipe(
       id: 'twin_hearts',
       title: 'Twin Hearts',
       version: 1,
@@ -117,13 +125,15 @@ void main(List<String> args) {
       layout: const {
         'front': {'zone': 'fullFront', 'scale': 0.8},
       },
-    ),
+    )),
     SignatureRecipe(
       id: 'heart_wall',
       title: 'Heart Wall',
       version: 1,
       status: SignatureStatus.draft,
       countries: SignatureRecipe.anyCount,
+      // Two countries is Twin Hearts; the wall starts at three.
+      minCountries: 3,
       notes: 'Every country in its own small brushed heart, in rows of up to '
           'six, in the order given (M214). Style reference only: '
           '~/Downloads/multi-hearts.jpeg.',
@@ -149,8 +159,9 @@ void main(List<String> args) {
   ];
   for (final raw in packs) {
     // Lock the hero of each lock key.
-    final keys =
-        raw.isList ? [for (final l in SignatureList.samples) l.key] : lockPairs;
+    final keys = raw.id == 'heart_wall'
+        ? [for (final l in SignatureList.samples) l.key]
+        : raw.groupLockKeys(lockPairs);
     final p = raw.copyWith(locks: {
       for (final k in keys) k: SignatureResolver.heroFor(raw, k).recipeId,
     });

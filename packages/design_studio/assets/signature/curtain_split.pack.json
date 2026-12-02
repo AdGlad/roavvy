@@ -10,16 +10,7 @@
       "sizeClass": "large"
     },
     "content": {
-      "flags": [
-        {
-          "code": "{{countryA}}",
-          "weight": 1.0
-        },
-        {
-          "code": "{{countryB}}",
-          "weight": 1.0
-        }
-      ]
+      "flags": "{{countries}}"
     },
     "engineVersion": "0.0.1",
     "grammarVersion": "0.0.1",
@@ -45,7 +36,7 @@
       "shadow": 0.3
     }
   },
-  "countries": 2,
+  "countries": "n",
   "envelope": {
     "seed": {
       "integer": true,
@@ -74,48 +65,50 @@
   "heroes": {},
   "id": "curtain_split",
   "locks": {
-    "fr+it": "27e8d9d40837ab0b",
-    "id+mc": "5759cb26febb79bd",
-    "jp+kr": "0aa5334c217e8e55",
-    "mx+pt": "02e569d1eff8161d",
-    "np+ch": "20f914a66e8abe8b",
-    "us+co": "5b2345d7bab3b098"
+    "fr,it": "27e8d9d40837ab0b",
+    "id,mc": "5759cb26febb79bd",
+    "jp,kr": "0aa5334c217e8e55",
+    "mx,pt": "02e569d1eff8161d",
+    "np,ch": "20f914a66e8abe8b",
+    "us,co": "5b2345d7bab3b098"
   },
+  "maxCountries": 2,
+  "minCountries": 2,
   "notes": "Two flags in one grunge-distressed block, B drawn across A along a curved curtain seam (M209, ADR-185). Style refs: split-flags-c.jpg, split-two-b.jpeg (stock art, style only).",
   "overrides": {},
-  "samplePairs": [
-    "id+mc",
-    "ro+td",
-    "nl+lu",
-    "ie+ci",
-    "fr+it",
-    "us+gb",
-    "co+ec",
-    "de+be",
-    "mx+pt",
-    "es+cr",
-    "py+dz",
-    "br+ar",
-    "sa+ae",
-    "np+ch",
-    "bt+np",
-    "co+us",
-    "hu+us",
-    "mx+us",
-    "ca+us",
-    "gr+cy",
-    "au+nz",
-    "jm+cu",
-    "ly+cy",
-    "jp+kr",
-    "pk+in",
-    "ve+pr",
-    "us+co",
-    "dz+py",
-    "gb-eng+pt",
-    "fi+se",
-    "za+gb",
-    "sc+mu"
+  "sampleLists": [
+    "id,mc",
+    "ro,td",
+    "nl,lu",
+    "ie,ci",
+    "fr,it",
+    "us,gb",
+    "co,ec",
+    "de,be",
+    "mx,pt",
+    "es,cr",
+    "py,dz",
+    "br,ar",
+    "sa,ae",
+    "np,ch",
+    "bt,np",
+    "co,us",
+    "hu,us",
+    "mx,us",
+    "ca,us",
+    "gr,cy",
+    "au,nz",
+    "jm,cu",
+    "ly,cy",
+    "jp,kr",
+    "pk,in",
+    "ve,pr",
+    "us,co",
+    "dz,py",
+    "gb-eng,pt",
+    "fi,se",
+    "za,gb",
+    "sc,mu"
   ],
   "status": "draft",
   "title": "Curtain Split",

@@ -34,7 +34,10 @@ class SignaturePackCodec {
     'tokens',
     'layout',
     'countries',
+    'minCountries',
+    'maxCountries',
     'samplePairs',
+    'sampleLists',
   };
 
   static String encode(SignatureRecipe s) {
@@ -58,7 +61,11 @@ class SignaturePackCodec {
       if (s.layout.isNotEmpty) 'layout': s.layout,
       if (s.isPair) 'countries': s.countries,
       if (s.isList) 'countries': 'n',
+      if (s.isList && s.minCountries != 1) 'minCountries': s.minCountries,
+      if (s.isList && s.maxCountries != SignatureList.maxLength)
+        'maxCountries': s.maxCountries,
       if (s.samplePairs.isNotEmpty) 'samplePairs': s.samplePairs,
+      if (s.sampleLists.isNotEmpty) 'sampleLists': s.sampleLists,
     };
     return '${const JsonEncoder.withIndent('  ').convert(_sorted(json))}\n';
   }
@@ -108,7 +115,11 @@ class SignaturePackCodec {
       },
       layout: _map(json['layout'] ?? {}, 'layout'),
       countries: _countries(json['countries']),
+      minCountries: _int(json['minCountries'], 1, 'minCountries'),
+      maxCountries:
+          _int(json['maxCountries'], SignatureList.maxLength, 'maxCountries'),
       samplePairs: _strings(json['samplePairs'], 'samplePairs'),
+      sampleLists: _strings(json['sampleLists'], 'sampleLists'),
     );
   }
 
@@ -150,6 +161,12 @@ class SignaturePackCodec {
     if (v == 'n') return SignatureRecipe.anyCount;
     if (v is num && v == v.toInt() && v.toInt() != 0) return v.toInt();
     throw FormatException('"countries" must be 1, 2 or "n" (got $v)');
+  }
+
+  static int _int(Object? v, int fallback, String where) {
+    if (v == null) return fallback;
+    if (v is num && v == v.toInt()) return v.toInt();
+    throw FormatException('"$where" must be a whole number (got $v)');
   }
 
   static List<String> _strings(Object? v, String where) {
