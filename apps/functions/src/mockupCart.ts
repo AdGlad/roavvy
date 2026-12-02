@@ -42,3 +42,34 @@ export async function propagateMockupToCartItems(
     return 0;
   }
 }
+
+/**
+ * Marks every cart item of [userRef] made from [configId] as purchased once
+ * Shopify reports the order (shopifyOrderCreated). The app's cart hides
+ * purchased items and its checkout screen waits for this status to show the
+ * thank-you screen. Returns how many items were updated; never throws, so a
+ * failure here cannot stop the Printful order.
+ */
+export async function markCartItemsPurchased(
+  userRef: CartItemsSource | null | undefined,
+  configId: string,
+  shopifyOrderId: string,
+  updatedAt: unknown,
+): Promise<number> {
+  if (!userRef || !configId) return 0;
+  try {
+    const snap = await userRef
+      .collection('cartItems')
+      .where('merchConfigId', '==', configId)
+      .get();
+    await Promise.all(
+      snap.docs.map((d) =>
+        d.ref.update({ status: 'purchased', shopifyOrderId, updatedAt }),
+      ),
+    );
+    return snap.docs.length;
+  } catch (e) {
+    console.warn(`[shopifyOrderCreated] cart item purchased update failed for ${configId}: ${e}`);
+    return 0;
+  }
+}

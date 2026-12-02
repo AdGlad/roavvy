@@ -10,7 +10,7 @@ import type {
   ShopifyCartCreateResponse,
 } from './types';
 import { generateFlagGrid } from './imageGen';
-import { propagateMockupToCartItems, CartItemsSource } from './mockupCart';
+import { propagateMockupToCartItems, markCartItemsPurchased, CartItemsSource } from './mockupCart';
 import { buildMockupPlacements } from './mockupPlacements';
 import { assertCommerceEnabled } from './commerceGate';
 import {
@@ -929,6 +929,16 @@ export const shopifyOrderCreated = onRequest(
 
     // Update order status
     await docRef.update({ shopifyOrderId, status: 'ordered' });
+
+    // The in-app cart item made from this config is now bought: the cart hides
+    // it and the checkout screen shows its thank-you (users/{uid}/cartItems).
+    const cartItemsPurchased = await markCartItemsPurchased(
+      docRef.parent.parent as unknown as CartItemsSource | null,
+      config.configId,
+      String(shopifyOrderId),
+      Timestamp.now(),
+    );
+    console.log(`[shopifyOrderCreated] configId=${config.configId} cartItemsPurchased=${cartItemsPurchased}`);
 
     // ── Link purchase to ArtworkConfirmation (M48, ADR-100) ────────────────
     // Non-blocking: failure here must not prevent the Printful order path.
