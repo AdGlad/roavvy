@@ -131,4 +131,66 @@ void main() {
       });
     }
   });
+
+  group('tap the mockup to look closer', () {
+    Future<void> pumpCard(WidgetTester tester, {VoidCallback? onCheckout}) =>
+        tester.pumpWidget(
+          _wrap(
+            SingleChildScrollView(
+              child: MerchCartItemCard(
+                item: _item(
+                  colour: 'Black',
+                  status: MerchCartItemStatus.mockupReady,
+                  frontMockupUrl: 'https://example.com/m.png',
+                ),
+                uid: 'uid-1',
+                onCheckout: onCheckout,
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('opens a full-screen zoomable viewer, not checkout', (
+      tester,
+    ) async {
+      var checkouts = 0;
+      await pumpCard(tester, onCheckout: () => checkouts++);
+      expect(find.byIcon(Icons.zoom_in), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('cart-mockup-tap')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('mockup-viewer')), findsOneWidget);
+      final zoom = tester.widget<InteractiveViewer>(
+        find.byKey(const Key('mockup-viewer-zoom')),
+      );
+      expect(zoom.maxScale, 5);
+      expect(zoom.minScale, 1);
+      expect(checkouts, 0);
+      // On the same contrasting backdrop as the card.
+      expect(
+        tester
+            .widget<Scaffold>(find.byKey(const Key('mockup-viewer')))
+            .backgroundColor,
+        TeeBackdrop.light,
+      );
+    });
+
+    testWidgets('close returns to the cart', (tester) async {
+      await pumpCard(tester);
+      await tester.tap(find.byKey(const Key('cart-mockup-tap')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('mockup-viewer-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('mockup-viewer')), findsNothing);
+      expect(find.byType(MerchCartItemCard), findsOneWidget);
+    });
+
+    testWidgets('no mockup yet: nothing to open', (tester) async {
+      await tester.pumpWidget(
+        _wrap(MerchCartItemCard(item: _item(), uid: 'uid-1')),
+      );
+      expect(find.byKey(const Key('cart-mockup-tap')), findsNothing);
+    });
+  });
 }

@@ -200,16 +200,56 @@ class _MockupImage extends StatelessWidget {
     final theme = Theme.of(context);
     final u = url;
     if (u != null && u.isNotEmpty) {
-      return Container(
-        key: const Key('cart-mockup-backdrop'),
-        color: backdropFor(colour),
-        padding: const EdgeInsets.all(8),
-        child: Image.network(
-          u,
-          height: height - 16,
-          width: double.infinity,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => _placeholder(theme, height - 16),
+      final backdrop = backdropFor(colour);
+      // Tap the picture (not the rest of the card) to look closer.
+      return GestureDetector(
+        key: const Key('cart-mockup-tap'),
+        behavior: HitTestBehavior.opaque,
+        onTap:
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder:
+                    (_) => MockupViewerScreen(
+                      url: u,
+                      title: title,
+                      backdrop: backdrop,
+                    ),
+              ),
+            ),
+        child: Container(
+          key: const Key('cart-mockup-backdrop'),
+          color: backdrop,
+          padding: const EdgeInsets.all(8),
+          child: Stack(
+            children: [
+              Hero(
+                tag: 'cart-mockup-$u',
+                child: Image.network(
+                  u,
+                  height: height - 16,
+                  width: double.infinity,
+                  fit: BoxFit.contain,
+                  errorBuilder:
+                      (_, __, ___) => _placeholder(theme, height - 16),
+                ),
+              ),
+              Positioned(
+                right: 4,
+                bottom: 4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(Icons.zoom_in, size: 20, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -282,6 +322,162 @@ class MerchCartStatusBadge extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w600,
           color: color,
+        ),
+      ),
+    );
+  }
+}
+
+// ── Full-screen mockup viewer ──────────────────────────────────────────────────
+
+/// The cart mockup, full screen on its contrasting backdrop. Pinch (or
+/// double-tap) to zoom up to 5x and pan around the print; swipe down or tap
+/// the close button to go back.
+class MockupViewerScreen extends StatefulWidget {
+  const MockupViewerScreen({
+    super.key,
+    required this.url,
+    required this.title,
+    required this.backdrop,
+  });
+
+  final String url;
+  final String title;
+  final Color backdrop;
+
+  @override
+  State<MockupViewerScreen> createState() => _MockupViewerScreenState();
+}
+
+class _MockupViewerScreenState extends State<MockupViewerScreen>
+    with SingleTickerProviderStateMixin {
+  static const double _maxScale = 5;
+  static const double _doubleTapScale = 2.5;
+
+  final _controller = TransformationController();
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
+  Animation<Matrix4>? _zoom;
+  TapDownDetails? _doubleTapAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim.addListener(() {
+      final z = _zoom;
+      if (z != null) _controller.value = z.value;
+    });
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool get _zoomedIn => _controller.value.getMaxScaleOnAxis() > 1.01;
+
+  void _toggleZoom() {
+    final Matrix4 target;
+    if (_zoomedIn) {
+      target = Matrix4.identity();
+    } else {
+      final p = _doubleTapAt?.localPosition ?? Offset.zero;
+      target =
+          Matrix4.identity()
+            ..translateByDouble(
+              -p.dx * (_doubleTapScale - 1),
+              -p.dy * (_doubleTapScale - 1),
+              0,
+              1,
+            )
+            ..scaleByDouble(_doubleTapScale, _doubleTapScale, 1, 1);
+    }
+    _zoom = Matrix4Tween(
+      begin: _controller.value,
+      end: target,
+    ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOut));
+    _anim.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onBackdrop =
+        widget.backdrop.computeLuminance() > 0.5
+            ? Colors.black87
+            : Colors.white;
+    return Scaffold(
+      key: const Key('mockup-viewer'),
+      backgroundColor: widget.backdrop,
+      appBar: AppBar(
+        backgroundColor: widget.backdrop,
+        foregroundColor: onBackdrop,
+        elevation: 0,
+        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        leading: IconButton(
+          key: const Key('mockup-viewer-close'),
+          icon: const Icon(Icons.close),
+          tooltip: 'Close',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onDoubleTapDown: (d) => _doubleTapAt = d,
+                onDoubleTap: _toggleZoom,
+                // Swipe down to close, only when not zoomed in (when zoomed,
+                // a drag pans the picture instead).
+                onVerticalDragEnd: (d) {
+                  if (!_zoomedIn && (d.primaryVelocity ?? 0) > 600) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: InteractiveViewer(
+                  key: const Key('mockup-viewer-zoom'),
+                  transformationController: _controller,
+                  minScale: 1,
+                  maxScale: _maxScale,
+                  child: Center(
+                    child: Hero(
+                      tag: 'cart-mockup-${widget.url}',
+                      child: Image.network(
+                        widget.url,
+                        fit: BoxFit.contain,
+                        loadingBuilder:
+                            (_, child, p) =>
+                                p == null
+                                    ? child
+                                    : const Center(
+                                      child: CircularProgressIndicator(),
+                                    ),
+                        errorBuilder:
+                            (_, __, ___) => Icon(
+                              Icons.broken_image_outlined,
+                              size: 48,
+                              color: onBackdrop,
+                            ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12, top: 4),
+              child: Text(
+                'Pinch or double-tap to zoom',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: onBackdrop.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
