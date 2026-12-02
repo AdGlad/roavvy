@@ -90,45 +90,51 @@ class MerchOrderSummary {
 /// Reads up to 20 merch configs for the current user from Firestore (ADR-075).
 ///
 /// Returns an empty list for anonymous or unauthenticated users.
-final merchOrdersProvider = FutureProvider<List<MerchOrderSummary>>((
-  ref,
-) async {
-  final userAsync = ref.watch(authStateProvider);
-  final user = userAsync.valueOrNull;
-  if (user == null) return const [];
+///
+/// Auto-disposed, so it reloads every time My orders opens: a plain provider
+/// kept the first result for the whole app session, so an order placed after
+/// the list was first opened never appeared.
+final merchOrdersProvider = FutureProvider.autoDispose<List<MerchOrderSummary>>(
+  (ref) async {
+    final userAsync = ref.watch(authStateProvider);
+    final user = userAsync.valueOrNull;
+    if (user == null) return const [];
 
-  final userDoc = FirebaseFirestore.instance.collection('users').doc(user.uid);
-  final snapshot =
-      await userDoc
-          .collection('merch_configs')
-          .orderBy('createdAt', descending: true)
-          .limit(20)
-          .get();
+    final userDoc = FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid);
+    final snapshot =
+        await userDoc
+            .collection('merch_configs')
+            .orderBy('createdAt', descending: true)
+            .limit(20)
+            .get();
 
-  // M235: an order's cart item shares its id. Orders from before M235 keep
-  // their Signature tee details (design, shirt, size) only there, so Buy
-  // again reads them from it. Best-effort: without them an order simply has
-  // no Buy again.
-  final cartItems = <String, Map<String, dynamic>>{};
-  try {
-    final cart = await userDoc.collection('cartItems').limit(100).get();
-    for (final d in cart.docs) {
-      cartItems[d.id] = d.data();
+    // M235: an order's cart item shares its id. Orders from before M235 keep
+    // their Signature tee details (design, shirt, size) only there, so Buy
+    // again reads them from it. Best-effort: without them an order simply has
+    // no Buy again.
+    final cartItems = <String, Map<String, dynamic>>{};
+    try {
+      final cart = await userDoc.collection('cartItems').limit(100).get();
+      for (final d in cart.docs) {
+        cartItems[d.id] = d.data();
+      }
+    } catch (e) {
+      debugPrint('[MERCH] orders: cart items unavailable: $e');
     }
-  } catch (e) {
-    debugPrint('[MERCH] orders: cart items unavailable: $e');
-  }
 
-  return snapshot.docs
-      .map(
-        (doc) => MerchOrderSummary.fromDoc(
-          doc.id,
-          doc.data(),
-          cartItem: cartItems[doc.id],
-        ),
-      )
-      .toList();
-});
+    return snapshot.docs
+        .map(
+          (doc) => MerchOrderSummary.fromDoc(
+            doc.id,
+            doc.data(),
+            cartItem: cartItems[doc.id],
+          ),
+        )
+        .toList();
+  },
+);
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
