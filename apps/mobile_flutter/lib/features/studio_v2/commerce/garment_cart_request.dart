@@ -37,7 +37,13 @@ class GarmentCartRequest {
     this.title,
     this.onOrdered,
     this.layout,
+    this.designRef,
   });
+
+  /// What the design IS, for "Buy again" (M235): e.g. a Signature tee's pack
+  /// and countries. Saved with the order, beside the shirt, size and layout
+  /// it was bought with. Null for a design with nothing to reopen.
+  final Map<String, Object?>? designRef;
 
   /// Where each face prints, when the design was sold with a print layout (a
   /// Signature tee). Null is the Studio's own arrangement: a full back plus
@@ -134,6 +140,7 @@ GarmentCartRequest buildGarmentCartRequest(
   (String, String)? garmentColour,
   String? title,
   PrintLayout? layout,
+  Map<String, Object?>? designRef,
 }) {
   final hero = c.hero;
   final service = c.service;
@@ -185,6 +192,7 @@ GarmentCartRequest buildGarmentCartRequest(
     title: title ?? (c.currentTitle.isEmpty ? null : c.currentTitle),
     onOrdered: c.markOrdered,
     layout: layout,
+    designRef: designRef,
   );
 }
 

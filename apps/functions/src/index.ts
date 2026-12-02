@@ -31,6 +31,7 @@ import {
 } from './catalogue';
 import { buildCartLines, CartLineError } from './cartLines';
 import { printfulOrderFiles, printfulOrderItems } from './printfulOrder';
+import { sanitizeTeeDesign } from './teeDesign';
 export { scheduleDailyChallenge, getDailyChallenge } from './dailyChallenge';
 export { critiqueDesigns } from './aiCritic';
 
@@ -438,6 +439,8 @@ export const createMerchCart = onCall<
       // and whether the traveller paid to remove the mark.
       labelOutsidePrintFileStoragePath: null,
       markFree,
+      // M235: what the tee was, for "Buy again" (stored, never acted on).
+      teeDesign: sanitizeTeeDesign(request.data.teeDesign),
     };
     await configRef.set(configData);
     console.log(`[cart] ${fnElapsed()} step1 done — configId=${configId}`);

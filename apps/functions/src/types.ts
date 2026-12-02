@@ -122,6 +122,12 @@ export interface MerchConfig {
   labelOutsidePrintFileStoragePath?: string | null;
   /** M234: the traveller paid to remove the Roavvy mark (add-on cart line). */
   markFree?: boolean;
+  /**
+   * M235: the Signature tee this order was (pack, countries, layout, mark,
+   * shirt, size), for "Buy again" in My orders. Stored, never acted on.
+   * Absent on older configs.
+   */
+  teeDesign?: Record<string, unknown> | null;
 }
 
 /** Request payload for createMerchCart onCall function */
@@ -212,6 +218,11 @@ export interface CreateMerchCartRequest {
    * add-on line. Refused (failed-precondition) where the add-on isn't sold.
    */
   markFree?: boolean;
+  /**
+   * M235: the Signature tee being ordered, kept on the MerchConfig for "Buy
+   * again". Optional; ignored when malformed (see sanitizeTeeDesign).
+   */
+  teeDesign?: unknown;
 }
 
 /** Response payload from createMerchCart */

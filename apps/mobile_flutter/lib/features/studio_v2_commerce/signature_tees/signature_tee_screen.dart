@@ -20,6 +20,7 @@ import '../studio_v2_cart_adapter.dart';
 import '../studio_v2_cart_service.dart' show StudioV2PurchaseOptions;
 import 'signature_tee_widgets.dart';
 import 'signature_tees.dart';
+import 'tee_reorder.dart';
 
 /// Puts a tee in the cart. The default is the Studio V2 cart adapter; tests
 /// inject a recorder.
@@ -53,8 +54,14 @@ class SignatureTeeScreen extends ConsumerStatefulWidget {
     required this.countryCode,
     this.packId,
     this.pairWith,
+    this.reorder,
     this.onAddToCart = _studioCart,
   });
+
+  /// "Buy again" (M235): the order being bought again. The page opens on its
+  /// design, layout, Roavvy mark choice, shirt and size; the traveller can
+  /// change any of it before adding to the cart as usual.
+  final TeeReorder? reorder;
 
   /// The country — for a pair tee, the first (left) country.
   final String countryCode;
@@ -74,20 +81,72 @@ class SignatureTeeScreen extends ConsumerStatefulWidget {
 }
 
 class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
-  late (String, String) _garment = teeGarments.first;
-  late String? _packId = widget.packId;
+  late (String, String) _garment =
+      widget.reorder?.garmentIn(teeGarments) ?? teeGarments.first;
+  late String? _packId = widget.packId ?? widget.reorder?.packId;
   late String _a = widget.countryCode.toUpperCase();
   late String? _b = widget.pairWith?.toUpperCase();
-  String? _size;
+  late String? _size = widget.reorder?.sizeToOffer;
   bool _adding = false;
+
+  /// Buy again: whether the order's design has been looked for among this
+  /// country's designs yet (they load asynchronously), and whether it was
+  /// found. Not found = no longer offered; the page shows the default.
+  bool _reorderResolved = false;
+  bool _reorderMissing = false;
+
+  /// Whether removing the Roavvy mark is NOT sold right now (the store has no
+  /// mark-free add-on). A bought-again mark-free layout then prints the mark.
+  bool _markFreeUnsold = false;
+
+  /// Buy again: find the order's design once the designs are known, and
+  /// open it on the layout it was bought with.
+  void _resolveReorder(List<SignatureTee> tees) {
+    final r = widget.reorder;
+    if (r == null || _reorderResolved || tees.isEmpty) return;
+    _reorderResolved = true;
+    final tee = r.teeIn(tees, garmentHex: _garment.$1);
+    if (tee == null) {
+      _reorderMissing = true;
+      _packId = null;
+      debugPrint(
+        '[MERCH] BuyAgainDesignUnavailable pack=${r.packId} '
+        'countries=${r.countries.join('+')}',
+      );
+      return;
+    }
+    _packId = tee.pack.id;
+    final layout = r.layout;
+    if (layout != null) _layouts[tee.pack.id] = layout;
+  }
+
+  /// The one-line note under the title when buying again.
+  String _reorderNote(TeeReorder r, String name, {required bool markRestored}) {
+    final base =
+        _reorderMissing
+            ? "That design is no longer available, so here's $name's "
+                'current one.'
+            : r.complete
+            ? 'Buying again: same design, shirt and size. Change anything you '
+                'like.'
+            : "Buying again: we've matched your design. Check the shirt, "
+                'size and print layout.';
+    return markRestored
+        ? "$base The Roavvy mark is back on: removing it isn't available "
+            'right now.'
+        : base;
+  }
 
   /// The traveller's layout per design, once they change it.
   final Map<String, PrintLayout> _layouts = {};
   TeeView? _view;
   bool _guides = false;
 
-  PrintLayout _layoutFor(SignatureTee tee) =>
-      _layouts[tee.pack.id] ?? teeLayout(tee);
+  PrintLayout _layoutFor(SignatureTee tee) {
+    final l = _layouts[tee.pack.id] ?? teeLayout(tee);
+    // Never order a mark-free tee where removal isn't sold (M234/M235).
+    return _markFreeUnsold && l.chargesMarkFree ? l.withBrandMark(true) : l;
+  }
 
   TeeView _viewFor(SignatureTee tee) =>
       _view ?? TeeView.forLayout(_layoutFor(tee));
@@ -148,6 +207,14 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final size = _size;
     if (tee == null || service == null || size == null || _adding) return;
     setState(() => _adding = true);
+    final r = widget.reorder;
+    if (r != null) {
+      debugPrint(
+        '[MERCH] BuyAgainAddToCart pack=${tee.pack.id} '
+        'samePack=${tee.pack.id == r.packId} size=$size '
+        'colour=${_garment.$2} complete=${r.complete}',
+      );
+    }
     try {
       final request = buildSignatureTeeCartRequest(
         service: service,
@@ -170,14 +237,16 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pricing = ref.watch(shopifyPricingProvider);
+    final prices = pricing.whenOrNull(data: (p) => p) ?? MerchPrices.unknown;
+    _markFreeUnsold = pricing.hasValue && !prices.markFreeAvailable;
+    _resolveReorder(_tees(ref));
     final tee = _tee(ref);
     final tees = _tees(ref);
     final loading = ref.watch(signatureCatalogProvider).isLoading;
     final pair = _pair;
     final name = pair == null ? kCountryNames[_cc] ?? _cc : pairTitle(pair);
-    final prices =
-        ref.watch(shopifyPricingProvider).whenOrNull(data: (p) => p) ??
-        MerchPrices.unknown;
+    final reorder = widget.reorder;
     // With the mark removed, the shown price includes the mark-free add-on.
     final price =
         tee == null
@@ -195,10 +264,13 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                 child:
                     loading
                         ? const CircularProgressIndicator()
-                        : const Padding(
-                          padding: EdgeInsets.all(24),
+                        : Padding(
+                          padding: const EdgeInsets.all(24),
                           child: Text(
-                            "This tee isn't available yet.",
+                            reorder != null
+                                ? 'This design is no longer available.'
+                                : "This tee isn't available yet.",
+                            key: const Key('tee-unavailable'),
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -300,6 +372,24 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               ),
                             ),
                             const SizedBox(height: 2),
+                            if (reorder != null) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                _reorderNote(
+                                  reorder,
+                                  name,
+                                  markRestored:
+                                      _markFreeUnsold &&
+                                      (reorder.layout?.chargesMarkFree ??
+                                          false),
+                                ),
+                                key: const Key('tee-reorder-note'),
+                                style: text.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                            ],
                             Text(
                               key: const Key('tee-price'),
                               price ?? 'Price confirmed at checkout',

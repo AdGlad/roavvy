@@ -12,6 +12,7 @@ import 'package:mobile_flutter/features/merch/merch_storage_uploader.dart';
 import 'package:mobile_flutter/features/studio_v2/commerce/garment_cart_request.dart';
 import 'package:mobile_flutter/features/studio_v2/studio_v2_app.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/production_print_specs.dart';
+import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/tee_reorder.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_service.dart';
 
 class _FlatResolver implements AssetResolver {
@@ -400,6 +401,7 @@ void main() {
       WidgetTester tester,
       StudioController c, {
       PrintLayout? layout,
+      Map<String, Object?>? designRef,
     }) async {
       late StudioV2CartOutcome out;
       await tester.runAsync(() async {
@@ -417,7 +419,11 @@ void main() {
             };
           },
         ).addToCart(
-          request: buildGarmentCartRequest(c, layout: layout),
+          request: buildGarmentCartRequest(
+            c,
+            layout: layout,
+            designRef: designRef,
+          ),
           options: options,
           uid: 'uid-alice',
           buyerCountry: 'AU',
@@ -434,6 +440,53 @@ void main() {
                 .collection('cartItems')
                 .get())
             .docs;
+
+    group('M235: what the tee was, saved for Buy again', () {
+      testWidgets('a Signature tee: on the cart item and sent to the order', (
+        tester,
+      ) async {
+        final c = studio();
+        addTearDown(c.dispose);
+        final layout = PrintLayout.standard.withBrandMark(false);
+        await order(
+          tester,
+          c,
+          layout: layout,
+          designRef: TeeReorder.designRef(
+            packId: 'torn_flag',
+            countryCode: 'gr',
+            pairWith: 'it',
+          ),
+        );
+        final sent = calls.single[TeeReorder.field] as Map<String, Object?>;
+        final saved =
+            (await cart()).single.data()[TeeReorder.field]
+                as Map<String, dynamic>;
+        for (final m in [sent, saved]) {
+          final r = TeeReorder.fromJson(m)!;
+          expect(r.packId, 'torn_flag');
+          expect(r.countries, ['GR', 'IT']);
+          expect(r.layout, layout);
+          expect(r.garmentHex, '#0E0E0E');
+          expect(r.size, 'L');
+          expect(r.quantity, 2);
+          expect(r.complete, isTrue);
+        }
+      });
+
+      testWidgets('a design that does not say what it is: nothing saved', (
+        tester,
+      ) async {
+        final c = studio();
+        addTearDown(c.dispose);
+        await order(tester, c, layout: PrintLayout.standard);
+        expect(calls.single.containsKey(TeeReorder.field), isFalse);
+        expect(
+          (await cart()).single.data().containsKey(TeeReorder.field),
+          isFalse,
+        );
+      });
+    });
 
     testWidgets('a print layout decides the faces: front-only sends no back', (
       tester,
