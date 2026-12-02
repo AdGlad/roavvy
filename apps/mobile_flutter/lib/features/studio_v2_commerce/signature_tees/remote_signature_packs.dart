@@ -6,7 +6,7 @@ import 'package:design_forge/design_forge.dart'
     show SignaturePackCodec, SignatureRecipe;
 import 'package:design_studio/design_studio.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
@@ -139,7 +139,9 @@ class SignaturePackStore {
       return after.keys.any((id) => !before.containsKey(id))
           ? PackRefreshResult.newDesigns
           : PackRefreshResult.updated;
-    } catch (_) {
+    } catch (e) {
+      // Offline is routine; a rejected upload (bad pack) is worth seeing.
+      debugPrint('[signature-packs] refresh failed: $e');
       return PackRefreshResult.failed;
     }
   }
