@@ -223,9 +223,15 @@ Future<List<ProductionArtwork>> renderPrintFiles(
   MockupTransform frontPlacement = MockupTransform.identity,
   MockupTransform backPlacement = MockupTransform.identity,
   PrintLayout? layout,
+  String? garmentHex,
 }) async {
   final printer = ProductionRenderer(c.service.renderer);
   final garment = c.garment;
+  // The shirt actually ordered. A Signature tee's recipe is kept exactly as
+  // approved, so its own palette may name a different shirt; the chosen one
+  // rides beside it ([GarmentCartRequest.garmentColourHex]) and decides the
+  // Roavvy mark's ink — dark on light shirts, light on dark ones.
+  final shirtHex = garmentHex ?? garment.garmentColour;
   final out = <ProductionArtwork>[];
 
   final faces = <(PrintPlacement, DesignRecipe, MockupTransform, ZonePrint?)>[
@@ -245,7 +251,7 @@ Future<List<ProductionArtwork>> renderPrintFiles(
       arrangement: arrangement,
       zone: zone,
       layout: layout,
-      garmentHex: garment.garmentColour,
+      garmentHex: shirtHex,
     );
     if (spec == null) continue;
     final art = await printer.render(recipe, spec);

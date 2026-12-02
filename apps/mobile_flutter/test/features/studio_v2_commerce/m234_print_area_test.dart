@@ -113,4 +113,75 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 5)),
   );
+  testWidgets(
+    'the Roavvy mark is inked for the shirt actually chosen',
+    (tester) async {
+      // The recipe's own palette names one shirt; the traveller picks another
+      // (it rides beside the approved recipe). The mark must follow the
+      // chosen shirt: dark on White, light on Black.
+      final ink = <String, double>{};
+      await tester.runAsync(() async {
+        final catalog = await SignatureCatalog.load(rootBundle.loadString);
+        final service = RenderService(createBundleAssetResolver());
+        final tee = teesFor(
+          catalog.packs,
+          'us',
+        ).firstWhere((t) => t.pack.id == 'torn_flag');
+        const layout = PrintLayout(
+          front: ZonePrint(PrintZone.leftChest),
+          back: ZonePrint(PrintZone.fullBack),
+        );
+        for (final name in ['White', 'Black']) {
+          final garment = teeGarments.firstWhere((g) => g.$2 == name);
+          final request = buildSignatureTeeCartRequest(
+            service: service,
+            tee: tee,
+            countryCode: 'US',
+            garment: garment,
+            layout: layout,
+          );
+          final files = await renderPrintFiles(
+            request.session,
+            layout: layout,
+            garmentHex: request.garmentColourHex,
+          );
+          final back = files.firstWhere(
+            (f) => f.placement.side == PrintSide.back,
+          );
+          final img =
+              (await (await ui.instantiateImageCodec(
+                    back.bytes,
+                  )).getNextFrame())
+                  .image;
+          final rgba = (await img.toByteData())!.buffer.asUint8List();
+          // Mean brightness of the opaque pixels in the mark's box.
+          const dpi = 150;
+          final m = PrintLayout.markInches;
+          var sum = 0.0, n = 0;
+          for (
+            var y = (m.top * dpi).floor();
+            y < (m.bottom * dpi).ceil();
+            y++
+          ) {
+            for (
+              var x = (m.left * dpi).floor();
+              x < (m.right * dpi).ceil();
+              x++
+            ) {
+              final o = (y * img.width + x) * 4;
+              if (rgba[o + 3] < 128) continue;
+              sum += (rgba[o] + rgba[o + 1] + rgba[o + 2]) / (3 * 255);
+              n++;
+            }
+          }
+          img.dispose();
+          expect(n, greaterThan(0), reason: '$name: no mark drawn');
+          ink[name] = sum / n;
+        }
+      });
+      expect(ink['White']!, lessThan(0.3), reason: 'dark ink on White');
+      expect(ink['Black']!, greaterThan(0.7), reason: 'light ink on Black');
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
 }
