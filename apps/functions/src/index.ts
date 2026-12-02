@@ -10,6 +10,8 @@ import type {
   ShopifyCartCreateResponse,
 } from './types';
 import { generateFlagGrid } from './imageGen';
+import { propagateMockupToCartItems, CartItemsSource } from './mockupCart';
+import { buildMockupPlacements } from './mockupPlacements';
 import { assertCommerceEnabled } from './commerceGate';
 import {
   STOREFRONT_SECRETS,
@@ -36,36 +38,6 @@ const db = getFirestore();
 const TSHIRT_FRONT_PRINT_W_IN = 12.0;
 const TSHIRT_FRONT_PRINT_H_IN = 16.0;
 
-type V2LayerPosition = { top: number; left: number; width: number; height: number };
-
-/**
- * Returns the v2 LayerPosition (inches) for the given front placement, within
- * the 12"×16" Gildan 64000 DTG front print area.
- *
- * Industry standard left/right chest logo placement:
- *   - 3.0" below top of print area (neckline ~= top of print area)
- *   - Logo center 4" from shirt center (6" mid-point of 12" canvas)
- *   - Logo size 3.5"×3.5"
- *
- * left_chest  (wearer's left = viewer's right): top=3.0, left=8.25 (center at 10")
- * right_chest (wearer's right = viewer's left): top=3.0, left=0.25 (center at 2")
- * center ('front'): top=3.0, left=4.25 (center at 6") — a centred chest logo, NOT
- *   the full print area. Auto-centring here stretched the ribbon (or duplicated
- *   the back design) across the whole front → "double backside" mockups.
- */
-function frontLayerPosition(frontPosition: string): V2LayerPosition | undefined {
-  if (frontPosition === 'left_chest' || frontPosition === 'front_left') {
-    // Wearer's left (viewer's right): logo center at 10" from canvas left, 3" from top.
-    return { top: 3.0, left: 8.25, width: 3.5, height: 3.5 };
-  }
-  if (frontPosition === 'right_chest' || frontPosition === 'front_right') {
-    // Wearer's right (viewer's left): logo center at 2" from canvas left, 3" from top.
-    return { top: 3.0, left: 0.25, width: 3.5, height: 3.5 };
-  }
-  // center: chest-sized ribbon centred on the 12" width (mid-point 6").
-  return { top: 3.0, left: 4.25, width: 3.5, height: 3.5 };
-}
-
 /**
  * Submits a Printful v2 mockup task and returns the task ID immediately (M157).
  * Replaces the previous polling loop — result is delivered via printfulMockupWebhook.
@@ -78,6 +50,7 @@ async function submitPrintfulMockupTask(
   frontMockupFileUrl: string | null,
   backPrintFileUrl: string | null,
   frontPosition = 'center',
+  frontIsFullPrintArea = false,
 ): Promise<{ taskId: number | null }> {
   const t0 = Date.now();
   const elapsed = () => `+${Date.now() - t0}ms`;
@@ -88,24 +61,16 @@ async function submitPrintfulMockupTask(
     return { taskId: null };
   }
 
-  type V2Layer = { type: string; url: string; position?: V2LayerPosition };
-  type V2Placement = { placement: string; technique: string; layers: V2Layer[] };
-  const placements: V2Placement[] = [];
-
-  if (frontMockupFileUrl) {
-    const position = frontLayerPosition(frontPosition);
-    const layer: V2Layer = position
-      ? { type: 'file', url: frontMockupFileUrl, position }
-      : { type: 'file', url: frontMockupFileUrl };
-    console.log(`[mockup] front layer position=${position ? `top=${position.top} left=${position.left} ${position.width}x${position.height}in` : 'auto-center'}`);
-    placements.push({ placement: 'front', technique: 'dtg', layers: [layer] });
-  }
-  if (backPrintFileUrl) {
-    placements.push({
-      placement: 'back',
-      technique: 'dtg',
-      layers: [{ type: 'file', url: backPrintFileUrl }],
-    });
+  const placements = buildMockupPlacements(
+    frontMockupFileUrl,
+    backPrintFileUrl,
+    frontPosition,
+    frontIsFullPrintArea,
+  );
+  const frontLayer = placements.find((p) => p.placement === 'front')?.layers[0];
+  if (frontLayer) {
+    const pos = frontLayer.position;
+    console.log(`[mockup] front layer ${frontIsFullPrintArea ? 'full print area' : 'chest/centre'} position=${pos ? `top=${pos.top} left=${pos.left} ${pos.width}x${pos.height}in` : 'auto-center'}`);
   }
 
   if (placements.length === 0) {
@@ -447,6 +412,7 @@ export const createMerchCart = onCall<
     let frontPrintFileSignedUrl: string | null = null;
     let backPrintFileSignedUrl: string | null = null;
     let frontMockupFileSignedUrl: string | null = null;
+    let frontMockupIsFullPrintArea = false;
 
     // Phone-side upload path (Phase 3): storage paths provided, skip Sharp.
     const { frontPrintStoragePath, backPrintStoragePath, mockupStoragePath } = request.data;
@@ -472,6 +438,13 @@ export const createMerchCart = onCall<
         frontPrintFileSignedUrl = resolvedFrontSignedUrl;
         backPrintFileSignedUrl = resolvedBackSignedUrl;
         frontMockupFileSignedUrl = resolvedMockupSignedUrl;
+        // Studio V2 / Signature tees upload no separate mockup copy: their front
+        // print file is the full print area with the placement baked in. Use it
+        // for the mockup too, or the mockup shows a blank front.
+        if (!frontMockupFileSignedUrl && resolvedFrontSignedUrl) {
+          frontMockupFileSignedUrl = resolvedFrontSignedUrl;
+          frontMockupIsFullPrintArea = true;
+        }
         console.log(`[cart] ${fnElapsed()} step2 done — signed phone-uploaded files`);
 
         await configRef.update({
@@ -741,6 +714,7 @@ export const createMerchCart = onCall<
         frontMockupFileSignedUrl,
         backPrintFileSignedUrl,
         effectiveFrontPosition,
+        frontMockupIsFullPrintArea,
       );
       // Write generating + taskId atomically so the webhook lookup works immediately.
       await configRef.update({
@@ -1269,6 +1243,16 @@ export const printfulMockupWebhook = onRequest(
       updatedAt: Timestamp.now(),
     });
     console.log(`[printfulMockupWebhook] taskId=${taskId} configId=${config.configId} mockupStatus=${mockupStatus} url=${frontMockupUrl ? '✓' : 'null'}`);
+
+    // Carry the image onto the cart item(s) made from this config, so the
+    // in-app cart shows it whichever flow created the item (users/{uid}/cartItems).
+    const cartItemsUpdated = await propagateMockupToCartItems(
+      docRef.parent.parent as unknown as CartItemsSource | null,
+      config.configId,
+      frontMockupUrl,
+      Timestamp.now(),
+    );
+    console.log(`[printfulMockupWebhook] configId=${config.configId} cartItemsUpdated=${cartItemsUpdated}`);
 
     // Delete the temporary mockup file from GCS — Printful has downloaded it.
     const mockupStoragePath = `mockup_files/${config.configId}.png`;
