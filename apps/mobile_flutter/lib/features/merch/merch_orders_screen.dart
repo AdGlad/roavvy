@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../commerce_entry/commerce_entry.dart';
+import '../studio_v2_commerce/signature_tees/tee_reorder.dart';
 import 'local_mockup_preview_screen.dart';
 import 'merch_preset.dart';
 import 'merch_template_ranker.dart';
@@ -21,7 +23,12 @@ class MerchOrderSummary {
     required this.status,
     this.selectedCountryCodes = const [],
     this.thumbnailUrl,
+    this.reorder,
   });
+
+  /// "Buy again" (M235): the Signature tee this order was, ready to reopen.
+  /// Null for an order that isn't one (legacy V1 merch).
+  final TeeReorder? reorder;
 
   final String configId;
   final String productName;
@@ -37,10 +44,18 @@ class MerchOrderSummary {
   /// Front mockup URL — shown as thumbnail in the collection card (M141).
   final String? thumbnailUrl;
 
-  factory MerchOrderSummary.fromDoc(String id, Map<String, dynamic> data) {
+  /// [cartItem] is the order's cart item (`cartItems/{id}`), when it still
+  /// exists: older orders keep their Signature tee details only there.
+  factory MerchOrderSummary.fromDoc(
+    String id,
+    Map<String, dynamic> data, {
+    Map<String, dynamic>? cartItem,
+  }) {
+    final reorder = TeeReorder.fromSaved(config: data, cartItem: cartItem);
     // Use stored design title if available; fall back to product type name.
     final variantId = data['variantId'] as String? ?? '';
     final productName =
+        reorder?.title ??
         data['title'] as String? ??
         data['designTitle'] as String? ??
         (variantId.contains('Poster') ? 'Travel Poster' : 'Travel T-shirt');
@@ -65,6 +80,7 @@ class MerchOrderSummary {
       status: data['status'] as String? ?? 'pending',
       selectedCountryCodes: codes,
       thumbnailUrl: data['frontMockupUrl'] as String?,
+      reorder: reorder,
     );
   }
 }
@@ -81,17 +97,36 @@ final merchOrdersProvider = FutureProvider<List<MerchOrderSummary>>((
   final user = userAsync.valueOrNull;
   if (user == null) return const [];
 
+  final userDoc = FirebaseFirestore.instance.collection('users').doc(user.uid);
   final snapshot =
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
+      await userDoc
           .collection('merch_configs')
           .orderBy('createdAt', descending: true)
           .limit(20)
           .get();
 
+  // M235: an order's cart item shares its id. Orders from before M235 keep
+  // their Signature tee details (design, shirt, size) only there, so Buy
+  // again reads them from it. Best-effort: without them an order simply has
+  // no Buy again.
+  final cartItems = <String, Map<String, dynamic>>{};
+  try {
+    final cart = await userDoc.collection('cartItems').limit(100).get();
+    for (final d in cart.docs) {
+      cartItems[d.id] = d.data();
+    }
+  } catch (e) {
+    debugPrint('[MERCH] orders: cart items unavailable: $e');
+  }
+
   return snapshot.docs
-      .map((doc) => MerchOrderSummary.fromDoc(doc.id, doc.data()))
+      .map(
+        (doc) => MerchOrderSummary.fromDoc(
+          doc.id,
+          doc.data(),
+          cartItem: cartItems[doc.id],
+        ),
+      )
       .toList();
 });
 
@@ -209,6 +244,8 @@ class _OrderCard extends ConsumerWidget {
     final date = _fmt(order.createdAt);
     final n = order.countryCount;
     final noun = n == 1 ? 'country' : 'countries';
+    // M235: a Signature tee can be bought again while commerce is on.
+    final reorder = CommerceEntry.isAvailable(ref) ? order.reorder : null;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -245,7 +282,32 @@ class _OrderCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _StatusBadge(status: order.status),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        _StatusBadge(status: order.status),
+                        if (reorder != null)
+                          TextButton.icon(
+                            key: Key('order-buy-again-${order.configId}'),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            onPressed:
+                                () => CommerceEntry.openTeeReorder(
+                                  context,
+                                  reorder,
+                                ),
+                            icon: const Icon(Icons.replay, size: 18),
+                            label: const Text('Buy again'),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -273,7 +335,14 @@ class _OrderDetailScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final n = order.countryCount;
     final noun = n == 1 ? 'country' : 'countries';
-    final canDesignAgain = order.selectedCountryCodes.isNotEmpty;
+    // M235: a Signature tee is bought again as it was; only a legacy (V1)
+    // order offers the legacy "Design again", and only while legacy merch is
+    // on (M216).
+    final reorder = CommerceEntry.isAvailable(ref) ? order.reorder : null;
+    final canDesignAgain =
+        order.reorder == null &&
+        order.selectedCountryCodes.isNotEmpty &&
+        CommerceEntry.isLegacyAvailable(ref);
 
     return Scaffold(
       appBar: AppBar(title: Text(order.productName)),
@@ -364,7 +433,38 @@ class _OrderDetailScreen extends ConsumerWidget {
               ),
             ),
           ),
-          if (canDesignAgain)
+          if (reorder != null)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const Key('order-buy-again'),
+                        onPressed:
+                            () =>
+                                CommerceEntry.openTeeReorder(context, reorder),
+                        icon: const Icon(Icons.replay),
+                        label: const Text('Buy again'),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Opens this tee as you ordered it. Change the size, '
+                      'colour or print before adding it to your cart.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (canDesignAgain)
             SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

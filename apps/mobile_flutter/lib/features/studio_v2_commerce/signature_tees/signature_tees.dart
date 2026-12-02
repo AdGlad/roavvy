@@ -13,6 +13,7 @@ import '../../studio_v2/commerce/garment_cart_request.dart';
 import '../../studio_v2/host/bundle_asset_resolver.dart';
 import '../../studio_v2/host/travel_context.dart';
 import '../studio_v2_cart_adapter.dart';
+import 'tee_reorder.dart';
 
 /// Signature tees: ready-made shirts for every visited country, one per
 /// Signature design (M200, generalised from the torn flag).
@@ -484,5 +485,11 @@ GarmentCartRequest buildSignatureTeeCartRequest({
     garmentColour: garment,
     title: '$name · ${tee.pack.title}',
     layout: layout ?? teeLayout(tee),
+    // M235: saved with the order so it can be bought again.
+    designRef: TeeReorder.designRef(
+      packId: tee.pack.id,
+      countryCode: countryCode,
+      pairWith: pairWith,
+    ),
   );
 }

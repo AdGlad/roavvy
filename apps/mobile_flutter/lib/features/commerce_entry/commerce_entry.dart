@@ -22,6 +22,7 @@ import '../studio_v2_commerce/signature_tees/signature_tee_screen.dart';
 import '../studio_v2_commerce/signature_tees/signature_tee_widgets.dart';
 import '../studio_v2_commerce/signature_tees/signature_tees.dart'
     show TeePair, journeyPairFor, signatureCatalogProvider;
+import '../studio_v2_commerce/signature_tees/tee_reorder.dart';
 import '../studio_v2_commerce/signature_tees/wear_it.dart';
 import '../studio_v2_commerce/signature_tees/wear_it_sheet.dart';
 
@@ -171,6 +172,27 @@ abstract final class CommerceEntry {
       packId: packId,
     ),
   );
+
+  /// "Buy again" from My orders (M235): the tee page for [order]'s country or
+  /// pair, opened on the design, layout, Roavvy mark, shirt and size it was
+  /// bought with. Everything can be changed, and it is bought through the
+  /// normal add-to-cart flow. The one place Buy again goes, so a future tee
+  /// flow (M217) can repoint it.
+  static Future<void> openTeeReorder(BuildContext context, TeeReorder order) {
+    debugPrint(
+      '[MERCH] BuyAgainOpened pack=${order.packId} '
+      'countries=${order.countries.join('+')} complete=${order.complete}',
+    );
+    return _push(
+      context,
+      (_) => SignatureTeeScreen(
+        countryCode: order.countryCode,
+        pairWith: order.pairWith,
+        packId: order.packId,
+        reorder: order,
+      ),
+    );
+  }
 
   /// "Two countries": suggested pairs and pick-any-two (M213).
   static Future<void> openPairTees(BuildContext context) => _push(

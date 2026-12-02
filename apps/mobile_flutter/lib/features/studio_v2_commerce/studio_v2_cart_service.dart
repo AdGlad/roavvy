@@ -11,6 +11,7 @@ import '../merch/product_mockup_specs.dart' show ImageSize;
 import '../shared/garment_mockup/mockup_transform.dart';
 import '../studio_v2/commerce/garment_cart_request.dart';
 import 'production_print_specs.dart';
+import 'signature_tees/tee_reorder.dart' show TeeReorder;
 import 'studio_v2_cart_adapter.dart' show StudioV2CartAdapter;
 
 /// What COMMERCE needs the customer to decide, and the design does not.
@@ -379,6 +380,22 @@ class StudioV2CartService {
       );
     }
 
+    // M235: what the design is, plus what was ordered — "Buy again" reopens
+    // it from here. Only for a design that says what it is (a Signature tee).
+    final designRef = request.designRef;
+    final teeDesign =
+        designRef == null
+            ? null
+            : TeeReorder.forOrder(
+              designRef,
+              layout: request.layout,
+              garmentHex: request.garmentColourHex,
+              garmentName: request.garmentColourName,
+              size: options.size,
+              quantity: options.quantity,
+              title: request.title,
+            );
+
     final metadata = StudioV2CartMetadata(
       garmentId: request.garment.garmentId,
       variantId: variantId,
@@ -421,6 +438,9 @@ class StudioV2CartService {
         if (labelPath != null) 'labelOutsideStoragePath': labelPath,
         // M234: the traveller removed the Roavvy mark — the paid add-on line.
         if (request.layout?.chargesMarkFree ?? false) 'markFree': true,
+        // M235: kept on the order for "Buy again" (optional; older servers
+        // ignore it).
+        if (teeDesign != null) TeeReorder.field: teeDesign,
       });
     } catch (e) {
       return StudioV2CartFailed(
@@ -459,7 +479,10 @@ class StudioV2CartService {
     await repo.create(uid, item);
     // The design's own identity, on the cart document rather than in the cart
     // model: commerce does not need to understand a recipe to carry its id.
-    await repo.update(uid, item.id, metadata.toMap());
+    await repo.update(uid, item.id, {
+      ...metadata.toMap(),
+      if (teeDesign != null) TeeReorder.field: teeDesign,
+    });
 
     return StudioV2CartAdded(
       cartItemId: item.id,
