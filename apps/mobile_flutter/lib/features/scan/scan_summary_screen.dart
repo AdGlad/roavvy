@@ -16,7 +16,6 @@ import '../map/rovy_bubble.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../merch/travel_story_data.dart';
 import '../merch/travel_story_screen.dart';
-import '../cards/card_type_picker_screen.dart';
 import '../shared/hero_image_view.dart';
 import 'achievement_unlock_sheet.dart';
 import 'hero_providers.dart';
@@ -152,18 +151,9 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
     if (threshold != null) {
       await milestoneRepo.markShown(threshold);
       if (!mounted) return;
-      await showMilestoneCardSheet(
-        context,
-        threshold,
-        onCreateCard: () {
-          Navigator.of(context).pop();
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const CardTypePickerScreen(),
-            ),
-          );
-        },
-      );
+      // A celebration only: the flow goes on to the country celebration
+      // and the tee offer, not to a travel card.
+      await showMilestoneCardSheet(context, threshold);
     }
 
     if (!mounted) return;
@@ -610,19 +600,6 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
                 );
               },
             ),
-            // Card creation nudge — scan commerce trigger (M40)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-              child: TextButton(
-                onPressed:
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const CardTypePickerScreen(),
-                      ),
-                    ),
-                child: const Text('Create a travel card →'),
-              ),
-            ),
             // Secondary CTA — commerce entry point (ADR-085, ADR-180)
             LegacyMerchGate(
               child: Padding(
@@ -637,12 +614,17 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
                 ),
               ),
             ),
-            // Primary CTA
+            // Primary CTA: the celebration, then the new countries' tee
+            // ("Wear it", M222), then the map. Replaces the travel-card
+            // nudge (M40) — a new country is celebrated and worn, not
+            // turned into a card.
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: FilledButton(
+              child: FilledButton.icon(
+                key: const Key('scan-celebrate'),
                 onPressed: widget.onDone,
-                child: const Text('Explore your map'),
+                icon: const Icon(Icons.celebration_outlined),
+                label: const Text('Celebrate'),
               ),
             ),
           ],

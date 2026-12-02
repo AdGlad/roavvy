@@ -21,19 +21,16 @@ void main() {
       expect(find.text('The world keeps opening up.'), findsOneWidget);
     });
 
-    testWidgets('shows Later button', (tester) async {
-      await tester.pumpWidget(_wrap(const LevelUpSheet(levelLabel: 'Voyager')));
-      expect(find.text('Later'), findsOneWidget);
-    });
-
-    testWidgets('shows Create a travel card button', (tester) async {
+    testWidgets('a celebration only: Continue, no travel card', (tester) async {
       await tester.pumpWidget(
         _wrap(const LevelUpSheet(levelLabel: 'Globetrotter')),
       );
-      expect(find.text('Create a travel card'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      expect(find.text('Create a travel card'), findsNothing);
+      expect(find.text('Later'), findsNothing);
     });
 
-    testWidgets('Later button pops the route', (tester) async {
+    testWidgets('Continue pops the route', (tester) async {
       bool popped = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -60,9 +57,9 @@ void main() {
 
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(find.text('Later'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
 
-      await tester.tap(find.text('Later'));
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(popped, isTrue);
     });
