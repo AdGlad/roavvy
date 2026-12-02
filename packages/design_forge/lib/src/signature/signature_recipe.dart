@@ -194,10 +194,15 @@ class SignatureRecipe {
     Map<String, String> tokens = const {},
     Map<String, Object?> layout = const {},
     this.countries = 1,
+    this.minCountries = 1,
+    this.maxCountries = SignatureList.maxLength,
     List<String> samplePairs = const [],
+    List<String> sampleLists = const [],
     this.approvedAt,
     this.notes,
   })  : tokens = Map.unmodifiable(tokens),
+        sampleLists = List.unmodifiable(
+            [for (final l in sampleLists) SignatureList.parse(l).key]),
         samplePairs = List.unmodifiable(
             [for (final p in samplePairs) SignaturePair.parse(p).key]),
         layout = Map.unmodifiable(deepCopyJson(layout) as Map<String, Object?>),
@@ -318,6 +323,45 @@ class SignatureRecipe {
   /// (`"a+b"` keys, order matters).
   final List<String> samplePairs;
 
+  /// List packs only: the fewest and most countries the design takes
+  /// (`"minCountries"` / `"maxCountries"` in the file; defaults 1 and
+  /// [SignatureList.maxLength]). A two-country design generalised to any
+  /// count (M237) has min 2; its max is as many as still read well.
+  final int minCountries;
+  final int maxCountries;
+
+  /// List packs only: fixed country lists (`"a,b,c"` keys, order matters)
+  /// the Lab sheets and QA run over. Empty: [SignatureList.samples] within
+  /// [minCountries]…[maxCountries].
+  final List<String> sampleLists;
+
+  /// Whether the design takes [n] countries.
+  bool accepts(int n) =>
+      isList ? n >= minCountries && n <= maxCountries : n == countries;
+
+  /// A list pack's sample lists: [sampleLists], else the standard samples
+  /// that fit its bounds, else the first [minCountries] of the sample order.
+  List<SignatureList> get sampleListsOrDefault {
+    if (sampleLists.isNotEmpty) {
+      return [for (final k in sampleLists) SignatureList.parse(k)];
+    }
+    final fit = [
+      for (final l in SignatureList.samples)
+        if (accepts(l.length)) l,
+    ];
+    return fit.isNotEmpty
+        ? fit
+        : [SignatureList(SignatureList.sampleOrder.take(minCountries))];
+  }
+
+  /// The list a list pack is validated (and opened in the Lab) with: its
+  /// first sample list, else [defaultSampleList] when that fits its bounds.
+  SignatureList get firstList {
+    if (sampleLists.isNotEmpty) return SignatureList.parse(sampleLists.first);
+    if (accepts(defaultSampleList.length)) return defaultSampleList;
+    return sampleListsOrDefault.first;
+  }
+
   bool get isApproved => status == SignatureStatus.approved;
   bool get isPair => countries == 2;
 
@@ -407,6 +451,59 @@ class SignatureRecipe {
     return _substitute(deepCopyJson(base), all) as Map<String, Object?>;
   }
 
+  /// This pair pack as a list pack for [minCountries]…[maxCountries]
+  /// countries (M237): the same design, its flags now the whole list
+  /// (`{{countries}}`), its sample pairs now 2-country sample lists. Heroes
+  /// and locks are dropped (their keys and seeds change); re-lock after.
+  /// The design must draw its flags from `content.flags` in order, as every
+  /// two-country design does, so at two countries it is the same design.
+  SignatureRecipe asGroupPack({
+    int minCountries = 2,
+    required int maxCountries,
+    List<String>? sampleLists,
+  }) {
+    if (!isPair) {
+      throw StateError('asGroupPack converts pair packs only ($id)');
+    }
+    final json = deepCopyJson(base) as Map<String, Object?>;
+    final content = Map<String, Object?>.of(
+        (json['content'] as Map?)?.cast<String, Object?>() ?? const {});
+    content['flags'] = countriesToken;
+    json['content'] = content;
+    return SignatureRecipe(
+      id: id,
+      title: title,
+      version: version,
+      status: status,
+      base: json,
+      envelope: envelope,
+      tokens: tokens,
+      layout: layout,
+      countries: anyCount,
+      minCountries: minCountries,
+      maxCountries: maxCountries,
+      sampleLists: sampleLists ?? [for (final p in samplePairs) _pairList(p)],
+      approvedAt: approvedAt,
+      notes: notes,
+    );
+  }
+
+  /// The lists a group pack (a list pack of min 2, M237) locks its heroes
+  /// at: each of [pairs] (`"a+b"`) as a two-country list, then the first n
+  /// countries of [SignatureList.sampleOrder] for each n from 3 up to
+  /// [maxCountries].
+  List<String> groupLockKeys(List<String> pairs) => [
+        if (accepts(2))
+          for (final p in pairs) _pairList(p),
+        for (var n = 3; n <= maxCountries; n++)
+          if (accepts(n)) SignatureList(SignatureList.sampleOrder.take(n)).key,
+      ];
+
+  static String _pairList(String pairKey) {
+    final p = SignaturePair.parse(pairKey);
+    return '${p.a},${p.b}';
+  }
+
   SignatureRecipe copyWith({
     String? title,
     int? version,
@@ -419,7 +516,10 @@ class SignatureRecipe {
     Map<String, String>? tokens,
     Map<String, Object?>? layout,
     int? countries,
+    int? minCountries,
+    int? maxCountries,
     List<String>? samplePairs,
+    List<String>? sampleLists,
     String? approvedAt,
     String? notes,
   }) =>
@@ -436,7 +536,10 @@ class SignatureRecipe {
         tokens: tokens ?? this.tokens,
         layout: layout ?? this.layout,
         countries: countries ?? this.countries,
+        minCountries: minCountries ?? this.minCountries,
+        maxCountries: maxCountries ?? this.maxCountries,
         samplePairs: samplePairs ?? this.samplePairs,
+        sampleLists: sampleLists ?? this.sampleLists,
         approvedAt: approvedAt ?? this.approvedAt,
         notes: notes ?? this.notes,
       );
@@ -455,6 +558,29 @@ class SignatureRecipe {
     }
     if (countries != 1 && countries != 2 && countries != anyCount) {
       throw FormatException('countries must be 1, 2 or "n" (got $countries)');
+    }
+    if (isList) {
+      if (minCountries < 1 ||
+          minCountries > maxCountries ||
+          maxCountries > SignatureList.maxLength) {
+        throw FormatException('need 1 <= minCountries <= maxCountries <= '
+            '${SignatureList.maxLength} (got $minCountries..$maxCountries)');
+      }
+      for (final k in sampleLists) {
+        if (!accepts(SignatureList.parse(k).length)) {
+          throw FormatException('sample list "$k" is outside '
+              '$minCountries..$maxCountries countries');
+        }
+      }
+    } else {
+      if (minCountries != 1 || maxCountries != SignatureList.maxLength) {
+        throw const FormatException(
+            'minCountries/maxCountries are only for list packs ("countries": "n")');
+      }
+      if (sampleLists.isNotEmpty) {
+        throw const FormatException(
+            'sampleLists is only for list packs ("countries": "n")');
+      }
     }
     final usedTokens = RegExp(r'\{\{([a-zA-Z0-9_]+)\}\}')
         .allMatches(_strings(base).join('\n'))
@@ -540,7 +666,7 @@ class SignatureRecipe {
 
     // The base must be a real recipe once a country is filled in.
     Map<String, Object?> fill() => isList
-        ? instantiateList(defaultSampleList.codes)
+        ? instantiateList(firstList.codes)
         : isPair
             ? instantiatePair(firstPair.a, firstPair.b)
             : instantiate('us');
@@ -601,7 +727,11 @@ class SignatureRecipe {
 
   void _checkKey(String key, String what) {
     if (isList) {
-      SignatureList.parse(key);
+      final n = SignatureList.parse(key).length;
+      if (!accepts(n)) {
+        throw FormatException('$what "$key" has $n countries; this pack '
+            'takes $minCountries..$maxCountries');
+      }
       return;
     }
     if (isPair) {

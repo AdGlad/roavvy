@@ -7,16 +7,7 @@
       "sizeClass": "large"
     },
     "content": {
-      "flags": [
-        {
-          "code": "{{countryA}}",
-          "weight": 1.0
-        },
-        {
-          "code": "{{countryB}}",
-          "weight": 1.0
-        }
-      ]
+      "flags": "{{countries}}"
     },
     "engineVersion": "0.0.1",
     "grammarVersion": "0.0.1",
@@ -41,7 +32,7 @@
     "schemaVersion": 1,
     "seed": 1
   },
-  "countries": 2,
+  "countries": "n",
   "envelope": {
     "heartPair.hatchAngle": {
       "max": 8,
@@ -76,13 +67,15 @@
     }
   },
   "locks": {
-    "fr+it": "303fef4dced2158b",
-    "id+mc": "7d24bd29be475b5d",
-    "jp+kr": "55136caa2286a805",
-    "mx+pt": "3c99b2bed1dc6929",
-    "np+ch": "4a5a51b36ba7d173",
-    "us+co": "4ccac4b9294f4b22"
+    "fr,it": "303fef4dced2158b",
+    "id,mc": "7d24bd29be475b5d",
+    "jp,kr": "55136caa2286a805",
+    "mx,pt": "3c99b2bed1dc6929",
+    "np,ch": "4a5a51b36ba7d173",
+    "us,co": "4ccac4b9294f4b22"
   },
+  "maxCountries": 2,
+  "minCountries": 2,
   "notes": "Two hearts side by side, one flag each (M211, ADR-185), brushed edges and dry streaks. Style reference only: ~/Downloads/two-hearts-1.jpeg.",
   "overrides": {},
   "status": "draft",

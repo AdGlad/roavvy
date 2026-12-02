@@ -80,8 +80,10 @@ class SignatureScreenState extends State<SignatureScreen> {
   List<String> get _keys {
     final p = _pack;
     if (p == null) return const [];
-    if (p.isList) return SignatureSweep.keysFor(p, widget.codes);
-    if (!p.isPair) return widget.codes;
+    if (p.isList && !_picksPairs(p)) {
+      return SignatureSweep.keysFor(p, widget.codes);
+    }
+    if (!p.isPair && !p.isList) return widget.codes;
     final base = SignatureSweep.keysFor(p, widget.codes);
     return [
       ...base,
@@ -90,10 +92,25 @@ class SignatureScreenState extends State<SignatureScreen> {
     ];
   }
 
-  /// "Greece" for a country key, "Greece + Costa Rica" for a pair key.
+  /// Whether [p] has the A/B picker: a pair pack, or a group pack (a
+  /// two-country design taking any count, M237), whose picked pairs are
+  /// two-country lists.
+  static bool _picksPairs(SignatureRecipe p) =>
+      p.isPair || (p.isList && p.minCountries <= 2);
+
+  /// The sheet key of A then B in [p]: `"a+b"`, or `"a,b"` in a list pack.
+  static String _pairKeyIn(SignatureRecipe p, SignaturePair pair) =>
+      p.isList ? '${pair.a},${pair.b}' : pair.key;
+
+  /// "Greece" for a country key, "Greece + Costa Rica" for a pair key (or a
+  /// list of up to four), "12 countries" for a longer list.
   String _name(String key) {
     if (key.contains(',')) {
-      return '${SignatureList.parse(key).length} countries';
+      final codes = SignatureList.parse(key).codes;
+      if (codes.length > 4) return '${codes.length} countries';
+      return [
+        for (final c in codes) widget.countryNames[c] ?? c.toUpperCase(),
+      ].join(' + ');
     }
     if (!key.contains('+')) return widget.countryNames[key] ?? '';
     final pr = SignaturePair.parse(key);
@@ -106,7 +123,7 @@ class SignatureScreenState extends State<SignatureScreen> {
   @visibleForTesting
   void showPair(String a, String b) {
     final p = _pack;
-    if (p == null || !p.isPair) return;
+    if (p == null || !_picksPairs(p)) return;
     final SignaturePair pair;
     try {
       pair = SignaturePair(a, b);
@@ -114,13 +131,14 @@ class SignatureScreenState extends State<SignatureScreen> {
       _toast(e.message);
       return;
     }
+    final key = _pairKeyIn(p, pair);
     setState(() {
       _pairA = pair.a;
       _pairB = pair.b;
-      if (!_keys.contains(pair.key)) _extraPairs.add(pair.key);
+      if (!_keys.contains(key)) _extraPairs.add(key);
     });
     _resweep();
-    _inspect(pair.key);
+    _inspect(key);
   }
 
   ui.Image? _inspectorImage;
@@ -162,6 +180,9 @@ class SignatureScreenState extends State<SignatureScreen> {
         if (p.isPair) {
           _pairA = p.firstPair.a;
           _pairB = p.firstPair.b;
+        } else if (_picksPairs(p) && p.firstList.length == 2) {
+          _pairA = p.firstList.codes[0];
+          _pairB = p.firstList.codes[1];
         }
       });
       _resweep();
@@ -732,7 +753,7 @@ class SignatureScreenState extends State<SignatureScreen> {
   Widget _shirtPanel(SignatureRecipe p) {
     final cc =
         _selected ??
-        (p.isPair
+        (p.isPair || p.isList
             ? SignatureSweep.probeKey(p)
             : (widget.codes.contains('us') ? 'us' : widget.codes.firstOrNull));
     DesignRecipe? hero;
@@ -837,7 +858,7 @@ class SignatureScreenState extends State<SignatureScreen> {
                 selected: {_filter},
                 onSelectionChanged: (s) => setState(() => _filter = s.first),
               ),
-              if (p.isPair) _pairPicker(),
+              if (_picksPairs(p)) _pairPicker(),
               SizedBox(
                 width: 180,
                 child: TextField(
@@ -1038,13 +1059,14 @@ class SignatureScreenState extends State<SignatureScreen> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            if (p.isPair)
+            if (SignatureSweep.isPairKey(p, cc))
               IconButton(
                 key: const ValueKey('inspect-swap'),
                 tooltip: 'Swap A and B',
                 onPressed: () {
-                  final pr = SignaturePair.parse(cc).swapped;
-                  showPair(pr.a, pr.b);
+                  final sw = SignatureSweep.swappedKey(p, cc);
+                  final codes = sw.split(RegExp('[+,]'));
+                  showPair(codes[0], codes[1]);
                 },
                 icon: const Icon(Icons.swap_horiz),
               ),

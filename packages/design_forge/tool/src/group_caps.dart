@@ -1,0 +1,20 @@
+// The two-country designs generalised to any count (M237–M239): the most
+// countries each design draws well. Raised as each design learns to draw
+// more than two (M238 split designs, M239 heart designs).
+const Map<String, int> groupMaxCountries = {
+  'curtain_split': 2,
+  'diagonal_split': 2,
+  'shared_heart': 2,
+  'twin_hearts': 2,
+};
+
+/// The pairs every two-country design locks its heroes at (the Lab's
+/// default lock pairs).
+const List<String> groupLockPairs = [
+  'us+co',
+  'fr+it',
+  'mx+pt',
+  'jp+kr',
+  'np+ch',
+  'id+mc',
+];

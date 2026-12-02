@@ -10,16 +10,7 @@
       "sizeClass": "large"
     },
     "content": {
-      "flags": [
-        {
-          "code": "{{countryA}}",
-          "weight": 1.0
-        },
-        {
-          "code": "{{countryB}}",
-          "weight": 1.0
-        }
-      ]
+      "flags": "{{countries}}"
     },
     "engineVersion": "0.0.1",
     "grammarVersion": "0.0.1",
@@ -58,7 +49,7 @@
       "shadow": 0.0
     }
   },
-  "countries": 2,
+  "countries": "n",
   "envelope": {
     "seed": {
       "integer": true,
@@ -87,48 +78,50 @@
   "heroes": {},
   "id": "diagonal_split",
   "locks": {
-    "fr+it": "52d98472cce89019",
-    "id+mc": "4ceae441d3711af3",
-    "jp+kr": "7562e253fe489dcb",
-    "mx+pt": "6b122b7878483a13",
-    "np+ch": "1d9c165ba538ae99",
-    "us+co": "0fe04b55f7ad9f04"
+    "fr,it": "52d98472cce89019",
+    "id,mc": "4ceae441d3711af3",
+    "jp,kr": "7562e253fe489dcb",
+    "mx,pt": "6b122b7878483a13",
+    "np,ch": "1d9c165ba538ae99",
+    "us,co": "0fe04b55f7ad9f04"
   },
+  "maxCountries": 2,
+  "minCountries": 2,
   "notes": "Two flags turned upright in one tall brushed block, cut corner to corner by a garment-colour channel (M212, ADR-185). Style ref: split-two.jpeg (stock art, style only).",
   "overrides": {},
-  "samplePairs": [
-    "id+mc",
-    "ro+td",
-    "nl+lu",
-    "ie+ci",
-    "fr+it",
-    "us+gb",
-    "co+ec",
-    "de+be",
-    "mx+pt",
-    "es+cr",
-    "py+dz",
-    "br+ar",
-    "sa+ae",
-    "np+ch",
-    "bt+np",
-    "co+us",
-    "hu+us",
-    "mx+us",
-    "ca+us",
-    "gr+cy",
-    "au+nz",
-    "jm+cu",
-    "ly+cy",
-    "jp+kr",
-    "pk+in",
-    "ve+pr",
-    "us+co",
-    "dz+py",
-    "gb-eng+pt",
-    "fi+se",
-    "za+gb",
-    "sc+mu"
+  "sampleLists": [
+    "id,mc",
+    "ro,td",
+    "nl,lu",
+    "ie,ci",
+    "fr,it",
+    "us,gb",
+    "co,ec",
+    "de,be",
+    "mx,pt",
+    "es,cr",
+    "py,dz",
+    "br,ar",
+    "sa,ae",
+    "np,ch",
+    "bt,np",
+    "co,us",
+    "hu,us",
+    "mx,us",
+    "ca,us",
+    "gr,cy",
+    "au,nz",
+    "jm,cu",
+    "ly,cy",
+    "jp,kr",
+    "pk,in",
+    "ve,pr",
+    "us,co",
+    "dz,py",
+    "gb-eng,pt",
+    "fi,se",
+    "za,gb",
+    "sc,mu"
   ],
   "status": "draft",
   "title": "Diagonal Split",

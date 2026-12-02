@@ -59,6 +59,7 @@
     "fr,jp,us,br,np,za,gb,mx,it,ch,kr,au,es,ca,in,pt,gr,ar,th,eg,de,tr,nz,pe": "52a76a8cc11b5f26",
     "fr,jp,us,br,np,za,gb,mx,it,ch,kr,au,es,ca,in,pt,gr,ar,th,eg,de,tr,nz,pe,ie,ma,vn,se,cl,id,hr,ke,no,is,cu,ph,nl,bt,ae,fi,co,sg,at,cz,jm,lk,dk,pa": "68bfa4126a3500ca"
   },
+  "minCountries": 3,
   "notes": "Every country in its own small brushed heart, in rows of up to six, in the order given (M214). Style reference only: ~/Downloads/multi-hearts.jpeg.",
   "overrides": {},
   "status": "draft",
