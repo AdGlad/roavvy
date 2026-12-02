@@ -90,13 +90,14 @@ class SignaturePackStore {
   Future<SignatureCatalog> _load(
     Future<String> Function(String) loader,
     String prefix,
-  ) => includeDrafts == null
-      ? SignatureCatalog.load(loader, prefix: prefix)
-      : SignatureCatalog.load(
-          loader,
-          prefix: prefix,
-          includeDrafts: includeDrafts!,
-        );
+  ) =>
+      includeDrafts == null
+          ? SignatureCatalog.load(loader, prefix: prefix)
+          : SignatureCatalog.load(
+            loader,
+            prefix: prefix,
+            includeDrafts: includeDrafts!,
+          );
 
   /// Checks Storage for new designs and keeps them when they are valid.
   ///
