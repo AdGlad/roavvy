@@ -27,12 +27,17 @@ class SignatureTeeArt extends ConsumerWidget {
     this.packId,
     this.garmentColour,
     this.pairWith,
+    this.groupWith,
   });
 
   final String countryCode;
 
   /// The second country of a pair tee (M213); null for a one-country tee.
   final String? pairWith;
+
+  /// The countries after the first of a group tee (M241); takes precedence
+  /// over [pairWith]. Empty (with no [pairWith]) is a one-country tee.
+  final List<String>? groupWith;
 
   /// The design; null is the country's default (first) design.
   final String? packId;
@@ -42,15 +47,15 @@ class SignatureTeeArt extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final other = pairWith;
+    final others = groupWith ?? [if (pairWith != null) pairWith!];
     final tee =
-        other == null
+        others.isEmpty
             ? ref.watch(
               signatureTeeProvider((countryCode: countryCode, packId: packId)),
             )
             : ref.watch(
               signaturePairTeeProvider((
-                pair: teePair(countryCode, other),
+                pair: teeGroup(countryCode, others),
                 packId: packId,
               )),
             );

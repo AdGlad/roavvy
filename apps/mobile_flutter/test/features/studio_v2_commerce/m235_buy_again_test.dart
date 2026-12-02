@@ -214,9 +214,13 @@ void main() {
     test('malformed saved data is not a reorder', () {
       expect(TeeReorder.fromJson(null), isNull);
       expect(TeeReorder.fromJson({'countries': []}), isNull);
+      // More countries than any design shows (M241 allows groups).
       expect(
         TeeReorder.fromJson({
-          'countries': ['GR', 'IT', 'FR'],
+          'countries': [
+            for (var i = 0; i < TeeReorder.maxCountries + 1; i++)
+              String.fromCharCodes([65 + i % 26, 65 + i ~/ 26]),
+          ],
         }),
         isNull,
       );

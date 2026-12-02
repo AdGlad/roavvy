@@ -59,3 +59,12 @@
 - **CLI**: `GROUPS=gr,it,es;us,co,mx,br` (and `LISTS=`, plus `PAIRS=` as 2-lists for group packs) via `SignatureSweep.cliKeys`.
 - **Tests**: `apps/design_lab/test/signature_group_picker_test.dart`, `packages/design_forge/test/group_geometry_test.dart`, `packages/design_forge_render/test/group_qa_test.dart`.
 - **TODO (M238/M239)**: K-country seams are traced from per-flag regions (`SplitFlagPlacement.region`, `HeartSlot.heart`/`region`). Once the layouts expose their own K−1 seam polylines and gaps, use those in `PairGeometry._splitPair` and `_heartGroup` (marked `TODO(M238)` and `TODO(M239)`).
+
+## M241 — done
+- `TeeGroup` (`signature_tees.dart`) is two or more countries in print order, with `a`, `b`, `rest`, `reversed` and `key`. `TeePair` is now a typedef for it, so pair code is unchanged. `groupTitle` gives "Greece, Italy & Spain".
+- `pairPacksProvider` covers pair, group and many-country packs, and `groupMaxCountriesProvider` is the most countries any design takes. `teesForPair` offers each design that `accepts(n)` the group's size.
+- **Chooser:** "Countries together" lets you pick two or more, up to that maximum (when full, the oldest pick makes way), with Reverse. Suggestions put each journey of 3+ countries first, whole.
+- **Tee page:** `groupWith`, a "Greece · Italy · Spain" header with a reverse button, and the group title in the cart. `SignatureTeeArt(groupWith:)`.
+- **Wear it:** 3+ new countries with one design for all of them get a `WearItPair` of the whole group.
+- **Buy again:** `TeeReorder` keeps up to 60 countries (`groupWith`), and functions `sanitizeTeeDesign` accepts 1..60 (`TEE_DESIGN_MAX_COUNTRIES`).
+- Tests: `apps/mobile_flutter/test/features/studio_v2_commerce/m241_group_tees_test.dart` and `apps/functions/src/__tests__/teeDesign.test.ts`.

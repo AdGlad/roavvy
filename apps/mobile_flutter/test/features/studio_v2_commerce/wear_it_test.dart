@@ -268,8 +268,27 @@ void main() {
         find.byType(SignatureTeeScreen),
       );
       expect(screen.countryCode, 'PT');
-      expect(screen.pairWith, 'ES');
+      expect(screen.groupWith, ['ES']);
       expect(log.first.$2['kind'], 'pair');
+    });
+
+    testWidgets('three countries with a design for all: one shirt (M241)', (
+      tester,
+    ) async {
+      await _tall(tester);
+      await tester.pumpWidget(
+        _host(_overrides(commerce: true, log: []), const ['PT', 'ES', 'FR']),
+      );
+      await _go(tester);
+
+      expect(find.text('Wear Portugal, Spain & France'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('wear-it-make')));
+      await tester.pumpAndSettle();
+      final screen = tester.widget<SignatureTeeScreen>(
+        find.byType(SignatureTeeScreen),
+      );
+      expect(screen.countryCode, 'PT');
+      expect(screen.groupWith, ['ES', 'FR']);
     });
 
     testWidgets('two countries, no pair design: the first country', (
@@ -286,12 +305,15 @@ void main() {
       expect(find.text('Wear Portugal'), findsOneWidget);
     });
 
-    testWidgets('many countries: pick one, the shirt follows the pick', (
-      tester,
-    ) async {
+    testWidgets('many countries, no design for all: pick one, the shirt '
+        'follows the pick', (tester) async {
       await _tall(tester);
       await tester.pumpWidget(
-        _host(_overrides(commerce: true, log: []), const ['PT', 'ES', 'FR']),
+        _host(_overrides(commerce: true, log: [], packs: [_single]), const [
+          'PT',
+          'ES',
+          'FR',
+        ]),
       );
       await _go(tester);
 

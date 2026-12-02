@@ -158,8 +158,9 @@ abstract final class CommerceEntry {
     ),
   );
 
-  /// The tee page for two countries (M213): [pair].a prints on the left.
-  /// Opened on design [packId] (null: the pair's first design).
+  /// The tee page for two or more countries (M213; any count M241):
+  /// [pair].a prints on the left. Opened on design [packId] (null: the
+  /// group's first design).
   static Future<void> openPairTee(
     BuildContext context,
     TeePair pair, {
@@ -168,7 +169,7 @@ abstract final class CommerceEntry {
     context,
     (_) => SignatureTeeScreen(
       countryCode: pair.a,
-      pairWith: pair.b,
+      groupWith: pair.rest,
       packId: packId,
     ),
   );
@@ -187,14 +188,15 @@ abstract final class CommerceEntry {
       context,
       (_) => SignatureTeeScreen(
         countryCode: order.countryCode,
-        pairWith: order.pairWith,
+        groupWith: order.groupWith,
         packId: order.packId,
         reorder: order,
       ),
     );
   }
 
-  /// "Two countries": suggested pairs and pick-any-two (M213).
+  /// "Countries together": suggested groups and pick two or more (M213,
+  /// M241).
   static Future<void> openPairTees(BuildContext context) => _push(
     context,
     (_) => PairTeesScreen(onOpenPair: (c, p) => openPairTee(c, p)),

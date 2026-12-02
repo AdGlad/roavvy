@@ -19,6 +19,8 @@ describe('M235 sanitizeTeeDesign', () => {
 
   it('keeps a pair, in print order', () => {
     expect(sanitizeTeeDesign({ ...good, countries: ['GR', 'IT'] })?.countries).toEqual(['GR', 'IT']);
+    // M241: a group tee of several countries.
+    expect(sanitizeTeeDesign({ ...good, countries: ['GR', 'IT', 'FR'] })?.countries).toEqual(['GR', 'IT', 'FR']);
   });
 
   it('drops undefined and functions (a JSON round trip)', () => {
@@ -33,7 +35,7 @@ describe('M235 sanitizeTeeDesign', () => {
     ['a string', 'torn-flag'],
     ['an array', [good]],
     ['no countries', { ...good, countries: undefined }],
-    ['three countries', { ...good, countries: ['GR', 'IT', 'FR'] }],
+    ['61 countries', { ...good, countries: Array.from({ length: 61 }, (_, i) => `${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`) }],
     ['a bad country code', { ...good, countries: ['Iceland'] }],
     ['too large', { ...good, title: 'x'.repeat(TEE_DESIGN_MAX_JSON) }],
   ])('ignores %s (the order is just not re-buyable)', (_label, value) => {
