@@ -121,17 +121,75 @@ void main() {
   });
 
   group('the Roavvy mark', () {
-    test('prints only with a back design, and not over a back-neck design', () {
+    test('M234: on by default; drawn into a printed back, a label on a front-only tee', () {
+      // A printed back carries the mark in its own file.
+      expect(PrintLayout.standard.brandMark, isTrue);
       expect(PrintLayout.standard.printsMark, isTrue);
-      expect(PrintLayoutPreset.crest.layout.printsMark, isFalse);
-      expect(PrintLayoutPreset.crest.layout.markBlockedReason,
-          'Prints only with a back design');
+      expect(PrintLayout.standard.printsMarkOnBack, isTrue);
+      expect(PrintLayout.standard.printsMarkAsLabel, isFalse);
+      // A front-only tee has no back file: the mark is Printful's outside
+      // label instead — and never both.
+      for (final p in [PrintLayoutPreset.crest, PrintLayoutPreset.front]) {
+        expect(p.layout.printsMark, isTrue, reason: p.name);
+        expect(p.layout.printsMarkOnBack, isFalse, reason: p.name);
+        expect(p.layout.printsMarkAsLabel, isTrue, reason: p.name);
+        expect(p.layout.markBlockedReason, isNull, reason: p.name);
+      }
+      for (final p in PrintLayoutPreset.values) {
+        final l = p.layout;
+        expect(l.printsMarkOnBack && l.printsMarkAsLabel, isFalse, reason: p.name);
+        expect(l.printsMarkAsLabel, l.printsMark && l.back == null, reason: p.name);
+      }
+      // Not over a back-neck design.
       expect(PrintLayoutPreset.frontAndNeck.layout.printsMark, isFalse);
       expect(PrintLayoutPreset.frontAndNeck.layout.markBlockedReason,
           'The design is using the back neck');
       final off = PrintLayout.standard.withBrandMark(false);
       expect(off.printsMark, isFalse);
       expect(off.markBlockedReason, isNull);
+    });
+
+    test('M234: removing the mark is charged only where it would have printed', () {
+      expect(PrintLayout.standard.chargesMarkFree, isFalse);
+      expect(PrintLayout.standard.withBrandMark(false).chargesMarkFree, isTrue);
+      expect(
+        PrintLayoutPreset.crest.layout.withBrandMark(false).chargesMarkFree,
+        isTrue,
+      );
+      // The back-neck design already has no mark: nothing to pay for.
+      expect(
+        PrintLayoutPreset.frontAndNeck.layout.withBrandMark(false).chargesMarkFree,
+        isFalse,
+      );
+    });
+
+    test('M234: the clearance just clears the mark (12" × 14.95" full back)', () {
+      expect(PrintLayout.markClearInches, 1.05);
+      expect(PrintLayout.markClearInches, greaterThan(PrintLayout.markInches.bottom));
+      expect(PrintLayout.markClearInches - PrintLayout.markInches.bottom,
+          lessThanOrEqualTo(0.1));
+      final back = PrintLayout.standard.areaInches(PrintSide.back)!;
+      expect(back.width, 12);
+      expect(back.height, closeTo(14.95, 1e-9));
+      // Mark off: the whole 12" × 16".
+      expect(
+        PrintLayout.standard.withBrandMark(false).areaInches(PrintSide.back),
+        const Rect.fromLTWH(0, 0, 12, 16),
+      );
+      // A front-only tee's front is never shortened by the label.
+      expect(PrintLayoutPreset.front.layout.areaInches(PrintSide.front),
+          const Rect.fromLTWH(0, 0, 12, 16));
+    });
+
+    test('M234: the outside-label file is Printful\'s 3" × 3", mark inside it', () {
+      expect(PrintLayout.labelFileInches, const Size(3, 3));
+      final m = PrintLayout.labelMarkInches;
+      expect(m.left, greaterThanOrEqualTo(0));
+      expect(m.top, greaterThanOrEqualTo(0));
+      expect(m.right, lessThanOrEqualTo(3));
+      expect(m.bottom, lessThanOrEqualTo(3));
+      expect(m.center.dx, closeTo(1.5, 1e-9));
+      expect(m.size, PrintLayout.markInches.size);
     });
 
     test('pushes the back design below it; the front is untouched', () {
@@ -207,8 +265,10 @@ void main() {
     Future<List<PrintLayout>> pump(
       WidgetTester tester,
       PrintLayout layout,
-      List<PrintSide> focus,
-    ) async {
+      List<PrintSide> focus, {
+      String? markFreePrice,
+      bool markRemovable = true,
+    }) async {
       final changes = <PrintLayout>[];
       await tester.pumpWidget(
         MaterialApp(
@@ -218,6 +278,8 @@ void main() {
                 layout: layout,
                 onChanged: changes.add,
                 onFocus: focus.add,
+                markFreePrice: markFreePrice,
+                markRemovable: markRemovable,
               ),
             ),
           ),
@@ -246,8 +308,8 @@ void main() {
     testWidgets('shows the size in inches, and only for printed faces', (t) async {
       await pump(t, PrintLayoutPreset.crestAndBack.layout, []);
       expect(find.text('3.5″ × 3.5″'), findsOneWidget);
-      // The full back, below the Roavvy mark's clearance…
-      expect(find.text('12″ × 14.5″'), findsOneWidget);
+      // The full back, below the Roavvy mark's clearance (14.95″ → 15″)…
+      expect(find.text('12″ × 15″'), findsOneWidget);
       // …and the whole area with the mark off.
       await pump(t, PrintLayoutPreset.crestAndBack.layout.withBrandMark(false), []);
       expect(find.text('12″ × 16″'), findsOneWidget);
@@ -261,14 +323,47 @@ void main() {
       expect(none.onSelected, isNull);
     });
 
-    testWidgets('the mark switch toggles the mark and says when it cannot print', (t) async {
+    testWidgets('M234: "Remove Roavvy mark" removes the mark and says when it cannot print', (t) async {
       final changes = await pump(t, PrintLayout.standard, []);
       expect(find.text('roavvy.com, small, below the collar'), findsOneWidget);
-      await t.ensureVisible(find.byKey(const Key('layout-mark')));
-      await t.tap(find.byKey(const Key('layout-mark')));
+      expect(find.text('Remove Roavvy mark'), findsOneWidget);
+      final sw = find.byKey(const Key('layout-remove-mark'));
+      expect(t.widget<Switch>(sw).value, isFalse); // the mark prints
+      await t.ensureVisible(sw);
+      await t.tap(sw);
       expect(changes.single.brandMark, isFalse);
+      // A front-only tee: the mark prints as a label.
       await pump(t, PrintLayoutPreset.crest.layout, []);
-      expect(find.text('Prints only with a back design'), findsOneWidget);
+      expect(
+        find.text('roavvy.com prints as a small label below the back collar'),
+        findsOneWidget,
+      );
+      // Over a back-neck design it can't print: nothing to remove.
+      await pump(t, PrintLayoutPreset.frontAndNeck.layout, []);
+      expect(find.text('The design is using the back neck'), findsOneWidget);
+      expect(t.widget<Switch>(find.byKey(const Key('layout-remove-mark'))).onChanged,
+          isNull);
+    });
+
+    testWidgets('M234: the switch shows what removing the mark costs', (t) async {
+      await pump(t, PrintLayout.standard, [], markFreePrice: '+AU\$5.00');
+      expect(find.text('Remove Roavvy mark (+AU\$5.00)'), findsOneWidget);
+      await pump(t, PrintLayout.standard.withBrandMark(false), [],
+          markFreePrice: '+AU\$5.00');
+      expect(find.text('No roavvy.com mark on this tee · +AU\$5.00'), findsOneWidget);
+    });
+
+    testWidgets('M234: where the add-on is not sold the mark stays on', (t) async {
+      final changes = await pump(t, PrintLayout.standard, [], markRemovable: false);
+      final sw = find.byKey(const Key('layout-remove-mark'));
+      expect(t.widget<Switch>(sw).onChanged, isNull);
+      await t.ensureVisible(sw);
+      await t.tap(sw);
+      expect(changes, isEmpty);
+      // One already off can still be turned back on.
+      await pump(t, PrintLayout.standard.withBrandMark(false), [],
+          markRemovable: false);
+      expect(t.widget<Switch>(sw).onChanged, isNotNull);
     });
   });
 }

@@ -129,20 +129,22 @@ void main() {
             sizeClass: SizeClass.large),
         heartWall: const HeartWall(scratches: 0, streaks: 0),
       );
-      final res = await _render(r, 400, 500);
-      expect((await _render(r, 400, 500)).imageHash, res.imageHash);
+      // At the shared portrait canvas (3:4, M234), as every host renders it.
+      final w = (canvasAspectOf(Orientation.portrait) * 500).round();
+      final res = await _render(r, w, 500);
+      expect((await _render(r, w, 500)).imageHash, res.imageHash);
       final px = await _pixels(res.image);
       final l = HeartWallLayout.ofRecipe(r, height: 500)!;
       expect(l.slots, hasLength(codes.length));
       for (final s in l.slots) {
         final (x, y) = s.pivot;
-        expect(px[(y.round() * 400 + x.round()) * 4 + 3], 255,
+        expect(px[(y.round() * w + x.round()) * 4 + 3], 255,
             reason: '${s.code} heart centre');
       }
       // Between rows (just under the first row's hearts) is empty.
       final row0 = l.slots.first.heartBox;
       final gapY = (row0.bottom + l.slots[l.columns].heartBox.top) ~/ 2;
-      expect(px[(gapY * 400 + 2) * 4 + 3], 0);
+      expect(px[(gapY * w + 2) * 4 + 3], 0);
     });
   });
 }

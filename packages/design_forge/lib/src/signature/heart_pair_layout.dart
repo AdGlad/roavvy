@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../geo/flag_focus.dart';
 import '../recipe/design_recipe.dart';
 import '../recipe/heart_pair.dart';
+import '../recipe/split_pair.dart' show canvasAspectOf;
 import 'pair_geometry.dart';
 
 /// An axis-aligned rectangle in canvas pixels.
@@ -347,11 +348,7 @@ class HeartPairLayout {
     final p = recipe.heartPair;
     final flags = recipe.content.flags;
     if (p == null || flags.length < 2) return null;
-    final aspect = switch (recipe.composition.orientation) {
-      Orientation.portrait => 0.8,
-      Orientation.landscape => 1.25,
-      Orientation.square => 1.0,
-    };
+    final aspect = canvasAspectOf(recipe.composition.orientation);
     return compute(p,
         width: height * aspect,
         height: height,

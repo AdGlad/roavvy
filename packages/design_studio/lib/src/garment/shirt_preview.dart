@@ -149,10 +149,11 @@ class _ShirtPreviewState extends State<ShirtPreview> {
     try {
       // The artwork LAYER, with nothing behind it: anything opaque would show
       // as a card around the design instead of printing onto the fabric.
-      final img = await widget.service.imageFor(
+      // Trimmed to its ink, as the print file is (M234), so the design fills
+      // the print area here exactly as it will on the shirt.
+      final img = await widget.service.trimmedImageFor(
         widget.recipe,
         widget.longSide,
-        transparent: true,
         background: _artworkBackground(widget),
       );
       if (mounted) {

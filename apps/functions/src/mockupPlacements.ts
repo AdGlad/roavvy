@@ -56,11 +56,24 @@ export type V2Placement = { placement: string; technique: string; layers: V2Laye
  * Otherwise it is the legacy cropped mockup copy, positioned by
  * [frontPosition].
  */
+/**
+ * Printful's outside back-neck label print area (`label_outside`): 3"×3".
+ * The Roavvy mark's label file (M234) is exactly this size.
+ */
+export const LABEL_OUTSIDE_AREA: V2LayerPosition = { top: 0, left: 0, width: 3, height: 3 };
+
+/**
+ * [labelOutsideUrl]: the Roavvy mark as Printful's outside back-neck label
+ * (M234), for a tee with no back print. Never added beside a back print —
+ * Printful refuses `label_outside` with `back`, and a printed back already
+ * carries the mark in its own file.
+ */
 export function buildMockupPlacements(
   frontUrl: string | null,
   backUrl: string | null,
   frontPosition: string,
   frontIsFullPrintArea: boolean,
+  labelOutsideUrl: string | null = null,
 ): V2Placement[] {
   const placements: V2Placement[] = [];
   if (frontUrl) {
@@ -75,6 +88,12 @@ export function buildMockupPlacements(
       placement: 'back',
       technique: 'dtg',
       layers: [{ type: 'file', url: backUrl }],
+    });
+  } else if (labelOutsideUrl) {
+    placements.push({
+      placement: 'label_outside',
+      technique: 'dtg',
+      layers: [{ type: 'file', url: labelOutsideUrl, position: LABEL_OUTSIDE_AREA }],
     });
   }
   return placements;

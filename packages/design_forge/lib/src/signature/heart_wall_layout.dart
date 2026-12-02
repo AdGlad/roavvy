@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../determinism/deterministic_rng.dart';
 import '../recipe/design_recipe.dart';
 import '../recipe/heart_wall.dart';
+import '../recipe/split_pair.dart' show canvasAspectOf;
 import 'heart_pair_layout.dart';
 
 /// The geometry of a [HeartWall] design (M214): one equal heart per country,
@@ -113,11 +114,7 @@ class HeartWallLayout {
       {double height = 1000}) {
     final p = recipe.heartWall;
     if (p == null) return null;
-    final aspect = switch (recipe.composition.orientation) {
-      Orientation.portrait => 0.8,
-      Orientation.landscape => 1.25,
-      Orientation.square => 1.0,
-    };
+    final aspect = canvasAspectOf(recipe.composition.orientation);
     return compute(p,
         width: height * aspect,
         height: height,

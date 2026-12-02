@@ -23,7 +23,14 @@ import {
   shopifyStorefrontToken,
 } from './env';
 import { PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS } from './printDimensions';
-import { canonicalVariantGid, priceVariantGids, storeVariantGid } from './catalogue';
+import {
+  canonicalVariantGid,
+  markFreeVariantGid,
+  priceVariantGids,
+  storeVariantGid,
+} from './catalogue';
+import { buildCartLines, CartLineError } from './cartLines';
+import { printfulOrderFiles, printfulOrderItems } from './printfulOrder';
 export { scheduleDailyChallenge, getDailyChallenge } from './dailyChallenge';
 export { critiqueDesigns } from './aiCritic';
 
@@ -51,6 +58,7 @@ async function submitPrintfulMockupTask(
   backPrintFileUrl: string | null,
   frontPosition = 'center',
   frontIsFullPrintArea = false,
+  labelOutsideUrl: string | null = null,
 ): Promise<{ taskId: number | null }> {
   const t0 = Date.now();
   const elapsed = () => `+${Date.now() - t0}ms`;
@@ -66,6 +74,7 @@ async function submitPrintfulMockupTask(
     backPrintFileUrl,
     frontPosition,
     frontIsFullPrintArea,
+    labelOutsideUrl,
   );
   const frontLayer = placements.find((p) => p.placement === 'front')?.layers[0];
   if (frontLayer) {
@@ -187,7 +196,13 @@ interface ShopifyPricesResponse {
  */
 export const getMerchPrices = onCall<
   { countryCode?: string },
-  Promise<{ tshirtPrice: ShopifyMoneyV2; posterPrice: ShopifyMoneyV2 | null }>
+  Promise<{
+    tshirtPrice: ShopifyMoneyV2;
+    posterPrice: ShopifyMoneyV2 | null;
+    // M234: the mark-free add-on, or null where this store doesn't sell it
+    // (the app then keeps the mark on and hides the paid option).
+    markFreePrice: ShopifyMoneyV2 | null;
+  }>
 >({ secrets: STOREFRONT_SECRETS }, async (request) => {
   assertCommerceEnabled();
   const storefrontToken = shopifyStorefrontToken.value();
@@ -202,7 +217,12 @@ export const getMerchPrices = onCall<
   if (!priceGids.tshirt) {
     throw new HttpsError('internal', 'No tee variant in this store.');
   }
-  const queryIds = [priceGids.tshirt, ...(priceGids.poster ? [priceGids.poster] : [])];
+  const markFreeGid = markFreeVariantGid();
+  const queryIds = [
+    priceGids.tshirt,
+    ...(priceGids.poster ? [priceGids.poster] : []),
+    ...(markFreeGid ? [markFreeGid] : []),
+  ];
 
   const shopifyRes = await fetch(
     `https://${storeDomain}/api/2025-01/graphql.json`,
@@ -253,7 +273,12 @@ export const getMerchPrices = onCall<
     throw new HttpsError('internal', 'Shopify returned incomplete price data.');
   }
 
-  return { tshirtPrice: tshirt, posterPrice: poster };
+  // The add-on's own price, matched by id only (no positional fallback: a
+  // missing add-on must read as "not sold here", never as another product).
+  const markFreeNode = markFreeGid ? nodes.find((n) => n?.id === markFreeGid) : undefined;
+  const markFreePrice = markFreeNode?.price ?? null;
+
+  return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice };
 });
 
 /**
@@ -349,6 +374,18 @@ export const createMerchCart = onCall<
       );
     }
 
+    // M234: the tee, plus the mark-free add-on when the Roavvy mark was
+    // removed. Built before any work so an unsellable request (markFree where
+    // the add-on doesn't exist — prod, for now) fails without side effects.
+    let cartLines: ReturnType<typeof buildCartLines>;
+    try {
+      cartLines = buildCartLines(cartVariantGid, quantity, request.data.markFree, markFreeVariantGid());
+    } catch (e) {
+      if (e instanceof CartLineError) throw new HttpsError(e.code, e.message);
+      throw e;
+    }
+    const markFree = cartLines.length > 1;
+
     console.log(`[cart] ${fnElapsed()} validation ok variantId=${variantId} front=${effectiveFrontPosition} back=${effectiveBackPosition} backBase64Len=${resolvedBackBase64?.length ?? 0} frontBase64Len=${frontImageBase64?.length ?? 0}`);
 
     // ── Step 1: Write initial MerchConfig ──────────────────────────────────
@@ -397,6 +434,10 @@ export const createMerchCart = onCall<
         ? giftMessage.trim().slice(0, 200) : null,
       // M157: stored so printfulMockupWebhook can look up this config by task ID
       printfulMockupTaskId: null,
+      // M234: the Roavvy mark as Printful's outside label (front-only tees),
+      // and whether the traveller paid to remove the mark.
+      labelOutsidePrintFileStoragePath: null,
+      markFree,
     };
     await configRef.set(configData);
     console.log(`[cart] ${fnElapsed()} step1 done — configId=${configId}`);
@@ -413,9 +454,21 @@ export const createMerchCart = onCall<
     let backPrintFileSignedUrl: string | null = null;
     let frontMockupFileSignedUrl: string | null = null;
     let frontMockupIsFullPrintArea = false;
+    let labelOutsideSignedUrl: string | null = null;
 
     // Phone-side upload path (Phase 3): storage paths provided, skip Sharp.
     const { frontPrintStoragePath, backPrintStoragePath, mockupStoragePath } = request.data;
+    // M234: the Roavvy mark's outside-label file. Printful refuses
+    // label_outside beside a back print (and a printed back already carries
+    // the mark), so it is ignored whenever a back file is sent.
+    const rawLabelPath = request.data.labelOutsideStoragePath;
+    const labelOutsideStoragePath =
+      typeof rawLabelPath === 'string' && rawLabelPath.startsWith('label_files/') && !backPrintStoragePath
+        ? rawLabelPath
+        : null;
+    if (rawLabelPath && !labelOutsideStoragePath) {
+      console.warn(`[cart] ignoring labelOutsideStoragePath=${rawLabelPath} (back print present or bad path)`);
+    }
     const usePhoneUploads = !!(frontPrintStoragePath || backPrintStoragePath || mockupStoragePath);
 
     try {
@@ -445,6 +498,11 @@ export const createMerchCart = onCall<
           frontMockupFileSignedUrl = resolvedFrontSignedUrl;
           frontMockupIsFullPrintArea = true;
         }
+        if (labelOutsideStoragePath) {
+          [labelOutsideSignedUrl] = await bucket
+            .file(labelOutsideStoragePath)
+            .getSignedUrl({ action: 'read', expires: expiresAt });
+        }
         console.log(`[cart] ${fnElapsed()} step2 done — signed phone-uploaded files`);
 
         await configRef.update({
@@ -454,6 +512,7 @@ export const createMerchCart = onCall<
           frontPrintFileSignedUrl,
           backPrintFileStoragePath: backPrintStoragePath ?? null,
           backPrintFileSignedUrl,
+          labelOutsidePrintFileStoragePath: labelOutsideStoragePath,
           printFileExpiresAt: Timestamp.fromDate(expiresAt),
         });
       } else {
@@ -654,7 +713,7 @@ export const createMerchCart = onCall<
     }
 
     const variables = {
-      lines: [{ merchandiseId: cartVariantGid, quantity }],
+      lines: cartLines,
       attributes: [{ key: 'merchConfigId', value: configId }],
       // M195: presents the buyer's currency on the checkout page.
       country: effectiveBuyerCountry,
@@ -715,6 +774,7 @@ export const createMerchCart = onCall<
         backPrintFileSignedUrl,
         effectiveFrontPosition,
         frontMockupIsFullPrintArea,
+        labelOutsideSignedUrl,
       );
       // Write generating + taskId atomically so the webhook lookup works immediately.
       await configRef.update({
@@ -904,6 +964,7 @@ export const shopifyOrderCreated = onRequest(
     // hasn't passed. Regenerating here guarantees Printful gets a working URL.
     let frontPrintFileSignedUrl: string | null = null;
     let backPrintFileSignedUrl: string | null = null;
+    let labelOutsideSignedUrl: string | null = null;
 
     if (
       config.designStatus === 'generation_error' ||
@@ -932,6 +993,13 @@ export const shopifyOrderCreated = onRequest(
         backPrintFileSignedUrl = await _refreshSignedUrl(
           docRef,
           config.backPrintFileStoragePath
+        );
+      }
+      // M234: the Roavvy mark's outside label (front-only tees).
+      if (config.labelOutsidePrintFileStoragePath && !config.backPrintFileStoragePath) {
+        labelOutsideSignedUrl = await _refreshSignedUrl(
+          docRef,
+          config.labelOutsidePrintFileStoragePath
         );
       }
       if (!frontPrintFileSignedUrl && !backPrintFileSignedUrl) {
@@ -982,13 +1050,12 @@ export const shopifyOrderCreated = onRequest(
     // 2026-06-24: v2 order-items always return placements:[] regardless of input).
     // Chest positioning (left_chest / right_chest) is baked into the print file
     // pixel coordinates, so type:"front" covers all front designs.
-    const files: Array<{ type: string; url: string }> = [];
-    if (frontPrintFileSignedUrl) {
-      files.push({ type: 'front', url: frontPrintFileSignedUrl });
-    }
-    if (backPrintFileSignedUrl) {
-      files.push({ type: 'back', url: backPrintFileSignedUrl });
-    }
+    // M234: label_outside only without a back file (printfulOrder.ts).
+    const files = printfulOrderFiles(
+      frontPrintFileSignedUrl,
+      backPrintFileSignedUrl,
+      labelOutsideSignedUrl,
+    );
 
     try {
       // Test orders, and every order outside prod, are unconfirmed drafts so
@@ -1004,13 +1071,9 @@ export const shopifyOrderCreated = onRequest(
         body: JSON.stringify({
           external_id: shopifyOrderId,
           recipient,
-          items: [
-            {
-              variant_id: printfulVariantId,
-              quantity: config.quantity,
-              files,
-            },
-          ],
+          // One item — the tee — from the MerchConfig, never from the Shopify
+          // line items, so the mark-free add-on line never reaches Printful.
+          items: printfulOrderItems(printfulVariantId, config.quantity, files),
           // M79: Roavvy-branded packing slip on every order.
           packing_slip: {
             ...(roavvyLogoUrl.value()

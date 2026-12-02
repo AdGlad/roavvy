@@ -159,7 +159,8 @@ void main() {
             layout: PrintLayout.standard,
             garmentHex: '#0E0E0E',
           )!;
-      expect(spec.artworkArea, const ui.Rect.fromLTRB(0, 210, 1800, 2400));
+      // M234: the design starts 1.05" down (157.5 px), just clear of the mark.
+      expect(spec.artworkArea, const ui.Rect.fromLTRB(0, 157.5, 1800, 2400));
       final mark = spec.marks.single;
       expect(mark.rect, const ui.Rect.fromLTWH(712.5, 67.5, 375, 82.5));
       // Light ink on a black shirt.
@@ -183,9 +184,10 @@ void main() {
         }
       }
       expect(inked, greaterThan(0), reason: 'the mark is in the pixels');
-      // Nothing between the mark and the design, and nothing beside the mark.
+      // Nothing between the mark (ends at 150) and the design (from 157.5),
+      // and nothing beside the mark.
       for (var x = 0; x < 1800; x += 50) {
-        expect(alpha(x, 180), 0, reason: 'clear band at x=$x');
+        expect(alpha(x, 154), 0, reason: 'clear band at x=$x');
       }
       expect(alpha(300, 100), 0);
     });

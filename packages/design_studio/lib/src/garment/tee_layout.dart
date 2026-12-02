@@ -298,6 +298,8 @@ class PrintLayoutControls extends StatelessWidget {
     required this.onChanged,
     this.onFocus,
     this.dense = false,
+    this.markFreePrice,
+    this.markRemovable = true,
   });
 
   final PrintLayout layout;
@@ -306,6 +308,33 @@ class PrintLayoutControls extends StatelessWidget {
 
   /// Tighter spacing, for the Lab's side panel.
   final bool dense;
+
+  /// What removing the Roavvy mark adds to the price, ready to show (e.g.
+  /// `+AU$5.00`); null shows no amount (the Lab, or a price not loaded).
+  final String? markFreePrice;
+
+  /// Whether the traveller may remove the mark. False where the mark-free
+  /// add-on cannot be sold (no add-on product in this store): the mark stays
+  /// on and the switch is disabled — though one already off can be turned
+  /// back on.
+  final bool markRemovable;
+
+  /// The line under the mark switch: where it prints, why it can't be
+  /// removed, or what removing it costs.
+  String _markNote(PrintLayout layout) {
+    final blocked = layout.markBlockedReason;
+    if (blocked != null) return blocked;
+    if (!layout.markPossible) return 'The design is using the back neck';
+    if (!layout.brandMark) {
+      return markFreePrice == null
+          ? 'No roavvy.com mark on this tee'
+          : 'No roavvy.com mark on this tee · $markFreePrice';
+    }
+    if (!markRemovable) return 'roavvy.com, small, below the collar';
+    return layout.printsMarkAsLabel
+        ? 'roavvy.com prints as a small label below the back collar'
+        : 'roavvy.com, small, below the collar';
+  }
 
   void _set(PrintLayout next, PrintSide? focus) {
     if (next != layout) onChanged(next);
@@ -438,12 +467,15 @@ class PrintLayoutControls extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Roavvy mark at back neck', style: text.labelLarge),
                     Text(
-                      layout.markBlockedReason ??
-                          (layout.brandMark
-                              ? 'roavvy.com, small, below the collar'
-                              : 'Off'),
+                      markFreePrice == null
+                          ? 'Remove Roavvy mark'
+                          : 'Remove Roavvy mark ($markFreePrice)',
+                      key: const Key('layout-remove-mark-title'),
+                      style: text.labelLarge,
+                    ),
+                    Text(
+                      _markNote(layout),
                       key: const Key('layout-mark-note'),
                       style: text.bodySmall?.copyWith(color: muted),
                     ),
@@ -451,10 +483,16 @@ class PrintLayoutControls extends StatelessWidget {
                 ),
               ),
               Switch(
-                key: const Key('layout-mark'),
-                value: layout.brandMark,
+                key: const Key('layout-remove-mark'),
+                // On = mark removed (the paid option); off = mark prints.
+                value: !layout.brandMark,
                 onChanged:
-                    (on) => _set(layout.withBrandMark(on), PrintSide.back),
+                    !layout.markPossible || (!markRemovable && layout.brandMark)
+                        ? null
+                        : (remove) => _set(
+                          layout.withBrandMark(!remove),
+                          PrintSide.back,
+                        ),
               ),
             ],
           ),

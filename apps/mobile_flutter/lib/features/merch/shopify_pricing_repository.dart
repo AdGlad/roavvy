@@ -12,7 +12,12 @@ const String kPriceConfirmedAtCheckout = 'Price confirmed at checkout';
 
 /// Prices returned by the `getMerchPrices` Firebase function.
 class MerchPrices {
-  const MerchPrices({this.tshirtFromPrice, this.posterFromPrice});
+  const MerchPrices({
+    this.tshirtFromPrice,
+    this.posterFromPrice,
+    this.tshirtMoney,
+    this.markFreeMoney,
+  });
 
   /// Live Shopify "from" price (buyer currency), e.g. "AU$29.99", or **null**
   /// when unknown — callers must show [kPriceConfirmedAtCheckout], never a
@@ -20,13 +25,51 @@ class MerchPrices {
   final String? tshirtFromPrice;
   final String? posterFromPrice;
 
+  /// The raw Shopify Money behind [tshirtFromPrice].
+  final Map<String, dynamic>? tshirtMoney;
+
+  /// The mark-free add-on's price (M234: removing the Roavvy mark), or null
+  /// when this store doesn't sell it — then the mark can't be removed.
+  final Map<String, dynamic>? markFreeMoney;
+
   /// Unknown prices — while loading or when the Shopify fetch fails. Deliberately
   /// carries no amount so nothing is ever guessed.
   static const unknown = MerchPrices();
 
-  static MerchPrices _fromJson(Map<String, dynamic> data) => MerchPrices(
+  /// Whether the mark-free option can be sold (its price is known).
+  bool get markFreeAvailable => formatMoney(markFreeMoney) != null;
+
+  /// What removing the mark adds, e.g. `+AU$5.00`; null when unavailable.
+  String? get markFreeSurcharge {
+    final m = formatMoney(markFreeMoney);
+    return m == null ? null : '+$m';
+  }
+
+  /// The tee's price as shown, with the mark-free add-on when [markFree].
+  /// Null (show [kPriceConfirmedAtCheckout]) when either part is unknown or
+  /// the two are in different currencies — never a guessed total.
+  String? teePrice({required bool markFree}) {
+    if (!markFree) return tshirtFromPrice;
+    final a = tshirtMoney, b = markFreeMoney;
+    if (a == null || b == null) return null;
+    if (a['currencyCode'] != b['currencyCode']) return null;
+    final x = double.tryParse(a['amount']?.toString() ?? '');
+    final y = double.tryParse(b['amount']?.toString() ?? '');
+    if (x == null || y == null) return null;
+    return formatMoney({
+      'amount': (x + y).toStringAsFixed(2),
+      'currencyCode': a['currencyCode'],
+    });
+  }
+
+  static Map<String, dynamic>? _money(Object? m) =>
+      m is Map ? Map<String, dynamic>.from(m) : null;
+
+  static MerchPrices fromJson(Map<String, dynamic> data) => MerchPrices(
     tshirtFromPrice: formatMoney(data['tshirtPrice']),
     posterFromPrice: formatMoney(data['posterPrice']),
+    tshirtMoney: _money(data['tshirtPrice']),
+    markFreeMoney: _money(data['markFreePrice']),
   );
 
   /// Formats a Shopify Money map (`{amount, currencyCode}`) into a display
@@ -84,7 +127,7 @@ final shopifyPricingProvider = FutureProvider<MerchPrices>((ref) async {
     final result = await callable.call<Map<String, dynamic>>({
       'countryCode': buyerCountryCode(),
     });
-    return MerchPrices._fromJson(result.data);
+    return MerchPrices.fromJson(result.data);
   } catch (_) {
     return MerchPrices.unknown;
   }

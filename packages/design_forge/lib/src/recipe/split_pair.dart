@@ -197,11 +197,19 @@ class SplitPair {
   }
 }
 
-/// Canvas width / height for an orientation (the hosts' convention:
-/// portrait 4:5, landscape 5:4).
+/// Portrait canvas width / height: 3:4, the print-on-demand t-shirt print
+/// area (Printful's 12"×16"), so a full-size print fills it (M234; was 4:5).
+const double kPortraitCanvasAspect = 3 / 4;
+
+/// Landscape canvas width / height: 4:3, portrait turned.
+const double kLandscapeCanvasAspect = 4 / 3;
+
+/// Canvas width / height for an orientation — the ONE convention every host
+/// (preview, print file, Lab, layout geometry) uses: portrait 3:4,
+/// landscape 4:3.
 double canvasAspectOf(Orientation o) => switch (o) {
-      Orientation.portrait => 0.8,
-      Orientation.landscape => 1.25,
+      Orientation.portrait => kPortraitCanvasAspect,
+      Orientation.landscape => kLandscapeCanvasAspect,
       Orientation.square => 1.0,
     };
 

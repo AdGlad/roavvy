@@ -55,8 +55,11 @@ pack file, not code.
   rightChest`, back `fullBack | upperBack | backNeck` — with an optional
   `scale` (zone minimum … 1, hung from the zone's top edge). Omitted = a full
   back print. `"mark": false` turns off the small `roavvy.com` mark below the
-  back collar (on by default; it prints only with a back design that isn't the
-  back-neck print, and pushes that design 1.4" down). It is garment data: it
+  back collar. The mark is on by default. It is drawn into a back design and
+  pushes it 1.05" down. On a front-only tee it prints as Printful's
+  `label_outside`, and it is skipped over a back-neck design. Since M234,
+  turning it off is the customer's **paid** mark-free option (+$5 add-on), so
+  a pack should not default to `"mark": false`. It is garment data: it
   never changes a hero's `recipeId` or lock,
   and an unreadable layout falls back to the full back rather than failing.
 - **Unknown fields and newer `formatVersion`s are refused.**
