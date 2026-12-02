@@ -79,13 +79,16 @@
   "id": "diagonal_split",
   "locks": {
     "fr,it": "52d98472cce89019",
+    "fr,jp,us": "76a43e082e67f232",
+    "fr,jp,us,br": "7d14e1fde0b3c5dc",
+    "fr,jp,us,br,np": "6b17c842cc8950fc",
     "id,mc": "4ceae441d3711af3",
     "jp,kr": "7562e253fe489dcb",
     "mx,pt": "6b122b7878483a13",
     "np,ch": "1d9c165ba538ae99",
     "us,co": "0fe04b55f7ad9f04"
   },
-  "maxCountries": 2,
+  "maxCountries": 5,
   "minCountries": 2,
   "notes": "Two flags turned upright in one tall brushed block, cut corner to corner by a garment-colour channel (M212, ADR-185). Style ref: split-two.jpeg (stock art, style only).",
   "overrides": {},
