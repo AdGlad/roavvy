@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_forge/design_forge.dart';
 import 'package:design_studio/design_studio.dart';
 import 'package:design_studio/garment_mockup.dart' show inkFollowsShirt;
@@ -14,6 +16,7 @@ import '../../studio_v2/commerce/garment_cart_request.dart';
 import '../../studio_v2/host/bundle_asset_resolver.dart';
 import '../../studio_v2/host/travel_context.dart';
 import '../studio_v2_cart_adapter.dart';
+import 'remote_signature_packs.dart';
 import 'tee_reorder.dart';
 
 /// Signature tees: ready-made shirts for every visited country, one per
@@ -37,19 +40,88 @@ typedef SignatureTee = ({SignatureRecipe pack, DesignRecipe recipe});
 /// A null [packId] means the country's first (default) design.
 typedef TeeKey = ({String countryCode, String? packId});
 
-/// The bundled Signature packs, or null when they cannot be read.
+/// Where the Signature packs come from (M243): the last download from
+/// Storage, else the bundled packs. Overridden in tests.
+final signaturePackStoreProvider = Provider<SignaturePackStore>(
+  (ref) => defaultSignaturePackStore(),
+);
+
+/// The Signature packs, or null when they cannot be read.
 ///
+/// The last good download from Storage when there is one (M243), else the
+/// bundled packs; [SignaturePackSync] reloads this when new designs arrive.
 /// [SignatureCatalog.load] drops `draft` packs in release builds, so a pack
 /// reaches a release build only once the owner approves it in the Lab; until
 /// then that design simply isn't offered, and with no packs at all every tee
 /// surface hides itself rather than showing a broken card.
 final signatureCatalogProvider = FutureProvider<SignatureCatalog?>((ref) async {
   try {
-    return await SignatureCatalog.load(rootBundle.loadString);
+    return await ref.read(signaturePackStoreProvider).load();
   } catch (_) {
-    return null;
+    try {
+      return await SignatureCatalog.load(rootBundle.loadString);
+    } catch (_) {
+      return null;
+    }
   }
 });
+
+/// Keeps the Signature packs fresh (M243): checks Storage when started (app
+/// start, commerce on), every [interval] while running, and on resume when
+/// the last check is older than [interval]. [refresh] is also the Tees tab's
+/// "Check for new designs" button.
+class SignaturePackSync extends Notifier<bool> {
+  /// How often to look for new designs.
+  static const Duration interval = Duration(hours: 1);
+
+  Timer? _timer;
+  DateTime? _lastCheck;
+  Future<PackRefreshResult>? _running;
+
+  /// Whether a check is in flight.
+  @override
+  bool build() {
+    ref.onDispose(() => _timer?.cancel());
+    return false;
+  }
+
+  /// Starts the periodic check (idempotent) and checks now.
+  void start() {
+    if (_timer != null) return;
+    _timer = Timer.periodic(interval, (_) => refresh());
+    refresh();
+  }
+
+  /// Checks again if the last check is stale (app resumed).
+  void onResume() {
+    final last = _lastCheck;
+    if (_timer == null) return;
+    if (last == null || DateTime.now().difference(last) >= interval) {
+      refresh();
+    }
+  }
+
+  /// Downloads new designs, if any, and reloads the catalog when they change.
+  Future<PackRefreshResult> refresh() =>
+      _running ??= _refresh().whenComplete(() => _running = null);
+
+  Future<PackRefreshResult> _refresh() async {
+    state = true;
+    try {
+      final result = await ref.read(signaturePackStoreProvider).refresh();
+      _lastCheck = DateTime.now();
+      if (result.changed) ref.invalidate(signatureCatalogProvider);
+      return result;
+    } finally {
+      state = false;
+    }
+  }
+}
+
+/// See [SignaturePackSync]; its state is "checking now".
+final signaturePackSyncProvider = NotifierProvider<SignaturePackSync, bool>(
+  SignaturePackSync.new,
+);
 
 /// The bundled packs in feed order (`index.json`). Empty while loading or
 /// when unavailable.
