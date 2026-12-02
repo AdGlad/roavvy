@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/roavvy_colours.dart';
-import '../cards/card_type_picker_screen.dart';
 
 /// Emoji shown per level label on the level-up sheet.
 const _kLevelEmoji = {
@@ -22,8 +21,9 @@ const _kLevelEmoji = {
 /// Shown from [ScanSummaryScreen] via [LevelUpSheet.show] when
 /// `xpState.level > lastShownLevel` (ADR-094).
 ///
-/// "Create a travel card" navigates to [CardGeneratorScreen].
-/// "Later" dismisses without action.
+/// A celebration only: "Continue" closes it and the scan flow goes on to the
+/// country celebration and the new countries' tee offer ("Wear it", M222).
+/// It no longer offers a travel card.
 class LevelUpSheet extends StatelessWidget {
   const LevelUpSheet({super.key, required this.levelLabel});
 
@@ -95,36 +95,16 @@ class LevelUpSheet extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const CardTypePickerScreen(),
-                          ),
-                        );
-                      },
+                      key: const Key('level-up-continue'),
+                      onPressed: () => Navigator.of(context).pop(),
                       style: FilledButton.styleFrom(
                         backgroundColor: RoavvyColours.roavvyCoral,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                      icon: const Icon(Icons.style_outlined),
-                      label: const Text('Create a travel card'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: RoavvyColours.roavvyGold,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Later'),
+                      icon: const Icon(Icons.celebration_outlined),
+                      label: const Text('Continue'),
                     ),
                   ),
                 ],

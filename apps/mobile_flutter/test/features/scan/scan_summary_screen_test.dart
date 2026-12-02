@@ -104,9 +104,9 @@ void main() {
       },
     );
 
-    testWidgets('shows Explore your map CTA', (tester) async {
+    testWidgets('shows the Celebrate CTA', (tester) async {
       await pumpSummary(tester, newCountries: [_country('GB')]);
-      expect(find.text('Explore your map'), findsOneWidget);
+      expect(find.text('Celebrate'), findsOneWidget);
     });
 
     testWidgets('CTA calls onDone when newCodes is empty', (tester) async {
@@ -117,7 +117,7 @@ void main() {
         newCodes: const [],
         onDone: () => called = true,
       );
-      await tester.tap(find.text('Explore your map'));
+      await tester.tap(find.text('Celebrate'));
       await tester.pump();
       expect(called, isTrue);
     });
@@ -251,7 +251,7 @@ void main() {
         find.textContaining('Get a poster with your new discoveries'),
         findsNothing,
       );
-      expect(find.textContaining('Create a travel card'), findsOneWidget);
+      expect(find.textContaining('Create a travel card'), findsNothing);
     });
 
     testWidgets('shows Get a poster CTA in State A', (tester) async {
@@ -276,14 +276,15 @@ void main() {
     });
   });
 
-  group('ScanSummaryScreen — card creation nudge (M40)', () {
-    testWidgets('shows Create a travel card CTA in State A', (tester) async {
+  group('ScanSummaryScreen — no travel-card nudge (celebrate, then tee)', () {
+    testWidgets('no Create a travel card CTA in State A', (tester) async {
       await pumpSummary(
         tester,
         newCountries: [_country('GB')],
         newCodes: ['GB'],
       );
-      expect(find.text('Create a travel card →'), findsOneWidget);
+      expect(find.text('Create a travel card →'), findsNothing);
+      expect(find.byKey(const Key('scan-celebrate')), findsOneWidget);
     });
 
     testWidgets('Create a travel card CTA not shown in State B', (
