@@ -93,6 +93,7 @@ void main(List<String> args) {
       countries: 2,
       notes: 'Two countries in one heart (M210, ADR-185): A in the left lobe, '
           'B in the right, scribbled dry-brush edge, light scratches. '
+          'Three to five countries cut it into equal-area slices (M239). '
           'Style reference only: ~/Downloads/1-heart-2-countries.jpg.',
       base: _base(sharedHeart, Orientation.square).toJson()..remove('recipeId'),
       envelope: VariationEnvelope.fromJson(const {
@@ -111,7 +112,9 @@ void main(List<String> args) {
       status: SignatureStatus.draft,
       countries: 2,
       notes: 'Two hearts side by side, one flag each (M211, ADR-185), '
-          'brushed edges and dry streaks. Style reference only: '
+          'brushed edges and dry streaks. Three to six countries make a row '
+          'of hearts with alternating tilt, two rows beyond three (M239). '
+          'Style reference only: '
           '~/Downloads/two-hearts-1.jpeg.',
       base: _base(twinHearts, Orientation.landscape).toJson()
         ..remove('recipeId'),
