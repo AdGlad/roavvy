@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../determinism/deterministic_rng.dart';
 import '../geo/flag_focus.dart';
 import 'brush_stroke.dart';
 import 'design_recipe.dart';
@@ -256,8 +257,23 @@ class SplitFlagPlacement {
   List<(double, double)> get flagPolygon => [for (final p in region) toFlag(p)];
 }
 
+/// One seam of a [SplitPairLayout]: its x at mid height ([position], a
+/// fraction of the block width), its signed travel from top to bottom
+/// ([slant]) and, for a curtain, how much it eases out ([curve]).
+class SplitSeamLine {
+  const SplitSeamLine(this.position, this.slant, this.curve);
+
+  final double position, slant, curve;
+}
+
 /// The resolved layout of a [SplitPair] on a canvas: pure maths shared by
 /// the renderer and pair QA ([PairGeometry]), so both agree exactly.
+///
+/// K flags (K = `content.flags.length`, at least 2) sit in K regions of one
+/// block, in order from the left, separated by K − 1 [seams] (M238). Region
+/// `i` lies between seam `i − 1` and seam `i`; the first and last regions run
+/// to the block's sides. At K = 2 this is exactly the two-country layout
+/// (one seam, the focus rule below); for K > 2 see [_manySeams].
 ///
 /// All flags are 4:3 in the bundled set; [flagAspect] is that constant (the
 /// renderer passes the measured aspect, which is the same).
@@ -271,6 +287,7 @@ class SplitPairLayout {
     required this.blockHeight,
     required this.slant,
     required this.params,
+    required this.seams,
     required this.flags,
   });
 
@@ -282,54 +299,89 @@ class SplitPairLayout {
   final double canvasWidth, canvasHeight;
   final double blockLeft, blockTop, blockWidth, blockHeight;
 
-  /// The signed seam travel actually used (after the focus rule).
+  /// The signed seam travel actually used (after the focus rule); the first
+  /// seam's.
   final double slant;
   final SplitPair params;
+
+  /// The K − 1 seams, left to right (one for two flags).
+  final List<SplitSeamLine> seams;
   final List<SplitFlagPlacement> flags;
 
-  /// Lays out [recipe] (two flags + `splitPair`) on a [w]×[h] canvas. Null
-  /// when the recipe is not a split pair of two flags.
+  /// Number of flags (regions).
+  int get count => seams.length + 1;
+
+  /// Lays out [recipe] (K ≥ 2 flags + `splitPair`) on a [w]×[h] canvas. Null
+  /// when the recipe is not a split pair of at least two flags. [aspects]
+  /// (one per flag) overrides [aspectA]/[aspectB]; missing ones are
+  /// [flagAspect].
   static SplitPairLayout? of(DesignRecipe recipe, double w, double h,
-      {double aspectA = flagAspect, double aspectB = flagAspect}) {
+      {double aspectA = flagAspect,
+      double aspectB = flagAspect,
+      List<double>? aspects}) {
     final p = recipe.splitPair;
     final codes = recipe.content.flags;
     if (p == null || codes.length < 2) return null;
-    final a = codes[0].code, b = codes[1].code;
-    final fa = FlagFocus.of(a), fb = FlagFocus.of(b);
+    final k = codes.length;
+    final asp = [
+      for (var i = 0; i < k; i++)
+        aspects != null && i < aspects.length
+            ? aspects[i]
+            : i == 0
+                ? aspectA
+                : i == 1
+                    ? aspectB
+                    : flagAspect,
+    ];
+    final foci = [for (final c in codes) FlagFocus.of(c.code)];
 
-    // Focus rule: the top goes to the flag that needs it.
-    const high = 0.45;
-    final needA = _needsTop(fa, p.rotateFlags, high);
-    final needB = _needsTop(fb, p.rotateFlags, high);
-    var slant = p.seam == SplitSeam.straight ? 0.0 : p.seamSlant;
-    var blockAspect = p.blockAspect;
-    var position = p.seamPosition;
-    if (needA && !needB) {
-      slant = slant.abs();
-    } else if (needB && !needA) {
-      slant = -slant.abs();
-    } else if (needA && needB && !p.rotateFlags) {
-      slant = 0;
-      position = 0.5;
-      blockAspect = math.max(blockAspect, 1.1);
-    } else if (p.seamFlip) {
-      slant = -slant;
-    }
-    // A wide canton (an ensign's Union Jack) needs the block a little wider
-    // to fit the top of its half.
-    if (needA != needB && !p.rotateFlags) {
-      final e = (needA ? fa : fb).emblem!;
-      // The half's narrowest share of the block over the canton's rows.
-      var share = 1.0;
-      for (var i = 0; i <= 10; i++) {
-        final x = _seamX(
-            p.seam, position, slant, p.seamCurve, e.top + e.height * i / 10);
-        share = math.min(share, needA ? x : 1 - x);
+    double slant, blockAspect, position;
+    List<SplitSeamLine> seams;
+    if (k == 2) {
+      // Two flags: the original rule, unchanged.
+      final fa = foci[0], fb = foci[1];
+      final aspectA = asp[0], aspectB = asp[1];
+      // Focus rule: the top goes to the flag that needs it.
+      const high = 0.45;
+      final needA = _needsTop(fa, p.rotateFlags, high);
+      final needB = _needsTop(fb, p.rotateFlags, high);
+      slant = p.seam == SplitSeam.straight ? 0.0 : p.seamSlant;
+      blockAspect = p.blockAspect;
+      position = p.seamPosition;
+      if (needA && !needB) {
+        slant = slant.abs();
+      } else if (needB && !needA) {
+        slant = -slant.abs();
+      } else if (needA && needB && !p.rotateFlags) {
+        slant = 0;
+        position = 0.5;
+        blockAspect = math.max(blockAspect, 1.1);
+      } else if (p.seamFlip) {
+        slant = -slant;
       }
-      if (share > 0) {
-        final want = e.width * (needA ? aspectA : aspectB) * 0.7 / share;
-        blockAspect = math.max(blockAspect, math.min(want, 1.15));
+      // A wide canton (an ensign's Union Jack) needs the block a little
+      // wider to fit the top of its half.
+      if (needA != needB && !p.rotateFlags) {
+        final e = (needA ? fa : fb).emblem!;
+        // The half's narrowest share of the block over the canton's rows.
+        var share = 1.0;
+        for (var i = 0; i <= 10; i++) {
+          final x = _seamX(
+              p.seam, position, slant, p.seamCurve, e.top + e.height * i / 10);
+          share = math.min(share, needA ? x : 1 - x);
+        }
+        if (share > 0) {
+          final want = e.width * (needA ? aspectA : aspectB) * 0.7 / share;
+          blockAspect = math.max(blockAspect, math.min(want, 1.15));
+        }
       }
+      seams = [SplitSeamLine(position, slant, p.seamCurve)];
+    } else {
+      final many = _manySeams(p, foci, asp, recipe.seed);
+      slant = many.slant;
+      blockAspect = many.blockAspect;
+      seams = many.seams;
+      position = p.seamPosition;
     }
 
     // Block, centred.
@@ -370,11 +422,12 @@ class SplitPairLayout {
         fade: p.fade,
         brush: p.brush,
       ),
+      seams: seams,
       flags: const [],
     );
     final flags = [
-      layout._place(0, a, fa, aspectA),
-      layout._place(1, b, fb, aspectB),
+      for (var i = 0; i < k; i++)
+        layout._place(i, codes[i].code, foci[i], asp[i]),
     ];
     return SplitPairLayout._(
       canvasWidth: w,
@@ -385,8 +438,151 @@ class SplitPairLayout {
       blockHeight: bh,
       slant: slant,
       params: layout.params,
+      seams: seams,
       flags: flags,
     );
+  }
+
+  /// The seams for K > 2 flags (M238):
+  ///  * every seam has the pack's shape (seam kind, curve, slant), so the
+  ///    regions read as one cut repeated; the curtain's travel is scaled to
+  ///    the strip width (2.4 / K of it) so an end strip never thins to a
+  ///    sliver;
+  ///  * seams are spread for a fair share each: a curtain's seam i sits at
+  ///    i / K, a diagonal's where it leaves i / K of the block's area to its
+  ///    left (its corner bands are triangles); [SplitPair.seamPosition]'s
+  ///    offset from 0.5 shifts every seam by its share (2 / K of it);
+  ///  * the focus rule reads the end flags: the top goes to the first or
+  ///    last flag when only it has a canton; when both do (unturned), the
+  ///    seams stand straight; else [SplitPair.seamFlip];
+  ///  * a curtain's seams vary a little, deterministically from the seed
+  ///    (position, travel, curve), so the cut looks hand-made; a variation
+  ///    that would make any strip's narrowest point 10% narrower than the
+  ///    even layout's is dropped;
+  ///  * the block widens (up to 1.15 + 0.1 per extra flag) when a canton
+  ///    flag's strip is too narrow for its canton, like the two-flag rule.
+  static ({
+    double slant,
+    double blockAspect,
+    List<SplitSeamLine> seams
+  }) _manySeams(SplitPair p, List<FlagFocus> foci, List<double> asp, int seed) {
+    final k = foci.length;
+    const high = 0.45;
+    final rot = p.rotateFlags;
+    final needFirst = _needsTop(foci.first, rot, high);
+    final needLast = _needsTop(foci.last, rot, high);
+    final curtain = p.seam == SplitSeam.curtain;
+    var slant = p.seam == SplitSeam.straight
+        ? 0.0
+        : curtain
+            ? p.seamSlant * math.min(1.0, 2.4 / k)
+            : p.seamSlant * math.min(1.0, 3 / k);
+    if (needFirst && !needLast) {
+      slant = slant.abs();
+    } else if (needLast && !needFirst) {
+      slant = -slant.abs();
+    } else if (needFirst && needLast && !rot) {
+      slant = 0;
+    } else if (p.seamFlip) {
+      slant = -slant;
+    }
+    final d = p.seamPosition - 0.5;
+    final plain = <SplitSeamLine>[
+      for (var i = 1; i < k; i++)
+        SplitSeamLine(
+          p.seam == SplitSeam.diagonal
+              ? _equalArea(i / k + d * 2 / k, slant)
+              : i / k + d * 2 / k,
+          slant,
+          p.seamCurve,
+        ),
+    ];
+    var seams = plain;
+    if (curtain && slant != 0) {
+      final rng = DeterministicRng.stream(seed, 'splitSeams:$k');
+      final varied = <SplitSeamLine>[
+        for (final s in plain)
+          SplitSeamLine(
+            s.position + rng.nextRange(-1, 1) * 0.08 / k,
+            s.slant * (1 + rng.nextRange(-1, 1) * 0.12),
+            (s.curve + rng.nextRange(-1, 1) * 0.15).clamp(0.0, 2.0),
+          ),
+      ];
+      if (_minShare(p.seam, varied) >= 0.9 * _minShare(p.seam, plain)) {
+        seams = varied;
+      }
+    }
+
+    // Wider blocks for more flags, so each strip still shows a good part of
+    // its flag (a strip shows about blockAspect / (4/3 · K) of a flag).
+    var blockAspect =
+        math.max(p.blockAspect, (rot ? _rotAspectPer : _aspectPer) * k);
+    if (!rot) {
+      final cap = blockAspect + 0.15;
+      for (var i = 0; i < k; i++) {
+        if (!_needsTop(foci[i], rot, high)) continue;
+        final e = foci[i].emblem!;
+        var share = 1.0;
+        for (var j = 0; j <= 10; j++) {
+          final t = e.top + e.height * j / 10;
+          final l = i == 0 ? 0.0 : _lineX(p.seam, seams[i - 1], t);
+          final r = i == k - 1 ? 1.0 : _lineX(p.seam, seams[i], t);
+          share = math.min(share, r.clamp(0.0, 1.0) - l.clamp(0.0, 1.0));
+        }
+        if (share > 0) {
+          final want = e.width * asp[i] * 0.7 / share;
+          blockAspect = math.max(blockAspect, math.min(want, cap));
+        }
+      }
+    }
+    return (slant: slant, blockAspect: blockAspect, seams: seams);
+  }
+
+  /// Block aspect per flag for K > 2 (unturned / turned flags).
+  static const double _aspectPer = 0.3, _rotAspectPer = 0.2;
+
+  static double _lineX(SplitSeam seam, SplitSeamLine s, double t) =>
+      _seamX(seam, s.position, s.slant, s.curve, t);
+
+  /// The narrowest any region gets (block-width fraction) along its height.
+  static double _minShare(SplitSeam seam, List<SplitSeamLine> seams) {
+    var v = double.infinity;
+    for (var j = 0; j <= 24; j++) {
+      final t = j / 24;
+      var prev = 0.0;
+      for (final s in seams) {
+        final x = _lineX(seam, s, t).clamp(0.0, 1.0);
+        v = math.min(v, x - prev);
+        prev = x;
+      }
+      v = math.min(v, 1 - prev);
+    }
+    return v;
+  }
+
+  /// The mid-height x of a diagonal seam with travel [slant] that leaves
+  /// [target] of the block's area to its left.
+  static double _equalArea(double target, double slant) {
+    double area(double pos) {
+      const n = 96;
+      var a = 0.0;
+      for (var j = 0; j < n; j++) {
+        final t = (j + 0.5) / n;
+        a += (pos + slant * (0.5 - t)).clamp(0.0, 1.0);
+      }
+      return a / n;
+    }
+
+    var lo = -1.0, hi = 2.0;
+    for (var i = 0; i < 40; i++) {
+      final mid = (lo + hi) / 2;
+      if (area(mid) < target) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return (lo + hi) / 2;
   }
 
   static bool _needsTop(FlagFocus f, bool rotated, double high) {
@@ -397,10 +593,15 @@ class SplitPairLayout {
     return f.focusY < high && e.height < 0.8;
   }
 
-  /// The seam's x (fraction of block width) at block height [t] (0 top … 1
-  /// bottom).
-  double seamAt(double t) =>
-      _seamX(params.seam, params.seamPosition, slant, params.seamCurve, t);
+  /// The first seam's x (fraction of block width) at block height [t] (0 top
+  /// … 1 bottom).
+  double seamAt(double t) => seamXAt(0, t);
+
+  /// Seam [i]'s x (fraction of block width) at block height [t].
+  double seamXAt(int i, double t) {
+    final s = seams[i];
+    return _seamX(params.seam, s.position, s.slant, s.curve, t);
+  }
 
   static double _seamX(
       SplitSeam seam, double position, double slant, double curve, double t) {
@@ -417,27 +618,30 @@ class SplitPairLayout {
     }
   }
 
-  /// The seam polyline in canvas pixels, top to bottom.
-  List<(double, double)> get seamPoints => [
-        for (var i = 0; i <= seamSamples; i++)
+  /// The first seam's polyline in canvas pixels, top to bottom.
+  List<(double, double)> get seamPoints => seamPointsOf(0);
+
+  /// Seam [i]'s polyline in canvas pixels, top to bottom.
+  List<(double, double)> seamPointsOf(int i) => [
+        for (var j = 0; j <= seamSamples; j++)
           (
-            blockLeft + seamAt(i / seamSamples) * blockWidth,
-            blockTop + i / seamSamples * blockHeight,
+            blockLeft + seamXAt(i, j / seamSamples) * blockWidth,
+            blockTop + j / seamSamples * blockHeight,
           ),
       ];
 
-  double get _minSeam {
+  double _minSeam(int i) {
     var v = double.infinity;
-    for (var i = 0; i <= seamSamples; i++) {
-      v = math.min(v, seamAt(i / seamSamples));
+    for (var j = 0; j <= seamSamples; j++) {
+      v = math.min(v, seamXAt(i, j / seamSamples));
     }
     return v;
   }
 
-  double get _maxSeam {
+  double _maxSeam(int i) {
     var v = -double.infinity;
-    for (var i = 0; i <= seamSamples; i++) {
-      v = math.max(v, seamAt(i / seamSamples));
+    for (var j = 0; j <= seamSamples; j++) {
+      v = math.max(v, seamXAt(i, j / seamSamples));
     }
     return v;
   }
@@ -445,45 +649,68 @@ class SplitPairLayout {
   /// Half the explicit gap, in block-width fractions.
   double get _halfGap => params.seamGap / 2;
 
-  /// Slot [slot]'s half of the block (canvas pixels).
-  List<(double, double)> regionOf(int slot, {double gap = -1}) {
-    final hg = gap < 0 ? _halfGap : gap / 2;
+  /// Slot [slot]'s region of the block (canvas pixels). [gaps] (one per
+  /// seam) overrides [gap], which overrides [SplitPair.seamGap].
+  List<(double, double)> regionOf(int slot,
+      {double gap = -1, List<double>? gaps}) {
+    double hgOf(int i) =>
+        gaps != null ? gaps[i] / 2 : (gap < 0 ? _halfGap : gap / 2);
     final bl = blockLeft, bt = blockTop, bw = blockWidth, bh = blockHeight;
-    final seam = [
-      for (var i = 0; i <= seamSamples; i++)
-        (i / seamSamples, seamAt(i / seamSamples)),
-    ];
+    List<(double, double)> seam(int i) => [
+          for (var j = 0; j <= seamSamples; j++)
+            (j / seamSamples, seamXAt(i, j / seamSamples)),
+        ];
+    final last = seams.length;
     if (slot == 0) {
+      final hg = hgOf(0);
       return [
         (bl, bt),
-        for (final (t, x) in seam)
+        for (final (t, x) in seam(0))
           (bl + (x - hg).clamp(0.0, 1.0) * bw, bt + t * bh),
         (bl, bt + bh),
       ];
     }
+    if (slot == last) {
+      final hg = hgOf(slot - 1);
+      return [
+        for (final (t, x) in seam(slot - 1))
+          (bl + (x + hg).clamp(0.0, 1.0) * bw, bt + t * bh),
+        (bl + bw, bt + bh),
+        (bl + bw, bt),
+      ];
+    }
+    final hl = hgOf(slot - 1), hr = hgOf(slot);
     return [
-      for (final (t, x) in seam)
-        (bl + (x + hg).clamp(0.0, 1.0) * bw, bt + t * bh),
-      (bl + bw, bt + bh),
-      (bl + bw, bt),
+      for (final (t, x) in seam(slot - 1))
+        (bl + (x + hl).clamp(0.0, 1.0) * bw, bt + t * bh),
+      for (final (t, x) in seam(slot).reversed)
+        (bl + (x - hr).clamp(0.0, 1.0) * bw, bt + t * bh),
     ];
   }
 
   SplitFlagPlacement _place(int slot, String code, FlagFocus f, double aspect) {
     final rot = params.rotateFlags;
-    // Turned flags: the hoist goes to the end of the block where this half is
-    // widest when the flag's emblem sits at the hoist (a canton, a hoist
+    final last = seams.length;
+    // Turned flags: the hoist goes to the end of the block where this region
+    // is widest when the flag's emblem sits at the hoist (a canton, a hoist
     // triangle); otherwise clockwise, the hoist at the top.
     final hoistEmblem = f.emblem != null && f.focusX < 0.45;
-    final topWide = slot == 0 ? slant > 0 : slant < 0;
+    final topWide = slot == 0
+        ? seams[0].slant > 0
+        : slot == last
+            ? seams[slot - 1].slant < 0
+            : _width(slot, 0.1) > _width(slot, 0.9) + 1e-9;
     final ccw = rot && hoistEmblem && !topWide;
     // Drawn size in "units" before scaling: unrotated r×1, rotated 1×r.
     final w0 = rot ? 1.0 : aspect, h0 = rot ? aspect : 1.0;
     final bl = blockLeft, bt = blockTop, bw = blockWidth, bh = blockHeight;
     final hg = _halfGap;
     // Horizontal extent the flag must cover (canvas px).
-    final c0 = slot == 0 ? bl : bl + (_minSeam + hg).clamp(0.0, 1.0) * bw;
-    final c1 = slot == 0 ? bl + (_maxSeam - hg).clamp(0.0, 1.0) * bw : bl + bw;
+    final c0 =
+        slot == 0 ? bl : bl + (_minSeam(slot - 1) + hg).clamp(0.0, 1.0) * bw;
+    final c1 = slot == last
+        ? bl + bw
+        : bl + (_maxSeam(slot) - hg).clamp(0.0, 1.0) * bw;
     var s = math.max(bh / h0, (c1 - c0) / w0);
     var dw = s * w0, dh = s * h0;
 
@@ -503,12 +730,15 @@ class SplitPairLayout {
       (ex0, ex1, ey0, ey1) = (1 - e.bottom, 1 - e.top, e.left, e.right);
     }
 
-    // The half's horizontal span (canvas px) at block height t.
+    // The region's horizontal span (canvas px) at block height t.
     (double, double) spanAt(double t) {
-      final x = seamAt(t);
-      return slot == 0
-          ? (bl, bl + (x - hg).clamp(0.0, 1.0) * bw)
-          : (bl + (x + hg).clamp(0.0, 1.0) * bw, bl + bw);
+      final l = slot == 0
+          ? bl
+          : bl + (seamXAt(slot - 1, t) + hg).clamp(0.0, 1.0) * bw;
+      final r = slot == last
+          ? bl + bw
+          : bl + (seamXAt(slot, t) - hg).clamp(0.0, 1.0) * bw;
+      return (l, r);
     }
 
     var top = _clamp(bt + bh / 2 - fdy * dh, bt + bh - dh, bt);
@@ -537,7 +767,7 @@ class SplitPairLayout {
       return at(_clamp(fl - wl * dw, c1 - dw, c0));
     }
 
-    // Share of the protected box inside the half, averaged over its rows.
+    // Share of the protected box inside the region, averaged over its rows.
     double visible(double left, double top, double dw, double dh) {
       final eL = left + ex0 * dw, eR = left + ex1 * dw;
       if (eR <= eL) return 1;
@@ -575,7 +805,7 @@ class SplitPairLayout {
     final bestCovered = best, bestCoveredVis = bestVis;
 
     // 2. Uncovered: the protected box centred in its rows' mean span; the
-    //    renderer extends an opaque flag's edge into the rest of the half.
+    //    renderer extends an opaque flag's edge into the rest of the region.
     var ml = 0.0, mr = 0.0;
     var nl = double.infinity;
     var nr = -double.infinity;
@@ -593,12 +823,41 @@ class SplitPairLayout {
     if (visible(centred, top, dw, dh) >= good) return at(centred);
     // Still above the QA minimum while covering: better than shrinking.
     if (bestCoveredVis >= 0.74) return at(bestCovered);
+    // Three or more flags: a narrow strip can't hold a whole emblem, and a
+    // shrunk flag leaves bare garment in the middle of the block; every flag
+    // keeps covering its region, placed to show the most of its emblem.
+    // A larger flag, slid both ways, can bring the emblem into a slanted
+    // region (a turned canton in a diagonal band); taken only when it shows
+    // clearly more of it.
+    if (seams.length > 1) {
+      var bs = s, bl0 = bestCovered, bt0 = top, bv = bestCoveredVis;
+      for (final grow in const [1.25, 1.5, 1.8]) {
+        final sc = s * grow, dwc = sc * w0, dhc = sc * h0;
+        final l0 = math.min(c1 - dwc, c0), l1 = math.max(c1 - dwc, c0);
+        final t0 = math.min(bt + bh - dhc, bt),
+            t1 = math.max(bt + bh - dhc, bt);
+        for (var i = 0; i <= 24; i++) {
+          for (var j = 0; j <= 12; j++) {
+            final l = l0 + (l1 - l0) * i / 24, tp = t0 + (t1 - t0) * j / 12;
+            final v = visible(l, tp, dwc, dhc);
+            if (v > bv + 0.05) {
+              (bs, bl0, bt0, bv) = (sc, l, tp, v);
+            }
+          }
+        }
+      }
+      s = bs;
+      dw = s * w0;
+      dh = s * h0;
+      top = bt0;
+      return at(bl0);
+    }
 
-    // 3. Too wide for the half (Switzerland's cross, Nepal's pennant):
+    // 3. Too wide for the region (Switzerland's cross, Nepal's pennant):
     //    shrink the flag until the box fits the narrowest of its rows. The
-    //    box's height is tried along the block (a diagonal half is much wider
-    //    at one end), keeping the placement that allows the largest flag;
-    //    rows are re-measured at the new size (they move as it shrinks).
+    //    box's height is tried along the block (a diagonal region is much
+    //    wider at one end), keeping the placement that allows the largest
+    //    flag; rows are re-measured at the new size (they move as it shrinks).
     final ew = ex1 - ex0;
     var left = 0.0;
     (double, double) narrowest(double top, double dh) {
@@ -668,6 +927,10 @@ class SplitPairLayout {
     left = (nl + nr) / 2 - (ex0 + ex1) / 2 * dw;
     return at(left);
   }
+
+  /// A middle region's width (block-width fraction) at block height [t].
+  double _width(int slot, double t) =>
+      seamXAt(slot, t).clamp(0.0, 1.0) - seamXAt(slot - 1, t).clamp(0.0, 1.0);
 
   /// [v] clamped to [lo, hi]; tolerant of [lo] > [hi] by float error (then
   /// the midpoint).

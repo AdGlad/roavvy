@@ -23,6 +23,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// pair checks; PAIRS=us+co,fr+it renders those pairs instead.
 /// List packs (`"countries": "n"`, M214) sheet the sample lists (3, 6, 12,
 /// 24, 48 countries); LISTS=us,fr,jp;de,it renders those lists instead.
+/// Group packs (two-country designs for any count, M237/M240) sheet the 32
+/// sample pairs plus two lists per count up to their maximum;
+/// GROUPS=gr,it,es;us,co,mx,br renders those groups instead (LISTS= and, as
+/// two-country lists, PAIRS= also work). See SignatureSweep.cliKeys.
 /// PACK_FILE=path/to/x.pack.json sheets a pack that is not in the bundle yet.
 /// Output: design_studio/contact_sheets/signature/PACK/LABEL/.
 void main() {
@@ -39,23 +43,7 @@ void main() {
       final pack = packFile != null
           ? SignaturePackCodec.decode(File(packFile).readAsStringSync())
           : io.load(packId!);
-      List<String>? list(String name) => env[name]
-          ?.split(',')
-          .map((s) => s.trim().toLowerCase())
-          .where((s) => s.isNotEmpty)
-          .toList();
-      // List packs (countries: "n", M214) sheet the sample lists (3, 6, 12,
-      // 24, 48 countries); LISTS=us,fr,jp;de,it renders those lists instead.
-      final lists = env['LISTS']
-          ?.split(';')
-          .map((s) => s.trim().toLowerCase())
-          .where((s) => s.isNotEmpty)
-          .toList();
-      final countries = pack.isList
-          ? (lists ?? SignatureSweep.keysFor(pack, source.codes()))
-          : pack.isPair
-          ? (list('PAIRS') ?? SignatureSweep.keysFor(pack, source.codes()))
-          : (list('COUNTRIES') ?? source.codes());
+      final countries = SignatureSweep.cliKeys(pack, env, source.codes());
       final variations = int.tryParse(env['VARIATIONS'] ?? '') ?? 0;
       final label = env['LABEL'] ?? 'review-${SignatureIO.timestamp()}';
       // LONG_SIDE = preview size in px (default 375) for a closer look.

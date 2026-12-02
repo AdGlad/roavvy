@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../geo/flag_focus.dart';
 import '../recipe/design_recipe.dart';
 import 'heart_pair_layout.dart';
@@ -89,6 +91,68 @@ class PairSeam {
   }
 }
 
+/// One country's part of a group design (M240), in the artwork's normalised
+/// space: the points inside EVERY polygon of [clips] (e.g. a shared heart's
+/// outline and the slice's side of its seams).
+class GroupRegion {
+  const GroupRegion({
+    required this.slot,
+    required this.code,
+    required this.clips,
+  });
+
+  final int slot;
+  final String code;
+  final List<List<(double, double)>> clips;
+
+  /// The x-intervals of the region on the horizontal line at [y], sorted.
+  List<(double, double)> intervalsAt(double y) {
+    List<(double, double)>? acc;
+    for (final poly in clips) {
+      final xs = <double>[];
+      for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        final (xi, yi) = poly[i];
+        final (xj, yj) = poly[j];
+        if ((yi > y) != (yj > y)) {
+          xs.add((xj - xi) * (y - yi) / (yj - yi) + xi);
+        }
+      }
+      xs.sort();
+      final spans = <(double, double)>[
+        for (var k = 0; k + 1 < xs.length; k += 2) (xs[k], xs[k + 1]),
+      ];
+      acc = acc == null ? spans : _intersect(acc, spans);
+      if (acc.isEmpty) return const [];
+    }
+    return acc ?? const [];
+  }
+
+  /// Whether ([x], [y]) is inside the region.
+  bool contains(double x, double y) {
+    for (final (a, b) in intervalsAt(y)) {
+      if (x >= a && x < b) return true;
+    }
+    return false;
+  }
+
+  static List<(double, double)> _intersect(
+      List<(double, double)> a, List<(double, double)> b) {
+    final out = <(double, double)>[];
+    var i = 0, j = 0;
+    while (i < a.length && j < b.length) {
+      final lo = math.max(a[i].$1, b[j].$1);
+      final hi = math.min(a[i].$2, b[j].$2);
+      if (hi > lo) out.add((lo, hi));
+      if (a[i].$2 < b[j].$2) {
+        i++;
+      } else {
+        j++;
+      }
+    }
+    return out;
+  }
+}
+
 /// What a pair composition reports about its geometry so pair QA can check
 /// it (ADR-185 §4): which part of each flag is shown, and where the seam is.
 ///
@@ -96,11 +160,33 @@ class PairSeam {
 /// same recipe always reports the same crops. A composition that lays out two
 /// flags adds its family to [of]; until then QA falls back to a vertical seam
 /// through the middle and skips the emblem check.
+///
+/// Group designs (K ≥ 3 countries, M240) also report one [GroupRegion] per
+/// country ([regions]) and the K − 1 seams between neighbours ([seams]);
+/// [seam] is then the first of them.
 class PairGeometry {
-  const PairGeometry({required this.crops, this.seam});
+  const PairGeometry({
+    required this.crops,
+    this.seam,
+    this.allSeams,
+    this.regions,
+  });
 
   final List<FlagCrop> crops;
   final PairSeam? seam;
+
+  /// Every seam, left to right (K − 1 for K regions); null = just [seam].
+  final List<PairSeam>? allSeams;
+
+  /// Each country's region in artwork space, in list order; null when the
+  /// composition does not report them (then QA splits by [seams]).
+  final List<GroupRegion>? regions;
+
+  /// The seams between neighbouring regions, left to right.
+  List<PairSeam> get seams => allSeams ?? [if (seam != null) seam!];
+
+  /// How many countries the geometry lays out.
+  int get count => regions?.length ?? crops.length;
 
   /// The geometry [recipe] draws, or null when its composition does not
   /// report one (single-flag designs, and pair compositions not yet wired).
@@ -108,12 +194,87 @@ class PairGeometry {
     // Shared Heart / Twin Hearts (M210/M211).
     final hearts = HeartPairLayout.ofRecipe(recipe);
     if (hearts != null) {
+      if (hearts.slots.length > 2) return _heartGroup(hearts, recipe);
       return hearts.toPairGeometry(scale: recipe.composition.sizeClass.scale);
     }
     return switch (recipe.composition.family) {
       DesignFamily.splitPair => _splitPair(recipe),
       _ => null,
     };
+  }
+
+  /// The seams between neighbouring [regions] (i and i + 1), traced row by
+  /// row: where region i + 1 begins (the later flag is drawn over the one
+  /// before), or the middle of the channel when they never touch. A pair of
+  /// neighbours that share no row (e.g. the end of one row of hearts and the
+  /// start of the next) has no seam.
+  static List<PairSeam> seamsFromRegions(List<GroupRegion> regions,
+      {int rows = 200}) {
+    final seams = <PairSeam>[];
+    for (var i = 0; i + 1 < regions.length; i++) {
+      final pts = <(double, double)>[];
+      var minGap = double.infinity;
+      for (var r = 0; r < rows; r++) {
+        final y = (r + 0.5) / rows;
+        final a = regions[i].intervalsAt(y);
+        final b = regions[i + 1].intervalsAt(y);
+        if (a.isEmpty || b.isEmpty) continue;
+        final aMax = a.last.$2, bMin = b.first.$1;
+        final g = bMin - aMax;
+        pts.add((g > 0 ? (aMax + bMin) / 2 : bMin, y));
+        minGap = math.min(minGap, math.max(0, g));
+      }
+      if (pts.length < 2) continue;
+      seams.add(PairSeam(pts, gap: minGap > 0.002 ? minGap : 0));
+    }
+    return seams;
+  }
+
+  /// A group geometry from per-country regions: crops as given, seams traced
+  /// from the regions.
+  static PairGeometry group(List<FlagCrop> crops, List<GroupRegion> regions) {
+    final seams = seamsFromRegions(regions);
+    return PairGeometry(
+      crops: crops,
+      seam: seams.isEmpty ? null : seams.first,
+      allSeams: seams,
+      regions: regions,
+    );
+  }
+
+  /// Shared Heart / Twin Hearts with three or more slots (M239). Each region
+  /// is the slot's heart (turned about its pivot) cut by its slice.
+  // TODO(M239): use the layout's own K − 1 seam polylines once
+  // HeartPairLayout exposes them; until then they are traced from the slots.
+  static PairGeometry _heartGroup(HeartPairLayout l, DesignRecipe recipe) {
+    final scale = recipe.composition.sizeClass.scale;
+    (double, double) norm((double, double) p) => (
+          0.5 + (p.$1 / l.width - 0.5) * scale,
+          0.5 + (p.$2 / l.height - 0.5) * scale,
+        );
+    List<(double, double)> place(List<(double, double)> poly, HeartSlot s) {
+      final a = s.rotationDeg * math.pi / 180;
+      final c = math.cos(a), sn = math.sin(a);
+      final (px, py) = s.pivot;
+      return [
+        for (final (x, y) in poly)
+          norm((
+            px + (x - px) * c - (y - py) * sn,
+            py + (x - px) * sn + (y - py) * c
+          )),
+      ];
+    }
+
+    return group(
+      [for (final s in l.slots) s.crop()],
+      [
+        for (final s in l.slots)
+          GroupRegion(slot: s.slot, code: s.code, clips: [
+            place(s.heart, s),
+            if (s.region != null) place(s.region!, s),
+          ]),
+      ],
+    );
   }
 
   /// [SplitPairLayout] on a unit-height canvas of the recipe's shape. Only
@@ -123,7 +284,26 @@ class PairGeometry {
     final aspect = canvasAspectOf(recipe.composition.canvasOrientation);
     final layout = SplitPairLayout.of(recipe, aspect * 1000, 1000);
     if (layout == null) return null;
-    final seam = layout.renderSeam(recipe.composition.sizeClass.scale);
+    final scale = recipe.composition.sizeClass.scale;
+    if (layout.flags.length > 2) {
+      // TODO(M238): use the layout's own K − 1 seams (and their gaps) once
+      // SplitPairLayout exposes them; until then they are traced from the
+      // flags' regions.
+      (double, double) n((double, double) p) => (
+            0.5 + (p.$1 / layout.canvasWidth - 0.5) * scale,
+            0.5 + (p.$2 / layout.canvasHeight - 0.5) * scale,
+          );
+      return group(
+        [for (final f in layout.flags) _crop(f)],
+        [
+          for (final f in layout.flags)
+            GroupRegion(slot: f.slot, code: f.code, clips: [
+              [for (final p in f.region) n(p)]
+            ]),
+        ],
+      );
+    }
+    final seam = layout.renderSeam(scale);
     return PairGeometry(
       crops: [
         for (final f in layout.flags) _crop(f),
