@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:design_forge/design_forge.dart';
@@ -75,12 +76,17 @@ class SignatureScreenState extends State<SignatureScreen> {
   String _pairB = 'co';
   final List<String> _extraPairs = [];
 
+  // Group packs (M240): the countries picked, in order.
+  final List<String> _group = [];
+  final TextEditingController _groupAdd = TextEditingController();
+
   /// What the sheet shows: every country for a single pack, the sample
   /// pairs (plus any picked) for a pair pack.
   List<String> get _keys {
     final p = _pack;
     if (p == null) return const [];
     if (p.isList && !_picksPairs(p)) {
+      // List packs that are not group packs sheet their samples only.
       return SignatureSweep.keysFor(p, widget.codes);
     }
     if (!p.isPair && !p.isList) return widget.codes;
@@ -119,11 +125,19 @@ class SignatureScreenState extends State<SignatureScreen> {
   }
 
   /// Shows pair [key] in the sheet (adding it after the samples) and
-  /// inspects it.
+  /// inspects it. In a group pack this is [showList] of the two.
   @visibleForTesting
   void showPair(String a, String b) {
     final p = _pack;
     if (p == null || !_picksPairs(p)) return;
+    if (!p.isPair) {
+      setState(() {
+        _pairA = a;
+        _pairB = b;
+      });
+      showList([a, b]);
+      return;
+    }
     final SignaturePair pair;
     try {
       pair = SignaturePair(a, b);
@@ -141,6 +155,63 @@ class SignatureScreenState extends State<SignatureScreen> {
     _inspect(key);
   }
 
+  /// Shows the country list [codes] of a group pack in the sheet (adding it
+  /// after the samples), makes it the picker's list, and inspects it.
+  /// Refused, with a message, outside the pack's country bounds.
+  @visibleForTesting
+  void showList(List<String> codes) {
+    final p = _pack;
+    if (p == null || !SignatureSweep.isGroupPack(p)) return;
+    final SignatureList list;
+    try {
+      list = SignatureList(codes);
+    } on FormatException catch (e) {
+      _toast(e.message);
+      return;
+    }
+    if (!p.accepts(list.length)) {
+      _toast(
+        '${p.title} takes ${p.minCountries}–${p.maxCountries} countries, '
+        'not ${list.length}',
+      );
+      return;
+    }
+    final key = list.key;
+    setState(() {
+      _group
+        ..clear()
+        ..addAll(list.codes);
+      if (!_keys.contains(key)) _extraPairs.add(key);
+    });
+    _resweep();
+    _inspect(key);
+  }
+
+  /// The group picker's countries, in order.
+  @visibleForTesting
+  List<String> get group => List.unmodifiable(_group);
+
+  /// Adds [code] to the end of the group picker's list (no repeats, up to
+  /// the pack's maximum).
+  @visibleForTesting
+  void addToGroup(String code) {
+    final p = _pack;
+    if (p == null || _group.contains(code)) return;
+    if (_group.length >= p.maxCountries) {
+      _toast('${p.title} takes at most ${p.maxCountries} countries');
+      return;
+    }
+    setState(() => _group.add(code));
+  }
+
+  void _removeFromGroup(int i) => setState(() => _group.removeAt(i));
+
+  /// Moves the country at [from] to [to] in the group picker's list.
+  void _moveInGroup(int from, int to) {
+    if (to < 0 || to >= _group.length || from == to) return;
+    setState(() => _group.insert(to, _group.removeAt(from)));
+  }
+
   ui.Image? _inspectorImage;
   final Map<int, SweepCell> _variations = {};
   int _inspectorGen = 0;
@@ -155,6 +226,12 @@ class SignatureScreenState extends State<SignatureScreen> {
   List<String> get keys => _keys;
   @visibleForTesting
   String? get selected => _selected;
+
+  @override
+  void dispose() {
+    _groupAdd.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -184,6 +261,8 @@ class SignatureScreenState extends State<SignatureScreen> {
           _pairA = p.firstList.codes[0];
           _pairB = p.firstList.codes[1];
         }
+        _group.clear();
+        if (SignatureSweep.isGroupPack(p)) _group.addAll(p.firstList.codes);
       });
       _resweep();
     } on FormatException catch (e) {
@@ -858,7 +937,10 @@ class SignatureScreenState extends State<SignatureScreen> {
                 selected: {_filter},
                 onSelectionChanged: (s) => setState(() => _filter = s.first),
               ),
-              if (_picksPairs(p)) _pairPicker(),
+              if (p.isPair)
+                _pairPicker()
+              else if (SignatureSweep.isGroupPack(p))
+                _groupPicker(p),
               SizedBox(
                 width: 180,
                 child: TextField(
@@ -1043,6 +1125,137 @@ class SignatureScreenState extends State<SignatureScreen> {
     );
   }
 
+  /// The country-list picker of a group pack (M240): the picked countries
+  /// in order (drag, or ‹ › to move; × to remove), a searchable add box,
+  /// Reverse, and Show — enabled within the pack's country bounds.
+  Widget _groupPicker(SignatureRecipe p) {
+    const chipWidth = 140.0;
+    final canShow = p.accepts(_group.length);
+    final full = _group.length >= p.maxCountries;
+    Widget small(String key, IconData icon, String tip, VoidCallback? on) =>
+        IconButton(
+          key: ValueKey(key),
+          tooltip: tip,
+          onPressed: on,
+          icon: Icon(icon, size: 14),
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+        );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Countries (${p.minCountries}–${p.maxCountries}) ',
+          style: const TextStyle(fontSize: 12),
+        ),
+        if (_group.isNotEmpty)
+          SizedBox(
+            key: const ValueKey('group-list'),
+            height: 34,
+            width: math.min(_group.length, 5) * chipWidth,
+            child: ReorderableListView(
+              scrollDirection: Axis.horizontal,
+              buildDefaultDragHandles: false,
+              onReorder: (from, to) =>
+                  _moveInGroup(from, to > from ? to - 1 : to),
+              children: [
+                for (var i = 0; i < _group.length; i++)
+                  ReorderableDragStartListener(
+                    key: ValueKey('group-chip-${_group[i]}'),
+                    index: i,
+                    child: Container(
+                      width: chipWidth - 4,
+                      margin: const EdgeInsets.only(right: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.black26),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${i + 1} ${_group[i].toUpperCase()}',
+                              style: const TextStyle(fontSize: 12),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          small(
+                            'group-up-$i',
+                            Icons.chevron_left,
+                            'Earlier',
+                            i == 0 ? null : () => _moveInGroup(i, i - 1),
+                          ),
+                          small(
+                            'group-down-$i',
+                            Icons.chevron_right,
+                            'Later',
+                            i == _group.length - 1
+                                ? null
+                                : () => _moveInGroup(i, i + 1),
+                          ),
+                          small(
+                            'group-remove-$i',
+                            Icons.close,
+                            'Remove',
+                            () => _removeFromGroup(i),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(width: 4),
+        DropdownMenu<String>(
+          key: const ValueKey('group-add'),
+          controller: _groupAdd,
+          enabled: !full,
+          width: 190,
+          menuHeight: 420,
+          hintText: full ? 'Full' : 'Add country',
+          enableFilter: true,
+          requestFocusOnTap: true,
+          textStyle: const TextStyle(fontSize: 12),
+          inputDecorationTheme: const InputDecorationTheme(isDense: true),
+          dropdownMenuEntries: [
+            for (final c in widget.codes)
+              if (!_group.contains(c))
+                DropdownMenuEntry(
+                  value: c,
+                  label: '${c.toUpperCase()} ${widget.countryNames[c] ?? ''}',
+                ),
+          ],
+          onSelected: (v) {
+            if (v == null) return;
+            addToGroup(v);
+            _groupAdd.clear();
+          },
+        ),
+        IconButton(
+          key: const ValueKey('group-reverse'),
+          tooltip: 'Reverse',
+          onPressed: _group.length < 2
+              ? null
+              : () => setState(() {
+                  final r = _group.reversed.toList();
+                  _group
+                    ..clear()
+                    ..addAll(r);
+                }),
+          icon: const Icon(Icons.swap_horiz, size: 18),
+        ),
+        FilledButton.tonal(
+          key: const ValueKey('group-show'),
+          onPressed: canShow ? () => showList(List.of(_group)) : null,
+          child: const Text('Show'),
+        ),
+      ],
+    );
+  }
+
   // Right: selected country.
   Widget _inspector(SignatureRecipe p, String cc) {
     final cell = _cells[cc];
@@ -1069,6 +1282,14 @@ class SignatureScreenState extends State<SignatureScreen> {
                   showPair(codes[0], codes[1]);
                 },
                 icon: const Icon(Icons.swap_horiz),
+              ),
+            if (SignatureSweep.isGroupKey(p, cc))
+              TextButton.icon(
+                key: const ValueKey('inspect-reverse'),
+                onPressed: () =>
+                    showList(SignatureList.parse(cc).codes.reversed.toList()),
+                icon: const Icon(Icons.swap_horiz, size: 16),
+                label: const Text('Reverse order'),
               ),
             IconButton(
               onPressed: () => setState(() => _selected = null),
