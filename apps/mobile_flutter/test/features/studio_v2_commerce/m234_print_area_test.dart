@@ -77,15 +77,14 @@ void main() {
             trips: [trip],
             layout: layout,
           );
-          final files = await renderPrintFiles(
-            request.session,
-            layout: layout,
-          );
+          final files = await renderPrintFiles(request.session, layout: layout);
           final back = files.single;
           expect(back.widthPx, 1800);
           expect(back.heightPx, 2400);
           final img =
-              (await (await ui.instantiateImageCodec(back.bytes)).getNextFrame())
+              (await (await ui.instantiateImageCodec(
+                    back.bytes,
+                  )).getNextFrame())
                   .image;
           // With the mark, measure below it (the mark ends at 1.0").
           final r = await inkInches(
@@ -103,8 +102,7 @@ void main() {
       final on = measured['mark on']!, off = measured['mark off']!;
       // The art reaches the print area's limiting edges: within ~0.4" of the
       // full 12" width or of the available height (14.95" / 16").
-      final onFills =
-          on.width >= 11.5 || on.height >= 14.95 - 0.4;
+      final onFills = on.width >= 11.5 || on.height >= 14.95 - 0.4;
       final offFills = off.width >= 11.5 || off.height >= 16 - 0.4;
       expect(onFills, isTrue, reason: 'mark on: ${fmt(on)}');
       expect(offFills, isTrue, reason: 'mark off: ${fmt(off)}');

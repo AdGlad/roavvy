@@ -468,26 +468,27 @@ void main() {
       Future<ui.Image> decodePng(Uint8List png) async =>
           (await (await ui.instantiateImageCodec(png)).getNextFrame()).image;
 
-      testWidgets('front-only: the mark travels as a 3"×3" label_outside file', (
-        tester,
-      ) async {
-        final c = studio();
-        addTearDown(c.dispose);
-        await order(
-          tester,
-          c,
-          layout: const PrintLayout(front: ZonePrint(PrintZone.leftChest)),
-        );
-        final call = calls.single;
-        final path = call['labelOutsideStoragePath'] as String;
-        expect(path, startsWith('label_files/'));
-        expect(call.containsKey('markFree'), isFalse);
-        late ui.Image img;
-        await tester.runAsync(() async {
-          img = await decodePng(uploader.uploaded[path]!);
-        });
-        expect((img.width, img.height), (450, 450));
-      });
+      testWidgets(
+        'front-only: the mark travels as a 3"×3" label_outside file',
+        (tester) async {
+          final c = studio();
+          addTearDown(c.dispose);
+          await order(
+            tester,
+            c,
+            layout: const PrintLayout(front: ZonePrint(PrintZone.leftChest)),
+          );
+          final call = calls.single;
+          final path = call['labelOutsideStoragePath'] as String;
+          expect(path, startsWith('label_files/'));
+          expect(call.containsKey('markFree'), isFalse);
+          late ui.Image img;
+          await tester.runAsync(() async {
+            img = await decodePng(uploader.uploaded[path]!);
+          });
+          expect((img.width, img.height), (450, 450));
+        },
+      );
 
       testWidgets('a printed back carries the mark itself: no label file', (
         tester,
