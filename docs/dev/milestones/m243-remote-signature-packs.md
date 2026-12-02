@@ -33,6 +33,10 @@ an app update.
 - A remote pack can only use engine recipes and art that the installed build
   has. A pack that can't resolve for a country just isn't offered there. New
   engine features still need an app release.
+- The pack codec rejects unknown fields (seen in the dev test: an extra
+  `name` field made the app keep its current designs). New pack *fields*
+  need an app release; bump `schema` in the publish script when an older
+  app must not read them.
 - Release builds still hide `draft` packs: set `"status": "approved"` in the
   Lab, then publish.
 
@@ -50,5 +54,9 @@ an app update.
 - Prod: storage rules deploy + first publish **need owner approval**. Until
   then prod apps keep using the bundled packs (refresh just says it couldn't
   check).
+
+Verified live on dev (2026-12-03): a test design published to Storage
+appeared after restart (`newDesigns`), and republishing the real packs
+removed it (`updated`).
 
 Tests: `test/features/studio_v2_commerce/m243_remote_packs_test.dart`.
