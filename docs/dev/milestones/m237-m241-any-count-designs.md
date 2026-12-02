@@ -37,3 +37,16 @@
 - Tests: `packages/design_forge/test/split_pair_many_test.dart`, `packages/design_forge_render/test/split_pair_many_render_test.dart` (set `M238_PREVIEW_DIR` to write preview PNGs, K = 2..max plus mixed sets, on white and black).
 - Previews: `/private/tmp/claude-501/m238-previews/`.
 - Weak spots: a strip can't hold a whole wide emblem (Japan's disc, Brazil's globe, the Swiss cross are shown in part; emblem visibility ≥ 36% curtain, ≥ 26% diagonal over the tested sets); Nepal's pennant leaves bare garment around it; at 5–6 countries the curtain block is a landscape banner on the portrait print.
+
+## M240 — done
+- **Lab country-list picker** (`signature_screen.dart`): group packs (`SignatureSweep.isGroupPack`: list packs with `minCountries <= 2`) get a list picker in place of the A/B picker (pair packs keep A/B). Countries in order as chips (drag to reorder, ‹ › to move, × to remove), a searchable add box (`DropdownMenu` over the bundled codes and names, capped at `maxCountries`), Reverse, and Show (enabled within `minCountries..maxCountries`). `showList(codes)` adds the key after the samples and inspects it; `showPair(a, b)` is a thin wrapper for group packs. Inspector: "Reverse order" (`inspect-reverse`) for 3+ countries; 2-country keys keep `inspect-swap`.
+- **Sheets** (`SignatureSweep.listKeysFor`): group packs sheet the 32 default sample pairs as 2-lists, then for each n in 3..max two lists (`groupSampleKeys(n)`): the first n of `SignatureList.sampleOrder`, and the first n of `groupMixedOrder` (Indonesia | Monaco and Romania | Chad side by side, Nepal, emblem flags). Deterministic.
+- **K-country QA** (`GroupQa` in `pair_qa.dart`), run for every group-pack cell of 3+ countries (2-country cells keep `PairQa` unchanged):
+  - `group_seam` (soft): each of the K−1 seams checked the same way as `pair_seam`.
+  - `group_balance` (soft): each country's share of the ink must be 0.8–1.2 × 1/K (`minRegionShare`/`maxRegionShare`, derived from `PairQa.minHalfShare`; 40–60% at K = 2).
+  - `pair_emblem` (hard) for every crop.
+  - `group_reverse` (hard): the hero in reversed order fails.
+- **Geometry** (`pair_geometry.dart`): `PairGeometry` gains `regions` (`GroupRegion`: an intersection of polygons in artwork space) and `allSeams`/`seams`, plus `PairGeometry.group` and `seamsFromRegions`, which traces the seams row by row from the regions. `PairGeometry.of` reports group geometry when `SplitPairLayout.flags` or `HeartPairLayout.slots` hold more than two flags. Twin-heart slots are turned about their pivots. Geometry for a different count than the key is used only for its emblem crops.
+- **CLI**: `GROUPS=gr,it,es;us,co,mx,br` (and `LISTS=`, plus `PAIRS=` as 2-lists for group packs) via `SignatureSweep.cliKeys`.
+- **Tests**: `apps/design_lab/test/signature_group_picker_test.dart`, `packages/design_forge/test/group_geometry_test.dart`, `packages/design_forge_render/test/group_qa_test.dart`.
+- **TODO (M238/M239)**: K-country seams are traced from per-flag regions (`SplitFlagPlacement.region`, `HeartSlot.heart`/`region`). Once the layouts expose their own K−1 seam polylines and gaps, use those in `PairGeometry._splitPair` and `_heartGroup` (marked `TODO(M238)` and `TODO(M239)`).
