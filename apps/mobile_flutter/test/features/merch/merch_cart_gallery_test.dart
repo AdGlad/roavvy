@@ -1,5 +1,6 @@
 // T4 — MerchCartItemCard + MerchCartStatusBadge widget tests (M141)
 
+import 'package:design_studio/garment_mockup.dart' show TeeBackdrop;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_item.dart';
@@ -12,13 +13,14 @@ MerchCartItem _item({
   MerchCartItemStatus status = MerchCartItemStatus.mockupGenerating,
   String? title,
   String? frontMockupUrl,
+  String colour = 'White',
 }) => MerchCartItem(
   id: id,
   status: status,
   productType: 'tshirt',
   variantId: 'v1',
   templateType: 'passport',
-  colour: 'White',
+  colour: colour,
   size: 'M',
   frontPosition: 'center',
   backPosition: 'center',
@@ -94,6 +96,38 @@ void main() {
       testWidgets('shows "$label" for $status', (tester) async {
         await tester.pumpWidget(_wrap(MerchCartStatusBadge(status: status)));
         expect(find.text(label), findsOneWidget);
+      });
+    }
+  });
+
+  group('mockup backdrop contrasts with the shirt', () {
+    Color backdrop(WidgetTester tester) =>
+        tester
+            .widget<Container>(find.byKey(const Key('cart-mockup-backdrop')))
+            .color!;
+
+    for (final (colour, expected) in [
+      ('Black', TeeBackdrop.light),
+      ('Blue', TeeBackdrop.light),
+      ('Red', TeeBackdrop.light),
+      ('White', TeeBackdrop.dark),
+      ('Grey', TeeBackdrop.dark),
+    ]) {
+      testWidgets('$colour shirt', (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            SingleChildScrollView(
+              child: MerchCartItemCard(
+                item: _item(
+                  colour: colour,
+                  frontMockupUrl: 'https://example.com/m.png',
+                ),
+                uid: 'uid-1',
+              ),
+            ),
+          ),
+        );
+        expect(backdrop(tester), expected);
       });
     }
   });

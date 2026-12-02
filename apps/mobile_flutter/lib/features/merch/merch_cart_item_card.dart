@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:design_studio/garment_mockup.dart' show TeeBackdrop;
 import 'package:flutter/material.dart';
 
 import 'merch_cart_item.dart';
@@ -80,7 +81,11 @@ class MerchCartItemCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Full-width mockup image
-            _MockupImage(url: item.frontMockupUrl, title: title),
+            _MockupImage(
+              url: item.frontMockupUrl,
+              title: title,
+              colour: item.colour,
+            ),
 
             // Info area
             Padding(
@@ -168,10 +173,23 @@ class MerchCartItemCard extends StatelessWidget {
 // ── Mockup image ───────────────────────────────────────────────────────────────
 
 class _MockupImage extends StatelessWidget {
-  const _MockupImage({this.url, required this.title});
+  const _MockupImage({this.url, required this.title, this.colour});
 
   final String? url;
   final String title;
+
+  /// The shirt colour as the store names it (Black, White, Blue, Red, Grey).
+  final String? colour;
+
+  /// Store colours that are dark enough to vanish on the dark cart card.
+  static const _darkShirts = {'black', 'blue', 'navy', 'red', 'dark heather'};
+
+  /// The same backdrops the tee pages use: light stone behind a dark shirt,
+  /// charcoal behind a light one, so every shirt reads.
+  static Color backdropFor(String? colour) =>
+      _darkShirts.contains(colour?.trim().toLowerCase())
+          ? TeeBackdrop.light
+          : TeeBackdrop.dark;
 
   @override
   Widget build(BuildContext context) {
@@ -182,12 +200,17 @@ class _MockupImage extends StatelessWidget {
     final theme = Theme.of(context);
     final u = url;
     if (u != null && u.isNotEmpty) {
-      return Image.network(
-        u,
-        height: height,
-        width: double.infinity,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _placeholder(theme, height),
+      return Container(
+        key: const Key('cart-mockup-backdrop'),
+        color: backdropFor(colour),
+        padding: const EdgeInsets.all(8),
+        child: Image.network(
+          u,
+          height: height - 16,
+          width: double.infinity,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => _placeholder(theme, height - 16),
+        ),
       );
     }
     return _placeholder(theme, height);
