@@ -16,9 +16,19 @@ service firebase.storage {
       allow write: if false;
     }
 
-    // All other paths require authentication.
+    // Signature tee designs (M243): the app downloads them so new designs
+    // ship without an app update. Anyone may read; only the publish script
+    // (scripts/publish-signature-packs.sh, IAM credentials) may write.
+    match /signature/{file} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // All other paths require authentication. signature/ is excluded so a
+    // signed-in user can never overwrite the published designs.
     match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if request.auth != null
+        && !string(allPaths).matches('/?signature/.*');
     }
   }
 }

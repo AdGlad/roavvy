@@ -21,7 +21,11 @@ import '../studio_v2_commerce/signature_tees/pair_tees_screen.dart';
 import '../studio_v2_commerce/signature_tees/signature_tee_screen.dart';
 import '../studio_v2_commerce/signature_tees/signature_tee_widgets.dart';
 import '../studio_v2_commerce/signature_tees/signature_tees.dart'
-    show TeePair, journeyPairFor, signatureCatalogProvider;
+    show
+        TeePair,
+        journeyPairFor,
+        signatureCatalogProvider,
+        signaturePackSyncProvider;
 import '../studio_v2_commerce/signature_tees/tee_reorder.dart';
 import '../studio_v2_commerce/signature_tees/wear_it.dart';
 import '../studio_v2_commerce/signature_tees/wear_it_sheet.dart';
@@ -38,6 +42,17 @@ export '../merch/merch_cart_screen.dart' show merchCartCountProvider;
 abstract final class CommerceEntry {
   /// Whether commerce entry points should be shown. Rebuilds on change.
   static bool isAvailable(WidgetRef ref) => ref.watch(commerceEnabledProvider);
+
+  /// Keeps the tee designs fresh from Storage (M243): call at app start and
+  /// on resume. Starts the hourly check the first time commerce is on and,
+  /// on [resumed], checks again when the last check is stale. A no-op when
+  /// commerce is off.
+  static void keepDesignsFresh(WidgetRef ref, {bool resumed = false}) {
+    if (!ref.read(commerceEnabledProvider)) return;
+    final sync = ref.read(signaturePackSyncProvider.notifier);
+    sync.start();
+    if (resumed) sync.onResume();
+  }
 
   /// Whether the legacy tee/merch entry points should be shown (M216):
   /// commerce on AND `ROAVVY_LEGACY_MERCH`. Rebuilds on change.

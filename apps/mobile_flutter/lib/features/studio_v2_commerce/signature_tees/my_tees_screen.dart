@@ -41,6 +41,7 @@ class MyTeesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(title),
         actions: [
+          const CheckForDesignsButton(),
           if (onOpenCart case final openCart?)
             IconButton(
               key: const Key('tees-cart'),
@@ -122,6 +123,41 @@ class MyTeesScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// "Check for new designs" (M243): downloads new tee designs from Storage
+/// now instead of waiting for the hourly check, and says what it found.
+class CheckForDesignsButton extends ConsumerWidget {
+  const CheckForDesignsButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final checking = ref.watch(signaturePackSyncProvider);
+    return IconButton(
+      key: const Key('tees-refresh-designs'),
+      tooltip: 'Check for new designs',
+      icon:
+          checking
+              ? const SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+              : const Icon(Icons.refresh),
+      onPressed:
+          checking
+              ? null
+              : () async {
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                final result =
+                    await ref
+                        .read(signaturePackSyncProvider.notifier)
+                        .refresh();
+                messenger
+                  ?..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(content: Text(result.message)));
+              },
     );
   }
 }

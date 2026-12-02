@@ -85,6 +85,8 @@ class _MainShellState extends ConsumerState<MainShell> {
       if (widget.openScanOnLoad)
         _goToScan(autoStart: true, forceFullScan: true);
       _handleLaunchNotification();
+      // New tee designs without an app update (M243).
+      CommerceEntry.keepDesignsFresh(ref);
       // Schedule the full anniversary batch on every app open so notifications
       // keep firing even if the app is never opened again (M118).
       ref
@@ -148,6 +150,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     }
     // Always reschedule — the timer may have been paused while backgrounded.
     _scheduleMidnightRefresh();
+    CommerceEntry.keepDesignsFresh(ref, resumed: true);
     // Re-fetch Remote Config so the purchase killswitch propagates within ~60 s.
     unawaited(
       RemoteConfigService.refresh().then((_) {
