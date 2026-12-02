@@ -66,13 +66,17 @@
   "id": "curtain_split",
   "locks": {
     "fr,it": "27e8d9d40837ab0b",
+    "fr,jp,us": "328e12593f615eae",
+    "fr,jp,us,br": "253407eea187e6d0",
+    "fr,jp,us,br,np": "0dce5123d0fff330",
+    "fr,jp,us,br,np,za": "44f3cae94d7e60a3",
     "id,mc": "5759cb26febb79bd",
     "jp,kr": "0aa5334c217e8e55",
     "mx,pt": "02e569d1eff8161d",
     "np,ch": "20f914a66e8abe8b",
     "us,co": "5b2345d7bab3b098"
   },
-  "maxCountries": 2,
+  "maxCountries": 6,
   "minCountries": 2,
   "notes": "Two flags in one grunge-distressed block, B drawn across A along a curved curtain seam (M209, ADR-185). Style refs: split-flags-c.jpg, split-two-b.jpeg (stock art, style only).",
   "overrides": {},
