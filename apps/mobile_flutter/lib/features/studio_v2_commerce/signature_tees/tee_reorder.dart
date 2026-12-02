@@ -17,6 +17,7 @@ class TeeReorder {
   const TeeReorder({
     required this.countries,
     this.packId,
+    this.frontPackId,
     this.layout,
     this.garmentHex,
     this.garmentName,
@@ -38,6 +39,10 @@ class TeeReorder {
   /// The Signature pack (design); null when an older order didn't record it
   /// and nothing else identified it.
   final String? packId;
+
+  /// A different design on the front (front + back tees only); null when
+  /// both faces print [packId].
+  final String? frontPackId;
 
   /// Where it printed, including the Roavvy mark choice (M234); null when
   /// unknown — the tee page then opens on the pack's own layout.
@@ -71,8 +76,11 @@ class TeeReorder {
     required String packId,
     required String countryCode,
     String? pairWith,
+    String? frontPackId,
   }) => {
     'packId': packId,
+    if (frontPackId != null && frontPackId != packId)
+      'frontPackId': frontPackId,
     'countries': [
       countryCode.toUpperCase(),
       if (pairWith != null) pairWith.toUpperCase(),
@@ -109,6 +117,7 @@ class TeeReorder {
     return TeeReorder(
       countries: countries,
       packId: packId is String && packId.isNotEmpty ? packId : null,
+      frontPackId: _string(json['frontPackId']),
       layout:
           json['layout'] is Map ? PrintLayout.fromJson(json['layout']) : null,
       garmentHex: _string(json['garmentHex']),
