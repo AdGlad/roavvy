@@ -4,12 +4,13 @@ import 'package:design_forge/design_forge.dart';
 import 'package:design_studio/design_studio.dart';
 import 'package:design_studio/garment_mockup.dart' show inkFollowsShirt;
 export 'package:design_studio/garment_mockup.dart' show inkFollowsShirt;
-import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/foundation.dart' show immutable, kReleaseMode;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_models/shared_models.dart'
     show EffectiveVisitedCountry, TripRecord;
 
+import '../../../core/commerce/commerce_access.dart';
 import '../../../core/country_names.dart';
 import '../../../core/providers.dart';
 import '../../studio_v2/commerce/garment_cart_request.dart';
@@ -50,8 +51,9 @@ final signaturePackStoreProvider = Provider<SignaturePackStore>(
 ///
 /// The last good download from Storage when there is one (M243), else the
 /// bundled packs; [SignaturePackSync] reloads this when new designs arrive.
-/// [SignatureCatalog.load] drops `draft` packs in release builds, so a pack
-/// reaches a release build only once the owner approves it in the Lab; until
+/// Drafts are loaded too; [signaturePacksProvider] drops them in release
+/// builds (except for accounts the feature flag lets preview them, M247), so
+/// a pack reaches everyone only once the owner approves it in the Lab; until
 /// then that design simply isn't offered, and with no packs at all every tee
 /// surface hides itself rather than showing a broken card.
 final signatureCatalogProvider = FutureProvider<SignatureCatalog?>((ref) async {
@@ -59,7 +61,10 @@ final signatureCatalogProvider = FutureProvider<SignatureCatalog?>((ref) async {
     return await ref.read(signaturePackStoreProvider).load();
   } catch (_) {
     try {
-      return await SignatureCatalog.load(rootBundle.loadString);
+      return await SignatureCatalog.load(
+        rootBundle.loadString,
+        includeDrafts: true,
+      );
     } catch (_) {
       return null;
     }
@@ -125,8 +130,20 @@ final signaturePackSyncProvider = NotifierProvider<SignaturePackSync, bool>(
 
 /// The bundled packs in feed order (`index.json`). Empty while loading or
 /// when unavailable.
-final signaturePacksProvider = Provider<List<SignatureRecipe>>(
-  (ref) => ref.watch(signatureCatalogProvider).valueOrNull?.packs ?? const [],
+final signaturePacksProvider = Provider<List<SignatureRecipe>>((ref) {
+  final packs = ref.watch(signatureCatalogProvider).valueOrNull?.packs;
+  if (packs == null) return const [];
+  if (ref.watch(showDraftDesignsProvider)) return packs;
+  return [
+    for (final p in packs)
+      if (p.isApproved) p,
+  ];
+});
+
+/// Whether draft designs are offered: always outside release builds, and in
+/// a release build to accounts the feature flag lets preview them (M247).
+final showDraftDesignsProvider = Provider<bool>(
+  (ref) => !kReleaseMode || ref.watch(commerceAccessProvider).previewDrafts,
 );
 
 /// Tokens a pack fills from a trip rather than from the country. A pack
@@ -543,8 +560,6 @@ DesignRecipe teeRecipe(SignatureTee tee, String garmentHex) {
   return r.copyWith(palette: palette.copyWith(garmentColour: garmentHex));
 }
 
-/// Where [tee] prints by default: the layout its pack was approved with in
-/// the Lab, else a full back print.
 /// The design a chest print defaults to (M246): the medal ribbon rack. The
 /// traveller can pick any other design for the front.
 const String kChestDefaultPackId = 'service_ribbons';
@@ -563,6 +578,8 @@ SignatureTee? chestDefaultTee(List<SignatureTee> tees) {
   return null;
 }
 
+/// Where [tee] prints by default: the layout its pack was approved with in
+/// the Lab, else a full back print.
 PrintLayout teeLayout(SignatureTee tee) =>
     PrintLayout.fromJson(tee.pack.layout);
 

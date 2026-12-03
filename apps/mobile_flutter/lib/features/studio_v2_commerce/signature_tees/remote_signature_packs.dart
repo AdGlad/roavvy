@@ -253,7 +253,9 @@ Future<String?> storagePackFetch(String name) async {
 }
 
 /// The production store: Storage + the app support directory.
+/// Loads drafts too: [signaturePacksProvider] decides who sees them (M247).
 SignaturePackStore defaultSignaturePackStore() => SignaturePackStore(
   fetch: storagePackFetch,
   cacheRoot: getApplicationSupportDirectory,
+  includeDrafts: true,
 );

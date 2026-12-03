@@ -2007,3 +2007,26 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 - Prod rollout (rules deploy and first publish) awaits owner approval. Until then prod uses the bundled packs.
 
 **Amendment (2026-12-03, M244):** packs can now need a newer engine. The publish script lists `needs: {packId: level}` for packs that use a recipe section newer than level 1 (`FEATURE_LEVEL`; Flag Grid = 2). The app skips packs above its `SignaturePackStore.engineLevel` and keeps the rest, instead of rejecting the whole update. The cache keeps the raw remote index (`remote_index.json`) for change detection and a filtered `index.json`. The index `schema` remains for index-format changes only.
+
+## ADR-189 — Tees in the prod build, gated per account by a Firestore flag
+
+**Status:** Accepted (2026-12-03, M247)
+
+**Context:** the owner wants every change promoted to production, with tee designs and purchasing visible only to them for now. ADR-180 kept commerce out of release builds entirely (`ROAVVY_COMMERCE` was forbidden by `build_ios_release.sh`), and all designs are still drafts, which release builds hide.
+
+**Decision:**
+- `scripts/build_ios_release.sh --commerce` compiles tees into the prod build. Without the flag the build is commerce-off, as before.
+- At runtime, a commerce build also needs the Firestore flag `feature_flags/commerce`:
+  - `enabled` (bool) opens tees to everyone;
+  - `allowedUids` (list) opens them to those accounts while `enabled` is false;
+  - `previewDrafts` (bool) also shows those listed accounts the draft designs.
+  The flag is ANDed into `commerceRemoteSwitchProvider`, so it can only narrow what the build and Remote Config allow.
+- **Fails closed.** A missing document, a read error, loading, or being signed out all mean no tees. The only exception is when Firebase isn't running (tests and tools), where the build decides.
+- **Rules.** Any signed-in user may read `feature_flags/*`, and only the Admin SDK or console writes it. The flag therefore holds uids only, never emails.
+- **Drafts.** The app now loads drafts and drops them in `signaturePacksProvider` unless `showDraftDesignsProvider` (debug builds, or an account with `previewDrafts`).
+- **Account ID.** Privacy & account shows the account id with a copy button, so an account can be added to the allow-list.
+
+**Consequences:**
+- To open tees to everyone, set `enabled: true`. No release is needed. Approve designs in the Lab first, or everyone sees only the approved ones.
+- Remote Config `studio_v2_fulfilment_enabled` must be true in prod for checkout. It is safe to turn on because it is ANDed behind this flag.
+- Dev also needs the document (`enabled: true`) for the dev app to keep showing tees.

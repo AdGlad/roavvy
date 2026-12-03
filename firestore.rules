@@ -73,6 +73,13 @@ service cloud.firestore {
 
     // ── Top-level collections ─────────────────────────────────────────────────
 
+    // Feature flags (M247, ADR-189), e.g. feature_flags/commerce: who sees
+    // tees. Written only by the Admin SDK / console; any signed-in user may
+    // read them (they hold uids, not personal data).
+    match /feature_flags/{flag} {
+      allow read: if request.auth != null;
+    }
+
     // Daily Heritage Challenge documents (M133).
     // Written exclusively by the Admin SDK (Cloud Function). All authenticated
     // users may read any date's document so clues are the same for everyone.
