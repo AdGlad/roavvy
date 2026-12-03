@@ -37,7 +37,12 @@ void main() {
             isManual: false,
           );
           final tees = teesFor(catalog.packs, cc, trip: trip);
-          final singles = catalog.packs.where((p) => p.isSingle).length;
+          // One-country designs, plus list designs that take one country
+          // (Service Ribbons, M246).
+          final singles =
+              catalog.packs
+                  .where((p) => p.isSingle || (p.isList && p.accepts(1)))
+                  .length;
           if (tees.length != singles) {
             problems.add('$cc: only ${tees.length} of $singles');
           }

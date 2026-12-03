@@ -184,9 +184,16 @@ List<SignatureTee> teesFor(
   final cc = countryCode.toLowerCase();
   final out = <SignatureTee>[];
   for (final pack in packs) {
-    // Two-country packs make pair tees ([teesForPair]) and many-country
-    // packs (Heart Wall, M214) have no app entry yet; neither is a single
-    // country's tee.
+    // Two-country packs make pair tees ([teesForPair]). A many-country
+    // pack is a single country's tee only when it takes a list of one
+    // (Service Ribbons, M246: one ribbon).
+    if (pack.isList) {
+      if (!pack.accepts(1)) continue;
+      try {
+        out.add((pack: pack, recipe: SignatureResolver.heroList(pack, [cc])));
+      } catch (_) {}
+      continue;
+    }
     if (!pack.isSingle) continue;
     final needsTrip = pack.tokens.keys.any(kTripTokens.contains);
     if (needsTrip && trip == null) continue;
@@ -538,6 +545,24 @@ DesignRecipe teeRecipe(SignatureTee tee, String garmentHex) {
 
 /// Where [tee] prints by default: the layout its pack was approved with in
 /// the Lab, else a full back print.
+/// The design a chest print defaults to (M246): the medal ribbon rack. The
+/// traveller can pick any other design for the front.
+const String kChestDefaultPackId = 'service_ribbons';
+
+/// Whether [layout] prints the front on the left or right chest.
+bool printsOnChest(PrintLayout layout) {
+  final zone = layout.front?.zone;
+  return zone == PrintZone.leftChest || zone == PrintZone.rightChest;
+}
+
+/// The chest default design among [tees], or null when it isn't offered.
+SignatureTee? chestDefaultTee(List<SignatureTee> tees) {
+  for (final t in tees) {
+    if (t.pack.id == kChestDefaultPackId) return t;
+  }
+  return null;
+}
+
 PrintLayout teeLayout(SignatureTee tee) =>
     PrintLayout.fromJson(tee.pack.layout);
 

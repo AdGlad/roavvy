@@ -96,6 +96,15 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   /// both faces. Only shown and ordered while the layout prints both faces.
   String? _frontPackId;
 
+  /// Whether the traveller has chosen the front's design (or is buying
+  /// again). Until then a chest print shows the chest default design,
+  /// Service Ribbons (M246).
+  bool _frontPicked = false;
+
+  /// The design the chest default replaced when the layout went to a chest
+  /// print alone, restored if the back prints again (M246).
+  String? _chestSwappedFrom;
+
   /// Which face the design row is choosing for, when both faces print.
   PrintSide _designSide = PrintSide.back;
   late String _a = widget.countryCode.toUpperCase();
@@ -136,6 +145,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
       return;
     }
     _packId = tee.pack.id;
+    _frontPicked = true;
     // Kept by id: it is looked up when shown ([_frontTee]), since a design
     // that needs a trip may only be offered once the trips have loaded.
     final front = r.frontPackId;
@@ -175,23 +185,48 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   TeeView _viewFor(SignatureTee tee) =>
       _view ?? TeeView.forLayout(_layoutFor(tee));
 
-  void _setLayout(SignatureTee tee, PrintLayout l) => setState(() {
-    final front = _frontPackId;
-    if (front != null && !_splits(l)) {
-      // Down to one face: that face's design becomes THE design, so what
-      // still prints is what the traveller chose for it.
+  void _setLayout(List<SignatureTee> tees, SignatureTee tee, PrintLayout l) =>
+      setState(() {
+        final front = _frontPackId;
+        if (front != null && !_splits(l)) {
+          // Down to one face: that face's design becomes THE design, so what
+          // still prints is what the traveller chose for it.
+          _frontPackId = null;
+          if (l.back == null) {
+            _packId = front;
+            _layouts[front] = l;
+          }
+        }
+        _layouts[tee.pack.id] = l;
+        _applyChestDefault(tees, l);
+        _guides = true;
+        // Keep looking at a face that prints.
+        final side = _viewFor(tee).side;
+        if (side != null && !l.prints(side)) _view = TeeView.forLayout(l);
+      });
+
+  /// M246: a chest print alone shows the chest default design until the
+  /// traveller picks one; when the back prints again, the design it
+  /// replaced comes back (the front then shows the default by [_frontTee]).
+  void _applyChestDefault(List<SignatureTee> tees, PrintLayout l) {
+    if (_frontPicked) return;
+    final chest = chestDefaultTee(tees);
+    if (chest == null) return;
+    final current = _packId ?? (tees.isEmpty ? null : tees.first.pack.id);
+    if (l.back == null && printsOnChest(l)) {
+      if (current == chest.pack.id) return;
+      _chestSwappedFrom = current;
+      _packId = chest.pack.id;
       _frontPackId = null;
-      if (l.back == null) {
-        _packId = front;
-        _layouts[front] = l;
-      }
+      _layouts[chest.pack.id] = l;
+    } else if (l.back != null && current == chest.pack.id) {
+      final was = _chestSwappedFrom;
+      if (was == null) return;
+      _chestSwappedFrom = null;
+      _packId = was;
+      _layouts[was] = l;
     }
-    _layouts[tee.pack.id] = l;
-    _guides = true;
-    // Keep looking at a face that prints.
-    final side = _viewFor(tee).side;
-    if (side != null && !l.prints(side)) _view = TeeView.forLayout(l);
-  });
+  }
 
   void _focus(PrintSide side) => setState(() {
     _guides = true;
@@ -205,9 +240,18 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
 
   /// The design printed on the front: [_frontPackId]'s, else [tee] (the
   /// back's, which is also the only design of a one-face tee).
+  ///
+  /// M246: until the traveller picks a front design, a chest front shows the
+  /// chest default (Service Ribbons) when it is offered.
   SignatureTee _frontTee(List<SignatureTee> tees, SignatureTee tee) {
+    final layout = _layoutFor(tee);
+    if (!_splits(layout)) return tee;
     final id = _frontPackId;
-    if (id == null || !_splits(_layoutFor(tee))) return tee;
+    if (id == null) {
+      return !_frontPicked && printsOnChest(layout)
+          ? chestDefaultTee(tees) ?? tee
+          : tee;
+    }
     for (final t in tees) {
       if (t.pack.id == id) return t;
     }
@@ -215,28 +259,32 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   }
 
   /// The design row picked [id] for the face being chosen for.
-  void _pickDesign(SignatureTee tee, String id) => setState(() {
-    final layout = _layoutFor(tee);
-    _guides = false;
-    if (!_splits(layout)) {
-      _packId = id;
-      _frontPackId = null;
-      _view = null;
-      return;
-    }
-    if (_designSide == PrintSide.front) {
-      _frontPackId = id == tee.pack.id ? null : id;
-      _view = TeeView.front;
-      return;
-    }
-    // A new back design: the front keeps its design and the layout
-    // stays as arranged.
-    _frontPackId ??= tee.pack.id;
-    if (_frontPackId == id) _frontPackId = null;
-    _layouts[id] = layout;
-    _packId = id;
-    _view = TeeView.back;
-  });
+  void _pickDesign(List<SignatureTee> tees, SignatureTee tee, String id) =>
+      setState(() {
+        final layout = _layoutFor(tee);
+        _guides = false;
+        _chestSwappedFrom = null;
+        if (!_splits(layout)) {
+          if (layout.front != null) _frontPicked = true;
+          _packId = id;
+          _frontPackId = null;
+          _view = null;
+          return;
+        }
+        if (_designSide == PrintSide.front) {
+          _frontPicked = true;
+          _frontPackId = id == tee.pack.id ? null : id;
+          _view = TeeView.front;
+          return;
+        }
+        // A new back design: the front keeps its design and the layout
+        // stays as arranged.
+        _frontPackId ??= _frontTee(tees, tee).pack.id;
+        if (_frontPackId == id) _frontPackId = null;
+        _layouts[id] = layout;
+        _packId = id;
+        _view = TeeView.back;
+      });
 
   TeeGroup? get _pair => _others.isEmpty ? null : teeGroup(_a, _others);
 
@@ -465,7 +513,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                           : tee)
                                       .pack
                                       .id,
-                              onTap: () => _pickDesign(tee, t.pack.id),
+                              onTap: () => _pickDesign(tees, tee, t.pack.id),
                             );
                           },
                         ),
@@ -514,7 +562,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                             PrintLayoutControls(
                               key: const Key('tee-layout'),
                               layout: _layoutFor(tee),
-                              onChanged: (l) => _setLayout(tee, l),
+                              onChanged: (l) => _setLayout(tees, tee, l),
                               onFocus: _focus,
                               // M234: removing the mark is a paid add-on,
                               // offered only where this store sells it.
