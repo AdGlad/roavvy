@@ -12,7 +12,7 @@ import type {
 import { generateFlagGrid } from './imageGen';
 import { propagateMockupToCartItems, markCartItemsPurchased, CartItemsSource } from './mockupCart';
 import { buildMockupPlacements } from './mockupPlacements';
-import { assertCommerceEnabled } from './commerceGate';
+import { assertCommerceAllowed, assertCommerceEnabled } from './commerceGate';
 import {
   STOREFRONT_SECRETS,
   allowedShopifyStoreDomain,
@@ -205,7 +205,8 @@ export const getMerchPrices = onCall<
     markFreePrice: ShopifyMoneyV2 | null;
   }>
 >({ secrets: STOREFRONT_SECRETS }, async (request) => {
-  assertCommerceEnabled();
+  // ADR-180 + M247: off, or not let in by feature_flags/commerce: refuse.
+  await assertCommerceAllowed(request.auth?.uid);
   const storefrontToken = shopifyStorefrontToken.value();
   const storeDomain = allowedShopifyStoreDomain();
   if (!storefrontToken || !storeDomain) {
@@ -321,6 +322,8 @@ export const createMerchCart = onCall<
       throw new HttpsError('unauthenticated', 'Authentication required.');
     }
     const uid = request.auth.uid;
+    // M247 (ADR-189): only accounts feature_flags/commerce lets buy.
+    await assertCommerceAllowed(uid);
     console.log(`[cart] ${fnElapsed()} auth ok uid=${uid}`);
 
     // Input validation

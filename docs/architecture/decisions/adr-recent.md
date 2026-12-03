@@ -2025,6 +2025,7 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 - **Rules.** Any signed-in user may read `feature_flags/*`, and only the Admin SDK or console writes it. The flag therefore holds uids only, never emails.
 - **Drafts.** The app now loads drafts and drops them in `signaturePacksProvider` unless `showDraftDesignsProvider` (debug builds, or an account with `previewDrafts`).
 - **Account ID.** Privacy & account shows the account id with a copy button, so an account can be added to the allow-list.
+- **Server.** `getMerchPrices` and `createMerchCart` check the same flag (`assertCommerceAllowed`) after `COMMERCE_ENABLED`, refusing with `permission-denied`. Prod can therefore set `COMMERCE_ENABLED=true` without opening purchasing to callers who bypass the app.
 
 **Consequences:**
 - To open tees to everyone, set `enabled: true`. No release is needed. Approve designs in the Lab first, or everyone sees only the approved ones.
