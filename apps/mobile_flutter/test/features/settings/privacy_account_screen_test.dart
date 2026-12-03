@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
@@ -149,6 +150,28 @@ void main() {
   });
 
   // ── Account section ───────────────────────────────────────────────────────
+
+  testWidgets('M247: shows the account id, and copies it on tap', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    await tester.pumpWidget(_pumpScreen(_makeRepo()));
+    await tester.pumpAndSettle();
+    expect(find.text('apple-uid'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('account-id')));
+    await tester.pumpAndSettle();
+    expect(copied, 'apple-uid');
+    expect(find.text('Account ID copied'), findsOneWidget);
+  });
 
   testWidgets('shows Delete account row in Account section', (tester) async {
     await tester.pumpWidget(_pumpScreen(_makeRepo()));

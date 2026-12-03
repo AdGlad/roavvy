@@ -1,6 +1,8 @@
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'commerce_access.dart';
+
 /// Whether this binary was built with commerce (t-shirt generation and
 /// purchasing) compiled in. ADR-180.
 ///
@@ -20,12 +22,18 @@ final commerceBuildProvider = Provider<bool>((ref) => kCommerceBuild);
 /// When Remote Config is unavailable (dev entrypoints, tests) it falls back to
 /// `true`, which keeps the build setting in charge rather than opening
 /// anything the build has not.
+///
+/// M247 (ADR-189): it is also ANDed with the Firestore feature flag
+/// `feature_flags/commerce` ([commerceAccessProvider]), which opens tees to
+/// everyone or only to listed accounts, and fails closed.
 final commerceRemoteSwitchProvider = Provider<bool>((ref) {
+  bool remote;
   try {
-    return FirebaseRemoteConfig.instance.getBool(kCommerceEnabledRemoteKey);
+    remote = FirebaseRemoteConfig.instance.getBool(kCommerceEnabledRemoteKey);
   } catch (_) {
-    return true;
+    remote = true;
   }
+  return remote && ref.watch(commerceAccessProvider).open;
 });
 
 /// The single source of truth for whether any commerce is available: shop,

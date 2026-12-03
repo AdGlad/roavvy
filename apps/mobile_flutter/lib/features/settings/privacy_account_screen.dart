@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -299,6 +300,7 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                     CommerceEntry.teeSuggestionsSwitch(),
                   ],
                   _SectionHeader('Account'),
+                  _accountIdTile(),
                   _deleteAccountTile(),
                   _SectionHeader('Legal'),
                   _termsTile(),
@@ -333,6 +335,27 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                   ],
                 ],
               ),
+    );
+  }
+
+  /// M247: the account's id, to copy for support or to be let into a feature
+  /// before everyone (the `feature_flags` allow-lists match it).
+  Widget _accountIdTile() {
+    final uid = ref.watch(currentUidProvider);
+    if (uid == null) return const SizedBox.shrink();
+    return ListTile(
+      key: const Key('account-id'),
+      leading: const Icon(Icons.badge_outlined),
+      title: const Text('Account ID'),
+      subtitle: Text(uid, style: const TextStyle(fontSize: 12)),
+      trailing: const Icon(Icons.copy, size: 18),
+      onTap: () async {
+        await Clipboard.setData(ClipboardData(text: uid));
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Account ID copied')));
+      },
     );
   }
 

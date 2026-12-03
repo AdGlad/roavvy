@@ -33,7 +33,7 @@ jest.mock('../dailyChallenge', () => ({
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
 
-import { assertCommerceEnabled } from '../commerceGate';
+import { assertCommerceAllowed, assertCommerceEnabled, isCommerceAllowed } from '../commerceGate';
 import { createMerchCart, getMerchPrices } from '../index';
 
 type Handler = (req: unknown) => Promise<unknown>;
@@ -66,10 +66,18 @@ describe('COMMERCE_ENABLED off', () => {
   });
 });
 
+/** feature_flags/commerce as Firestore returns it (undefined: missing). */
+function flagDoc(data: { [key: string]: unknown } | undefined) {
+  mockCollection.mockReturnValue({
+    doc: () => ({ get: async () => ({ exists: data !== undefined, data: () => data }) }),
+  });
+}
+
 describe('COMMERCE_ENABLED on', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env['COMMERCE_ENABLED'] = 'true';
+    flagDoc({ enabled: true });
   });
 
   test('assertCommerceEnabled passes', () => {
@@ -118,5 +126,44 @@ describe('COMMERCE_ENABLED unset', () => {
     expect(() => assertCommerceEnabled()).toThrow(
       expect.objectContaining({ code: 'failed-precondition' }),
     );
+  });
+});
+
+describe('M247 feature_flags/commerce', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env['COMMERCE_ENABLED'] = 'true';
+  });
+
+  test('isCommerceAllowed', () => {
+    expect(isCommerceAllowed(undefined, 'u1')).toBe(false);
+    expect(isCommerceAllowed({ enabled: true }, undefined)).toBe(true);
+    expect(isCommerceAllowed({ enabled: false, allowedUids: ['u1'] }, 'u1')).toBe(true);
+    expect(isCommerceAllowed({ enabled: false, allowedUids: ['u1'] }, 'u2')).toBe(false);
+    expect(isCommerceAllowed({ enabled: 'true', allowedUids: 'u1' }, 'u1')).toBe(false);
+  });
+
+  test('the listed account gets past the gate', async () => {
+    flagDoc({ enabled: false, allowedUids: ['u1'] });
+    await expect(assertCommerceAllowed('u1')).resolves.toBeUndefined();
+  });
+
+  test('everyone else is refused, before Shopify', async () => {
+    flagDoc({ enabled: false, allowedUids: ['owner'] });
+    await expect(call(getMerchPrices, { countryCode: 'GB' })).rejects
+      .toMatchObject({ code: 'permission-denied' });
+    await expect(call(createMerchCart, { variantId: '1' })).rejects
+      .toMatchObject({ code: 'permission-denied' });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  test('a missing or unreadable flag refuses everyone', async () => {
+    flagDoc(undefined);
+    await expect(assertCommerceAllowed('u1')).rejects
+      .toMatchObject({ code: 'permission-denied' });
+    mockCollection.mockImplementation(() => { throw new Error('down'); });
+    await expect(assertCommerceAllowed('u1')).rejects
+      .toMatchObject({ code: 'permission-denied' });
+    mockCollection.mockReset();
   });
 });

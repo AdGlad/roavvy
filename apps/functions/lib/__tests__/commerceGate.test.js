@@ -55,10 +55,17 @@ describe('COMMERCE_ENABLED off', () => {
         expect(mockCollection).not.toHaveBeenCalled();
     });
 });
+/** feature_flags/commerce as Firestore returns it (undefined: missing). */
+function flagDoc(data) {
+    mockCollection.mockReturnValue({
+        doc: () => ({ get: async () => ({ exists: data !== undefined, data: () => data }) }),
+    });
+}
 describe('COMMERCE_ENABLED on', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         process.env['COMMERCE_ENABLED'] = 'true';
+        flagDoc({ enabled: true });
     });
     test('assertCommerceEnabled passes', () => {
         expect(() => (0, commerceGate_1.assertCommerceEnabled)()).not.toThrow();
@@ -69,11 +76,73 @@ describe('COMMERCE_ENABLED on', () => {
         await expect(call(index_1.getMerchPrices, { countryCode: 'GB' })).rejects
             .toMatchObject({ code: 'internal' });
     });
+    test('on dev, getMerchPrices queries the dev tee and the mark-free add-on; poster price is null', async () => {
+        process.env['GCLOUD_PROJECT'] = 'roavvy-dev';
+        process.env['ROAVVY_ENV'] = 'dev';
+        process.env['SHOPIFY_STOREFRONT_TOKEN'] = 'tok';
+        process.env['SHOPIFY_STORE_DOMAIN'] = 'roavvy-dev.myshopify.com';
+        const devTee = 'gid://shopify/ProductVariant/48028779249753';
+        const devAddon = 'gid://shopify/ProductVariant/48056037834841';
+        const money = { amount: '29.99', currencyCode: 'GBP' };
+        const addonMoney = { amount: '5.0', currencyCode: 'GBP' };
+        mockFetch.mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({
+                data: { nodes: [{ id: devTee, price: money }, { id: devAddon, price: addonMoney }] },
+            }),
+        });
+        try {
+            const res = await call(index_1.getMerchPrices, { countryCode: 'GB' });
+            expect(res).toEqual({ tshirtPrice: money, posterPrice: null, markFreePrice: addonMoney });
+            const [url, init] = mockFetch.mock.calls[0];
+            expect(url).toContain('roavvy-dev.myshopify.com');
+            expect(JSON.parse(init.body).variables.ids).toEqual([devTee, devAddon]);
+        }
+        finally {
+            for (const k of ['GCLOUD_PROJECT', 'ROAVVY_ENV', 'SHOPIFY_STOREFRONT_TOKEN', 'SHOPIFY_STORE_DOMAIN']) {
+                delete process.env[k];
+            }
+        }
+    });
 });
 describe('COMMERCE_ENABLED unset', () => {
     test('defaults to off', () => {
         delete process.env['COMMERCE_ENABLED'];
         expect(() => (0, commerceGate_1.assertCommerceEnabled)()).toThrow(expect.objectContaining({ code: 'failed-precondition' }));
+    });
+});
+describe('M247 feature_flags/commerce', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        process.env['COMMERCE_ENABLED'] = 'true';
+    });
+    test('isCommerceAllowed', () => {
+        expect((0, commerceGate_1.isCommerceAllowed)(undefined, 'u1')).toBe(false);
+        expect((0, commerceGate_1.isCommerceAllowed)({ enabled: true }, undefined)).toBe(true);
+        expect((0, commerceGate_1.isCommerceAllowed)({ enabled: false, allowedUids: ['u1'] }, 'u1')).toBe(true);
+        expect((0, commerceGate_1.isCommerceAllowed)({ enabled: false, allowedUids: ['u1'] }, 'u2')).toBe(false);
+        expect((0, commerceGate_1.isCommerceAllowed)({ enabled: 'true', allowedUids: 'u1' }, 'u1')).toBe(false);
+    });
+    test('the listed account gets past the gate', async () => {
+        flagDoc({ enabled: false, allowedUids: ['u1'] });
+        await expect((0, commerceGate_1.assertCommerceAllowed)('u1')).resolves.toBeUndefined();
+    });
+    test('everyone else is refused, before Shopify', async () => {
+        flagDoc({ enabled: false, allowedUids: ['owner'] });
+        await expect(call(index_1.getMerchPrices, { countryCode: 'GB' })).rejects
+            .toMatchObject({ code: 'permission-denied' });
+        await expect(call(index_1.createMerchCart, { variantId: '1' })).rejects
+            .toMatchObject({ code: 'permission-denied' });
+        expect(mockFetch).not.toHaveBeenCalled();
+    });
+    test('a missing or unreadable flag refuses everyone', async () => {
+        flagDoc(undefined);
+        await expect((0, commerceGate_1.assertCommerceAllowed)('u1')).rejects
+            .toMatchObject({ code: 'permission-denied' });
+        mockCollection.mockImplementation(() => { throw new Error('down'); });
+        await expect((0, commerceGate_1.assertCommerceAllowed)('u1')).rejects
+            .toMatchObject({ code: 'permission-denied' });
+        mockCollection.mockReset();
     });
 });
 //# sourceMappingURL=commerceGate.test.js.map
