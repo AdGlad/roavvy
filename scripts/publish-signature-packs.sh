@@ -61,7 +61,7 @@ if not isinstance(ids, list) or not ids:
     sys.exit("index.json needs a non-empty \"packs\" list")
 # Engine level that introduced each recipe section (keep in sync with
 # SignaturePackStore.engineLevel in the app).
-FEATURE_LEVEL = {"flagGrid": 2}
+FEATURE_LEVEL = {"flagGrid": 2, "cellStyle": 3}
 def level(node):
     if isinstance(node, dict):
         own = max([FEATURE_LEVEL.get(k, 1) for k in node] or [1])

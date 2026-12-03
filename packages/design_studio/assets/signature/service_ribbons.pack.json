@@ -1,0 +1,76 @@
+{
+  "base": {
+    "assetsVersion": "0.0.1",
+    "composition": {
+      "family": "singleHero",
+      "orientation": "portrait",
+      "sizeClass": "large"
+    },
+    "content": {
+      "flags": "{{countries}}"
+    },
+    "engineVersion": "0.0.1",
+    "flagGrid": {
+      "bevel": 0.55,
+      "cellAspect": 3.6,
+      "cellStyle": "ribbon",
+      "contain": false,
+      "cornerRadius": 0.04,
+      "fill": 0.96,
+      "fixedColumns": true,
+      "gap": 0.025,
+      "maxColumns": 3,
+      "outline": 0.03,
+      "shortRowFirst": true,
+      "tiltJitter": 0.0,
+      "weave": 0.45
+    },
+    "grammarVersion": "0.0.1",
+    "schemaVersion": 1,
+    "seed": 1
+  },
+  "countries": "n",
+  "envelope": {
+    "flagGrid.bevel": {
+      "max": 0.8,
+      "min": 0.3
+    },
+    "flagGrid.maxColumns": {
+      "integer": true,
+      "max": 4,
+      "min": 3
+    },
+    "flagGrid.weave": {
+      "max": 0.6,
+      "min": 0.2
+    },
+    "seed": {
+      "integer": true,
+      "max": 1000000,
+      "min": 1
+    }
+  },
+  "format": "roavvy.signature_pack",
+  "formatVersion": 1,
+  "heroes": {},
+  "id": "service_ribbons",
+  "layout": {
+    "front": {
+      "scale": 1,
+      "zone": "leftChest"
+    }
+  },
+  "locks": {
+    "fr,jp,us": "71476692c8cc402e",
+    "fr,jp,us,br,np,za": "6eab508b32ce99a5",
+    "fr,jp,us,br,np,za,gb,mx,it,ch,kr,au": "2977c10f805c5f18",
+    "fr,jp,us,br,np,za,gb,mx,it,ch,kr,au,es,ca,in,pt,gr,ar,th,eg,de,tr,nz,pe": "7b7293cca9c7c6db",
+    "fr,jp,us,br,np,za,gb,mx,it,ch,kr,au,es,ca,in,pt,gr,ar,th,eg,de,tr,nz,pe,ie,ma,vn,se,cl,id,hr,ke,no,is,cu,ph,nl,bt,ae,fi,co,sg,at,cz,jm,lk,dk,pa": "3ab25bcd44ab4b9f"
+  },
+  "minCountries": 2,
+  "notes": "A medal ribbon rack: each country a ribbon in its flag's colours (symmetric vertical stripes), three across, the short row on top, in the order given (M245). Defaults to the left chest; any zone works.",
+  "overrides": {},
+  "status": "draft",
+  "title": "Service Ribbons",
+  "version": 1
+}

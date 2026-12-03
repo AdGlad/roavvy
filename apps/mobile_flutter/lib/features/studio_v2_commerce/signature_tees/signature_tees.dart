@@ -293,8 +293,15 @@ String pairTitle(TeeGroup p) => groupTitle(p.codes);
 String groupTitle(List<String> codes) {
   final names = [for (final c in codes) kCountryNames[c] ?? c];
   if (names.length < 2) return names.join();
+  // A big group (a whole ribbon rack, M245) names its first three.
+  if (names.length > groupTitleNames) {
+    return '${names.take(3).join(', ')} & ${names.length - 3} more';
+  }
   return '${names.sublist(0, names.length - 1).join(', ')} & ${names.last}';
 }
+
+/// The most countries [groupTitle] names in full.
+const int groupTitleNames = 5;
 
 /// The bundled packs for two or more countries, in feed order: two-country
 /// packs, group packs (a two-country design taking any count, M237) and
@@ -419,7 +426,9 @@ TeePair? journeyPairFor(List<TripRecord> trips, TripRecord trip) {
 
 /// Suggested groups, best first, as a pure function:
 ///  0. when a design takes three or more ([maxGroup]), each journey of three
-///     or more countries as one group, most recent first, in travel order;
+///     or more countries as one group, most recent first, in travel order,
+///     then every country in the order first visited (M245, a whole ribbon
+///     rack), up to [maxGroup];
 ///  1. consecutive countries of each multi-country journey, most recent
 ///     journey first, in travel order;
 ///  2. the two most-visited countries (most trips; ties by photos, then by
@@ -442,12 +451,20 @@ List<TeeGroup> pairSuggestions({
 
   void add(String a, String b) => addGroup([a, b]);
 
-  for (final j in journeysFrom(trips)) {
-    // M241: a journey of three or more, all on one shirt (its first
-    // [maxGroup] countries when it is longer than any design takes).
-    if (maxGroup >= 3 && j.length >= 3) {
-      addGroup(j.take(maxGroup).toList());
+  final journeys = journeysFrom(trips);
+  // M241: a journey of three or more, all on one shirt (its first
+  // [maxGroup] countries when it is longer than any design takes).
+  if (maxGroup >= 3) {
+    for (final j in journeys) {
+      if (j.length >= 3) addGroup(j.take(maxGroup).toList());
     }
+    // M245: then every country, in the order first visited (a service
+    // ribbon rack reads top-left first), up to what a design takes.
+    final all = orderTees(visits).reversed.toList();
+    if (all.length >= 3) addGroup(all.take(maxGroup).toList());
+  }
+
+  for (final j in journeys) {
     for (var i = 0; i + 1 < j.length; i++) {
       add(j[i], j[i + 1]);
     }

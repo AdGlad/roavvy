@@ -99,10 +99,13 @@ class FlagGridLayout {
           width: width, height: height, columns: 0, rows: 0, cells: const []);
     }
     final gap = g.gap.clamp(0.0, 1.0);
-    final aspect = g.cellAspect.clamp(0.5, 3.0);
+    final aspect = g.cellAspect.clamp(0.5, 6.0);
     final aw = width * g.fill.clamp(0.2, 1.0);
     final ah = height * g.fill.clamp(0.2, 1.0);
-    final cols = bestColumns(n, aw, ah, g.maxColumns.clamp(1, 12), gap, aspect);
+    final maxCols = g.maxColumns.clamp(1, 12);
+    final cols = g.fixedColumns
+        ? math.min(n, maxCols)
+        : bestColumns(n, aw, ah, maxCols, gap, aspect);
     final rows = (n / cols).ceil();
     final cw = _cellWidth(cols, rows, aw, ah, gap, aspect);
     final ch = cw / aspect;
@@ -113,10 +116,25 @@ class FlagGridLayout {
     final jitter = g.tiltJitter.clamp(0.0, 20.0);
 
     final cells = <FlagGridCell>[];
+    // The short row (if any) is the last, like wrapping text, or the first,
+    // like a ribbon rack; either way it is centred.
+    final short = n % cols;
+    final lead = g.shortRowFirst && short != 0 ? short : 0;
     for (var i = 0; i < n; i++) {
-      final row = i ~/ cols, col = i % cols;
-      // Wrap like text: a short last row is centred.
-      final inRow = row == rows - 1 ? n - row * cols : cols;
+      final int row, col;
+      if (lead > 0) {
+        row = i < lead ? 0 : 1 + (i - lead) ~/ cols;
+        col = i < lead ? i : (i - lead) % cols;
+      } else {
+        row = i ~/ cols;
+        col = i % cols;
+      }
+      final int inRow;
+      if (lead > 0) {
+        inRow = row == 0 ? lead : cols;
+      } else {
+        inRow = row == rows - 1 ? n - row * cols : cols;
+      }
       final rowW = inRow * cw + (inRow - 1) * cw * gap;
       final left = (width - rowW) / 2 + col * pitchX;
       final rng = DeterministicRng(
