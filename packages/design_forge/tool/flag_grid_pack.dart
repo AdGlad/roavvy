@@ -45,11 +45,12 @@ SignatureRecipe serviceRibbonsPack() => SignatureRecipe(
       version: 1,
       status: SignatureStatus.draft,
       countries: SignatureRecipe.anyCount,
-      minCountries: 2,
+      minCountries: 1,
       notes: 'A medal ribbon rack: each country a ribbon in its flag\'s '
           'colours (symmetric vertical stripes), three across, the short row '
-          'on top, in the order given (M245). Defaults to the left chest; '
-          'any zone works.',
+          'on top, in the order given (M245); one country is one ribbon. '
+          'Defaults to the left chest and is the default chest design of '
+          'every tee (M246); any zone works.',
       base: (DesignRecipe(
         seed: 1,
         content: const RecipeContent(flags: []),
