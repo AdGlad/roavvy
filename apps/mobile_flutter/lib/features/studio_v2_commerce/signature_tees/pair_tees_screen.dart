@@ -42,6 +42,15 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
     _picked.add(cc);
   });
 
+  /// Picks every country, oldest first, up to [max] (M245: the whole rack).
+  void _pickAll(List<String> countries, int max) => setState(() {
+    _picked
+      ..clear()
+      ..addAll(countries.reversed.take(max));
+  });
+
+  void _clear() => setState(_picked.clear);
+
   void _swap() => setState(() {
     if (_picked.length < 2) return;
     final r = _picked.reversed.toList();
@@ -152,6 +161,26 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
                       ),
                     ],
                   ),
+                  if (max > 2)
+                    Row(
+                      children: [
+                        TextButton.icon(
+                          key: const Key('pair-pick-all'),
+                          onPressed: () => _pickAll(countries, max),
+                          icon: const Icon(Icons.select_all),
+                          label: Text(
+                            countries.length > max
+                                ? 'First $max countries'
+                                : 'All my countries',
+                          ),
+                        ),
+                        TextButton(
+                          key: const Key('pair-clear'),
+                          onPressed: _picked.isEmpty ? null : _clear,
+                          child: const Text('Clear'),
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,

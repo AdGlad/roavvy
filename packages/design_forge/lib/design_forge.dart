@@ -32,6 +32,7 @@ export 'src/library/design_library.dart';
 // Signature Recipes (ADR-181).
 export 'src/signature/heart_pair_layout.dart';
 export 'src/signature/flag_grid_layout.dart';
+export 'src/signature/ribbon_stripes.dart';
 export 'src/signature/heart_wall_layout.dart';
 export 'src/signature/pair_geometry.dart';
 export 'src/signature/recipe_path.dart';

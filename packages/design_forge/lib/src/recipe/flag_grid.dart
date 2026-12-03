@@ -9,6 +9,12 @@
 /// edge on a white shirt. Sizes are fractions of a cell, so preview and
 /// print match; any tilt is seeded from the recipe seed.
 ///
+/// With [cellStyle] [ribbonCells] each country is a medal service ribbon
+/// instead (M245): its flag's colours as symmetric vertical stripes, with
+/// woven fabric and a slight bevel, in a rack of [maxColumns] across
+/// ([fixedColumns]) whose short row sits on top, centred ([shortRowFirst]),
+/// the way service ribbons are worn.
+///
 /// Like the other new groups, [toJson] writes every field.
 class FlagGrid {
   const FlagGrid({
@@ -20,7 +26,20 @@ class FlagGrid {
     this.cornerRadius = 0.06,
     this.outline = 0.012,
     this.tiltJitter = 0,
+    this.cellStyle = flagCells,
+    this.fixedColumns = false,
+    this.shortRowFirst = false,
+    this.bevel = 0,
+    this.weave = 0,
   });
+
+  /// [cellStyle]: each cell shows the flag itself.
+  static const String flagCells = 'flag';
+
+  /// [cellStyle]: each cell is a service ribbon in the flag's colours.
+  static const String ribbonCells = 'ribbon';
+
+  static const Set<String> cellStyles = {flagCells, ribbonCells};
 
   /// Most flags in a row. The grid picks the column count (up to this) that
   /// makes the flags biggest, so a few flags sit in one row and many wrap.
@@ -51,6 +70,24 @@ class FlagGrid {
   /// flag), for a hand-pinned look; 0 = a neat grid.
   final double tiltJitter;
 
+  /// What each cell shows: [flagCells] or [ribbonCells].
+  final String cellStyle;
+
+  /// True: always [maxColumns] across (a ribbon rack), fewer only when there
+  /// are fewer countries. False: the grid picks its width.
+  final bool fixedColumns;
+
+  /// True: the short row is the top one (ribbon racks); false: the last.
+  final bool shortRowFirst;
+
+  /// Fabric shading, 0..1: a light top edge and a darker bottom edge.
+  final double bevel;
+
+  /// Woven texture, 0..1: fine vertical threads across each cell.
+  final double weave;
+
+  bool get isRibbon => cellStyle == ribbonCells;
+
   Map<String, Object?> toJson() => {
         'maxColumns': maxColumns,
         'fill': fill,
@@ -60,6 +97,11 @@ class FlagGrid {
         'cornerRadius': cornerRadius,
         'outline': outline,
         'tiltJitter': tiltJitter,
+        'cellStyle': cellStyle,
+        'fixedColumns': fixedColumns,
+        'shortRowFirst': shortRowFirst,
+        'bevel': bevel,
+        'weave': weave,
       };
 
   factory FlagGrid.fromJson(Map<String, Object?> j) {
@@ -74,7 +116,19 @@ class FlagGrid {
       cornerRadius: n('cornerRadius', d.cornerRadius),
       outline: n('outline', d.outline),
       tiltJitter: n('tiltJitter', d.tiltJitter),
+      cellStyle: j['cellStyle'] as String? ?? d.cellStyle,
+      fixedColumns: j['fixedColumns'] as bool? ?? d.fixedColumns,
+      shortRowFirst: j['shortRowFirst'] as bool? ?? d.shortRowFirst,
+      bevel: n('bevel', d.bevel),
+      weave: n('weave', d.weave),
     );
+    if (!cellStyles.contains(g.cellStyle)) {
+      throw FormatException(
+          'flagGrid.cellStyle must be one of $cellStyles, not ${g.cellStyle}');
+    }
+    if (g.bevel < 0 || g.bevel > 1 || g.weave < 0 || g.weave > 1) {
+      throw const FormatException('flagGrid.bevel and weave must be in [0, 1]');
+    }
     if (g.maxColumns < 1 || g.maxColumns > 12) {
       throw FormatException(
           'flagGrid.maxColumns must be 1..12, not ${g.maxColumns}');
@@ -85,9 +139,9 @@ class FlagGrid {
     if (g.gap < 0 || g.gap > 1) {
       throw FormatException('flagGrid.gap must be in [0, 1], not ${g.gap}');
     }
-    if (g.cellAspect < 0.5 || g.cellAspect > 3) {
+    if (g.cellAspect < 0.5 || g.cellAspect > 6) {
       throw FormatException(
-          'flagGrid.cellAspect must be in [0.5, 3], not ${g.cellAspect}');
+          'flagGrid.cellAspect must be in [0.5, 6], not ${g.cellAspect}');
     }
     if (g.cornerRadius < 0 || g.cornerRadius > 0.5) {
       throw FormatException(
@@ -109,6 +163,11 @@ class FlagGrid {
     double? cornerRadius,
     double? outline,
     double? tiltJitter,
+    String? cellStyle,
+    bool? fixedColumns,
+    bool? shortRowFirst,
+    double? bevel,
+    double? weave,
   }) =>
       FlagGrid(
         maxColumns: maxColumns ?? this.maxColumns,
@@ -119,5 +178,10 @@ class FlagGrid {
         cornerRadius: cornerRadius ?? this.cornerRadius,
         outline: outline ?? this.outline,
         tiltJitter: tiltJitter ?? this.tiltJitter,
+        cellStyle: cellStyle ?? this.cellStyle,
+        fixedColumns: fixedColumns ?? this.fixedColumns,
+        shortRowFirst: shortRowFirst ?? this.shortRowFirst,
+        bevel: bevel ?? this.bevel,
+        weave: weave ?? this.weave,
       );
 }

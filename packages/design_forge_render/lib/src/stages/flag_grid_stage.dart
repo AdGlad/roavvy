@@ -28,6 +28,11 @@ class FlagGridStage extends RenderStage {
         codes: [for (final f in recipe.content.flags) f.code],
         seed: recipe.seed);
 
+    if (g.isRibbon) {
+      ctx.artwork = await _ribbons(ctx, g, layout);
+      return;
+    }
+
     // Each flag at about its drawn size (its own aspect when [contain]).
     final images = <ui.Image>[];
     final shaped = <bool>[];
@@ -84,6 +89,108 @@ class FlagGridStage extends RenderStage {
                 ..isAntiAlias = true);
         }
         canvas.restore();
+      }
+    });
+  }
+
+  /// The flag's pixels for working out its ribbon: a small raster is plenty.
+  static Future<List<RibbonStripe>> _stripesFor(
+      RenderContext ctx, String code) async {
+    final img = await ctx.assets.resolveFlag(code, width: 96, height: 72);
+    final data =
+        await img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    if (data == null) return const [];
+    return RibbonStripes.stripes(data.buffer.asUint8List());
+  }
+
+  /// Every cell as a service ribbon (M245): the flag's colours as vertical
+  /// stripes, then woven threads, a bevel and a fine edge.
+  static Future<ui.Image> _ribbons(
+      RenderContext ctx, FlagGrid g, FlagGridLayout layout) async {
+    final stripes = <String, List<RibbonStripe>>{};
+    for (final c in layout.cells) {
+      stripes[c.code] ??= await _stripesFor(ctx, c.code);
+    }
+    return ctx.rasterise((canvas) {
+      for (final c in layout.cells) {
+        final cell = ui.Rect.fromLTWH(c.left, c.top, c.width, c.height);
+        final r = g.cornerRadius * math.min(cell.width, cell.height);
+        final rrect = ui.RRect.fromRectAndRadius(cell, ui.Radius.circular(r));
+        canvas.save();
+        if (c.rotationDeg != 0) {
+          canvas
+            ..translate(c.centreX, c.centreY)
+            ..rotate(c.rotationDeg * math.pi / 180)
+            ..translate(-c.centreX, -c.centreY);
+        }
+        canvas.clipRRect(rrect);
+
+        // Stripes, each a hair wider so no seam shows between them.
+        final list = stripes[c.code]!;
+        var x = cell.left;
+        for (final s in list) {
+          final w = s.width * cell.width;
+          canvas.drawRect(ui.Rect.fromLTWH(x, cell.top, w + 0.6, cell.height),
+              ui.Paint()..color = ui.Color(s.colour));
+          x += w;
+        }
+        if (list.isEmpty) {
+          canvas.drawRect(cell, ui.Paint()..color = const ui.Color(0xFF888888));
+        }
+
+        // Grosgrain: fine vertical threads, alternately light and dark.
+        if (g.weave > 0) {
+          final pitch = math.max(1.5, cell.height * 0.07);
+          final light = ui.Paint()
+            ..color = ui.Color.fromRGBO(255, 255, 255, 0.10 * g.weave)
+            ..strokeWidth = pitch * 0.35;
+          final dark = ui.Paint()
+            ..color = ui.Color.fromRGBO(0, 0, 0, 0.16 * g.weave)
+            ..strokeWidth = pitch * 0.35;
+          var i = 0;
+          for (var tx = cell.left; tx < cell.right; tx += pitch / 2, i++) {
+            canvas.drawLine(ui.Offset(tx, cell.top), ui.Offset(tx, cell.bottom),
+                i.isEven ? light : dark);
+          }
+        }
+
+        // Bevel: light along the top, shade along the bottom.
+        if (g.bevel > 0) {
+          canvas.drawRect(
+              cell,
+              ui.Paint()
+                ..shader =
+                    ui.Gradient.linear(cell.topCenter, cell.bottomCenter, [
+                  ui.Color.fromRGBO(255, 255, 255, 0.35 * g.bevel),
+                  const ui.Color(0x00FFFFFF),
+                  const ui.Color(0x00000000),
+                  ui.Color.fromRGBO(0, 0, 0, 0.40 * g.bevel),
+                ], const [
+                  0,
+                  0.35,
+                  0.6,
+                  1
+                ]));
+        }
+        canvas.restore();
+
+        if (g.outline > 0) {
+          canvas.save();
+          if (c.rotationDeg != 0) {
+            canvas
+              ..translate(c.centreX, c.centreY)
+              ..rotate(c.rotationDeg * math.pi / 180)
+              ..translate(-c.centreX, -c.centreY);
+          }
+          canvas.drawRRect(
+              rrect,
+              ui.Paint()
+                ..style = ui.PaintingStyle.stroke
+                ..strokeWidth = math.max(1.0, g.outline * c.height)
+                ..color = outlineColour
+                ..isAntiAlias = true);
+          canvas.restore();
+        }
       }
     });
   }
