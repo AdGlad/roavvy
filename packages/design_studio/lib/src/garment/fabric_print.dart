@@ -58,7 +58,7 @@ abstract final class FabricPrint {
   }) {
     final key =
         '$cacheKey|${spec.shadingAssetPath}|${spec.printAreaNorm}|'
-        '${spec.srcRectNorm}';
+        '${spec.srcRectNorm}|${spec.artworkAlignTop}';
     final hit = _cache.remove(key);
     if (hit != null) return _cache[key] = hit; // LRU touch
     if (_cache.length >= _maxCache) _cache.remove(_cache.keys.first);
@@ -96,6 +96,7 @@ abstract final class FabricPrint {
         spec.printAreaNorm.width,
         spec.printAreaNorm.height,
       ),
+      alignTop: spec.artworkAlignTop,
       crop:
           spec.srcRectNorm == null
               ? null
@@ -145,7 +146,8 @@ abstract final class FabricPrint {
     final px = ex + j.printArea.$1 * ew, py = ey + j.printArea.$2 * eh;
     final pw = j.printArea.$3 * ew, ph = j.printArea.$4 * eh;
     final s = math.min(pw / j.artW, ph / j.artH);
-    final ox = px + (pw - j.artW * s) / 2, oy = py + (ph - j.artH * s) / 2;
+    final ox = px + (pw - j.artW * s) / 2;
+    final oy = j.alignTop ? py : py + (ph - j.artH * s) / 2;
 
     // The print area's average light: the ink's neutral exposure.
     var sum = 0.0, count = 0;
@@ -273,6 +275,7 @@ class FabricPrintJob {
     required this.shadeH,
     required this.printArea,
     this.crop,
+    this.alignTop = false,
   });
 
   /// Straight-alpha RGBA.
@@ -288,4 +291,7 @@ class FabricPrintJob {
 
   /// Source crop of the photo, normalised; null = whole photo.
   final (double, double, double, double)? crop;
+
+  /// The artwork hangs from the print area's top edge (M248).
+  final bool alignTop;
 }

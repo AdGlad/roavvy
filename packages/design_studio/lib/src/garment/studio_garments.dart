@@ -48,10 +48,12 @@ abstract final class StudioGarments {
     required String? garmentColour,
     required bool front,
     Rect? printArea,
+    bool alignTop = false,
   }) => BundledGarments.tshirt(
     colour: parseHex(garmentColour) ?? defaultColour,
     front: front,
     printArea: printArea,
+    alignTop: alignTop,
   );
 
   /// Loads the garment layer for [spec] — the neutral shirt photo recoloured to

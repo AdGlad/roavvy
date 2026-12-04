@@ -179,6 +179,8 @@ ProductionRenderSpec? tshirtPrintSpec(
           ),
         ),
     ],
+    // M248: a chest crest hangs from the top of its box, as previewed.
+    alignTop: layout?.alignsTop(side) ?? false,
     transparent: dims.transparent,
     productKey: 'tshirt',
     arrangement: PrintArrangement(

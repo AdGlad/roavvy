@@ -32,6 +32,7 @@ class ShirtPreview extends StatefulWidget {
     required this.recipe,
     required this.front,
     this.printArea,
+    this.alignTop = false,
     this.longSide = 1024,
     this.placeholder,
     this.interactive = false,
@@ -56,6 +57,11 @@ class ShirtPreview extends StatefulWidget {
   /// [Rect.zero] is a blank face (a garment with no print); null takes the
   /// face's default region.
   final Rect? printArea;
+
+  /// Whether the artwork hangs from the top of [printArea] instead of sitting
+  /// centred in it — a chest crest, exactly as its print file places it
+  /// (M248, [PrintLayout.alignsTop]).
+  final bool alignTop;
 
   final int longSide;
 
@@ -98,6 +104,7 @@ class _ShirtPreviewState extends State<ShirtPreview> {
     garmentColour: widget.garmentColour ?? widget.recipe.palette?.garmentColour,
     front: widget.front,
     printArea: _blank ? null : widget.printArea,
+    alignTop: widget.alignTop,
   );
 
   @override
@@ -203,7 +210,8 @@ class _ShirtPreviewState extends State<ShirtPreview> {
 
   /// The artwork that was rendered, on this shading map and print area.
   String get _bakeKey =>
-      '$_artworkKey|${_spec.shadingAssetPath}|${_spec.printAreaNorm}';
+      '$_artworkKey|${_spec.shadingAssetPath}|${_spec.printAreaNorm}|'
+      '${_spec.artworkAlignTop}';
 
   Future<void> _bakePrint() async {
     final artwork = _artwork, shading = _shading;

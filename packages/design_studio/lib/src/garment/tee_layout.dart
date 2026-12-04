@@ -129,6 +129,7 @@ class TeeSidesPreview extends StatelessWidget {
       recipe: front ? recipe : (backRecipe ?? recipe),
       front: front,
       printArea: layout.mockupRect(side) ?? Rect.zero,
+      alignTop: layout.alignsTop(side),
       longSide: longSide,
       garmentColour: garmentColour,
       placeholder: placeholder,
