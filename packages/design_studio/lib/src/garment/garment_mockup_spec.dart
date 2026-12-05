@@ -17,6 +17,7 @@ class GarmentMockupSpec {
     this.srcRectNorm,
     this.shadowMapAssetPath,
     this.tintColour,
+    this.artworkAlignTop = false,
   });
 
   /// Flutter asset path of the garment photo (must be declared in pubspec).
@@ -40,6 +41,11 @@ class GarmentMockupSpec {
   /// This is what lets a palette offer colours no photograph exists for.
   final Color? tintColour;
 
+  /// Whether the artwork hangs from the top of [printAreaNorm] rather than
+  /// sitting centred in it — a chest crest (M248), matching the print file
+  /// (`ProductionRenderSpec.alignTop`).
+  final bool artworkAlignTop;
+
   /// The image whose luminance supplies the fabric shading pass.
   String get shadingAssetPath => shadowMapAssetPath ?? assetPath;
 
@@ -55,6 +61,7 @@ class GarmentMockupSpec {
     srcRectNorm: srcRectNorm,
     shadowMapAssetPath: shadowMapAssetPath,
     tintColour: colour,
+    artworkAlignTop: artworkAlignTop,
   );
 }
 
@@ -124,12 +131,14 @@ abstract final class BundledGarments {
     required Color colour,
     bool front = true,
     Rect? printArea,
+    bool alignTop = false,
   }) {
     final base = front ? tintBaseFront : tintBaseBack;
     return GarmentMockupSpec(
       assetPath: base,
       printAreaNorm: printArea ?? (front ? frontCenterArea : backPrintArea),
       tintColour: colour,
+      artworkAlignTop: alignTop,
     );
   }
 }

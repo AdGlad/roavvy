@@ -92,7 +92,11 @@ class GarmentMockupPainter extends CustomPainter {
     if (artworkImage != null) {
       final matrix = controller.value.toMatrix4(printPixels.size);
       final artSrc = _fullRect(artworkImage!);
-      final artDst = _containRect(printPixels.size, artSrc);
+      final artDst = _containRect(
+        printPixels.size,
+        artSrc,
+        alignTop: spec.artworkAlignTop,
+      );
 
       // ── Layer 2: artwork, transformed inside the printable area ─────────
       canvas.save();
@@ -187,14 +191,24 @@ class GarmentMockupPainter extends CustomPainter {
       ui.Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
 
   /// [src] contain-fitted and centred in a box of [size], in box-local
-  /// coordinates (origin at the box's top-left).
-  static ui.Rect _containRect(ui.Size size, ui.Rect src) {
+  /// coordinates (origin at the box's top-left). With [alignTop] it hangs
+  /// from the box's top edge instead (a chest crest, M248).
+  static ui.Rect _containRect(
+    ui.Size size,
+    ui.Rect src, {
+    bool alignTop = false,
+  }) {
     final scale =
         (size.width / src.width) < (size.height / src.height)
             ? size.width / src.width
             : size.height / src.height;
     final w = src.width * scale, h = src.height * scale;
-    return ui.Rect.fromLTWH((size.width - w) / 2, (size.height - h) / 2, w, h);
+    return ui.Rect.fromLTWH(
+      (size.width - w) / 2,
+      alignTop ? 0 : (size.height - h) / 2,
+      w,
+      h,
+    );
   }
 
   /// Draws [image] contain-fitted into [size] (honouring [spec.srcRectNorm])
@@ -263,7 +277,7 @@ class GarmentMockupPainter extends CustomPainter {
     canvas.drawImageRect(
       artworkImage!,
       src,
-      _containRect(printPixels.size, src),
+      _containRect(printPixels.size, src, alignTop: spec.artworkAlignTop),
       ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );
     canvas.restore();
@@ -310,6 +324,7 @@ class GarmentMockupPainter extends CustomPainter {
       !identical(controller, old.controller) ||
       spec.assetPath != old.spec.assetPath ||
       spec.printAreaNorm != old.spec.printAreaNorm ||
+      spec.artworkAlignTop != old.spec.artworkAlignTop ||
       artworkBlendMode != old.artworkBlendMode ||
       shadingOpacity != old.shadingOpacity ||
       showGuide != old.showGuide ||

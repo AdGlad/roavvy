@@ -291,6 +291,7 @@ class ProductionRenderSpec {
     this.arrangement = PrintArrangement.identity,
     this.productKey,
     this.marks = const [],
+    this.alignTop = false,
   }) {
     if (!placement.printsSomething) {
       throw ProductionRenderException(
@@ -325,6 +326,10 @@ class ProductionRenderSpec {
       }
     }
   }
+
+  /// Whether the artwork hangs from the top of [artworkArea] instead of
+  /// sitting centred in it (a chest crest, M248).
+  final bool alignTop;
 
   /// Small marks printed beside the artwork (the Roavvy mark at the back
   /// neck). Never inside [artworkArea].
@@ -460,8 +465,13 @@ class ProductionRenderer {
 
   final Renderer renderer;
 
-  /// The largest rect of [aspect] (w/h) that fits inside [box], centred.
-  static ui.Rect fitInside(ui.Rect box, double aspect) {
+  /// The largest rect of [aspect] (w/h) that fits inside [box], centred —
+  /// or, with [alignTop], centred across and hung from the box's top edge.
+  static ui.Rect fitInside(
+    ui.Rect box,
+    double aspect, {
+    bool alignTop = false,
+  }) {
     if (aspect <= 0 || box.isEmpty) return box;
     var w = box.width, h = box.width / aspect;
     if (h > box.height) {
@@ -470,7 +480,7 @@ class ProductionRenderer {
     }
     return ui.Rect.fromLTWH(
       box.left + (box.width - w) / 2,
-      box.top + (box.height - h) / 2,
+      alignTop ? box.top : box.top + (box.height - h) / 2,
       w,
       h,
     );
@@ -531,7 +541,11 @@ class ProductionRenderer {
 
     // Where the ink lands: at its own aspect, never wider than the area.
     final inkAspect = ink.width * aspect / ink.height;
-    final dst = fitInside(spec.artworkArea, inkAspect);
+    final dst = fitInside(
+      spec.artworkArea,
+      inkAspect,
+      alignTop: spec.alignTop,
+    );
     final artW = (dst.width / ink.width).round();
     final artH = (dst.height / ink.height).round();
     if (dst.width < 1 || dst.height < 1 || artW <= 0 || artH <= 0) {

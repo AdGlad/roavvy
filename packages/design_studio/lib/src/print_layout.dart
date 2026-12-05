@@ -101,6 +101,12 @@ enum PrintZone {
   /// smaller print still hangs from the same line below the collar.
   Rect areaInches([double scale = 1]) => _shrinkTop(inches, clampScale(scale));
 
+  /// Whether a design hangs from the top of this zone rather than sitting
+  /// centred in it (M248). A chest crest is placed by its top edge — about
+  /// 3" below the neckline — so a wide, short design (a ribbon bar) must not
+  /// drop to the middle of the 3.5" box, ~1" lower than a chest print reads.
+  bool get alignsTop => this == leftChest || this == rightChest;
+
   /// Where the zone is on the garment photograph, at full size.
   Rect get mockupRect => switch (this) {
     PrintZone.fullFront => BundledGarments.frontCenterArea,
@@ -275,6 +281,10 @@ class PrintLayout {
   /// Where [side]'s design prints, in inches on its print file: its zone at
   /// its size — on the back, pushed below the mark when the mark prints
   /// (the bottom edge stays put, so a full back loses 1.05" of height).
+  /// Whether [side]'s design hangs from the top of its area
+  /// ([PrintZone.alignsTop]) — in the print file and the preview alike.
+  bool alignsTop(PrintSide side) => on(side)?.zone.alignsTop ?? false;
+
   Rect? areaInches(PrintSide side) {
     final z = on(side);
     if (z == null) return null;
