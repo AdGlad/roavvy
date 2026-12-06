@@ -14,6 +14,8 @@
  * Poster print areas use 300 DPI.
  */
 
+import { TANK_PRINTFUL_VARIANT_IDS } from './garments';
+
 export interface PrintDimensions {
   widthPx: number;
   heightPx: number;
@@ -146,3 +148,10 @@ export const PRINTFUL_VARIANT_IDS: Record<string, number> = {
   'gid://shopify/ProductVariant/47577104744635': 0, // Fine Art / A3
   'gid://shopify/ProductVariant/47577104777403': 0, // Fine Art / A4
 };
+
+// M252: the tank's front print file is the tee's (12"x16" @150); the table's
+// dimensions are the front's. Its back file is 10"x12", rendered by the app.
+for (const [key, printfulId] of Object.entries(TANK_PRINTFUL_VARIANT_IDS)) {
+  PRINT_DIMENSIONS[key] = _tshirtDimensions;
+  PRINTFUL_VARIANT_IDS[key] = printfulId;
+}

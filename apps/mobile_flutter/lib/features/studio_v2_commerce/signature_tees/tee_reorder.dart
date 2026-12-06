@@ -1,6 +1,6 @@
-import 'package:design_studio/design_studio.dart' show PrintLayout;
+import 'package:design_studio/design_studio.dart' show GarmentKind, PrintLayout;
 
-import '../../merch/merch_variant_lookup.dart' show tshirtGids, tshirtSizes;
+import '../../merch/merch_variant_lookup.dart' show tshirtGids;
 import '../studio_v2_cart_adapter.dart';
 import 'signature_tees.dart';
 
@@ -23,6 +23,7 @@ class TeeReorder {
     this.garmentName,
     this.storeColour,
     this.size,
+    this.kind = GarmentKind.tee,
     this.quantity = 1,
     this.title,
     this.recipeIds = const [],
@@ -61,6 +62,9 @@ class TeeReorder {
   /// orders recorded.
   final String? storeColour;
   final String? size;
+
+  /// The garment bought (M252): a tank order buys a tank again.
+  final GarmentKind kind;
   final int quantity;
   final String? title;
 
@@ -169,10 +173,15 @@ class TeeReorder {
     ];
     var colour = _string(cartItem?['colour']);
     var size = _string(cartItem?['size']);
+    final variantId =
+        _string(cartItem?['variantId']) ?? _string(config?['variantId']);
+    final kind =
+        _string(cartItem?['productType']) == GarmentKind.tank.productType ||
+                (variantId?.startsWith(_tankPrefix) ?? false)
+            ? GarmentKind.tank
+            : GarmentKind.tee;
     if (colour == null || size == null) {
-      final fromVariant = variantOptions(
-        _string(cartItem?['variantId']) ?? _string(config?['variantId']),
-      );
+      final fromVariant = variantOptions(variantId);
       colour ??= fromVariant?.$1;
       size ??= fromVariant?.$2;
     }
@@ -181,6 +190,7 @@ class TeeReorder {
       countries: countries,
       storeColour: colour,
       size: size,
+      kind: kind,
       quantity: quantity is int && quantity > 0 ? quantity : 1,
       title: _string(cartItem?['title']) ?? _string(studio['title']),
       recipeIds: recipeIds,
@@ -191,6 +201,11 @@ class TeeReorder {
   /// The store colour and size of a tee variant id; null when it isn't one.
   static (String, String)? variantOptions(String? variantId) {
     if (variantId == null) return null;
+    // M252: a tank's id is `roavvy:tank:<Colour>:<Size>`.
+    if (variantId.startsWith(_tankPrefix)) {
+      final parts = variantId.substring(_tankPrefix.length).split(':');
+      return parts.length == 2 ? (parts[0], parts[1]) : null;
+    }
     for (final e in tshirtGids.entries) {
       if (e.value == variantId) return e.key;
     }
@@ -219,7 +234,9 @@ class TeeReorder {
   }
 
   /// The size to open on, if the store still sells it.
-  String? get sizeToOffer => tshirtSizes.contains(size) ? size : null;
+  String? get sizeToOffer => kind.sizes.contains(size) ? size : null;
+
+  static const _tankPrefix = 'roavvy:tank:';
 
   /// The design among [tees] (the country's or the pair's): by pack id, else
   /// by a printed recipe id (the recipe as approved, or as printed on the

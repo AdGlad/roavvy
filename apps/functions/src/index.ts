@@ -24,6 +24,14 @@ import {
 } from './env';
 import { PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS } from './printDimensions';
 import {
+  Garment,
+  garmentOf,
+  TANK_LABEL_AREA,
+  TANK_MOCKUP_STYLE_BACK,
+  TANK_MOCKUP_STYLE_FRONT,
+  TANK_PRINTFUL_PRODUCT_ID,
+} from './garments';
+import {
   canonicalVariantGid,
   markFreeVariantGid,
   priceVariantGids,
@@ -64,6 +72,7 @@ async function submitPrintfulMockupTask(
   frontPosition = 'center',
   frontIsFullPrintArea = false,
   labelOutsideUrl: string | null = null,
+  garment: Garment = 'tee',
 ): Promise<{ taskId: number | null }> {
   const t0 = Date.now();
   const elapsed = () => `+${Date.now() - t0}ms`;
@@ -74,12 +83,14 @@ async function submitPrintfulMockupTask(
     return { taskId: null };
   }
 
+  const tank = garment === 'tank';
   const placements = buildMockupPlacements(
     frontMockupFileUrl,
     backPrintFileUrl,
     frontPosition,
     frontIsFullPrintArea,
     labelOutsideUrl,
+    tank ? { placement: 'label_inside', area: TANK_LABEL_AREA } : undefined,
   );
   const frontLayer = placements.find((p) => p.placement === 'front')?.layers[0];
   if (frontLayer) {
@@ -92,13 +103,17 @@ async function submitPrintfulMockupTask(
     return { taskId: null };
   }
 
-  // Style 24458 = Collage (Front and Back): single image showing both sides.
+  // Tee: style 24458 = Collage (Front and Back), one image of both sides.
+  // Tank (M252): no collage style; the "Women's" front, or back when the
+  // front is blank.
   const requestBody = {
     products: [{
       source: 'catalog',
-      catalog_product_id: 12,
+      catalog_product_id: tank ? TANK_PRINTFUL_PRODUCT_ID : 12,
       catalog_variant_ids: [printfulVariantId],
-      mockup_style_ids: [24458],
+      mockup_style_ids: tank
+        ? [frontMockupFileUrl ? TANK_MOCKUP_STYLE_FRONT : TANK_MOCKUP_STYLE_BACK]
+        : [24458],
       placements,
     }],
   };
@@ -204,6 +219,8 @@ export const getMerchPrices = onCall<
   Promise<{
     tshirtPrice: ShopifyMoneyV2;
     posterPrice: ShopifyMoneyV2 | null;
+    // M252: the tank's "from" price, or null where this store has no tank.
+    tankPrice: ShopifyMoneyV2 | null;
     // M234: the mark-free add-on, or null where this store doesn't sell it
     // (the app then keeps the mark on and hides the paid option).
     markFreePrice: ShopifyMoneyV2 | null;
@@ -228,6 +245,7 @@ export const getMerchPrices = onCall<
     priceGids.tshirt,
     ...(priceGids.poster ? [priceGids.poster] : []),
     ...(markFreeGid ? [markFreeGid] : []),
+    ...(priceGids.tank ? [priceGids.tank] : []),
   ];
 
   const shopifyRes = await fetch(
@@ -284,7 +302,12 @@ export const getMerchPrices = onCall<
   const markFreeNode = markFreeGid ? nodes.find((n) => n?.id === markFreeGid) : undefined;
   const markFreePrice = markFreeNode?.price ?? null;
 
-  return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice };
+  // M252: matched by id only, like the add-on.
+  const tankNode = priceGids.tank ? nodes.find((n) => n?.id === priceGids.tank) : undefined;
+  const tankPrice =
+    tankNode?.product?.priceRange?.minVariantPrice ?? tankNode?.price ?? null;
+
+  return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice, tankPrice };
 });
 
 /**
@@ -785,6 +808,7 @@ export const createMerchCart = onCall<
         effectiveFrontPosition,
         frontMockupIsFullPrintArea,
         labelOutsideSignedUrl,
+        garmentOf(variantId),
       );
       // Write generating + taskId atomically so the webhook lookup works immediately.
       await configRef.update({
@@ -1076,6 +1100,9 @@ export const shopifyOrderCreated = onRequest(
       frontPrintFileSignedUrl,
       backPrintFileSignedUrl,
       labelOutsideSignedUrl,
+      garmentOf(canonicalVariantGid(config.variantId)) === 'tank'
+        ? 'label_inside'
+        : 'label_outside',
     );
 
     try {

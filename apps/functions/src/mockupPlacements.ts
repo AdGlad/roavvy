@@ -74,6 +74,11 @@ export function buildMockupPlacements(
   frontPosition: string,
   frontIsFullPrintArea: boolean,
   labelOutsideUrl: string | null = null,
+  // M252: the tank has no outside label; its mark is the inside label.
+  label: { placement: string; area: V2LayerPosition } = {
+    placement: 'label_outside',
+    area: LABEL_OUTSIDE_AREA,
+  },
 ): V2Placement[] {
   const placements: V2Placement[] = [];
   if (frontUrl) {
@@ -91,9 +96,9 @@ export function buildMockupPlacements(
     });
   } else if (labelOutsideUrl) {
     placements.push({
-      placement: 'label_outside',
+      placement: label.placement,
       technique: 'dtg',
-      layers: [{ type: 'file', url: labelOutsideUrl, position: LABEL_OUTSIDE_AREA }],
+      layers: [{ type: 'file', url: labelOutsideUrl, position: label.area }],
     });
   }
   return placements;

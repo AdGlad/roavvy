@@ -46,6 +46,7 @@ const mockupPlacements_1 = require("./mockupPlacements");
 const commerceGate_1 = require("./commerceGate");
 const env_1 = require("./env");
 const printDimensions_1 = require("./printDimensions");
+const garments_1 = require("./garments");
 const catalogue_1 = require("./catalogue");
 const cartLines_1 = require("./cartLines");
 const printfulOrder_1 = require("./printfulOrder");
@@ -70,7 +71,7 @@ const TSHIRT_FRONT_PRINT_H_IN = 16.0;
  * frontMockupFileUrl: raw design image accessible by Printful. Position is
  *   controlled entirely by the API via frontPosition (Layer.position).
  */
-async function submitPrintfulMockupTask(printfulVariantId, frontMockupFileUrl, backPrintFileUrl, frontPosition = 'center', frontIsFullPrintArea = false, labelOutsideUrl = null) {
+async function submitPrintfulMockupTask(printfulVariantId, frontMockupFileUrl, backPrintFileUrl, frontPosition = 'center', frontIsFullPrintArea = false, labelOutsideUrl = null, garment = 'tee') {
     const t0 = Date.now();
     const elapsed = () => `+${Date.now() - t0}ms`;
     const apiKey = env_1.printfulApiKey.value();
@@ -78,7 +79,8 @@ async function submitPrintfulMockupTask(printfulVariantId, frontMockupFileUrl, b
         console.error('[mockup] PRINTFUL_API_KEY not set — skipping mockup');
         return { taskId: null };
     }
-    const placements = (0, mockupPlacements_1.buildMockupPlacements)(frontMockupFileUrl, backPrintFileUrl, frontPosition, frontIsFullPrintArea, labelOutsideUrl);
+    const tank = garment === 'tank';
+    const placements = (0, mockupPlacements_1.buildMockupPlacements)(frontMockupFileUrl, backPrintFileUrl, frontPosition, frontIsFullPrintArea, labelOutsideUrl, tank ? { placement: 'label_inside', area: garments_1.TANK_LABEL_AREA } : undefined);
     const frontLayer = placements.find((p) => p.placement === 'front')?.layers[0];
     if (frontLayer) {
         const pos = frontLayer.position;
@@ -88,13 +90,17 @@ async function submitPrintfulMockupTask(printfulVariantId, frontMockupFileUrl, b
         console.log('[mockup] no files — skipping Printful request');
         return { taskId: null };
     }
-    // Style 24458 = Collage (Front and Back): single image showing both sides.
+    // Tee: style 24458 = Collage (Front and Back), one image of both sides.
+    // Tank (M252): no collage style; the "Women's" front, or back when the
+    // front is blank.
     const requestBody = {
         products: [{
                 source: 'catalog',
-                catalog_product_id: 12,
+                catalog_product_id: tank ? garments_1.TANK_PRINTFUL_PRODUCT_ID : 12,
                 catalog_variant_ids: [printfulVariantId],
-                mockup_style_ids: [24458],
+                mockup_style_ids: tank
+                    ? [frontMockupFileUrl ? garments_1.TANK_MOCKUP_STYLE_FRONT : garments_1.TANK_MOCKUP_STYLE_BACK]
+                    : [24458],
                 placements,
             }],
     };
@@ -193,6 +199,7 @@ exports.getMerchPrices = (0, https_1.onCall)({ secrets: env_1.STOREFRONT_SECRETS
         priceGids.tshirt,
         ...(priceGids.poster ? [priceGids.poster] : []),
         ...(markFreeGid ? [markFreeGid] : []),
+        ...(priceGids.tank ? [priceGids.tank] : []),
     ];
     const shopifyRes = await fetch(`https://${storeDomain}/api/2025-01/graphql.json`, {
         method: 'POST',
@@ -236,7 +243,10 @@ exports.getMerchPrices = (0, https_1.onCall)({ secrets: env_1.STOREFRONT_SECRETS
     // missing add-on must read as "not sold here", never as another product).
     const markFreeNode = markFreeGid ? nodes.find((n) => n?.id === markFreeGid) : undefined;
     const markFreePrice = markFreeNode?.price ?? null;
-    return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice };
+    // M252: matched by id only, like the add-on.
+    const tankNode = priceGids.tank ? nodes.find((n) => n?.id === priceGids.tank) : undefined;
+    const tankPrice = tankNode?.product?.priceRange?.minVariantPrice ?? tankNode?.price ?? null;
+    return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice, tankPrice };
 });
 /**
  * Creates a Shopify Storefront cart for the user's selected merchandise.
@@ -672,7 +682,7 @@ exports.createMerchCart = (0, https_1.onCall)({
     // The printfulMockupWebhook function writes frontMockupUrl when Printful calls back.
     const printfulVariantId = printDimensions_1.PRINTFUL_VARIANT_IDS[variantId] ?? 0;
     if (printfulVariantId !== 0) {
-        const { taskId } = await submitPrintfulMockupTask(printfulVariantId, frontMockupFileSignedUrl, backPrintFileSignedUrl, effectiveFrontPosition, frontMockupIsFullPrintArea, labelOutsideSignedUrl);
+        const { taskId } = await submitPrintfulMockupTask(printfulVariantId, frontMockupFileSignedUrl, backPrintFileSignedUrl, effectiveFrontPosition, frontMockupIsFullPrintArea, labelOutsideSignedUrl, (0, garments_1.garmentOf)(variantId));
         // Write generating + taskId atomically so the webhook lookup works immediately.
         await configRef.update({
             mockupStatus: 'generating',
@@ -882,7 +892,9 @@ exports.shopifyOrderCreated = (0, https_1.onRequest)({ invoker: 'public', secret
     // Chest positioning (left_chest / right_chest) is baked into the print file
     // pixel coordinates, so type:"front" covers all front designs.
     // M234: label_outside only without a back file (printfulOrder.ts).
-    const files = (0, printfulOrder_1.printfulOrderFiles)(frontPrintFileSignedUrl, backPrintFileSignedUrl, labelOutsideSignedUrl);
+    const files = (0, printfulOrder_1.printfulOrderFiles)(frontPrintFileSignedUrl, backPrintFileSignedUrl, labelOutsideSignedUrl, (0, garments_1.garmentOf)((0, catalogue_1.canonicalVariantGid)(config.variantId)) === 'tank'
+        ? 'label_inside'
+        : 'label_outside');
     try {
         // Test orders, and every order outside prod, are unconfirmed drafts so
         // print files can be reviewed without triggering production (M229).

@@ -71,6 +71,7 @@ describe('dev', () => {
     expect(priceVariantGids()).toEqual({
       tshirt: mirror.variants[PROD_TSHIRT_PRICE_VARIANT_GID],
       poster: null,
+      tank: expect.stringMatching(/^gid:\/\/shopify\/ProductVariant\//),
     });
   });
 });
@@ -87,6 +88,7 @@ describe('prod', () => {
     expect(priceVariantGids()).toEqual({
       tshirt: PROD_TSHIRT_PRICE_VARIANT_GID,
       poster: PROD_POSTER_PRICE_VARIANT_GID,
+      tank: null, // M252: not in the prod store yet
     });
   });
 });

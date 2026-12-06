@@ -26,7 +26,9 @@ class StudioV2PurchaseOptions {
   final int quantity;
 
   bool get isValid =>
-      tshirtSizes.contains(size) && quantity >= 1 && quantity <= 10;
+      (tshirtSizes.contains(size) || tankSizes.contains(size)) &&
+      quantity >= 1 &&
+      quantity <= 10;
 }
 
 /// Where an attempt stopped. Carried on a failure so the customer sees one
@@ -268,7 +270,7 @@ class StudioV2CartService {
     MockupTransform frontPlacement = MockupTransform.identity,
     MockupTransform backPlacement = MockupTransform.identity,
   }) async {
-    if (!options.isValid) {
+    if (!options.isValid || !request.kind.sizes.contains(options.size)) {
       return const StudioV2CartFailed(
         StudioV2CartStage.options,
         'Choose a size before adding this to your cart.',
@@ -276,7 +278,13 @@ class StudioV2CartService {
     }
 
     // ── The shirt the store can actually make ────────────────────────────
-    final colour = StudioV2CartAdapter.v1ColourName(request.garmentColourName);
+    final tank = request.kind == GarmentKind.tank;
+    final colour =
+        tank
+            ? (tankGarments.any((g) => g.$2 == request.garmentColourName)
+                ? request.garmentColourName
+                : null)
+            : StudioV2CartAdapter.v1ColourName(request.garmentColourName);
     if (colour == null) {
       return StudioV2CartFailed(
         StudioV2CartStage.colour,
@@ -286,11 +294,15 @@ class StudioV2CartService {
     }
     final String variantId;
     try {
-      variantId = resolveVariantGid(
-        product: MerchProduct.tshirt,
-        colour: colour,
-        size: options.size,
-      );
+      variantId =
+          tank
+              // M252: the server maps the tank's key to the store variant.
+              ? tankVariantId(colour, options.size)
+              : resolveVariantGid(
+                product: MerchProduct.tshirt,
+                colour: colour,
+                size: options.size,
+              );
     } catch (e) {
       return StudioV2CartFailed(
         StudioV2CartStage.variant,
@@ -308,6 +320,7 @@ class StudioV2CartService {
         backPlacement: backPlacement,
         layout: request.layout,
         garmentHex: request.garmentColourHex,
+        kind: request.kind,
       );
     } catch (e) {
       return StudioV2CartFailed(
@@ -350,6 +363,7 @@ class StudioV2CartService {
       final label = await renderLabelFile(
         request.layout,
         request.garmentColourHex,
+        kind: request.kind,
       );
       if (label != null) {
         labelPath = labelStoragePathFor(configId);
@@ -455,7 +469,7 @@ class StudioV2CartService {
     final item = MerchCartItem(
       id: configId,
       status: MerchCartItemStatus.mockupReady,
-      productType: 'tshirt',
+      productType: request.kind.productType,
       variantId: variantId,
       // V2 designs are not built from V1 card templates; the field is required
       // by the existing model, and 'grid' is its neutral value.

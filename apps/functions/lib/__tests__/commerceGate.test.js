@@ -83,20 +83,32 @@ describe('COMMERCE_ENABLED on', () => {
         process.env['SHOPIFY_STORE_DOMAIN'] = 'roavvy-dev.myshopify.com';
         const devTee = 'gid://shopify/ProductVariant/48028779249753';
         const devAddon = 'gid://shopify/ProductVariant/48056037834841';
+        const devTank = 'gid://shopify/ProductVariant/48153454280793'; // M252: Black / M
         const money = { amount: '29.99', currencyCode: 'GBP' };
         const addonMoney = { amount: '5.0', currencyCode: 'GBP' };
         mockFetch.mockResolvedValueOnce({
             ok: true,
             json: async () => ({
-                data: { nodes: [{ id: devTee, price: money }, { id: devAddon, price: addonMoney }] },
+                data: {
+                    nodes: [
+                        { id: devTee, price: money },
+                        { id: devAddon, price: addonMoney },
+                        { id: devTank, price: money },
+                    ],
+                },
             }),
         });
         try {
             const res = await call(index_1.getMerchPrices, { countryCode: 'GB' });
-            expect(res).toEqual({ tshirtPrice: money, posterPrice: null, markFreePrice: addonMoney });
+            expect(res).toEqual({
+                tshirtPrice: money,
+                posterPrice: null,
+                markFreePrice: addonMoney,
+                tankPrice: money,
+            });
             const [url, init] = mockFetch.mock.calls[0];
             expect(url).toContain('roavvy-dev.myshopify.com');
-            expect(JSON.parse(init.body).variables.ids).toEqual([devTee, devAddon]);
+            expect(JSON.parse(init.body).variables.ids).toEqual([devTee, devAddon, devTank]);
         }
         finally {
             for (const k of ['GCLOUD_PROJECT', 'ROAVVY_ENV', 'SHOPIFY_STOREFRONT_TOKEN', 'SHOPIFY_STORE_DOMAIN']) {

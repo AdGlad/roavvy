@@ -38,6 +38,7 @@ class GarmentCartRequest {
     this.onOrdered,
     this.layout,
     this.designRef,
+    this.kind = GarmentKind.tee,
   });
 
   /// What the design IS, for "Buy again" (M235): e.g. a Signature tee's pack
@@ -49,6 +50,9 @@ class GarmentCartRequest {
   /// Signature tee). Null is the Studio's own arrangement: a full back plus
   /// the session's front choice. The print files follow it exactly.
   final PrintLayout? layout;
+
+  /// The garment ordered (M252): a tee or the women's tank.
+  final GarmentKind kind;
 
   /// The live session this request was built from.
   ///
@@ -141,6 +145,7 @@ GarmentCartRequest buildGarmentCartRequest(
   String? title,
   PrintLayout? layout,
   Map<String, Object?>? designRef,
+  GarmentKind kind = GarmentKind.tee,
 }) {
   final hero = c.hero;
   final service = c.service;
@@ -193,6 +198,7 @@ GarmentCartRequest buildGarmentCartRequest(
     onOrdered: c.markOrdered,
     layout: layout,
     designRef: designRef,
+    kind: kind,
   );
 }
 

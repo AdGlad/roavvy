@@ -1,3 +1,4 @@
+import '../garment_kind.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -49,12 +50,22 @@ abstract final class StudioGarments {
     required bool front,
     Rect? printArea,
     bool alignTop = false,
-  }) => BundledGarments.tshirt(
-    colour: parseHex(garmentColour) ?? defaultColour,
-    front: front,
-    printArea: printArea,
-    alignTop: alignTop,
-  );
+    GarmentKind kind = GarmentKind.tee,
+  }) => switch (kind) {
+    GarmentKind.tee => BundledGarments.tshirt(
+      colour: parseHex(garmentColour) ?? defaultColour,
+      front: front,
+      printArea: printArea,
+      alignTop: alignTop,
+    ),
+    // M252: the women's racerback tank.
+    GarmentKind.tank => BundledGarments.tank(
+      colour: parseHex(garmentColour) ?? defaultColour,
+      front: front,
+      printArea: printArea,
+      alignTop: alignTop,
+    ),
+  };
 
   /// Loads the garment layer for [spec] — the neutral shirt photo recoloured to
   /// the spec's tint, with the studio backdrop removed so the shirt sits on the
