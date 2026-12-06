@@ -41,11 +41,12 @@ class SignaturePackStore {
   static const int supportedSchema = 1;
 
   /// The engine level this build draws (M244: 2 = Flag Grid; M245: 3 =
-  /// service-ribbon cells). The publish script lists, under the index's
+  /// service-ribbon cells; M251: 4 = group passport `{{passportTrips}}`).
+  /// The publish script lists, under the index's
   /// `needs`, each pack that needs more than level 1; a pack needing more
   /// than this build has is skipped, so older apps keep getting every other
   /// design instead of rejecting the update.
-  static const int engineLevel = 3;
+  static const int engineLevel = 4;
 
   /// The raw remote index of the last download (change detection); the
   /// cache's `index.json` lists only the packs this build kept.

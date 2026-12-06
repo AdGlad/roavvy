@@ -62,7 +62,11 @@ if not isinstance(ids, list) or not ids:
 # Engine level that introduced each recipe section (keep in sync with
 # SignaturePackStore.engineLevel in the app).
 FEATURE_LEVEL = {"flagGrid": 2, "cellStyle": 3}
+# Template tokens that need a newer app (M251: group passport stamps).
+TOKEN_LEVEL = {"{{passportTrips}}": 4}
 def level(node):
+    if isinstance(node, str):
+        return max([1] + [lv for t, lv in TOKEN_LEVEL.items() if t in node])
     if isinstance(node, dict):
         own = max([FEATURE_LEVEL.get(k, 1) for k in node] or [1])
         return max([own] + [level(v) for v in node.values()])

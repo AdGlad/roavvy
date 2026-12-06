@@ -253,7 +253,27 @@ class SignatureRecipe {
   static const String countriesToken = '{{countries}}';
 
   /// Tokens of a list pack.
-  static const Set<String> listTokens = {'countries', 'countryCount'};
+  static const Set<String> listTokens = {
+    'countries',
+    'countryCount',
+    'passportTrips',
+  };
+
+  /// A list pack's passport trips (M251): `cc|ENTRY|EXIT` per country, in
+  /// order, joined by `;` — the passport-page clip code. The app passes each
+  /// country's own dates as `passportTrips`; without it every country gets
+  /// the pack's `entry` / `exit` defaults (the Lab's sample dates).
+  static const String passportTripsToken = '{{passportTrips}}';
+
+  /// The `passportTrips` value for [codes] with [dates] (country code →
+  /// `(entry, exit)`); a country with no dates gets empty date boxes.
+  static String passportTrips(Iterable<String> codes,
+          Map<String, (String, String)> dates) =>
+      [
+        for (final c in codes)
+          '${c.toLowerCase()}|${dates[c.toLowerCase()]?.$1 ?? ''}'
+              '|${dates[c.toLowerCase()]?.$2 ?? ''}',
+      ].join(';');
 
   /// List used to validate a list pack (and open it in the Lab).
   static final SignatureList defaultSampleList =
@@ -376,10 +396,15 @@ class SignatureRecipe {
   Map<String, Object?> instantiateList(Iterable<String> codes,
       {Map<String, String> tokens = const {}}) {
     final list = SignatureList(codes);
+    final merged = {...this.tokens, ...tokens};
     final all = {
-      ...this.tokens,
-      ...tokens,
+      ...merged,
       'countryCount': '${list.length}',
+      'passportTrips': tokens['passportTrips'] ??
+          [
+            for (final c in list.codes)
+              '$c|${merged['entry'] ?? ''}|${merged['exit'] ?? ''}',
+          ].join(';'),
     };
     Object? expand(Object? node) {
       if (node == countriesToken) {
