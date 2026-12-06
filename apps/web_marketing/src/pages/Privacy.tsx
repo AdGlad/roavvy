@@ -84,8 +84,8 @@ export default function Privacy() {
       </Section>
 
       <Section title="10. Merchandise">
-        <p>If you buy merchandise such as a T-shirt, you check out on a secure page run by <strong className="text-white">Shopify</strong> (Shopify International Ltd). You give your name, email address, delivery address, and payment details to Shopify, which processes the payment under its own privacy policy. Roavvy never receives your card details.</p>
-        <p>To make and deliver your order, Shopify sends us the order, and we pass your name, delivery address, and the print files for your design to our production partner <strong className="text-white">Printful</strong> (Printful Inc.), which prints and ships it. Printful may use your details only to fulfil your order. We do not keep your delivery address on our own servers.</p>
+        <p>If you buy merchandise such as a T-shirt, you check out on a secure page run by <strong className="text-white">Shopify</strong> (Shopify International Ltd). You give your name, email address, phone number, delivery and billing address, and payment details to Shopify, which processes the payment under its own privacy policy. Roavvy never receives your card details.</p>
+        <p>To make and deliver your order, Shopify keeps the order on our behalf and sends it to us, and we pass your name, delivery address, and the print files for your design to our production partner <strong className="text-white">Printful</strong> (Printful Inc.), which prints and ships it. Printful may use your details only to fulfil your order. We do not keep your delivery address on our own servers.</p>
         <p>We store the design you ordered, its print files (deleted automatically after about 7 days), and your order's reference numbers and status with your account, so you can see your orders in the App. Deleting your account deletes this information from our servers. Shopify and Printful keep order records as needed for tax and accounting law.</p>
       </Section>
 
