@@ -34,3 +34,67 @@ export function printfulOrderItems(
 ): PrintfulItem[] {
   return [{ variant_id: printfulVariantId, quantity, files }];
 }
+
+// ── Shopify-sync duplicate (M250) ─────────────────────────────────────────────
+//
+// The prod Printful store is connected to Shopify, so Printful's own Shopify
+// integration can import every Shopify order as a second Printful order. That
+// copy is built from the synced product's static artwork, not the traveller's
+// design. The tee's sync variants are marked "ignored" in Printful so it is not
+// imported; this is the safety net if one is imported anyway (a new variant,
+// the flag reset): after our API order is created, a cancellable copy keyed by
+// the Shopify order number is cancelled.
+
+export type PrintfulOrderSummary = {
+  id: number;
+  status: string;
+  items?: Array<{ sync_variant_id?: number | null }>;
+};
+
+/** Printful order states that can still be cancelled with no production cost. */
+export const CANCELLABLE_PRINTFUL_STATUSES = new Set(['draft', 'pending', 'failed', 'onhold', 'inreview']);
+
+/**
+ * True when [order] is Printful's Shopify-sync copy of the order we just made:
+ * not our own order, made from synced (store) variants, and still cancellable.
+ */
+export function isShopifySyncDuplicate(order: PrintfulOrderSummary, ourOrderId: number | null): boolean {
+  if (ourOrderId !== null && order.id === ourOrderId) return false;
+  if (!CANCELLABLE_PRINTFUL_STATUSES.has(order.status)) return false;
+  const items = order.items ?? [];
+  return items.length > 0 && items.every((i) => !!i.sync_variant_id);
+}
+
+export type DuplicateOutcome = 'none' | 'cancelled' | 'kept' | 'error';
+
+/**
+ * Looks up the Printful order Printful's Shopify integration would create for
+ * Shopify order number [orderNumber] (its external_id) and cancels it when it
+ * is a cancellable sync duplicate. Never throws.
+ */
+export async function cancelShopifySyncDuplicate(
+  fetchFn: typeof fetch,
+  apiKey: string,
+  orderNumber: string,
+  ourOrderId: number | null,
+): Promise<DuplicateOutcome> {
+  try {
+    const headers = { Authorization: `Bearer ${apiKey}` };
+    const res = await fetchFn(
+      `https://api.printful.com/orders/@${encodeURIComponent(orderNumber)}`,
+      { headers },
+    );
+    if (res.status === 404) return 'none';
+    if (!res.ok) return 'error';
+    const order = ((await res.json()) as { result?: PrintfulOrderSummary }).result;
+    if (!order) return 'none';
+    if (!isShopifySyncDuplicate(order, ourOrderId)) return 'kept';
+    const del = await fetchFn(`https://api.printful.com/orders/${order.id}`, {
+      method: 'DELETE',
+      headers,
+    });
+    return del.ok ? 'cancelled' : 'error';
+  } catch {
+    return 'error';
+  }
+}
