@@ -1,0 +1,92 @@
+{
+  "base": {
+    "assetsVersion": "0.0.1",
+    "clip": {
+      "code": "{{passportTrips}}",
+      "ink": "black",
+      "scale": 1.0,
+      "scatter": 0.5,
+      "shapeId": "passportPage",
+      "stampMode": "entryExit"
+    },
+    "composition": {
+      "family": "passportStamp",
+      "orientation": "portrait",
+      "outlineColour": "auto",
+      "outlineWidth": 0.0,
+      "rotation": 0,
+      "sizeClass": "large"
+    },
+    "content": {
+      "flags": "{{countries}}"
+    },
+    "engineVersion": "0.0.1",
+    "grammarVersion": "0.0.1",
+    "palette": {
+      "strategy": "garmentAware"
+    },
+    "schemaVersion": 1,
+    "seed": 1
+  },
+  "countries": "n",
+  "envelope": {
+    "clip.ink": {
+      "values": [
+        "black",
+        "flag"
+      ]
+    },
+    "clip.scale": {
+      "max": 1.1,
+      "min": 0.9
+    },
+    "clip.scatter": {
+      "max": 0.7,
+      "min": 0.35
+    },
+    "clip.stampMode": {
+      "values": [
+        "entryExit",
+        "entryOnly"
+      ]
+    },
+    "seed": {
+      "integer": true,
+      "max": 1000000,
+      "min": 1
+    }
+  },
+  "format": "roavvy.signature_pack",
+  "formatVersion": 1,
+  "heroes": {},
+  "id": "passport_stamps",
+  "locks": {
+    "fr,it": "58d020386b801ac4",
+    "fr,jp,us": "349dde653b6dac9e",
+    "fr,jp,us,br": "33287c67f5e848c0",
+    "fr,jp,us,br,np": "3ba0239a3ca4d212",
+    "fr,jp,us,br,np,za": "5155e18782840968",
+    "fr,jp,us,br,np,za,gb": "636aca11f08ec9e2",
+    "fr,jp,us,br,np,za,gb,mx": "7f4173cde606f3f8",
+    "id,mc": "60a31ba124d28c54",
+    "jp,kr": "441cabf0bc3c94d8",
+    "mx,pt": "46023f910578cf8c",
+    "np,ch": "55879b7209c9f9ac",
+    "us,co": "29a9984df658b810"
+  },
+  "maxCountries": 8,
+  "minCountries": 2,
+  "notes": "Several countries' real entry + exit stamps on one passport page (M251): each country's own stamps with its own trip dates in the date boxes, scattered with no border. The app fills each country's latest trip; a country without a trip gets empty date boxes. Lab dates are samples.",
+  "overrides": {},
+  "sampleLists": [
+    "za,mz,sz",
+    "us,fr,jp,br"
+  ],
+  "status": "draft",
+  "title": "Passport Stamps",
+  "tokens": {
+    "entry": "12 MAR 24",
+    "exit": "26 MAR 24"
+  },
+  "version": 1
+}

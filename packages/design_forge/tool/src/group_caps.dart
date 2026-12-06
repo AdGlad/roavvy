@@ -6,6 +6,8 @@ const Map<String, int> groupMaxCountries = {
   'diagonal_split': 5,
   'shared_heart': 5,
   'twin_hearts': 6,
+  // M251: two stamps per country, so 8 countries is 16 stamps.
+  'passport_stamps': 8,
 };
 
 /// The pairs every two-country design locks its heroes at (the Lab's

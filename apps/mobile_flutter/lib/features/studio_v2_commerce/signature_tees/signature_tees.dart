@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:design_forge/design_forge.dart';
 import 'package:design_studio/design_studio.dart';
@@ -352,7 +353,15 @@ final groupMaxCountriesProvider = Provider<int>((ref) {
 /// The designs [packs] give the group, in pack order, as a pure function.
 /// Packs that don't take this many countries, or cannot resolve them, are
 /// left out.
-List<SignatureTee> teesForPair(List<SignatureRecipe> packs, TeeGroup pair) {
+///
+/// [trips] date a group passport (M251): each country's stamps carry its
+/// latest trip's dates, and a country without a trip gets empty date boxes
+/// (never the pack's sample dates).
+List<SignatureTee> teesForPair(
+  List<SignatureRecipe> packs,
+  TeeGroup pair, {
+  List<TripRecord> trips = const [],
+}) {
   if (pair.codes.any((c) => c.length != 2)) return const [];
   if (pair.codes.toSet().length != pair.length) return const [];
   final codes = [for (final c in pair.codes) c.toLowerCase()];
@@ -364,7 +373,14 @@ List<SignatureTee> teesForPair(List<SignatureRecipe> packs, TeeGroup pair) {
         pack: pack,
         recipe:
             pack.isList
-                ? SignatureResolver.heroList(pack, codes)
+                ? SignatureResolver.heroList(
+                  pack,
+                  codes,
+                  tokens:
+                      usesPassportTrips(pack)
+                          ? {'passportTrips': groupPassportTrips(codes, trips)}
+                          : const {},
+                )
                 : SignatureResolver.heroPair(pack, codes[0], codes[1]),
       ));
     } catch (_) {
@@ -374,9 +390,37 @@ List<SignatureTee> teesForPair(List<SignatureRecipe> packs, TeeGroup pair) {
   return out;
 }
 
+/// Whether a list pack draws the group's passport stamps (M251).
+bool usesPassportTrips(SignatureRecipe pack) =>
+    jsonEncode(pack.base).contains(SignatureRecipe.passportTripsToken);
+
+/// The group passport's `passportTrips`: each country's latest trip in
+/// [trips], as stamp dates.
+String groupPassportTrips(List<String> codes, List<TripRecord> trips) =>
+    SignatureRecipe.passportTrips(codes, {
+      for (final c in codes)
+        if (latestTrip(trips, c) case final t?)
+          c.toLowerCase(): (stampDate(t.startedOn), stampDate(t.endedOn)),
+    });
+
 /// Every design a group can be ordered in.
 final signaturePairTeesProvider = Provider.family<List<SignatureTee>, TeeGroup>(
-  (ref, pair) => teesForPair(ref.watch(pairPacksProvider), pair),
+  (ref, pair) {
+    final packs = ref.watch(pairPacksProvider);
+    // Trips date only a group passport (M251): other groups never rebuild
+    // when the trip list loads or changes.
+    final dated = packs.any(
+      (p) => p.isList && p.accepts(pair.length) && usesPassportTrips(p),
+    );
+    return teesForPair(
+      packs,
+      pair,
+      trips:
+          dated
+              ? ref.watch(tripListProvider).valueOrNull ?? const []
+              : const [],
+    );
+  },
 );
 
 /// One pair tee: the design [PairTeeKey.packId], or the pair's first design
