@@ -1,3 +1,4 @@
+import '../garment_kind.dart';
 import 'package:design_forge/design_forge.dart';
 import 'package:flutter/material.dart';
 
@@ -49,6 +50,7 @@ class TeeSidesPreview extends StatelessWidget {
     this.view = TeeView.back,
     this.onViewChanged,
     this.garmentColour,
+    this.kind = GarmentKind.tee,
     this.longSide = 1024,
     this.showGuides = false,
     this.placeholder,
@@ -67,6 +69,9 @@ class TeeSidesPreview extends StatelessWidget {
 
   /// `#RRGGBB`; null takes the recipe's own garment colour.
   final String? garmentColour;
+
+  /// The garment shown (M252).
+  final GarmentKind kind;
   final int longSide;
   final bool showGuides;
   final Widget? placeholder;
@@ -128,15 +133,16 @@ class TeeSidesPreview extends StatelessWidget {
       service: service,
       recipe: front ? recipe : (backRecipe ?? recipe),
       front: front,
-      printArea: layout.mockupRect(side) ?? Rect.zero,
+      printArea: layout.mockupRectFor(side, kind) ?? Rect.zero,
       alignTop: layout.alignsTop(side),
+      kind: kind,
       longSide: longSide,
       garmentColour: garmentColour,
       placeholder: placeholder,
     );
     final guide =
         showGuides && zone != null
-            ? layout.withScale(side, 1).mockupRect(side)
+            ? layout.withScale(side, 1).mockupRectFor(side, kind)
             : null;
     final mark = !front && layout.printsMark;
     if (guide == null && !mark) return preview;
@@ -154,10 +160,12 @@ class TeeSidesPreview extends StatelessWidget {
             ),
             painter: _FaceOverlayPainter(
               guide: guide,
-              mark: mark ? PrintLayout.markMockupRect : null,
+              mark: mark ? PrintLayout.markMockupRectFor(kind) : null,
               markInk: BrandMark.inkFor(shirt).withValues(alpha: 0.92),
               photo:
-                  front
+                  kind == GarmentKind.tank
+                      ? BundledGarments.tankPhotoSize
+                      : front
                       ? BundledGarments.tintBaseFrontSize
                       : BundledGarments.tintBaseBackSize,
               colour: Theme.of(context).colorScheme.primary,

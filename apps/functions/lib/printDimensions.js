@@ -16,6 +16,7 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PRINTFUL_VARIANT_IDS = exports.PRINT_DIMENSIONS = void 0;
+const garments_1 = require("./garments");
 // ── Print dimensions keyed by Shopify variant GID ────────────────────────────
 /** T-shirt GIDs — all share the same DTG front print area.
  * Verified via Printful API: GET /mockup-generator/printfiles/12
@@ -135,4 +136,10 @@ exports.PRINTFUL_VARIANT_IDS = {
     'gid://shopify/ProductVariant/47577104744635': 0, // Fine Art / A3
     'gid://shopify/ProductVariant/47577104777403': 0, // Fine Art / A4
 };
+// M252: the tank's front print file is the tee's (12"x16" @150); the table's
+// dimensions are the front's. Its back file is 10"x12", rendered by the app.
+for (const [key, printfulId] of Object.entries(garments_1.TANK_PRINTFUL_VARIANT_IDS)) {
+    exports.PRINT_DIMENSIONS[key] = _tshirtDimensions;
+    exports.PRINTFUL_VARIANT_IDS[key] = printfulId;
+}
 //# sourceMappingURL=printDimensions.js.map

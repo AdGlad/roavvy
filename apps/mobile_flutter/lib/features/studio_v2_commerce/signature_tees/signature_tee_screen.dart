@@ -1,4 +1,5 @@
-import 'package:design_studio/design_studio.dart' show PrintLayout, PrintSide;
+import 'package:design_studio/design_studio.dart'
+    show GarmentKind, PrintLayout, PrintSide;
 import 'package:design_studio/garment_mockup.dart'
     show
         PrintLayoutControls,
@@ -12,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/country_names.dart';
 import '../../../core/providers.dart';
-import '../../merch/merch_variant_lookup.dart' show tshirtSizes;
+import '../../merch/merch_variant_lookup.dart' show tankGarments;
 import '../../merch/shopify_pricing_repository.dart'
     show MerchPrices, shopifyPricingProvider;
 import '../../studio_v2/commerce/garment_cart_request.dart';
@@ -89,7 +90,31 @@ class SignatureTeeScreen extends ConsumerStatefulWidget {
 
 class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   late (String, String) _garment =
-      widget.reorder?.garmentIn(teeGarments) ?? teeGarments.first;
+      widget.reorder?.garmentIn(_garmentsFor(_kind)) ??
+      _garmentsFor(_kind).first;
+
+  /// The garment chosen (M252): the tee, or the women's tank where the
+  /// store sells it ([MerchPrices.tankAvailable]).
+  late GarmentKind _kind = widget.reorder?.kind ?? GarmentKind.tee;
+
+  /// [_kind], or the tee while the store has no tank.
+  GarmentKind _kindFor(MerchPrices prices) =>
+      prices.tankAvailable ? _kind : GarmentKind.tee;
+
+  List<(String, String)> _garmentsFor(GarmentKind k) =>
+      k == GarmentKind.tank ? tankGarments : teeGarments;
+
+  void _setKind(GarmentKind k) => setState(() {
+    if (k == _kind) return;
+    _kind = k;
+    final list = _garmentsFor(k);
+    // Keep the colour where the new garment has it, else its first.
+    _garment = list.firstWhere(
+      (g) => g.$2 == _garment.$2,
+      orElse: () => list.first,
+    );
+    if (_size != null && !k.sizes.contains(_size)) _size = null;
+  });
   late String? _packId = widget.packId ?? widget.reorder?.packId;
 
   /// A different design for the front (pack id); null prints [_packId] on
@@ -336,6 +361,9 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
         'colour=${_garment.$2} complete=${r.complete}',
       );
     }
+    final prices =
+        ref.read(shopifyPricingProvider).whenOrNull(data: (p) => p) ??
+        MerchPrices.unknown;
     try {
       final request = buildSignatureTeeCartRequest(
         service: service,
@@ -346,6 +374,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
         layout: _layoutFor(tee),
         groupWith: _others,
         frontTee: _frontTee(_tees(ref), tee),
+        kind: _kindFor(prices),
       );
       await widget.onAddToCart(
         context,
@@ -373,10 +402,15 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final name = pair == null ? kCountryNames[_cc] ?? _cc : pairTitle(pair);
     final reorder = widget.reorder;
     // With the mark removed, the shown price includes the mark-free add-on.
+    final kind = _kindFor(prices);
+    final tank = kind == GarmentKind.tank;
     final price =
         tee == null
             ? prices.tshirtFromPrice
-            : prices.teePrice(markFree: _layoutFor(tee).chargesMarkFree);
+            : prices.teePrice(
+              markFree: _layoutFor(tee).chargesMarkFree,
+              tank: tank,
+            );
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final service = ref.watch(signatureTeeRenderServiceProvider);
@@ -449,6 +483,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                           onViewChanged:
                                               (v) => setState(() => _view = v),
                                           garmentColour: _garment.$1,
+                                          kind: kind,
                                           longSide: kTeePreviewLongSide,
                                           showGuides: _guides,
                                           placeholder: const TeePlaceholder(),
@@ -569,6 +604,27 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               markFreePrice: prices.markFreeSurcharge,
                               markRemovable: prices.markFreeAvailable,
                             ),
+                            if (prices.tankAvailable) ...[
+                              const SizedBox(height: 14),
+                              SegmentedButton<GarmentKind>(
+                                key: const Key('tee-garment'),
+                                showSelectedIcon: false,
+                                segments: [
+                                  for (final k in GarmentKind.values)
+                                    ButtonSegment(
+                                      value: k,
+                                      label: Text(
+                                        k == GarmentKind.tank
+                                            ? "Women's tank"
+                                            : k.label,
+                                        key: Key('tee-garment-${k.name}'),
+                                      ),
+                                    ),
+                                ],
+                                selected: {kind},
+                                onSelectionChanged: (s) => _setKind(s.first),
+                              ),
+                            ],
                             const SizedBox(height: 14),
                             Text(
                               'Colour · ${_garment.$2}',
@@ -579,7 +635,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               spacing: 10,
                               runSpacing: 8,
                               children: [
-                                for (final g in teeGarments)
+                                for (final g in _garmentsFor(kind))
                                   _Swatch(
                                     key: Key('tee-colour-${g.$2}'),
                                     hex: g.$1,
@@ -595,7 +651,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                             Wrap(
                               spacing: 8,
                               children: [
-                                for (final s in tshirtSizes)
+                                for (final s in kind.sizes)
                                   ChoiceChip(
                                     key: Key('tee-size-$s'),
                                     label: Text(s),

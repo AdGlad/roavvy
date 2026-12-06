@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:design_forge/design_forge.dart' show DesignRecipe;
 import 'package:design_studio/design_studio.dart';
 import 'package:design_studio/garment_mockup.dart' show StudioGarments;
-import 'package:flutter/painting.dart' show Color, Rect;
+import 'package:flutter/painting.dart' show Color, Rect, Size;
 
 import '../merch/merch_variant_lookup.dart';
 import '../shared/garment_mockup/mockup_transform.dart';
@@ -150,6 +150,7 @@ ProductionRenderSpec? tshirtPrintSpec(
   ZonePrint? zone,
   PrintLayout? layout,
   String? garmentHex,
+  GarmentKind kind = GarmentKind.tee,
 }) {
   if (!placement.printsSomething) return null;
   assert(zone == null || zone.zone.placement == placement);
@@ -159,21 +160,40 @@ ProductionRenderSpec? tshirtPrintSpec(
   // outside-label file ([renderLabelFile]).
   final mark = side == PrintSide.back && (layout?.printsMarkOnBack ?? false);
   final dims = TshirtPrintProfile.dimensions;
+  // M252: the tank's back file is 10"×12"; tee-inch zones scale onto it.
+  final tankBack = kind == GarmentKind.tank && side == PrintSide.back;
+  final teeArea =
+      layoutArea != null
+          ? TshirtPrintProfile.inchesToCanvas(layoutArea)
+          : zone == null
+          ? TshirtPrintProfile.artworkArea(placement)
+          : TshirtPrintProfile.zoneArea(zone);
+  Rect onFile(Rect teeInchesRect) =>
+      tankBack
+          ? TshirtPrintProfile.inchesToCanvas(kind.backFileRect(teeInchesRect))
+          : TshirtPrintProfile.inchesToCanvas(teeInchesRect);
+  Rect pxToInches(Rect px) => Rect.fromLTWH(
+    px.left / dims.dpi,
+    px.top / dims.dpi,
+    px.width / dims.dpi,
+    px.height / dims.dpi,
+  );
   return ProductionRenderSpec(
     placement: placement,
-    canvasWidthPx: dims.widthPx,
-    canvasHeightPx: dims.heightPx,
+    canvasWidthPx:
+        tankBack
+            ? (kind.backFileInches.width * dims.dpi).round()
+            : dims.widthPx,
+    canvasHeightPx:
+        tankBack
+            ? (kind.backFileInches.height * dims.dpi).round()
+            : dims.heightPx,
     dpi: dims.dpi,
-    artworkArea:
-        layoutArea != null
-            ? TshirtPrintProfile.inchesToCanvas(layoutArea)
-            : zone == null
-            ? TshirtPrintProfile.artworkArea(placement)
-            : TshirtPrintProfile.zoneArea(zone),
+    artworkArea: tankBack ? onFile(pxToInches(teeArea)) : teeArea,
     marks: [
       if (mark)
         PrintMark(
-          rect: TshirtPrintProfile.inchesToCanvas(PrintLayout.markInches),
+          rect: onFile(PrintLayout.markInches),
           ink: BrandMark.inkFor(
             StudioGarments.parseHex(garmentHex) ?? const Color(0xFF0E0E0E),
           ),
@@ -182,7 +202,7 @@ ProductionRenderSpec? tshirtPrintSpec(
     // M248: a chest crest hangs from the top of its box, as previewed.
     alignTop: layout?.alignsTop(side) ?? false,
     transparent: dims.transparent,
-    productKey: 'tshirt',
+    productKey: kind.productType,
     arrangement: PrintArrangement(
       translation: arrangement.translation,
       rotation: arrangement.rotation,
@@ -195,15 +215,30 @@ ProductionRenderSpec? tshirtPrintSpec(
 /// print profile's dpi) carrying the Roavvy mark — for a front-only tee whose
 /// [PrintLayout.printsMarkAsLabel] (M234). Null when the layout doesn't print
 /// the mark as a label (it is drawn into the back file instead, or is off).
-Future<Uint8List?> renderLabelFile(PrintLayout? layout, String? garmentHex) {
+Future<Uint8List?> renderLabelFile(
+  PrintLayout? layout,
+  String? garmentHex, {
+  GarmentKind kind = GarmentKind.tee,
+}) {
   if (layout == null || !layout.printsMarkAsLabel) return Future.value(null);
+  final tank = kind == GarmentKind.tank;
   return BrandMarkLabel.render(
     shirt: StudioGarments.parseHex(garmentHex) ?? const Color(0xFF0E0E0E),
-    sizeInches: PrintLayout.labelFileInches,
-    markInches: PrintLayout.labelMarkInches,
-    dpi: TshirtPrintProfile.dimensions.dpi,
+    // M252: the tank has no outside label; its mark is the 2"×0.75" inside
+    // label (Printful `label_inside`), the mark scaled to fit.
+    sizeInches: tank ? tankLabelFileInches : PrintLayout.labelFileInches,
+    markInches: tank ? tankLabelMarkInches : PrintLayout.labelMarkInches,
+    // The inside label prints at 300 dpi.
+    dpi: tank ? 300 : TshirtPrintProfile.dimensions.dpi,
   );
 }
+
+/// The tank's inside-label file (Printful `label_inside`), in inches.
+const Size tankLabelFileInches = Size(2, 0.75);
+
+/// The mark on the tank's inside label: the back mark's 2.5"×0.55" box at
+/// 0.7×, centred on the label.
+const Rect tankLabelMarkInches = Rect.fromLTWH(0.125, 0.1825, 1.75, 0.385);
 
 /// Both print files for the design the customer approved.
 ///
@@ -226,6 +261,7 @@ Future<List<ProductionArtwork>> renderPrintFiles(
   MockupTransform backPlacement = MockupTransform.identity,
   PrintLayout? layout,
   String? garmentHex,
+  GarmentKind kind = GarmentKind.tee,
 }) async {
   final printer = ProductionRenderer(c.service.renderer);
   final garment = c.garment;
@@ -254,6 +290,7 @@ Future<List<ProductionArtwork>> renderPrintFiles(
       zone: zone,
       layout: layout,
       garmentHex: shirtHex,
+      kind: kind,
     );
     if (spec == null) continue;
     final art = await printer.render(recipe, spec);

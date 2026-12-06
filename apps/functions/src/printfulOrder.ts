@@ -18,11 +18,13 @@ export function printfulOrderFiles(
   frontUrl: string | null,
   backUrl: string | null,
   labelOutsideUrl: string | null,
+  // M252: the tank's mark label prints inside (it has no outside label).
+  labelType: 'label_outside' | 'label_inside' = 'label_outside',
 ): PrintfulFile[] {
   const files: PrintfulFile[] = [];
   if (frontUrl) files.push({ type: 'front', url: frontUrl });
   if (backUrl) files.push({ type: 'back', url: backUrl });
-  if (labelOutsideUrl && !backUrl) files.push({ type: 'label_outside', url: labelOutsideUrl });
+  if (labelOutsideUrl && !backUrl) files.push({ type: labelType, url: labelOutsideUrl });
   return files;
 }
 

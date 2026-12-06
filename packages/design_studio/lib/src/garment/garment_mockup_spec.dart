@@ -121,6 +121,37 @@ abstract final class BundledGarments {
   static const frontRightChestArea = Rect.fromLTWH(0.27, 0.25, 0.18, 0.25);
   static const backPrintArea = Rect.fromLTWH(0.29, 0.10, 0.42, 0.56);
 
+  // ── Women's racerback tank (M252) ──────────────────────────────────────
+  //
+  // Printful's own Next Level 1533 ghost templates (874774 front, 874754
+  // back), their grey shading cropped to the tee's 4:5 framing.
+
+  static const tankTintBaseFront = 'assets/mockups/Grey-tank-front.jpeg';
+  static const tankTintBaseBack = 'assets/mockups/Grey-tank-back.jpeg';
+  static const tankPhotoSize = Size(512, 640);
+
+  /// The tank's whole front print file (12"×16") on its photo, from the
+  /// template's print area (932, 724, 1124×1499 of 3000).
+  static const tankFrontPrintArea = Rect.fromLTWH(0.2575, 0.2501, 0.4737, 0.5052);
+
+  /// The tank's whole back print file (10"×12"), from (930, 1157,
+  /// 1144×1372 of 3000).
+  static const tankBackPrintArea = Rect.fromLTWH(0.2589, 0.3972, 0.4839, 0.4638);
+
+  /// A tank spec for [colour]; [printArea] defaults to the face's whole file.
+  static GarmentMockupSpec tank({
+    required Color colour,
+    bool front = true,
+    Rect? printArea,
+    bool alignTop = false,
+  }) => GarmentMockupSpec(
+    assetPath: front ? tankTintBaseFront : tankTintBaseBack,
+    printAreaNorm:
+        printArea ?? (front ? tankFrontPrintArea : tankBackPrintArea),
+    tintColour: colour,
+    artworkAlignTop: alignTop,
+  );
+
   static const posterAsset = 'assets/mockups/poster_a4.png';
   static const posterPrintArea = Rect.fromLTWH(0.05, 0.05, 0.90, 0.90);
 

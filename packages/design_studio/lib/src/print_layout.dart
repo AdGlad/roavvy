@@ -1,6 +1,7 @@
 import 'package:flutter/painting.dart' show Rect, Size;
 
 import 'garment/garment_mockup_spec.dart';
+import 'garment_kind.dart';
 import 'production_render.dart';
 
 /// A named place on the t-shirt a design can print — the customer-facing
@@ -312,6 +313,21 @@ class PrintLayout {
       m.bottom + (a.bottom - r.bottom) * k,
     );
   }
+
+  /// [mockupRect] on [kind]'s photo (M252): the tee's calibrated rects, or
+  /// the tank's, mapped from the same inches.
+  Rect? mockupRectFor(PrintSide side, GarmentKind kind) {
+    if (kind == GarmentKind.tee) return mockupRect(side);
+    final a = areaInches(side);
+    if (a == null) return null;
+    return kind.inchesToMockup(a, front: side == PrintSide.front);
+  }
+
+  /// [markMockupRect] on [kind]'s back photo.
+  static Rect markMockupRectFor(GarmentKind kind) =>
+      kind == GarmentKind.tee
+          ? markMockupRect
+          : kind.inchesToMockup(markInches, front: false);
 
   /// The size [side] actually prints at (after the mark's clearance).
   String? sizeLabel(PrintSide side) {

@@ -39,7 +39,10 @@ describe('printDimensions — t-shirt canvas', () => {
 
   it('all 25 t-shirt variants share the same dimensions', () => {
     const tshirtGids = Object.keys(PRINT_DIMENSIONS).filter(
-      (gid) => PRINT_DIMENSIONS[gid]!.dpi === 150 && PRINT_DIMENSIONS[gid]!.backgroundColor === 'transparent'
+      (gid) =>
+        gid.startsWith('gid://') &&
+        PRINT_DIMENSIONS[gid]!.dpi === 150 &&
+        PRINT_DIMENSIONS[gid]!.backgroundColor === 'transparent'
     );
     expect(tshirtGids.length).toBe(25);
     for (const gid of tshirtGids) {

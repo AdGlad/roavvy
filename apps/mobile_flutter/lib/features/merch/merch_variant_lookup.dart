@@ -53,6 +53,25 @@ enum MerchProduct {
 const tshirtColors = ['Black', 'White', 'Blue', 'Grey', 'Red'];
 const tshirtSizes = ['S', 'M', 'L', 'XL', '2XL'];
 const posterPapers = ['Enhanced Matte', 'Luster', 'Fine Art'];
+
+/// The women's racerback tank (M252, Next Level 1533): its colours as
+/// `(#hex, Shopify option label)`, the label also Printful's colour name.
+/// The hex is the preview tint (Heather Gray a shade darker than Printful's
+/// #ededed swatch so it reads as grey on screen).
+const tankGarments = <(String, String)>[
+  ('#131313', 'Black'),
+  ('#FFFFFF', 'White'),
+  ('#CFCFCF', 'Heather Gray'),
+  ('#FF7289', 'Hot Pink'),
+  ('#52C7BD', 'Tahiti Blue'),
+  ('#C2FAF9', 'Cancun'),
+  ('#FF9967', 'Light Orange'),
+];
+const tankSizes = ['XS', 'S', 'M', 'L', 'XL', '2XL'];
+
+/// The tank's variant id: a stable key the server maps to each store's
+/// Shopify variant (`apps/functions/src/garments.ts`), not a Shopify GID.
+String tankVariantId(String colour, String size) => 'roavvy:tank:$colour:$size';
 const posterSizes = ['12x18in', '18x24in', '24x36in', 'A3', 'A4'];
 
 /// Maps (color, size) → Shopify ProductVariant GID for the T-shirt.

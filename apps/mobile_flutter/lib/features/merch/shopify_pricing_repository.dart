@@ -17,6 +17,7 @@ class MerchPrices {
     this.posterFromPrice,
     this.tshirtMoney,
     this.markFreeMoney,
+    this.tankMoney,
   });
 
   /// Live Shopify "from" price (buyer currency), e.g. "AU$29.99", or **null**
@@ -34,6 +35,12 @@ class MerchPrices {
 
   /// Unknown prices — while loading or when the Shopify fetch fails. Deliberately
   /// carries no amount so nothing is ever guessed.
+  /// M252: the women's tank's "from" price; null where the store has no
+  /// tank (the app then doesn't offer it).
+  final Map<String, dynamic>? tankMoney;
+
+  bool get tankAvailable => formatMoney(tankMoney) != null;
+
   static const unknown = MerchPrices();
 
   /// Whether the mark-free option can be sold (its price is known).
@@ -48,9 +55,9 @@ class MerchPrices {
   /// The tee's price as shown, with the mark-free add-on when [markFree].
   /// Null (show [kPriceConfirmedAtCheckout]) when either part is unknown or
   /// the two are in different currencies — never a guessed total.
-  String? teePrice({required bool markFree}) {
-    if (!markFree) return tshirtFromPrice;
-    final a = tshirtMoney, b = markFreeMoney;
+  String? teePrice({required bool markFree, bool tank = false}) {
+    if (!markFree) return tank ? formatMoney(tankMoney) : tshirtFromPrice;
+    final a = tank ? tankMoney : tshirtMoney, b = markFreeMoney;
     if (a == null || b == null) return null;
     if (a['currencyCode'] != b['currencyCode']) return null;
     final x = double.tryParse(a['amount']?.toString() ?? '');
@@ -70,6 +77,7 @@ class MerchPrices {
     posterFromPrice: formatMoney(data['posterPrice']),
     tshirtMoney: _money(data['tshirtPrice']),
     markFreeMoney: _money(data['markFreePrice']),
+    tankMoney: _money(data['tankPrice']),
   );
 
   /// Formats a Shopify Money map (`{amount, currencyCode}`) into a display

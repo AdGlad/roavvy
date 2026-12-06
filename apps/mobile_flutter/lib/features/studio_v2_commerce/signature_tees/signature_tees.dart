@@ -708,6 +708,7 @@ GarmentCartRequest buildSignatureTeeCartRequest({
   String? pairWith,
   List<String>? groupWith,
   SignatureTee? frontTee,
+  GarmentKind kind = GarmentKind.tee,
 }) {
   final cc = countryCode.toLowerCase();
   final others = [
@@ -755,8 +756,12 @@ GarmentCartRequest buildSignatureTeeCartRequest({
   return buildGarmentCartRequest(
     session,
     garmentColour: garment,
-    title: '$name · ${teeDesignsTitle(tee, front)}',
+    title:
+        kind == GarmentKind.tee
+            ? '$name · ${teeDesignsTitle(tee, front)}'
+            : '$name · ${teeDesignsTitle(tee, front)} · ${kind.label}',
     layout: printLayout,
+    kind: kind,
     // M235: saved with the order so it can be bought again.
     designRef: TeeReorder.designRef(
       packId: tee.pack.id,

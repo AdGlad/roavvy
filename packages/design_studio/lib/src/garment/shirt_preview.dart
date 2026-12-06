@@ -1,3 +1,4 @@
+import '../garment_kind.dart';
 import 'dart:ui' as ui;
 
 import 'package:design_forge/design_forge.dart';
@@ -33,6 +34,7 @@ class ShirtPreview extends StatefulWidget {
     required this.front,
     this.printArea,
     this.alignTop = false,
+    this.kind = GarmentKind.tee,
     this.longSide = 1024,
     this.placeholder,
     this.interactive = false,
@@ -62,6 +64,9 @@ class ShirtPreview extends StatefulWidget {
   /// centred in it — a chest crest, exactly as its print file places it
   /// (M248, [PrintLayout.alignsTop]).
   final bool alignTop;
+
+  /// The garment photographed (M252).
+  final GarmentKind kind;
 
   final int longSide;
 
@@ -105,6 +110,7 @@ class _ShirtPreviewState extends State<ShirtPreview> {
     front: widget.front,
     printArea: _blank ? null : widget.printArea,
     alignTop: widget.alignTop,
+    kind: widget.kind,
   );
 
   @override
