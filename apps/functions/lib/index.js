@@ -940,6 +940,12 @@ exports.shopifyOrderCreated = (0, https_1.onRequest)({ invoker: 'public', secret
                 printfulOrderId,
                 designStatus: 'print_file_submitted',
             });
+            // M250: cancel Printful's Shopify-sync copy of this order, if one was
+            // imported (it carries the product's static art, not this design).
+            if (payload.order_number !== undefined) {
+                const outcome = await (0, printfulOrder_1.cancelShopifySyncDuplicate)(fetch, printfulApiKey, String(payload.order_number), Number(printfulOrderId) || null);
+                console.log(`[shopifyOrderCreated] Shopify-sync duplicate for #${payload.order_number}: ${outcome}`);
+            }
             // Note: do NOT delete print files from GCS here.
             // Printful queues downloads asynchronously — status is "waiting" at this
             // point. Deleting now causes 404s when Printful tries to fetch them.

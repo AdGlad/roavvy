@@ -30,7 +30,11 @@ import {
   storeVariantGid,
 } from './catalogue';
 import { buildCartLines, CartLineError } from './cartLines';
-import { printfulOrderFiles, printfulOrderItems } from './printfulOrder';
+import {
+  cancelShopifySyncDuplicate,
+  printfulOrderFiles,
+  printfulOrderItems,
+} from './printfulOrder';
 import { sanitizeTeeDesign } from './teeDesign';
 export { scheduleDailyChallenge, getDailyChallenge } from './dailyChallenge';
 export { critiqueDesigns } from './aiCritic';
@@ -868,6 +872,7 @@ export const shopifyOrderCreated = onRequest(
     // Parse Shopify order payload
     const payload = req.body as {
       id?: number;
+      order_number?: number;
       test?: boolean;
       note_attributes?: Array<{ name: string; value: string }>;
       shipping_address?: {
@@ -1146,6 +1151,19 @@ export const shopifyOrderCreated = onRequest(
           printfulOrderId,
           designStatus: 'print_file_submitted',
         });
+        // M250: cancel Printful's Shopify-sync copy of this order, if one was
+        // imported (it carries the product's static art, not this design).
+        if (payload.order_number !== undefined) {
+          const outcome = await cancelShopifySyncDuplicate(
+            fetch,
+            printfulApiKey,
+            String(payload.order_number),
+            Number(printfulOrderId) || null,
+          );
+          console.log(
+            `[shopifyOrderCreated] Shopify-sync duplicate for #${payload.order_number}: ${outcome}`,
+          );
+        }
         // Note: do NOT delete print files from GCS here.
         // Printful queues downloads asynchronously — status is "waiting" at this
         // point. Deleting now causes 404s when Printful tries to fetch them.
