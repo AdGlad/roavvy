@@ -7,7 +7,7 @@ const topics = [
     faqs: [
       {
         q: 'Where can I download Roavvy?',
-        a: 'Roavvy is coming soon to the Apple App Store. It will be free to download and requires iOS 16.0 or later. Check roavvy.com/download for launch updates.',
+        a: 'Roavvy is on the Apple App Store. It is free to download and requires iOS 16.0 or later. See roavvy.com/download for the link.',
       },
       {
         q: 'What iOS version is required?',
@@ -68,16 +68,46 @@ const topics = [
     ],
   },
   {
+    icon: '👕',
+    title: 'T-shirts and orders',
+    faqs: [
+      {
+        q: 'How do I order a T-shirt?',
+        a: 'In the app, open the T-shirt section, choose a design made from your visited countries, pick a colour and size, and check the preview of exactly what will be printed. Then check out securely. Your order goes straight to our print partner, Printful, to be made.',
+      },
+      {
+        q: 'How much does a T-shirt cost?',
+        a: 'Prices are shown in the app and at checkout before you pay, including any shipping and taxes. There are no hidden fees.',
+      },
+      {
+        q: 'Where do you ship, and how long does it take?',
+        a: 'We ship to most countries. Each T-shirt is printed to order, so most orders arrive within 7 to 14 business days, and international orders can take longer depending on customs. You will receive a tracking number by email once your order ships.',
+      },
+      {
+        q: 'Can I change or cancel my order?',
+        a: `Contact us at ${CONTACT_EMAIL} straight away. We can change or cancel an order until it goes into production. After that each T-shirt is already being printed for you, so it can no longer be changed.`,
+      },
+      {
+        q: 'My order arrived damaged or incorrect',
+        a: `We are sorry about that. Please email ${CONTACT_EMAIL} within 14 days of receiving your order, with your order number and clear photos of the problem, and we will arrange a replacement or a refund.`,
+      },
+      {
+        q: "I can't see T-shirts in the app",
+        a: 'T-shirts may not yet be available for every account or country. Make sure you have the latest version of Roavvy from the App Store.',
+      },
+    ],
+  },
+  {
     icon: '💳',
     title: 'Payments and billing',
     faqs: [
       {
         q: 'Is Roavvy free?',
-        a: 'Yes. Roavvy is completely free to download and use. There are no subscription tiers, no premium features, and no paywalls. Every feature in the app is available to all users at no cost.',
+        a: 'Yes. Roavvy is free to download and use. There are no subscriptions, no premium features and no paywalls. The only thing you can buy is an optional T-shirt.',
       },
       {
-        q: 'Will Roavvy ever charge me?',
-        a: 'Not today: the app has no purchases or subscriptions. We plan to offer optional personalised merchandise later, and we will always show the full price before you buy anything.',
+        q: 'How do I pay for a T-shirt?',
+        a: 'At the secure checkout in the app, run by Shopify. You can pay with Visa, Mastercard, American Express, Apple Pay, Google Pay or Shop Pay. Roavvy never sees or stores your card details.',
       },
       {
         q: 'I was charged by someone claiming to be Roavvy',

@@ -222,17 +222,18 @@ function MerchFeature() {
             </div>
           </div>
           <div className="order-1 lg:order-2">
-            <span className="section-label">Coming later</span>
-            <h2 className="section-heading">Personalised merchandise is on the way</h2>
+            <span className="section-label">Travel T-shirts</span>
+            <h2 className="section-heading">Turn your travel history into a T-shirt</h2>
             <p className="section-subheading">
-              We're working on t-shirts, prints, and passport-style collectibles featuring the actual countries from your own journey. They aren't available yet: for now, everything in Roavvy is free.
+              Order a T-shirt designed from the actual countries on your own map. Pick a design, a colour and a size, see exactly how it will print, and check out securely in the app. Not a generic souvenir, but a piece of your real travel story.
             </p>
 
             <ul className="mt-8 space-y-3">
               {[
                 "Flags from the exact countries you've stood in",
                 'Custom layouts generated from your real travel map',
-                                'From custom travel shirts to passport-style collectibles',
+                'Printed to order by Printful and shipped worldwide',
+                'Optional: the app stays free, T-shirts are the only thing you can buy',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <CheckIcon />

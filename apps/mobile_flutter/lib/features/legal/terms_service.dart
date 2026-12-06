@@ -8,9 +8,10 @@ import '../../core/commerce/commerce_flag.dart';
 /// Existing users will be re-prompted to accept on next app launch.
 ///
 /// A build without commerce (ADR-180) has its own Terms with no purchase
-/// clauses, so it carries its own version: 1.2 is the free-app Terms, 1.1 the
-/// commerce Terms. When commerce returns, give its Terms a version above 1.2.
-const kCurrentTermsVersion = kCommerceBuild ? '1.1' : '1.2';
+/// clauses, so it carries its own version: 1.2 is the free-app Terms. 1.3 is
+/// the commerce Terms for the tee launch (M249), above 1.2 so everyone is
+/// asked to accept them.
+const kCurrentTermsVersion = kCommerceBuild ? '1.3' : '1.2';
 
 const _kPrefsKey = 'terms_accepted_version';
 

@@ -1,6 +1,6 @@
 import { LegalPage, Section, ContactBlock } from './Terms'
 
-const LAST_UPDATED = '26 November 2026'
+const LAST_UPDATED = '6 December 2026'
 
 export default function Privacy() {
   return (
@@ -35,6 +35,7 @@ export default function Privacy() {
           <li><strong className="text-white">World Leap game results:</strong> for each game you play, the date, your score, and the countries in that game</li>
           <li><strong className="text-white">Account identifiers:</strong> a unique user ID, created even if you continue without signing in</li>
           <li><strong className="text-white">Email address:</strong> if you sign in with email, Apple, Google, or Facebook</li>
+          <li><strong className="text-white">Merchandise orders:</strong> if you buy a T-shirt, the design, colour, size, and print placement you chose, and your order's reference numbers and status (see section 10)</li>
         </ul>
         <p><strong className="text-white">Diagnostics:</strong> if the App crashes, a crash report (device model, operating system version, and technical details of the error) is sent to help us fix the problem. Crash reports are not linked to your account.</p>
         <p>We do not collect your name, phone number, contacts, photos, browsing history, or payment information, and the App contains no advertising or analytics tracking.</p>
@@ -52,6 +53,7 @@ export default function Privacy() {
           <li>Keep your travel data safe if you change or reinstall your phone</li>
           <li>Sign you in to your account</li>
           <li>Fix crashes and improve the App</li>
+          <li>Make, ship, and support your merchandise orders</li>
           <li>Respond to support requests</li>
           <li>Comply with legal obligations</li>
         </ul>
@@ -77,12 +79,14 @@ export default function Privacy() {
       </Section>
 
       <Section title="9. Apple App Store">
-        <p>Roavvy is distributed through the Apple App Store. Apple may collect data about your device and app usage in accordance with Apple's Privacy Policy. The App does not currently offer in-app purchases, and we do not receive payment card details.</p>
+        <p>Roavvy is distributed through the Apple App Store. Apple may collect data about your device and app usage in accordance with Apple's Privacy Policy. The App does not offer in-app purchases of digital content. Merchandise is paid for through Shopify's checkout (see section 10), and we never receive payment card details.</p>
         <p>For more information, see Apple's Privacy Policy at apple.com/legal/privacy.</p>
       </Section>
 
       <Section title="10. Merchandise">
-        <p>Roavvy does not currently sell merchandise and does not collect names, delivery addresses, or order details. If we offer merchandise in future, we will update this policy before collecting any order information, including which fulfilment partners receive it and why.</p>
+        <p>If you buy merchandise such as a T-shirt, you check out on a secure page run by <strong className="text-white">Shopify</strong> (Shopify International Ltd). You give your name, email address, delivery address, and payment details to Shopify, which processes the payment under its own privacy policy. Roavvy never receives your card details.</p>
+        <p>To make and deliver your order, Shopify sends us the order, and we pass your name, delivery address, and the print files for your design to our production partner <strong className="text-white">Printful</strong> (Printful Inc.), which prints and ships it. Printful may use your details only to fulfil your order. We do not keep your delivery address on our own servers.</p>
+        <p>We store the design you ordered, its print files (deleted automatically after about 7 days), and your order's reference numbers and status with your account, so you can see your orders in the App. Deleting your account deletes this information from our servers. Shopify and Printful keep order records as needed for tax and accounting law.</p>
       </Section>
 
       <Section title="11. Deleting Your Account">

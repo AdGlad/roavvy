@@ -50,7 +50,7 @@ function StorySection() {
             From there, it goes further. Achievements for the milestones you've hit. Daily challenges to keep your curiosity alive. Travel cards so your travel identity can be shared and celebrated, not just stored in a folder.
           </p>
           <p>
-            Roavvy is free, and the app will stay free. Later we plan to offer personalised merchandise: physical products that earn their price because they mean something to the person wearing them.
+            Roavvy is free, and the app will stay free. We earn revenue from optional personalised T-shirts: physical products that earn their price because they mean something to the person wearing them.
           </p>
         </div>
       </div>
@@ -116,7 +116,7 @@ function CompanySection() {
     ['Business', COMPANY.legalName],
     ['ABN', COMPANY.abn],
     ['Based in', COMPANY.location],
-    ['Product', 'Roavvy for iOS (coming soon; Android in development)'],
+    ['Product', 'Roavvy for iOS (Android in development)'],
     ['Website', <a href={COMPANY.website} className="text-sky-400 hover:text-sky-300 transition-colors">{COMPANY.website.replace('https://', '')}</a>],
     ['Contact', <a href={`mailto:${CONTACT_EMAIL}`} className="text-sky-400 hover:text-sky-300 transition-colors">{CONTACT_EMAIL}</a>],
   ]
@@ -148,7 +148,7 @@ function ValuesSection() {
     {
       icon: '🆓',
       title: 'Free means free',
-      body: "Roavvy is free to download and free to use, forever. There are no subscription tiers, no locked features, and no paywalls. In future, we plan to earn revenue only through optional personalised merchandise.",
+      body: "Roavvy is free to download and free to use, forever. There are no subscription tiers, no locked features, and no paywalls. We earn revenue only through optional personalised merchandise.",
     },
     {
       icon: '🌍',
@@ -205,7 +205,7 @@ function AboutCta() {
     <section className="bg-gradient-to-b from-sky-950/40 to-navy-900 py-24 text-center">
       <div className="max-w-xl mx-auto px-4">
         <h2 className="text-3xl font-bold text-white mb-4">Ready to see your travel story?</h2>
-        <p className="text-slate-400 text-sm mb-8">Coming soon to iOS. Free, with no sign-up required to start scanning.</p>
+        <p className="text-slate-400 text-sm mb-8">Free on iOS, with no sign-up required to start scanning.</p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <AppStoreCta
             className="btn-primary text-base px-8 py-4"

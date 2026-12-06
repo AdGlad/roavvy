@@ -243,55 +243,48 @@ class _TermsContent extends StatelessWidget {
         ],
 
         if (commerce) ...[
-          // 6. Merchandise
+          // 6. Merchandise (M249: commerce Terms v1.3)
           h('Merchandise & Print-on-Demand'),
           _p(
-            'Roavvy facilitates the purchase of custom print-on-demand merchandise '
-            'fulfilled by third-party partners including Printful. All products are '
-            'made to order.',
+            'Roavvy lets you buy custom print-on-demand merchandise, such as '
+            'T-shirts, featuring designs made from your travel data. Every item '
+            'is made to order and fulfilled by our production partner Printful.',
           ),
           _p(
-            'Before completing a purchase you will be shown a final preview of '
-            'your artwork, colour, size, and placement. You must confirm this '
-            'preview before payment is processed. By confirming, you acknowledge '
-            'that the product will be manufactured to those exact specifications.',
+            'Merchandise may not be available to every account, in every '
+            'country, or at all times. We may add, change, or withdraw products '
+            'and designs at any time.',
+          ),
+          _p(
+            'Before you pay you will be shown a preview of your design, garment '
+            'colour, size, and print placement. By placing an order you confirm '
+            'that the product will be made to those specifications.',
           ),
           _p(
             'Colours, textures, and placement on the finished product may vary '
             'slightly from on-screen previews due to manufacturing tolerances and '
             'screen calibration differences. This is not a defect.',
           ),
-          _p('Please refer to our Refund & Returns Policy for full details.'),
 
-          // 7. Subscriptions
-          h('Subscriptions & Billing'),
+          // 7. Ordering, payment and delivery
+          h('Orders, Payment & Delivery'),
           _p(
-            'Roavvy offers a free tier and one or more paid subscription tiers. '
-            'Paid subscriptions are billed in advance on a recurring basis. '
-            'Subscriptions purchased via the Apple App Store or Google Play are '
-            'governed by those platforms\' billing terms.',
+            'Orders are placed and paid for through a secure checkout operated '
+            'by Shopify. Roavvy does not see or store your card details. The '
+            'price, any taxes, and shipping costs are shown at checkout before '
+            'you pay.',
           ),
           _p(
-            'You may cancel your subscription at any time. Cancellation takes '
-            'effect at the end of the current billing period. We do not provide '
-            'pro-rata refunds for unused portions of a subscription period except '
-            'where required by applicable law.',
-          ),
-
-          // 8. Promotions
-          h('Promotional Codes & Rewards'),
-          _p(
-            'Roavvy may offer promotional codes, discount tokens, free merchandise '
-            'tokens, referral rewards, and achievement-based rewards. Unless '
-            'expressly stated: codes have no cash value; are non-transferable; '
-            'may expire; are limited to one per order; and may be withdrawn at '
-            'any time.',
+            'An order is accepted when we send you an order confirmation. We may '
+            'cancel and refund an order if a product cannot be made or shipped '
+            'to your address, or if the price shown was clearly wrong.',
           ),
           _p(
-            'Roavvy reserves the right to revoke codes and cancel orders where '
-            'misuse, fraud, or abuse is suspected. Rewards are for entertainment, '
-            'loyalty, and engagement purposes only and do not constitute financial '
-            'products or securities.',
+            'Delivery times shown are estimates. Refunds, replacements, and '
+            'returns are covered by our Refund & Returns Policy at '
+            'www.roavvy.com/refund. Because items are personalised, change-of-'
+            'mind returns are not accepted, but this does not limit your rights '
+            'under the Australian Consumer Law.',
           ),
         ] else ...[
           // 6. Free service (ADR-180)
@@ -320,21 +313,6 @@ class _TermsContent extends StatelessWidget {
           'are licensed to you for personal use. You may not resell or sub-licence '
           'Platform-generated designs without our written permission.',
         ),
-
-        // Social features: commerce Terms only. The free app has none (M188
-        // sign-off), so the free Terms don't claim them.
-        if (commerce) ...[
-          h('Social Features'),
-          _p(
-            'Roavvy includes social features such as following other users, '
-            'liking content, and comments. You agree to use these features '
-            'respectfully and in accordance with our Community Guidelines.',
-          ),
-          _p(
-            'We reserve the right to remove any content, disable social features, '
-            'or suspend accounts that violate our Community Guidelines or these Terms.',
-          ),
-        ],
 
         // 11. Privacy
         h('Privacy'),
@@ -416,7 +394,7 @@ class _TermsContent extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       'Version $kCurrentTermsVersion — Last updated '
-      '${commerce ? '15 June 2026' : '20 November 2026'}',
+      '${commerce ? '6 December 2026' : '20 November 2026'}',
       style: const TextStyle(fontSize: 11, color: Colors.grey),
     ),
   );

@@ -42,13 +42,16 @@ export default function Terms() {
         <p>By sharing User Content through the App's features, you grant Roavvy a limited licence to display and distribute that content as part of the normal operation of the App's sharing features. We do not claim ownership of your User Content.</p>
       </Section>
 
-      <Section title="7. A Free App">
-        <p>Roavvy is currently free. There are no purchases, subscriptions, or in-app payments in the App.</p>
-        <p>We may offer paid products, such as personalised travel merchandise, in future. If we do, we will update these Terms before anything can be bought, and the updated Terms will cover ordering, payment, delivery, and refunds.</p>
+      <Section title="7. Merchandise">
+        <p>The App is free to use. It also lets you buy personalised print-on-demand merchandise, such as T-shirts, featuring designs made from your travel data. Every item is made to order and fulfilled by our production partner Printful. There are no subscriptions or in-app payments for digital content.</p>
+        <p>Merchandise may not be available to every account, in every country, or at all times. We may add, change, or withdraw products and designs at any time.</p>
+        <p>Before you pay you will be shown a preview of your design, garment colour, size, and print placement. By placing an order you confirm that the product will be made to those specifications. Colours, textures, and placement on the finished product may vary slightly from on-screen previews due to manufacturing tolerances and screen calibration. This is not a defect.</p>
       </Section>
 
-      <Section title="8. Payments and Refunds">
-        <p>Because the App has no purchases, Roavvy does not take payments. If paid products are introduced, our Refund Policy at www.roavvy.com/refund will apply to them.</p>
+      <Section title="8. Orders, Payment, Delivery and Refunds">
+        <p>Orders are placed and paid for through a secure checkout operated by Shopify. Roavvy does not see or store your card details. The price, any taxes, and shipping costs are shown at checkout before you pay.</p>
+        <p>An order is accepted when we send you an order confirmation. We may cancel and refund an order if a product cannot be made or shipped to your address, or if the price shown was clearly wrong. Delivery times are estimates.</p>
+        <p>Refunds, replacements, and returns are covered by our Refund Policy at www.roavvy.com/refund. Because items are personalised, change-of-mind returns are not accepted. Nothing in these Terms limits your rights under the Australian Consumer Law.</p>
       </Section>
 
       <Section title="9. Intellectual Property">

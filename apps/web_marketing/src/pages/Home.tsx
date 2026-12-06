@@ -31,7 +31,7 @@ function HeroSection() {
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div className="inline-flex items-center gap-2 bg-sky-400/10 border border-sky-400/20 rounded-full px-4 py-1.5 mb-8">
           <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
-          <span className="text-sky-400 text-sm font-medium">Coming soon to iOS</span>
+          <span className="text-sky-400 text-sm font-medium">Now on the App Store</span>
         </div>
 
         <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold text-white leading-tight tracking-tight max-w-4xl mx-auto">
@@ -180,7 +180,7 @@ function ScreenshotsSection() {
           <span className="section-label">See it in action</span>
           <h2 className="section-heading">Everything your travel story needs</h2>
           <p className="section-subheading max-w-xl mx-auto">
-            From your interactive world map to daily challenges, achievements, travel replays, and shareable travel cards, all powered by your own photos, entirely on your device.
+            From your interactive world map to daily challenges, achievements, travel replays, shareable travel cards, and T-shirts designed from your own countries, all powered by your own photos, scanned entirely on your device.
           </p>
         </div>
 
@@ -307,7 +307,7 @@ function CtaSection() {
           Your travel identity is<br />already in your pocket
         </h2>
         <p className="section-subheading">
-          Roavvy is coming soon to iOS, turning years of hidden memories into a living story you can revisit, share, and keep building.
+          Roavvy is on iOS, turning years of hidden memories into a living story you can revisit, share, wear, and keep building.
         </p>
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
           <AppStoreCta
@@ -413,8 +413,8 @@ function SuccessSection() {
     },
     {
       icon: '👕',
-      title: 'Personalised merchandise, coming later',
-      body: 'T-shirts and prints featuring the actual countries from your own journey are on the way. For now, everything in Roavvy is free.',
+      title: 'Travel T-shirts from your own map',
+      body: 'Order a T-shirt designed from the actual countries on your map, printed to order and shipped to your door. The app itself stays free.',
     },
     {
       icon: '📤',
@@ -435,7 +435,7 @@ function SuccessSection() {
           <span className="section-label">The outcome</span>
           <h2 className="section-heading">A living identity built from your real adventures</h2>
           <p className="section-subheading max-w-2xl mx-auto">
-            Roavvy users don't just track countries. They build a living travel identity they can revisit, share, and continue building for the rest of their lives.
+            Roavvy users don't just track countries. They build a living travel identity they can revisit, share, wear, and continue building for the rest of their lives.
           </p>
         </div>
 

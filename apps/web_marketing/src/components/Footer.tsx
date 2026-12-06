@@ -14,7 +14,7 @@ export default function Footer() {
               <span className="text-lg font-bold text-white">Roavvy</span>
             </div>
             <p className="text-slate-500 text-sm leading-relaxed mb-5">
-              Free travel app that turns your photo library into a living world map. Your journey, finally visible.
+              Free travel app that turns your photo library into a living world map, and your journey into a T-shirt.
             </p>
           </div>
 

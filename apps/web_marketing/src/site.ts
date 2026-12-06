@@ -4,9 +4,9 @@
 
 export const CONTACT_EMAIL = 'admin@roavvy.com'
 
-// Empty until the app is live: every download button shows "coming soon".
-// Set to the App Store listing URL at launch to turn them into links.
-export const APP_STORE_URL = ''
+// The App Store listing. Set to '' to turn every download button back into a
+// non-clickable "coming soon" badge.
+export const APP_STORE_URL = 'https://apps.apple.com/app/roavvy/id6760601906'
 
 export const COMPANY = {
   tradingName: 'Roavvy',
