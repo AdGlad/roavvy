@@ -42,8 +42,12 @@ void main() {
   testWidgets('commerce Terms keep the merchandise clauses', (tester) async {
     final text = await termsText(tester, commerce: true);
     expect(text, contains('6. Merchandise & Print-on-Demand'));
-    expect(text, contains('8. Promotional Codes & Rewards'));
-    expect(text, contains('15. Governing Law'));
+    expect(text, contains('7. Orders, Payment & Delivery'));
+    expect(text, contains('13. Governing Law'));
+    // M249: no clauses for things the app doesn't have.
+    for (final gone in ['Subscription', 'Promotional', 'Social Features']) {
+      expect(text, isNot(contains(gone)), reason: gone);
+    }
     expect(text, isNot(contains('Free Service')));
   });
 

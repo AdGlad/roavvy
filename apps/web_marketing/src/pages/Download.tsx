@@ -11,7 +11,7 @@ export default function Download() {
             Get Roavvy
           </h1>
           <p className="section-subheading text-xl">
-            Coming soon to iOS and free to download. Start discovering your travel story in minutes.
+            Free to download on iOS. Start discovering your travel story in minutes.
           </p>
 
           <div className="mt-10 flex flex-col items-center gap-6">
@@ -40,7 +40,7 @@ export default function Download() {
       {/* Key benefits */}
       <section className="bg-navy-950 py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold text-white text-center mb-12">Everything, completely free</h2>
+          <h2 className="text-2xl font-bold text-white text-center mb-12">Every feature in the app, free</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {[
               { icon: '🌍', title: 'World travel map', body: 'Automatic country detection from your photo library. See your journey on a beautiful interactive globe.' },

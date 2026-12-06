@@ -1,18 +1,18 @@
 import { LegalPage, Section, ContactBlock } from './Terms'
 import { CONTACT_EMAIL } from '../site'
 
-const LAST_UPDATED = '20 November 2026'
+const LAST_UPDATED = '6 December 2026'
 
 export default function Refund() {
   return (
     <LegalPage title="Refund Policy" lastUpdated={LAST_UPDATED}>
       <Section title="1. Overview">
-        <p>Roavvy is currently free. The App has no purchases, subscriptions, or in-app payments, so there is nothing to refund today. If you have been charged by anyone claiming to be Roavvy, please contact us at {CONTACT_EMAIL}.</p>
-        <p>The sections below describe how refunds will work if we offer personalised merchandise in future, and apply to any order placed through a pre-release test version of the App.</p>
+        <p>The Roavvy app is free. The only things you can buy are personalised merchandise, such as T-shirts, ordered in the App and paid for through Shopify's secure checkout. This policy covers those orders. There are no subscriptions or in-app purchases to refund.</p>
+        <p>If you have been charged by anyone claiming to be Roavvy for something you did not order, please contact us at {CONTACT_EMAIL}.</p>
       </Section>
 
       <Section title="2. Merchandise Orders">
-        <p>Personalised physical merchandise (such as t-shirts, prints, and travel products) is produced through third-party print-on-demand providers. Because each item is manufactured specifically for you, we have the following policy:</p>
+        <p>Personalised merchandise (such as T-shirts) is printed to order by our production partner, Printful. Because each item is manufactured specifically for you, we have the following policy:</p>
 
         <p><strong className="text-white">Custom printed items cannot be returned or refunded simply because:</strong></p>
         <ul>
