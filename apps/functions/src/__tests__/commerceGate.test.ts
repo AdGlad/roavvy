@@ -130,6 +130,45 @@ describe('COMMERCE_ENABLED on', () => {
       }
     }
   });
+
+  test('on prod, a poster missing from the storefront never fails the prices (M252)', async () => {
+    process.env['GCLOUD_PROJECT'] = 'roavvy-prod';
+    process.env['ROAVVY_ENV'] = 'prod';
+    process.env['SHOPIFY_STOREFRONT_TOKEN'] = 'tok';
+    process.env['SHOPIFY_STORE_DOMAIN'] = 'z8utts-zq.myshopify.com';
+    const devTee = 'gid://shopify/ProductVariant/47577103466683'; // prod tee
+    const devTank = 'gid://shopify/ProductVariant/68586358374587'; // prod tank Black / M
+    const prodPoster = 'gid://shopify/ProductVariant/47577104318651';
+    const money = { amount: '29.99', currencyCode: 'GBP' };
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        data: {
+          nodes: [
+            { id: devTee, price: money },
+            null, // the poster: not on the storefront
+            { id: devTank, price: money },
+          ],
+        },
+      }),
+    });
+    try {
+      const res = await call(getMerchPrices, { countryCode: 'GB' });
+      expect(res).toEqual({
+        tshirtPrice: money,
+        posterPrice: null,
+        markFreePrice: null, // prod sells no mark-free add-on yet
+        tankPrice: money,
+      });
+      const [url, init] = mockFetch.mock.calls[0];
+      expect(url).toContain('z8utts-zq.myshopify.com');
+      expect(JSON.parse(init.body).variables.ids).toEqual([devTee, prodPoster, devTank]);
+    } finally {
+      for (const k of ['GCLOUD_PROJECT', 'ROAVVY_ENV', 'SHOPIFY_STOREFRONT_TOKEN', 'SHOPIFY_STORE_DOMAIN']) {
+        delete process.env[k];
+      }
+    }
+  });
 });
 
 describe('COMMERCE_ENABLED unset', () => {

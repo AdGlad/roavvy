@@ -232,10 +232,14 @@ exports.getMerchPrices = (0, https_1.onCall)({ secrets: env_1.STOREFRONT_SECRETS
         return node?.product?.priceRange?.minVariantPrice ?? node?.price;
     };
     const tshirt = priceOf(priceGids.tshirt, 0);
-    // No poster in this store (dev): null, which the app shows as
-    // "Price confirmed at checkout".
-    const poster = priceGids.poster ? priceOf(priceGids.poster, 1) : null;
-    if (!tshirt || poster === undefined) {
+    // No poster in this store (dev), or not on the storefront (prod, Dec
+    // 2026): null, which the app shows as "Price confirmed at checkout". Matched
+    // by id only — a missing poster must never fail the tee's (and tank's) price.
+    const posterNode = priceGids.poster
+        ? nodes.find((n) => n?.id === priceGids.poster)
+        : undefined;
+    const poster = posterNode?.product?.priceRange?.minVariantPrice ?? posterNode?.price ?? null;
+    if (!tshirt) {
         console.error('[getMerchPrices] incomplete price data — raw response:', JSON.stringify(shopifyData));
         throw new https_1.HttpsError('internal', 'Shopify returned incomplete price data.');
     }
