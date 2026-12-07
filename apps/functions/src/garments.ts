@@ -3,9 +3,8 @@
 // The tee's tables are keyed by its prod Shopify variant GIDs. The tank is
 // keyed by a stable id instead, `roavvy:tank:<Colour>:<Size>`, which the app
 // sends as its `variantId`. Each environment's Shopify store maps that id to
-// its own variant (TANK_STORE_GIDS): the dev store's product exists; the prod
-// product is added later, and until its GIDs are here prod reports no tank
-// price, so the app doesn't offer it — no app release needed to switch it on.
+// its own variant (TANK_STORE_GIDS). A store without the tank's GIDs reports
+// no tank price, so the app doesn't offer it there.
 //
 // Printful catalogue product 857 = Next Level 1533 Women's Ideal Racerback
 // Tank. Front print file 12"x16" (1800x2400 @150, as the tee); back 10"x12"
@@ -133,6 +132,49 @@ export const TANK_STORE_GIDS: { dev: Record<string, string>; prod: Record<string
     'roavvy:tank:Light Orange:XL': 'gid://shopify/ProductVariant/48153455525977',
     'roavvy:tank:Light Orange:2XL': 'gid://shopify/ProductVariant/48153455558745',
   },
-  // Prod: add the 42 variant GIDs once the product exists in the prod store.
-  prod: {},
+  // z8utts-zq.myshopify.com product gid://shopify/Product/15568367157435 (owner, 2026-12-07).
+  prod: {
+    'roavvy:tank:Black:XS': 'gid://shopify/ProductVariant/68586358309051',
+    'roavvy:tank:Black:S': 'gid://shopify/ProductVariant/68586358341819',
+    'roavvy:tank:Black:M': 'gid://shopify/ProductVariant/68586358374587',
+    'roavvy:tank:Black:L': 'gid://shopify/ProductVariant/68586358407355',
+    'roavvy:tank:Black:XL': 'gid://shopify/ProductVariant/68586358440123',
+    'roavvy:tank:Black:2XL': 'gid://shopify/ProductVariant/68586358472891',
+    'roavvy:tank:White:XS': 'gid://shopify/ProductVariant/68586358505659',
+    'roavvy:tank:White:S': 'gid://shopify/ProductVariant/68586358538427',
+    'roavvy:tank:White:M': 'gid://shopify/ProductVariant/68586358571195',
+    'roavvy:tank:White:L': 'gid://shopify/ProductVariant/68586358603963',
+    'roavvy:tank:White:XL': 'gid://shopify/ProductVariant/68586358636731',
+    'roavvy:tank:White:2XL': 'gid://shopify/ProductVariant/68586358669499',
+    'roavvy:tank:Heather Gray:XS': 'gid://shopify/ProductVariant/68586358702267',
+    'roavvy:tank:Heather Gray:S': 'gid://shopify/ProductVariant/68586358735035',
+    'roavvy:tank:Heather Gray:M': 'gid://shopify/ProductVariant/68586358767803',
+    'roavvy:tank:Heather Gray:L': 'gid://shopify/ProductVariant/68586358800571',
+    'roavvy:tank:Heather Gray:XL': 'gid://shopify/ProductVariant/68586358833339',
+    'roavvy:tank:Heather Gray:2XL': 'gid://shopify/ProductVariant/68586358866107',
+    'roavvy:tank:Hot Pink:XS': 'gid://shopify/ProductVariant/68586358898875',
+    'roavvy:tank:Hot Pink:S': 'gid://shopify/ProductVariant/68586358931643',
+    'roavvy:tank:Hot Pink:M': 'gid://shopify/ProductVariant/68586358964411',
+    'roavvy:tank:Hot Pink:L': 'gid://shopify/ProductVariant/68586358997179',
+    'roavvy:tank:Hot Pink:XL': 'gid://shopify/ProductVariant/68586359029947',
+    'roavvy:tank:Hot Pink:2XL': 'gid://shopify/ProductVariant/68586359062715',
+    'roavvy:tank:Tahiti Blue:XS': 'gid://shopify/ProductVariant/68586359095483',
+    'roavvy:tank:Tahiti Blue:S': 'gid://shopify/ProductVariant/68586359128251',
+    'roavvy:tank:Tahiti Blue:M': 'gid://shopify/ProductVariant/68586359161019',
+    'roavvy:tank:Tahiti Blue:L': 'gid://shopify/ProductVariant/68586359193787',
+    'roavvy:tank:Tahiti Blue:XL': 'gid://shopify/ProductVariant/68586359226555',
+    'roavvy:tank:Tahiti Blue:2XL': 'gid://shopify/ProductVariant/68586359259323',
+    'roavvy:tank:Cancun:XS': 'gid://shopify/ProductVariant/68586359292091',
+    'roavvy:tank:Cancun:S': 'gid://shopify/ProductVariant/68586359324859',
+    'roavvy:tank:Cancun:M': 'gid://shopify/ProductVariant/68586359357627',
+    'roavvy:tank:Cancun:L': 'gid://shopify/ProductVariant/68586359390395',
+    'roavvy:tank:Cancun:XL': 'gid://shopify/ProductVariant/68586359423163',
+    'roavvy:tank:Cancun:2XL': 'gid://shopify/ProductVariant/68586359455931',
+    'roavvy:tank:Light Orange:XS': 'gid://shopify/ProductVariant/68586359488699',
+    'roavvy:tank:Light Orange:S': 'gid://shopify/ProductVariant/68586359521467',
+    'roavvy:tank:Light Orange:M': 'gid://shopify/ProductVariant/68586359554235',
+    'roavvy:tank:Light Orange:L': 'gid://shopify/ProductVariant/68586359587003',
+    'roavvy:tank:Light Orange:XL': 'gid://shopify/ProductVariant/68586359619771',
+    'roavvy:tank:Light Orange:2XL': 'gid://shopify/ProductVariant/68586359652539',
+  },
 };

@@ -40,9 +40,14 @@ test('every colour and size is a Printful 857 variant with print dimensions', ()
   expect(TANK_PRINTFUL_VARIANT_IDS[BLACK_M]).toBe(22546);
 });
 
-test('the dev store has every tank variant; prod none yet', () => {
-  expect(Object.keys(TANK_STORE_GIDS.dev)).toHaveLength(42);
-  expect(TANK_STORE_GIDS.prod).toEqual({});
+test('both stores have every tank variant, each GID unique', () => {
+  for (const store of [TANK_STORE_GIDS.dev, TANK_STORE_GIDS.prod]) {
+    expect(Object.keys(store).sort()).toEqual(
+      Object.keys(TANK_PRINTFUL_VARIANT_IDS).sort(),
+    );
+  }
+  const all = [...Object.values(TANK_STORE_GIDS.dev), ...Object.values(TANK_STORE_GIDS.prod)];
+  expect(new Set(all).size).toBe(84);
 });
 
 test('dev: the tank id maps to the dev variant and back', () => {
@@ -54,11 +59,12 @@ test('dev: the tank id maps to the dev variant and back', () => {
   expect(priceVariantGids().tank).toBe(gid);
 });
 
-test('prod: no tank until its variants are added, so no price', () => {
+test('prod: the tank id maps to the prod variant and back', () => {
   setProject('roavvy-prod');
-  expect(storeVariantGid(BLACK_M)).toBeNull();
-  expect(priceVariantGids().tank).toBeNull();
-  expect(priceVariantGids().tshirt).not.toBeNull();
+  const gid = storeVariantGid(BLACK_M)!;
+  expect(gid).toBe(TANK_STORE_GIDS.prod[BLACK_M]);
+  expect(canonicalVariantGid(gid)).toBe(BLACK_M);
+  expect(priceVariantGids().tank).toBe(gid);
 });
 
 test('a tee is still a tee', () => {
