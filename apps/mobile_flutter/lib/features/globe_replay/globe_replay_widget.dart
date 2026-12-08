@@ -171,9 +171,9 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
         initialCollectedCodes: widget.initialCollectedCodes,
       );
       _liveCtrl!.reducedMotion = reduceMotion;
-      // M254: 2× (was 3×). The controller now compresses itself when
-      // arrivals queue up, so it keeps pace without rushing every leg.
-      _liveCtrl!.speedMultiplier = 2.0;
+      // M254/M258: 2.6× (3× rushed every leg, 2× felt slow). The controller
+      // also compresses itself when arrivals queue up.
+      _liveCtrl!.speedMultiplier = 2.6;
       _liveCtrl!.audioController = _audioCtrl;
       _liveCtrl!.addListener(_onControllerUpdate);
     } else {
@@ -311,8 +311,35 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
       }
     }
     _lastPhaseWasFlagFlight = _phase == ReplayPhase.flagFlight;
-    if (mounted) setState(() {});
+    // M258: the globe already has this frame (above). The overlay's own UI —
+    // flag row, labels, badges — only changes with the phase, the leg, the
+    // flags or a progress-driven overlay; skip rebuilding it on the many
+    // camera-only ticks of a flight.
+    final sig = _uiSignature();
+    if (mounted &&
+        (!widget.embedded || sig != _lastUiSignature || _progressDrivenPhase)) {
+      _lastUiSignature = sig;
+      setState(() {});
+    }
   }
+
+  Object? _lastUiSignature;
+
+  /// Phases whose UI animates with the controller's progress values.
+  bool get _progressDrivenPhase =>
+      _phase == ReplayPhase.flagReveal ||
+      _phase == ReplayPhase.flagFlight ||
+      _phase == ReplayPhase.overlay;
+
+  Object _uiSignature() => Object.hash(
+    _phase,
+    _currentLegIndex,
+    _collectedCodes.length,
+    _slotPulseTrigger,
+    _isLiveMode ? _liveCtrl!.activeYearBanner : null,
+    _isLiveMode ? _liveCtrl!.queuedLegCount : null,
+    _isLiveMode ? _liveCtrl!.activeLeg : _currentLeg,
+  );
 
   bool _lastPhaseWasFlagFlight = false;
 
@@ -408,7 +435,24 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
 
   // ── Visual state helpers ────────────────────────────────────────────────────
 
+  // M258: the highlight map only changes with the leg and phase — cached,
+  // not rebuilt on every animation frame.
+  Map<String, CountryVisualState> _visualStatesCache = const {};
+  Object? _visualStatesKey;
+
   Map<String, CountryVisualState> _buildReplayVisualStates() {
+    final key = Object.hash(
+      _currentLegIndex,
+      _phase,
+      _currentLegs.length,
+      identical(_currentLegs, _legsCache) ? _legsCacheActive : null,
+    );
+    if (key == _visualStatesKey) return _visualStatesCache;
+    _visualStatesKey = key;
+    return _visualStatesCache = _computeReplayVisualStates();
+  }
+
+  Map<String, CountryVisualState> _computeReplayVisualStates() {
     final result = <String, CountryVisualState>{};
     final legs = _currentLegs;
     final cur = _currentLegIndex;

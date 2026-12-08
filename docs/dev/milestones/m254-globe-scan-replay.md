@@ -128,3 +128,28 @@ on device (TestFlight or a profile build):
 - background and resume mid-scan
 - fast repeated taps on Skip, Stop and close
 - the share sheet and the Wear-it sheet from the panel
+
+## Performance pass (M258, 2026-12-08)
+
+Owner on build 20: "jarring, often freezes a little, refresh rate not good,
+speed it up a little". Measured and fixed:
+
+- **Globe outlines.** The globe drew the full lookup geodata: 4,256
+  polygons, 546,762 vertices, re-projected every frame. Drawing now uses a
+  Douglas–Peucker copy at 0.08° (about 38k vertices; `globe_simplify.dart`).
+  Tiny islands fall back to finer detail and never vanish. Lookup keeps the
+  full geometry.
+- **Draw calls.** Two draw calls per visible country (about 6,000 a frame)
+  became one fill and one stroke path per colour pair, about a dozen.
+  Countries don't overlap. Benchmark, one globe frame recorded
+  (430×900, scale 1.7, test mode): **26 ms → 3.5 ms**, inside the 8.3 ms
+  budget for 120 Hz.
+- **Per-batch freezes.** The resolver isolate got the whole known-asset-id
+  set with every 50-photo batch, copied on the UI thread. It now gets it once
+  per scan.
+- **Heat-map copy.** The home-globe scan no longer copies every photo
+  location every batch; only the legacy in-screen globe used it.
+- **Overlay rebuilds.** The overlay's UI rebuilds only when its content
+  changes (phase, leg, flags, banner, queue), not on every camera tick, and
+  the highlight map is cached per leg and phase.
+- **Speed.** The live presentation runs at 2.6× (was 2×).

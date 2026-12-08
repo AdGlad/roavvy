@@ -239,6 +239,15 @@ class _ResolverBootstrap {
   final SendPort replyTo;
 }
 
+/// M258: the photos already recorded, sent to the resolver isolate ONCE per
+/// scan. It was sent with every batch: copying a set of tens of thousands of
+/// ids across isolates on the UI thread, every 50 photos, froze the scan
+/// animation for a moment each time.
+class _ResolverKnownIds {
+  const _ResolverKnownIds(this.ids);
+  final Set<String> ids;
+}
+
 /// A single resolve request sent to the running resolver isolate.
 class _ResolverRequest {
   const _ResolverRequest(this.photos, this.knownAssetIds, this.replyTo);
@@ -258,13 +267,16 @@ void _resolverIsolateMain(_ResolverBootstrap bootstrap) {
   final receivePort = ReceivePort();
   bootstrap.replyTo.send(receivePort.sendPort);
 
+  Set<String>? known;
   receivePort.listen((message) {
-    if (message is _ResolverRequest) {
+    if (message is _ResolverKnownIds) {
+      known = message.ids;
+    } else if (message is _ResolverRequest) {
       final result = resolveBatch(
         message.photos,
         resolveCountry,
         resolveRegion,
-        message.knownAssetIds,
+        message.knownAssetIds ?? known,
       );
       message.replyTo.send(result);
     }
@@ -296,6 +308,11 @@ class ScanResolverIsolate {
     bootstrapPort.close();
     return ScanResolverIsolate._(isolate, sendPort);
   }
+
+  /// Sends the already-recorded photo ids once; later [resolve] calls
+  /// without ids use them (M258).
+  void setKnownAssetIds(Set<String> ids) =>
+      _sendPort.send(_ResolverKnownIds(ids));
 
   /// Resolves [photos] on the persistent isolate. [knownAssetIds], when
   /// supplied, excludes already-recorded photos from `accum`/`photoDates`
@@ -955,7 +972,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     Set<String>? knownAssetIds,
   }) {
     if (widget.batchResolver != null) return widget.batchResolver!(photos);
-    return _resolverIsolate!.resolve(photos, knownAssetIds: knownAssetIds);
+    // M258: the isolate already holds the known ids ([setKnownAssetIds]).
+    return _resolverIsolate!.resolve(photos);
   }
 
   Future<void> _scan() async {
@@ -1079,6 +1097,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           countryBytes,
           regionBytes,
         );
+        // M258: once, not per batch.
+        _resolverIsolate!.setKnownAssetIds(knownAssetIds);
       }
 
       // Read persisted timestamp for incremental scan (ADR-022, ADR-110).
@@ -1326,10 +1346,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               // recomputes exactly when there's actually new data, and the
               // expensive KDE pass itself is already capped regardless of
               // input size (GlobeHeatmapData._maxDensityPts).
-              _liveHeatPoints =
-                  allPhotoGps
-                      .map((g) => PhotoLocation('', g.lat, g.lng))
-                      .toList();
+              // M258: only the legacy in-screen globe shows these; on the
+              // home globe (autoStart) the copy of every photo so far, every
+              // batch, was pure main-thread cost.
+              if (!widget.autoStart) {
+                _liveHeatPoints =
+                    allPhotoGps
+                        .map((g) => PhotoLocation('', g.lat, g.lng))
+                        .toList();
+              }
             });
           }
 
