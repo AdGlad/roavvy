@@ -73,3 +73,54 @@ front-only style only needs a change to the table.
 
 - Adding sleeves or DTF placements.
 - Changing prices.
+
+## Built (2026-12-09)
+
+- **Table:** `apps/functions/src/assets/garment_placements.json` (faces,
+  areas, labels, mark label per garment). The verifier found the tee also
+  offers `label_inside`, so it was added; the tee's mark stays
+  `label_outside`.
+- **Dart:** `GarmentKind.faces`, `.markLabel` (`GarmentLabel`),
+  `.printArea(side)`, `.placements` (`GarmentPlacements`: `zonesOn`,
+  `presets`, `allowsLayout`, `fallback`). `PrintLayoutControls` and
+  `TeeViewSwitcher` take `kind` (or a `placements` override) and offer only
+  those faces, zones and presets. `tshirtPrintSpec` returns null for a face
+  the garment lacks; `renderLabelFile` reads `markLabel`. The signature tee
+  screen passes `kind` and, on a garment switch, falls back to the nearest
+  allowed preset with a one-line snackbar (never triggers today).
+- **Functions:** `GARMENT_PLACEMENTS` (from the JSON) replaces the
+  `=== 'tank'` label checks in the mockup and the order; the back mockup layer
+  is positioned over the garment's back area; tanks request only the ghost
+  style of each printed face (`mockupStyleIds`), and the webhook drops a
+  non-printed side (`printedSides`) so a blank side is never joined.
+  `createMerchCart` refuses a face the garment can't print (400,
+  `facesError`). The tee keeps its collage style 24458.
+- **Verifier:** `node scripts/check_printful_placements.mjs` (key from
+  Secret Manager roavvy-dev at runtime, never printed):
+
+```text
+tee (Printful 71)
+  front: 12x16 in, 628 variants (as fixture)
+  back: 12x16 in, 628 variants (as fixture)
+  label_inside: yes (as fixture)
+  label_outside: yes (as fixture)
+tank (Printful 857)
+  front: 12x16 in, 42 variants (as fixture)
+  back: 10x12 in, 42 variants (as fixture)
+  label_inside: yes (as fixture)
+  label_outside: no (as fixture)
+rib (Printful 780)
+  front: 7x8 in, 36 variants (as fixture)
+  back: 7x8 in, 36 variants (as fixture)
+  label_inside: yes (as fixture)
+  label_outside: yes (as fixture)
+
+OK: the fixture matches Printful.
+```
+
+- **Tests:** design_studio 142 passed (new `m259_garment_placements_test.dart`);
+  mobile commerce/print tests 79 + 38 passed; functions 16 suites / 162
+  passed (new `garmentPlacements.test.ts`); `tsc --noEmit` and
+  `flutter analyze` clean.
+- **Deploy:** the functions changes need a deploy (dev, then prod with owner
+  approval). Nothing was deployed.

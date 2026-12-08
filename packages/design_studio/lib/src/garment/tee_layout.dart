@@ -26,6 +26,16 @@ enum TeeView {
   static TeeView of(PrintSide side) =>
       side == PrintSide.front ? TeeView.front : TeeView.back;
 
+  /// The views a garment with [faces] offers (M259): a face it lacks, and
+  /// "Both" unless it has both, are not offered.
+  static List<TeeView> offered(Set<PrintSide> faces) => [
+    for (final v in values)
+      if (v.side == null
+          ? faces.length == PrintSide.values.length
+          : faces.contains(v.side))
+        v,
+  ];
+
   /// The view that shows what [layout] actually prints: the back when it
   /// prints there (the primary design), else the front.
   static TeeView forLayout(PrintLayout layout) =>
@@ -237,22 +247,32 @@ class _FaceOverlayPainter extends CustomPainter {
       old.colour != colour;
 }
 
-/// Front / Back / Both, with a dot on each face that prints.
+/// Front / Back / Both, with a dot on each face that prints. Only the
+/// faces the garment has are offered (M259).
 class TeeViewSwitcher extends StatelessWidget {
   const TeeViewSwitcher({
     super.key,
     required this.view,
     required this.layout,
     required this.onChanged,
+    this.kind = GarmentKind.tee,
+    this.placements,
   });
 
   final TeeView view;
   final PrintLayout layout;
   final ValueChanged<TeeView> onChanged;
 
+  /// The garment shown; its [GarmentKind.placements] decide the views.
+  final GarmentKind kind;
+
+  /// Overrides [kind]'s placements (tests, a future garment).
+  final GarmentPlacements? placements;
+
   @override
   Widget build(BuildContext context) {
     final dot = Theme.of(context).colorScheme.primary;
+    final views = TeeView.offered((placements ?? kind.placements).faces);
     Widget label(TeeView v) {
       final prints = v.side != null && layout.prints(v.side!);
       return Row(
@@ -276,13 +296,13 @@ class TeeViewSwitcher extends StatelessWidget {
       showSelectedIcon: false,
       style: const ButtonStyle(visualDensity: VisualDensity.compact),
       segments: [
-        for (final v in TeeView.values)
+        for (final v in views)
           ButtonSegment(
             value: v,
             label: KeyedSubtree(key: Key('tee-view-${v.name}'), child: label(v)),
           ),
       ],
-      selected: {view},
+      selected: {views.contains(view) ? view : views.first},
       onSelectionChanged: (s) => onChanged(s.first),
     );
   }
@@ -294,6 +314,9 @@ class TeeViewSwitcher extends StatelessWidget {
 ///
 /// [onFocus] is told which face was just edited, so the host can turn the
 /// preview to it.
+///
+/// Only what the garment ([kind]) can print is offered (M259): presets and
+/// zones on a face it lacks, or too big for its print area, are hidden.
 class PrintLayoutControls extends StatelessWidget {
   const PrintLayoutControls({
     super.key,
@@ -303,7 +326,15 @@ class PrintLayoutControls extends StatelessWidget {
     this.dense = false,
     this.markFreePrice,
     this.markRemovable = true,
+    this.kind = GarmentKind.tee,
+    this.placements,
   });
+
+  /// The garment being ordered.
+  final GarmentKind kind;
+
+  /// Overrides [kind]'s placements (tests, a future garment).
+  final GarmentPlacements? placements;
 
   final PrintLayout layout;
   final ValueChanged<PrintLayout> onChanged;
@@ -351,6 +382,7 @@ class PrintLayoutControls extends StatelessWidget {
     final gap = dense ? 6.0 : 10.0;
     final density = dense ? VisualDensity.compact : VisualDensity.standard;
     final preset = layout.preset;
+    final can = placements ?? kind.placements;
 
     Widget section(String title, {String? trailing}) => Padding(
       padding: EdgeInsets.only(top: gap, bottom: 4),
@@ -383,7 +415,7 @@ class PrintLayoutControls extends StatelessWidget {
             spacing: 6,
             runSpacing: 4,
             children: [
-              for (final z in PrintZone.on(side))
+              for (final z in can.zonesOn(side))
                 ChoiceChip(
                   key: Key('layout-zone-${side.name}-${z.name}'),
                   visualDensity: density,
@@ -446,7 +478,7 @@ class PrintLayoutControls extends StatelessWidget {
           spacing: 6,
           runSpacing: 4,
           children: [
-            for (final p in PrintLayoutPreset.values)
+            for (final p in can.presets)
               ChoiceChip(
                 key: Key('layout-preset-${p.name}'),
                 visualDensity: density,
@@ -460,8 +492,8 @@ class PrintLayoutControls extends StatelessWidget {
               ),
           ],
         ),
-        sideControls(PrintSide.front),
-        sideControls(PrintSide.back),
+        if (can.has(PrintSide.front)) sideControls(PrintSide.front),
+        if (can.has(PrintSide.back)) sideControls(PrintSide.back),
         Padding(
           padding: EdgeInsets.only(top: gap / 2),
           child: Row(

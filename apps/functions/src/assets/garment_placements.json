@@ -1,0 +1,36 @@
+{
+  "_about": "M259: what Printful prints on each garment. Source of truth for garments.ts (GARMENT_PLACEMENTS) and the app's GarmentKind (a Dart test checks it). Checked against Printful by scripts/check_printful_placements.mjs.",
+  "verified": "2026-12-09",
+  "garments": {
+    "tee": {
+      "printfulProductId": 71,
+      "faces": {
+        "front": { "width": 12, "height": 16 },
+        "back": { "width": 12, "height": 16 }
+      },
+      "labels": ["label_inside", "label_outside"],
+      "markLabel": "label_outside",
+      "markLabelArea": { "width": 3, "height": 3 }
+    },
+    "tank": {
+      "printfulProductId": 857,
+      "faces": {
+        "front": { "width": 12, "height": 16 },
+        "back": { "width": 10, "height": 12 }
+      },
+      "labels": ["label_inside"],
+      "markLabel": "label_inside",
+      "markLabelArea": { "width": 2, "height": 0.75 }
+    },
+    "rib": {
+      "printfulProductId": 780,
+      "faces": {
+        "front": { "width": 7, "height": 8 },
+        "back": { "width": 7, "height": 8 }
+      },
+      "labels": ["label_inside", "label_outside"],
+      "markLabel": "label_outside",
+      "markLabelArea": { "width": 3, "height": 3 }
+    }
+  }
+}

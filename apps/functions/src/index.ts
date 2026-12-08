@@ -24,14 +24,15 @@ import {
 } from './env';
 import { PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS } from './printDimensions';
 import { randomUUID } from 'crypto';
-import { composeFrontBack, frontAndBack, TaskMockup } from './mockupCollage';
+import { composeFrontBack, frontAndBack, printedSides, TaskMockup } from './mockupCollage';
 import {
   Garment,
   garmentOf,
+  facesError,
+  GARMENT_PLACEMENTS,
   ghostStyles,
-  RIB_PRINT_AREA,
+  mockupStyleIds,
   RIB_PRINTFUL_PRODUCT_ID,
-  TANK_LABEL_AREA,
   TANK_PRINTFUL_PRODUCT_ID,
 } from './garments';
 import {
@@ -88,14 +89,17 @@ async function submitPrintfulMockupTask(
 
   const tank = garment === 'tank';
   const rib = garment === 'rib';
+  // M259: the label, and each face's area, come from the garment's table.
+  const table = GARMENT_PLACEMENTS[garment];
   const placements = buildMockupPlacements(
     frontMockupFileUrl,
     backPrintFileUrl,
     frontPosition,
     frontIsFullPrintArea,
     labelOutsideUrl,
-    tank ? { placement: 'label_inside', area: TANK_LABEL_AREA } : undefined,
-    rib ? RIB_PRINT_AREA : undefined,
+    { placement: table.label, area: table.labelArea },
+    table.areas.front,
+    table.areas.back,
   );
   const frontLayer = placements.find((p) => p.placement === 'front')?.layers[0];
   if (frontLayer) {
@@ -120,11 +124,12 @@ async function submitPrintfulMockupTask(
           ? RIB_PRINTFUL_PRODUCT_ID
           : 12,
       catalog_variant_ids: [printfulVariantId],
-      // M256: the tanks ask for the ghost front AND back, which the webhook
-      // joins into one image — the cart shows both sides, like the tee's.
-      mockup_style_ids: ghostStyles(garment)
-        ? [ghostStyles(garment)!.front, ghostStyles(garment)!.back]
-        : [24458],
+      // M256/M259: a tank asks for the ghost view of each face that prints;
+      // with both, the webhook joins them into one image, like the tee's.
+      mockup_style_ids: mockupStyleIds(garment, {
+        front: !!frontMockupFileUrl,
+        back: !!backPrintFileUrl,
+      }),
       placements,
     }],
   };
@@ -409,6 +414,15 @@ export const createMerchCart = onCall<
     }
     if (typeof frontImageBase64 === 'string' && frontImageBase64.length > 5_500_000) {
       throw new HttpsError('invalid-argument', 'Front card image too large.');
+    }
+    // M259: refuse a face this garment can't print (a stale app's layout),
+    // before anything is written or charged.
+    const facesProblem = facesError(garmentOf(variantId), {
+      front: !!request.data.frontPrintStoragePath || typeof frontImageBase64 === 'string',
+      back: !!request.data.backPrintStoragePath || !!resolvedBackBase64,
+    });
+    if (facesProblem) {
+      throw new HttpsError('invalid-argument', facesProblem);
     }
 
     // Look up print dimensions for this variant
@@ -1123,9 +1137,8 @@ export const shopifyOrderCreated = onRequest(
       frontPrintFileSignedUrl,
       backPrintFileSignedUrl,
       labelOutsideSignedUrl,
-      garmentOf(canonicalVariantGid(config.variantId)) === 'tank'
-        ? 'label_inside'
-        : 'label_outside',
+      // M259: the garment's table says which label carries the mark.
+      GARMENT_PLACEMENTS[garmentOf(canonicalVariantGid(config.variantId))].label,
     );
 
     try {
@@ -1387,8 +1400,13 @@ export const printfulMockupWebhook = onRequest(
     // kept, so the cart always has a picture.
     const styles = ghostStyles(garmentOf(canonicalVariantGid(config.variantId)));
     if (styles && task?.status === 'completed') {
-      const { front, back } = frontAndBack(allMockups, styles);
+      // M259: only the faces that print — never a blank side.
+      const { front, back } = printedSides(frontAndBack(allMockups, styles), {
+        front: !!config.frontPrintFileStoragePath,
+        back: !!config.backPrintFileStoragePath,
+      });
       if (front) frontMockupUrl = front;
+      else if (back) frontMockupUrl = back;
       if (front && back) {
         try {
           const [fRes, bRes] = await Promise.all([fetch(front), fetch(back)]);

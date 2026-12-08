@@ -115,9 +115,30 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     GarmentKind.tee => teeGarments,
   };
 
-  void _setKind(GarmentKind k) => setState(() {
+  void _setKind(
+    GarmentKind k, [
+    List<SignatureTee>? tees,
+    SignatureTee? tee,
+  ]) => setState(() {
     if (k == _kind) return;
     _kind = k;
+    // M259: a layout using a face the new garment lacks falls back to the
+    // nearest preset it can print, with a one-line note.
+    if (tee != null && tees != null) {
+      final layout = _layoutFor(tee);
+      final next = k.placements.fallback(layout);
+      if (next != null && next != layout) {
+        _setLayout(tees, tee, next);
+        _view = TeeView.forLayout(next);
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            key: const Key('tee-garment-fallback'),
+            content: Text('The ${k.label.toLowerCase()} prints '
+                '${next.summary.toLowerCase()} instead.'),
+          ),
+        );
+      }
+    }
     final list = _garmentsFor(k);
     // Keep the colour where the new garment has it, else its first.
     _garment = list.firstWhere(
@@ -463,6 +484,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                             TeeViewSwitcher(
                               view: _viewFor(tee),
                               layout: _layoutFor(tee),
+                              kind: kind,
                               onChanged: (v) => setState(() => _view = v),
                             ),
                             const SizedBox(height: 6),
@@ -619,6 +641,8 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               // offered only where this store sells it.
                               markFreePrice: prices.markFreeSurcharge,
                               markRemovable: prices.markFreeAvailable,
+                              // M259: only what this garment can print.
+                              kind: kind,
                             ),
                             if (_kindsFor(prices).length > 1) ...[
                               const SizedBox(height: 14),
@@ -637,7 +661,8 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                     ),
                                 ],
                                 selected: {kind},
-                                onSelectionChanged: (s) => _setKind(s.first),
+                                onSelectionChanged:
+                                    (s) => _setKind(s.first, tees, tee),
                               ),
                             ],
                             const SizedBox(height: 14),
