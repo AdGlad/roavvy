@@ -23,16 +23,15 @@ import {
   shopifyStorefrontToken,
 } from './env';
 import { PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS } from './printDimensions';
+import { randomUUID } from 'crypto';
+import { composeFrontBack, frontAndBack, TaskMockup } from './mockupCollage';
 import {
   Garment,
   garmentOf,
-  RIB_MOCKUP_STYLE_BACK,
-  RIB_MOCKUP_STYLE_FRONT,
+  ghostStyles,
   RIB_PRINT_AREA,
   RIB_PRINTFUL_PRODUCT_ID,
   TANK_LABEL_AREA,
-  TANK_MOCKUP_STYLE_BACK,
-  TANK_MOCKUP_STYLE_FRONT,
   TANK_PRINTFUL_PRODUCT_ID,
 } from './garments';
 import {
@@ -121,11 +120,11 @@ async function submitPrintfulMockupTask(
           ? RIB_PRINTFUL_PRODUCT_ID
           : 12,
       catalog_variant_ids: [printfulVariantId],
-      mockup_style_ids: tank
-        ? [frontMockupFileUrl ? TANK_MOCKUP_STYLE_FRONT : TANK_MOCKUP_STYLE_BACK]
-        : rib
-          ? [frontMockupFileUrl ? RIB_MOCKUP_STYLE_FRONT : RIB_MOCKUP_STYLE_BACK]
-          : [24458],
+      // M256: the tanks ask for the ghost front AND back, which the webhook
+      // joins into one image — the cart shows both sides, like the tee's.
+      mockup_style_ids: ghostStyles(garment)
+        ? [ghostStyles(garment)!.front, ghostStyles(garment)!.back]
+        : [24458],
       placements,
     }],
   };
@@ -1373,10 +1372,45 @@ export const printfulMockupWebhook = onRequest(
 
     // Extract collage URL — style 24458 produces a single image for both sides.
     let frontMockupUrl: string | null = null;
+    const allMockups: TaskMockup[] = [];
     for (const variantMockup of task?.catalog_variant_mockups ?? []) {
       for (const m of variantMockup.mockups ?? []) {
+        allMockups.push(m as TaskMockup);
         const url: string | null = m?.mockup_url ?? null;
         if (url && !frontMockupUrl) frontMockupUrl = url;
+      }
+    }
+
+    // M256: a tank's task returns its ghost front and back separately; join
+    // them into one front-and-back image (stored, with a lasting link), the
+    // way the tee's collage style looks. On any failure the front alone is
+    // kept, so the cart always has a picture.
+    const styles = ghostStyles(garmentOf(canonicalVariantGid(config.variantId)));
+    if (styles && task?.status === 'completed') {
+      const { front, back } = frontAndBack(allMockups, styles);
+      if (front) frontMockupUrl = front;
+      if (front && back) {
+        try {
+          const [fRes, bRes] = await Promise.all([fetch(front), fetch(back)]);
+          if (!fRes.ok || !bRes.ok) throw new Error(`download ${fRes.status}/${bRes.status}`);
+          const collage = await composeFrontBack(
+            Buffer.from(await fRes.arrayBuffer()),
+            Buffer.from(await bRes.arrayBuffer()),
+          );
+          const token = randomUUID();
+          const path = `mockup_collages/${config.configId}.png`;
+          const bucket = getStorage().bucket();
+          await bucket.file(path).save(collage, {
+            contentType: 'image/png',
+            metadata: { metadata: { firebaseStorageDownloadTokens: token } },
+          });
+          frontMockupUrl =
+            `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/` +
+            `${encodeURIComponent(path)}?alt=media&token=${token}`;
+          console.log(`[printfulMockupWebhook] configId=${config.configId} front+back collage stored`);
+        } catch (e) {
+          console.warn(`[printfulMockupWebhook] collage failed, front only: ${e}`);
+        }
       }
     }
 
