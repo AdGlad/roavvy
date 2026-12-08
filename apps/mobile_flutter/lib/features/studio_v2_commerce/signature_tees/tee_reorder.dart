@@ -175,10 +175,14 @@ class TeeReorder {
     var size = _string(cartItem?['size']);
     final variantId =
         _string(cartItem?['variantId']) ?? _string(config?['variantId']);
+    final productType = _string(cartItem?['productType']);
     final kind =
-        _string(cartItem?['productType']) == GarmentKind.tank.productType ||
+        productType == GarmentKind.tank.productType ||
                 (variantId?.startsWith(_tankPrefix) ?? false)
             ? GarmentKind.tank
+            : productType == GarmentKind.rib.productType ||
+                (variantId?.startsWith(_ribPrefix) ?? false)
+            ? GarmentKind.rib
             : GarmentKind.tee;
     if (colour == null || size == null) {
       final fromVariant = variantOptions(variantId);
@@ -201,10 +205,12 @@ class TeeReorder {
   /// The store colour and size of a tee variant id; null when it isn't one.
   static (String, String)? variantOptions(String? variantId) {
     if (variantId == null) return null;
-    // M252: a tank's id is `roavvy:tank:<Colour>:<Size>`.
-    if (variantId.startsWith(_tankPrefix)) {
-      final parts = variantId.substring(_tankPrefix.length).split(':');
-      return parts.length == 2 ? (parts[0], parts[1]) : null;
+    // M252/M253: a tank's id is `roavvy:<tank|rib>:<Colour>:<Size>`.
+    for (final prefix in const [_tankPrefix, _ribPrefix]) {
+      if (variantId.startsWith(prefix)) {
+        final parts = variantId.substring(prefix.length).split(':');
+        return parts.length == 2 ? (parts[0], parts[1]) : null;
+      }
     }
     for (final e in tshirtGids.entries) {
       if (e.value == variantId) return e.key;
@@ -237,6 +243,7 @@ class TeeReorder {
   String? get sizeToOffer => kind.sizes.contains(size) ? size : null;
 
   static const _tankPrefix = 'roavvy:tank:';
+  static const _ribPrefix = 'roavvy:rib:';
 
   /// The design among [tees] (the country's or the pair's): by pack id, else
   /// by a printed recipe id (the recipe as approved, or as printed on the

@@ -80,7 +80,8 @@ async function submitPrintfulMockupTask(printfulVariantId, frontMockupFileUrl, b
         return { taskId: null };
     }
     const tank = garment === 'tank';
-    const placements = (0, mockupPlacements_1.buildMockupPlacements)(frontMockupFileUrl, backPrintFileUrl, frontPosition, frontIsFullPrintArea, labelOutsideUrl, tank ? { placement: 'label_inside', area: garments_1.TANK_LABEL_AREA } : undefined);
+    const rib = garment === 'rib';
+    const placements = (0, mockupPlacements_1.buildMockupPlacements)(frontMockupFileUrl, backPrintFileUrl, frontPosition, frontIsFullPrintArea, labelOutsideUrl, tank ? { placement: 'label_inside', area: garments_1.TANK_LABEL_AREA } : undefined, rib ? garments_1.RIB_PRINT_AREA : undefined);
     const frontLayer = placements.find((p) => p.placement === 'front')?.layers[0];
     if (frontLayer) {
         const pos = frontLayer.position;
@@ -96,11 +97,17 @@ async function submitPrintfulMockupTask(printfulVariantId, frontMockupFileUrl, b
     const requestBody = {
         products: [{
                 source: 'catalog',
-                catalog_product_id: tank ? garments_1.TANK_PRINTFUL_PRODUCT_ID : 12,
+                catalog_product_id: tank
+                    ? garments_1.TANK_PRINTFUL_PRODUCT_ID
+                    : rib
+                        ? garments_1.RIB_PRINTFUL_PRODUCT_ID
+                        : 12,
                 catalog_variant_ids: [printfulVariantId],
                 mockup_style_ids: tank
                     ? [frontMockupFileUrl ? garments_1.TANK_MOCKUP_STYLE_FRONT : garments_1.TANK_MOCKUP_STYLE_BACK]
-                    : [24458],
+                    : rib
+                        ? [frontMockupFileUrl ? garments_1.RIB_MOCKUP_STYLE_FRONT : garments_1.RIB_MOCKUP_STYLE_BACK]
+                        : [24458],
                 placements,
             }],
     };
@@ -200,6 +207,7 @@ exports.getMerchPrices = (0, https_1.onCall)({ secrets: env_1.STOREFRONT_SECRETS
         ...(priceGids.poster ? [priceGids.poster] : []),
         ...(markFreeGid ? [markFreeGid] : []),
         ...(priceGids.tank ? [priceGids.tank] : []),
+        ...(priceGids.rib ? [priceGids.rib] : []),
     ];
     const shopifyRes = await fetch(`https://${storeDomain}/api/2025-01/graphql.json`, {
         method: 'POST',
@@ -250,7 +258,9 @@ exports.getMerchPrices = (0, https_1.onCall)({ secrets: env_1.STOREFRONT_SECRETS
     // M252: matched by id only, like the add-on.
     const tankNode = priceGids.tank ? nodes.find((n) => n?.id === priceGids.tank) : undefined;
     const tankPrice = tankNode?.product?.priceRange?.minVariantPrice ?? tankNode?.price ?? null;
-    return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice, tankPrice };
+    const ribNode = priceGids.rib ? nodes.find((n) => n?.id === priceGids.rib) : undefined;
+    const ribPrice = ribNode?.product?.priceRange?.minVariantPrice ?? ribNode?.price ?? null;
+    return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice, tankPrice, ribPrice };
 });
 /**
  * Creates a Shopify Storefront cart for the user's selected merchandise.

@@ -152,6 +152,32 @@ abstract final class BundledGarments {
     artworkAlignTop: alignTop,
   );
 
+  // ── Women's micro-rib tank (M253) ──────────────────────────────────────
+  //
+  // Printful's Bella+Canvas 1012 ghost templates (389436 front, 389485 back),
+  // their grey shading cropped like the racerback's.
+
+  static const ribTintBaseFront = 'assets/mockups/Grey-ribtank-front.jpeg';
+  static const ribTintBaseBack = 'assets/mockups/Grey-ribtank-back.jpeg';
+
+  /// The rib tank's 7"×8" print area on each photo, from the templates'
+  /// print areas (993, 1120 / 1285, 1031×1178 of 3000).
+  static const ribFrontPrintArea = Rect.fromLTWH(0.2826, 0.3801, 0.4434, 0.4052);
+  static const ribBackPrintArea = Rect.fromLTWH(0.2844, 0.4365, 0.4463, 0.4078);
+
+  /// A micro-rib tank spec for [colour].
+  static GarmentMockupSpec ribTank({
+    required Color colour,
+    bool front = true,
+    Rect? printArea,
+    bool alignTop = false,
+  }) => GarmentMockupSpec(
+    assetPath: front ? ribTintBaseFront : ribTintBaseBack,
+    printAreaNorm: printArea ?? (front ? ribFrontPrintArea : ribBackPrintArea),
+    tintColour: colour,
+    artworkAlignTop: alignTop,
+  );
+
   static const posterAsset = 'assets/mockups/poster_a4.png';
   static const posterPrintArea = Rect.fromLTWH(0.05, 0.05, 0.90, 0.90);
 

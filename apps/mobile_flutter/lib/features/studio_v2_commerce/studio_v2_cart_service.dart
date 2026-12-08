@@ -278,10 +278,16 @@ class StudioV2CartService {
     }
 
     // ── The shirt the store can actually make ────────────────────────────
-    final tank = request.kind == GarmentKind.tank;
+    // M252/M253: the tanks' colours are their store labels; the tee's map
+    // from Studio names.
+    final kindColours = switch (request.kind) {
+      GarmentKind.tank => tankGarments,
+      GarmentKind.rib => ribGarments,
+      GarmentKind.tee => null,
+    };
     final colour =
-        tank
-            ? (tankGarments.any((g) => g.$2 == request.garmentColourName)
+        kindColours != null
+            ? (kindColours.any((g) => g.$2 == request.garmentColourName)
                 ? request.garmentColourName
                 : null)
             : StudioV2CartAdapter.v1ColourName(request.garmentColourName);
@@ -294,15 +300,16 @@ class StudioV2CartService {
     }
     final String variantId;
     try {
-      variantId =
-          tank
-              // M252: the server maps the tank's key to the store variant.
-              ? tankVariantId(colour, options.size)
-              : resolveVariantGid(
-                product: MerchProduct.tshirt,
-                colour: colour,
-                size: options.size,
-              );
+      variantId = switch (request.kind) {
+        // M252/M253: the server maps a tank's key to the store variant.
+        GarmentKind.tank => tankVariantId(colour, options.size),
+        GarmentKind.rib => ribVariantId(colour, options.size),
+        GarmentKind.tee => resolveVariantGid(
+          product: MerchProduct.tshirt,
+          colour: colour,
+          size: options.size,
+        ),
+      };
     } catch (e) {
       return StudioV2CartFailed(
         StudioV2CartStage.variant,

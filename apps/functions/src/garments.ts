@@ -11,7 +11,7 @@
 // (1500x1800 @150); no outside label, so a front-only tank's Roavvy mark is
 // the inside label (`label_inside`).
 
-export type Garment = 'tee' | 'tank';
+export type Garment = 'tee' | 'tank' | 'rib';
 
 export const TANK_PRINTFUL_PRODUCT_ID = 857;
 /** Printful mockup styles for 857: "Women's" front / back. */
@@ -36,7 +36,9 @@ export function isTankKey(id: string): boolean {
 
 /** The garment a (canonical) variant id belongs to. */
 export function garmentOf(variantId: string): Garment {
-  return isTankKey(variantId) ? 'tank' : 'tee';
+  if (isTankKey(variantId)) return 'tank';
+  if (isRibKey(variantId)) return 'rib';
+  return 'tee';
 }
 
 /** Tank id → Printful catalogue variant id (GET /products/857). */
@@ -176,5 +178,156 @@ export const TANK_STORE_GIDS: { dev: Record<string, string>; prod: Record<string
     'roavvy:tank:Light Orange:L': 'gid://shopify/ProductVariant/68586359587003',
     'roavvy:tank:Light Orange:XL': 'gid://shopify/ProductVariant/68586359619771',
     'roavvy:tank:Light Orange:2XL': 'gid://shopify/ProductVariant/68586359652539',
+  },
+};
+
+// ── Women's micro-rib tank (M253) ─────────────────────────────────────────────
+//
+// Printful catalogue product 780 = Bella+Canvas 1012 Women's Micro-Rib Tank.
+// Front and back print files are both 7"x8" (1050x1200 @150). It has an
+// outside label (3"x3"), so its mark works as the tee's. Keys
+// `roavvy:rib:<Colour>:<Size>`; Shopify option names are friendly ("Navy")
+// while Printful's are "Solid Navy Blend".
+
+export const RIB_PRINTFUL_PRODUCT_ID = 780;
+/** Printful mockup styles for 780: "Women's" front / back. */
+export const RIB_MOCKUP_STYLE_FRONT = 22786;
+export const RIB_MOCKUP_STYLE_BACK = 22787;
+/** The rib tank's front / back print area, in inches. */
+export const RIB_PRINT_AREA = { top: 0, left: 0, width: 7, height: 8 };
+
+export const RIB_COLOURS = ["Black", "White", "Navy", "Baby Blue", "Pink", "Athletic Heather"] as const;
+export const RIB_SIZES = ["XS", "S", "M", "L", "XL", "2XL"] as const;
+
+const RIB_PREFIX = 'roavvy:rib:';
+
+/** The stable id of a micro-rib tank variant. */
+export function ribKey(colour: string, size: string): string {
+  return `${RIB_PREFIX}${colour}:${size}`;
+}
+
+export function isRibKey(id: string): boolean {
+  return id.startsWith(RIB_PREFIX);
+}
+
+/** Rib id → Printful catalogue variant id (GET /products/780). */
+export const RIB_PRINTFUL_VARIANT_IDS: Record<string, number> = {
+  'roavvy:rib:Black:XS': 20131,
+  'roavvy:rib:Black:S': 20138,
+  'roavvy:rib:Black:M': 20145,
+  'roavvy:rib:Black:L': 20152,
+  'roavvy:rib:Black:XL': 20159,
+  'roavvy:rib:Black:2XL': 20166,
+  'roavvy:rib:White:XS': 20135,
+  'roavvy:rib:White:S': 20142,
+  'roavvy:rib:White:M': 20149,
+  'roavvy:rib:White:L': 20156,
+  'roavvy:rib:White:XL': 20163,
+  'roavvy:rib:White:2XL': 20170,
+  'roavvy:rib:Navy:XS': 20132,
+  'roavvy:rib:Navy:S': 20139,
+  'roavvy:rib:Navy:M': 20146,
+  'roavvy:rib:Navy:L': 20153,
+  'roavvy:rib:Navy:XL': 20160,
+  'roavvy:rib:Navy:2XL': 20167,
+  'roavvy:rib:Baby Blue:XS': 20130,
+  'roavvy:rib:Baby Blue:S': 20137,
+  'roavvy:rib:Baby Blue:M': 20144,
+  'roavvy:rib:Baby Blue:L': 20151,
+  'roavvy:rib:Baby Blue:XL': 20158,
+  'roavvy:rib:Baby Blue:2XL': 20165,
+  'roavvy:rib:Pink:XS': 20133,
+  'roavvy:rib:Pink:S': 20140,
+  'roavvy:rib:Pink:M': 20147,
+  'roavvy:rib:Pink:L': 20154,
+  'roavvy:rib:Pink:XL': 20161,
+  'roavvy:rib:Pink:2XL': 20168,
+  'roavvy:rib:Athletic Heather:XS': 20129,
+  'roavvy:rib:Athletic Heather:S': 20136,
+  'roavvy:rib:Athletic Heather:M': 20143,
+  'roavvy:rib:Athletic Heather:L': 20150,
+  'roavvy:rib:Athletic Heather:XL': 20157,
+  'roavvy:rib:Athletic Heather:2XL': 20164,
+};
+
+/** Rib id → Shopify variant GID, per store. */
+export const RIB_STORE_GIDS: { dev: Record<string, string>; prod: Record<string, string> } = {
+  // roavvy-dev.myshopify.com product gid://shopify/Product/9804523995225 (M253).
+  dev: {
+    'roavvy:rib:Black:XS': 'gid://shopify/ProductVariant/48187743764569',
+    'roavvy:rib:Black:S': 'gid://shopify/ProductVariant/48187743797337',
+    'roavvy:rib:Black:M': 'gid://shopify/ProductVariant/48187743830105',
+    'roavvy:rib:Black:L': 'gid://shopify/ProductVariant/48187743862873',
+    'roavvy:rib:Black:XL': 'gid://shopify/ProductVariant/48187743895641',
+    'roavvy:rib:Black:2XL': 'gid://shopify/ProductVariant/48187743928409',
+    'roavvy:rib:White:XS': 'gid://shopify/ProductVariant/48187743961177',
+    'roavvy:rib:White:S': 'gid://shopify/ProductVariant/48187743993945',
+    'roavvy:rib:White:M': 'gid://shopify/ProductVariant/48187744026713',
+    'roavvy:rib:White:L': 'gid://shopify/ProductVariant/48187744059481',
+    'roavvy:rib:White:XL': 'gid://shopify/ProductVariant/48187744092249',
+    'roavvy:rib:White:2XL': 'gid://shopify/ProductVariant/48187744125017',
+    'roavvy:rib:Navy:XS': 'gid://shopify/ProductVariant/48187744157785',
+    'roavvy:rib:Navy:S': 'gid://shopify/ProductVariant/48187744190553',
+    'roavvy:rib:Navy:M': 'gid://shopify/ProductVariant/48187744223321',
+    'roavvy:rib:Navy:L': 'gid://shopify/ProductVariant/48187744256089',
+    'roavvy:rib:Navy:XL': 'gid://shopify/ProductVariant/48187744288857',
+    'roavvy:rib:Navy:2XL': 'gid://shopify/ProductVariant/48187744321625',
+    'roavvy:rib:Baby Blue:XS': 'gid://shopify/ProductVariant/48187744354393',
+    'roavvy:rib:Baby Blue:S': 'gid://shopify/ProductVariant/48187744387161',
+    'roavvy:rib:Baby Blue:M': 'gid://shopify/ProductVariant/48187744419929',
+    'roavvy:rib:Baby Blue:L': 'gid://shopify/ProductVariant/48187744452697',
+    'roavvy:rib:Baby Blue:XL': 'gid://shopify/ProductVariant/48187744485465',
+    'roavvy:rib:Baby Blue:2XL': 'gid://shopify/ProductVariant/48187744518233',
+    'roavvy:rib:Pink:XS': 'gid://shopify/ProductVariant/48187744551001',
+    'roavvy:rib:Pink:S': 'gid://shopify/ProductVariant/48187744583769',
+    'roavvy:rib:Pink:M': 'gid://shopify/ProductVariant/48187744616537',
+    'roavvy:rib:Pink:L': 'gid://shopify/ProductVariant/48187744649305',
+    'roavvy:rib:Pink:XL': 'gid://shopify/ProductVariant/48187744682073',
+    'roavvy:rib:Pink:2XL': 'gid://shopify/ProductVariant/48187744714841',
+    'roavvy:rib:Athletic Heather:XS': 'gid://shopify/ProductVariant/48187744747609',
+    'roavvy:rib:Athletic Heather:S': 'gid://shopify/ProductVariant/48187744780377',
+    'roavvy:rib:Athletic Heather:M': 'gid://shopify/ProductVariant/48187744813145',
+    'roavvy:rib:Athletic Heather:L': 'gid://shopify/ProductVariant/48187744845913',
+    'roavvy:rib:Athletic Heather:XL': 'gid://shopify/ProductVariant/48187744878681',
+    'roavvy:rib:Athletic Heather:2XL': 'gid://shopify/ProductVariant/48187744911449',
+  },
+  // z8utts-zq.myshopify.com product gid://shopify/Product/15571049611451 (M253).
+  prod: {
+    'roavvy:rib:Black:XS': 'gid://shopify/ProductVariant/68607122374843',
+    'roavvy:rib:Black:S': 'gid://shopify/ProductVariant/68607122407611',
+    'roavvy:rib:Black:M': 'gid://shopify/ProductVariant/68607122440379',
+    'roavvy:rib:Black:L': 'gid://shopify/ProductVariant/68607122473147',
+    'roavvy:rib:Black:XL': 'gid://shopify/ProductVariant/68607122505915',
+    'roavvy:rib:Black:2XL': 'gid://shopify/ProductVariant/68607122538683',
+    'roavvy:rib:White:XS': 'gid://shopify/ProductVariant/68607122571451',
+    'roavvy:rib:White:S': 'gid://shopify/ProductVariant/68607122604219',
+    'roavvy:rib:White:M': 'gid://shopify/ProductVariant/68607122636987',
+    'roavvy:rib:White:L': 'gid://shopify/ProductVariant/68607122669755',
+    'roavvy:rib:White:XL': 'gid://shopify/ProductVariant/68607122702523',
+    'roavvy:rib:White:2XL': 'gid://shopify/ProductVariant/68607122735291',
+    'roavvy:rib:Navy:XS': 'gid://shopify/ProductVariant/68607122768059',
+    'roavvy:rib:Navy:S': 'gid://shopify/ProductVariant/68607122800827',
+    'roavvy:rib:Navy:M': 'gid://shopify/ProductVariant/68607122833595',
+    'roavvy:rib:Navy:L': 'gid://shopify/ProductVariant/68607122866363',
+    'roavvy:rib:Navy:XL': 'gid://shopify/ProductVariant/68607122899131',
+    'roavvy:rib:Navy:2XL': 'gid://shopify/ProductVariant/68607122931899',
+    'roavvy:rib:Baby Blue:XS': 'gid://shopify/ProductVariant/68607122964667',
+    'roavvy:rib:Baby Blue:S': 'gid://shopify/ProductVariant/68607122997435',
+    'roavvy:rib:Baby Blue:M': 'gid://shopify/ProductVariant/68607123030203',
+    'roavvy:rib:Baby Blue:L': 'gid://shopify/ProductVariant/68607123062971',
+    'roavvy:rib:Baby Blue:XL': 'gid://shopify/ProductVariant/68607123095739',
+    'roavvy:rib:Baby Blue:2XL': 'gid://shopify/ProductVariant/68607123128507',
+    'roavvy:rib:Pink:XS': 'gid://shopify/ProductVariant/68607123161275',
+    'roavvy:rib:Pink:S': 'gid://shopify/ProductVariant/68607123194043',
+    'roavvy:rib:Pink:M': 'gid://shopify/ProductVariant/68607123226811',
+    'roavvy:rib:Pink:L': 'gid://shopify/ProductVariant/68607123259579',
+    'roavvy:rib:Pink:XL': 'gid://shopify/ProductVariant/68607123292347',
+    'roavvy:rib:Pink:2XL': 'gid://shopify/ProductVariant/68607123325115',
+    'roavvy:rib:Athletic Heather:XS': 'gid://shopify/ProductVariant/68607123357883',
+    'roavvy:rib:Athletic Heather:S': 'gid://shopify/ProductVariant/68607123390651',
+    'roavvy:rib:Athletic Heather:M': 'gid://shopify/ProductVariant/68607123423419',
+    'roavvy:rib:Athletic Heather:L': 'gid://shopify/ProductVariant/68607123456187',
+    'roavvy:rib:Athletic Heather:XL': 'gid://shopify/ProductVariant/68607123488955',
+    'roavvy:rib:Athletic Heather:2XL': 'gid://shopify/ProductVariant/68607123521723',
   },
 };

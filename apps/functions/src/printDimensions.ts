@@ -14,7 +14,7 @@
  * Poster print areas use 300 DPI.
  */
 
-import { TANK_PRINTFUL_VARIANT_IDS } from './garments';
+import { RIB_PRINTFUL_VARIANT_IDS, TANK_PRINTFUL_VARIANT_IDS } from './garments';
 
 export interface PrintDimensions {
   widthPx: number;
@@ -153,5 +153,18 @@ export const PRINTFUL_VARIANT_IDS: Record<string, number> = {
 // dimensions are the front's. Its back file is 10"x12", rendered by the app.
 for (const [key, printfulId] of Object.entries(TANK_PRINTFUL_VARIANT_IDS)) {
   PRINT_DIMENSIONS[key] = _tshirtDimensions;
+  PRINTFUL_VARIANT_IDS[key] = printfulId;
+}
+
+// M253: the micro-rib tank's front and back print files are 7"x8" (1050x1200
+// @150, printfile 55).
+const _ribDimensions: PrintDimensions = {
+  widthPx: 1050,
+  heightPx: 1200,
+  dpi: 150,
+  backgroundColor: 'transparent',
+};
+for (const [key, printfulId] of Object.entries(RIB_PRINTFUL_VARIANT_IDS)) {
+  PRINT_DIMENSIONS[key] = _ribDimensions;
   PRINTFUL_VARIANT_IDS[key] = printfulId;
 }

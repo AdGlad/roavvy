@@ -18,6 +18,7 @@ class MerchPrices {
     this.tshirtMoney,
     this.markFreeMoney,
     this.tankMoney,
+    this.ribMoney,
   });
 
   /// Live Shopify "from" price (buyer currency), e.g. "AU$29.99", or **null**
@@ -41,6 +42,12 @@ class MerchPrices {
 
   bool get tankAvailable => formatMoney(tankMoney) != null;
 
+  /// M253: the women's micro-rib tank's "from" price; null where the store
+  /// has none.
+  final Map<String, dynamic>? ribMoney;
+
+  bool get ribAvailable => formatMoney(ribMoney) != null;
+
   static const unknown = MerchPrices();
 
   /// Whether the mark-free option can be sold (its price is known).
@@ -55,9 +62,16 @@ class MerchPrices {
   /// The tee's price as shown, with the mark-free add-on when [markFree].
   /// Null (show [kPriceConfirmedAtCheckout]) when either part is unknown or
   /// the two are in different currencies — never a guessed total.
-  String? teePrice({required bool markFree, bool tank = false}) {
-    if (!markFree) return tank ? formatMoney(tankMoney) : tshirtFromPrice;
-    final a = tank ? tankMoney : tshirtMoney, b = markFreeMoney;
+  String? teePrice({
+    required bool markFree,
+    bool tank = false,
+    bool rib = false,
+  }) {
+    final base = rib ? ribMoney : (tank ? tankMoney : null);
+    if (!markFree) {
+      return rib || tank ? formatMoney(base) : tshirtFromPrice;
+    }
+    final a = rib || tank ? base : tshirtMoney, b = markFreeMoney;
     if (a == null || b == null) return null;
     if (a['currencyCode'] != b['currencyCode']) return null;
     final x = double.tryParse(a['amount']?.toString() ?? '');
@@ -78,6 +92,7 @@ class MerchPrices {
     tshirtMoney: _money(data['tshirtPrice']),
     markFreeMoney: _money(data['markFreePrice']),
     tankMoney: _money(data['tankPrice']),
+    ribMoney: _money(data['ribPrice']),
   );
 
   /// Formats a Shopify Money map (`{amount, currencyCode}`) into a display

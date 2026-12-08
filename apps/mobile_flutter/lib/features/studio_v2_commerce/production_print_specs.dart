@@ -160,8 +160,10 @@ ProductionRenderSpec? tshirtPrintSpec(
   // outside-label file ([renderLabelFile]).
   final mark = side == PrintSide.back && (layout?.printsMarkOnBack ?? false);
   final dims = TshirtPrintProfile.dimensions;
-  // M252: the tank's back file is 10"×12"; tee-inch zones scale onto it.
-  final tankBack = kind == GarmentKind.tank && side == PrintSide.back;
+  // M252/M253: a garment face with its own file size (the racerback's 10"×12"
+  // back, the micro-rib's 7"×8" faces): tee-inch zones scale onto it.
+  final isFront = side == PrintSide.front;
+  final scaled = kind.scale(front: isFront) != 1;
   final teeArea =
       layoutArea != null
           ? TshirtPrintProfile.inchesToCanvas(layoutArea)
@@ -169,8 +171,10 @@ ProductionRenderSpec? tshirtPrintSpec(
           ? TshirtPrintProfile.artworkArea(placement)
           : TshirtPrintProfile.zoneArea(zone);
   Rect onFile(Rect teeInchesRect) =>
-      tankBack
-          ? TshirtPrintProfile.inchesToCanvas(kind.backFileRect(teeInchesRect))
+      scaled
+          ? TshirtPrintProfile.inchesToCanvas(
+            kind.fileRect(teeInchesRect, front: isFront),
+          )
           : TshirtPrintProfile.inchesToCanvas(teeInchesRect);
   Rect pxToInches(Rect px) => Rect.fromLTWH(
     px.left / dims.dpi,
@@ -181,15 +185,15 @@ ProductionRenderSpec? tshirtPrintSpec(
   return ProductionRenderSpec(
     placement: placement,
     canvasWidthPx:
-        tankBack
-            ? (kind.backFileInches.width * dims.dpi).round()
+        scaled
+            ? (kind.fileInches(front: isFront).width * dims.dpi).round()
             : dims.widthPx,
     canvasHeightPx:
-        tankBack
-            ? (kind.backFileInches.height * dims.dpi).round()
+        scaled
+            ? (kind.fileInches(front: isFront).height * dims.dpi).round()
             : dims.heightPx,
     dpi: dims.dpi,
-    artworkArea: tankBack ? onFile(pxToInches(teeArea)) : teeArea,
+    artworkArea: scaled ? onFile(pxToInches(teeArea)) : teeArea,
     marks: [
       if (mark)
         PrintMark(
@@ -221,7 +225,7 @@ Future<Uint8List?> renderLabelFile(
   GarmentKind kind = GarmentKind.tee,
 }) {
   if (layout == null || !layout.printsMarkAsLabel) return Future.value(null);
-  final tank = kind == GarmentKind.tank;
+  final tank = kind.markInside;
   return BrandMarkLabel.render(
     shirt: StudioGarments.parseHex(garmentHex) ?? const Color(0xFF0E0E0E),
     // M252: the tank has no outside label; its mark is the 2"×0.75" inside

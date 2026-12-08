@@ -72,6 +72,21 @@ const tankSizes = ['XS', 'S', 'M', 'L', 'XL', '2XL'];
 /// The tank's variant id: a stable key the server maps to each store's
 /// Shopify variant (`apps/functions/src/garments.ts`), not a Shopify GID.
 String tankVariantId(String colour, String size) => 'roavvy:tank:$colour:$size';
+
+/// The women's micro-rib tank (M253, Bella+Canvas 1012): colours as
+/// `(#hex, Shopify option label)` — friendly names; the server maps them to
+/// Printful's ("Solid Navy Blend").
+const ribGarments = <(String, String)>[
+  ('#151515', 'Black'),
+  ('#FFFFFF', 'White'),
+  ('#243048', 'Navy'),
+  ('#C3DBF0', 'Baby Blue'),
+  ('#FFD7DE', 'Pink'),
+  ('#9E9E9E', 'Athletic Heather'),
+];
+
+/// The micro-rib tank's variant id (server-mapped, like [tankVariantId]).
+String ribVariantId(String colour, String size) => 'roavvy:rib:$colour:$size';
 const posterSizes = ['12x18in', '18x24in', '24x36in', 'A3', 'A4'];
 
 /// Maps (color, size) → Shopify ProductVariant GID for the T-shirt.

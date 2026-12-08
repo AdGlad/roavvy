@@ -65,6 +65,13 @@ abstract final class StudioGarments {
       printArea: printArea,
       alignTop: alignTop,
     ),
+    // M253: the women's micro-rib tank.
+    GarmentKind.rib => BundledGarments.ribTank(
+      colour: parseHex(garmentColour) ?? defaultColour,
+      front: front,
+      printArea: printArea,
+      alignTop: alignTop,
+    ),
   };
 
   /// Loads the garment layer for [spec] — the neutral shirt photo recoloured to
