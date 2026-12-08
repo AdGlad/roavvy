@@ -345,37 +345,19 @@ class _MainShellState extends ConsumerState<MainShell> {
               script: overlay.replayScript,
               dataSource: overlay.scanSource,
               initialCollectedCodes: overlay.initialCollectedCodes,
+              // M254: a replay ends on its own finale and result panel
+              // (closed with onClose); a scan hands back to the scan.
               onScanComplete:
-                  overlay.isReplayMode
-                      ? () => ref.read(globeOverlayProvider.notifier).hide()
-                      : overlay.onScanComplete,
+                  overlay.isReplayMode ? null : overlay.onScanComplete,
               onClose: () {
                 if (overlay.isScanMode) overlay.onScanComplete?.call();
                 ref.read(globeOverlayProvider.notifier).hide();
               },
             ),
           ),
-        // Cancel button — only shown during active scan, not replay.
-        if (overlay.isActive && overlay.isScanMode)
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 12,
-            right: 16,
-            child: FilledButton.tonal(
-              onPressed: () {
-                overlay.onScanComplete?.call();
-                ref.read(globeOverlayProvider.notifier).hide();
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.black54,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-              ),
-              child: const Text('Cancel scan', style: TextStyle(fontSize: 13)),
-            ),
-          ),
+        // M254: the scan's controls (Skip, Stop, mute) and its result panel
+        // are drawn by the scan's own route above this overlay, where they
+        // can take taps.
       ],
     );
 

@@ -13,12 +13,13 @@ import 'travel_replay_engine.dart';
 /// All drawing uses back-face culling via [GlobeProjection.project()] —
 /// arc points that return null (z < 0) are invisible and skipped.
 class GlobeReplayPainter extends CustomPainter {
-  const GlobeReplayPainter({
+  GlobeReplayPainter({
     required this.projection,
     required this.script,
     required this.currentLegIndex,
     required this.arcProgress,
     required this.pulseValue,
+    this.trailOpacity = 1.0,
   });
 
   final GlobeProjection projection;
@@ -30,6 +31,19 @@ class GlobeReplayPainter extends CustomPainter {
 
   /// 0.0–1.0 expansion of the arrival pulse ring.
   final double pulseValue;
+
+  /// M254: 1.0 normally; fades to 0 in the finale so the flight paths melt
+  /// away and the highlighted countries are left on the globe.
+  final double trailOpacity;
+
+  /// M254: past legs drawn as the trail. A long history keeps its most
+  /// recent legs only, so the per-frame trail cost stays bounded.
+  static const kMaxTrailLegs = 80;
+
+  /// M254: each leg's great-circle arc as unit vectors, computed once per leg
+  /// (legs are immutable and reused frame to frame), so a frame only rotates
+  /// and projects points instead of re-running slerp trigonometry.
+  static final Expando<List<(double, double, double)>> _arcCache = Expando();
 
   // ── Colour constants ──────────────────────────────────────────────────────
 
@@ -46,17 +60,29 @@ class GlobeReplayPainter extends CustomPainter {
   static const _kMaxElevationFraction =
       0.06; // arc lift as fraction of globe radius
 
+  // Per-paint camera rotation terms (M254: computed once, not per point).
+  late final double _sinLng = math.sin(projection.rotLng);
+  late final double _cosLng = math.cos(projection.rotLng);
+  late final double _sinLat = math.sin(projection.rotLat);
+  late final double _cosLat = math.cos(projection.rotLat);
+
   @override
   void paint(ui.Canvas canvas, ui.Size size) {
-    // 1. Completed trail (previous legs, faded dashes).
-    for (var i = 0; i < currentLegIndex && i < script.legs.length; i++) {
+    if (trailOpacity <= 0) return;
+    // 1. Completed trail (previous legs, faded dashes) — the most recent
+    // [kMaxTrailLegs] of them.
+    final trailEnd = math.min(currentLegIndex, script.legs.length);
+    final trailColor = _kTrailColor.withValues(
+      alpha: _kTrailColor.a * trailOpacity,
+    );
+    for (var i = math.max(0, trailEnd - kMaxTrailLegs); i < trailEnd; i++) {
       _drawArc(
         canvas,
         size,
         script.legs[i],
         1.0,
         _kTrailStrokeWidth,
-        _kTrailColor,
+        trailColor,
         elevation: false,
       );
     }
@@ -128,9 +154,8 @@ class GlobeReplayPainter extends CustomPainter {
   }) {
     if (fraction <= 0) return;
 
-    final from = _resolveUnit(leg.fromLat, leg.fromLng, leg.fromCode);
-    final to = _resolveUnit(leg.toLat, leg.toLng, leg.toCode);
-    if (from == null || to == null) return;
+    final points = _arcUnits(leg);
+    if (points == null) return;
 
     final r = projection.radius(size);
     final maxElevPx = elevation ? r * _kMaxElevationFraction : 0.0;
@@ -143,7 +168,7 @@ class GlobeReplayPainter extends CustomPainter {
       final t = i / _kArcPoints.toDouble();
       if (t > fraction) break;
 
-      final pt = _slerpProject(from, to, t, maxElevPx, size);
+      final pt = _projectUnit(points[i], maxElevPx * _sinTable[i], size);
       if (pt == null) {
         started = false;
         continue;
@@ -164,6 +189,41 @@ class GlobeReplayPainter extends CustomPainter {
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  /// sin(π·i/[_kArcPoints]) for each arc point: the elevation profile.
+  static final List<double> _sinTable = List<double>.generate(
+    _kArcPoints + 1,
+    (i) => math.sin(math.pi * i / _kArcPoints),
+  );
+
+  /// [leg]'s arc as [_kArcPoints] + 1 unit vectors, cached per leg.
+  static List<(double, double, double)>? _arcUnits(TravelLeg leg) {
+    final hit = _arcCache[leg];
+    if (hit != null) return hit;
+    final from = _resolveUnit(leg.fromLat, leg.fromLng, leg.fromCode);
+    final to = _resolveUnit(leg.toLat, leg.toLng, leg.toCode);
+    if (from == null || to == null) return null;
+    final pts = List<(double, double, double)>.generate(
+      _kArcPoints + 1,
+      (i) => _slerp(from, to, i / _kArcPoints),
+      growable: false,
+    );
+    _arcCache[leg] = pts;
+    return pts;
+  }
+
+  /// Projects unit vector [v], lifted [elev] px toward the viewer; null on
+  /// the far side of the globe.
+  Offset? _projectUnit((double, double, double) v, double elev, ui.Size size) {
+    final rotated = _rotate(v);
+    if (rotated.$3 < 0) return null;
+    final r = projection.radius(size);
+    final c = projection.centre(size);
+    return Offset(
+      c.dx + rotated.$1 * (r + elev),
+      c.dy - rotated.$2 * (r + elev),
     );
   }
 
@@ -274,20 +334,22 @@ class GlobeReplayPainter extends CustomPainter {
     final to = _resolveUnit(leg.toLat, leg.toLng, leg.toCode);
     if (from == null || to == null) return null;
     final r = projection.radius(size);
-    final elev = r * _kMaxElevationFraction * math.sin(math.pi * t);
-    return _slerpProject(from, to, t, elev, size);
+    // M254: _slerpProject applies the sin(πt) profile itself; passing an
+    // already-profiled height applied it twice and sank the marker below
+    // its arc.
+    return _slerpProject(from, to, t, r * _kMaxElevationFraction, size);
   }
 
   /// Applies the same camera rotation as [GlobeProjection._rotate].
   (double, double, double) _rotate((double, double, double) v) {
-    final sinLng = math.sin(projection.rotLng);
-    final cosLng = math.cos(projection.rotLng);
+    final sinLng = _sinLng;
+    final cosLng = _cosLng;
     final x1 = v.$1 * cosLng + v.$3 * sinLng;
     final y1 = v.$2;
     final z1 = -v.$1 * sinLng + v.$3 * cosLng;
 
-    final sinLat = math.sin(projection.rotLat);
-    final cosLat = math.cos(projection.rotLat);
+    final sinLat = _sinLat;
+    final cosLat = _cosLat;
     final x2 = x1;
     final y2 = y1 * cosLat - z1 * sinLat;
     final z2 = y1 * sinLat + z1 * cosLat;
@@ -299,5 +361,7 @@ class GlobeReplayPainter extends CustomPainter {
       !identical(projection, old.projection) ||
       currentLegIndex != old.currentLegIndex ||
       arcProgress != old.arcProgress ||
-      pulseValue != old.pulseValue;
+      pulseValue != old.pulseValue ||
+      trailOpacity != old.trailOpacity ||
+      !identical(script.legs, old.script.legs);
 }

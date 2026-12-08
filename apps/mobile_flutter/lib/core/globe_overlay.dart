@@ -18,6 +18,7 @@ class GlobeOverlayState {
     this.replayScript,
     this.initialCollectedCodes = const [],
     this.onScanComplete,
+    this.presentationSkipped = false,
   });
 
   /// Non-null during live scan animation (full or partial).
@@ -34,6 +35,18 @@ class GlobeOverlayState {
   /// Called when the overlay animation completes (scan done or replay done).
   /// The caller is responsible for any follow-on navigation (e.g. summary screen).
   final VoidCallback? onScanComplete;
+
+  /// M254: the traveller skipped the globe presentation of a scan. The scan
+  /// itself keeps processing photos; the globe jumps to its final state.
+  final bool presentationSkipped;
+
+  GlobeOverlayState _skipped() => GlobeOverlayState(
+    scanSource: scanSource,
+    replayScript: replayScript,
+    initialCollectedCodes: initialCollectedCodes,
+    onScanComplete: onScanComplete,
+    presentationSkipped: true,
+  );
 
   bool get isActive => scanSource != null || replayScript != null;
   bool get isScanMode => scanSource != null;
@@ -69,11 +82,22 @@ class GlobeOverlayNotifier extends StateNotifier<GlobeOverlayState> {
     state = GlobeOverlayState(replayScript: script, onScanComplete: onDone);
   }
 
+  /// M254: skips the scan's globe presentation. Photo processing is not
+  /// touched: it runs on in the scan, which owns the results.
+  void skipPresentation() {
+    if (!state.isScanMode || state.presentationSkipped) return;
+    state = state._skipped();
+  }
+
   /// Hides the overlay and resets state.
   void hide() {
     state = const GlobeOverlayState();
   }
 }
+
+/// M254: whether the globe presentation's sound is muted. The scan's own
+/// controls (on the route above the overlay) and the replay's both set it.
+final globeAudioMutedProvider = StateProvider<bool>((ref) => false);
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 

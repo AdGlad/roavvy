@@ -14,6 +14,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/country_names.dart';
 import '../../core/flag_colours.dart';
 import '../../core/globe_overlay.dart';
+import '../globe_replay/journey_result.dart';
 import '../../core/commerce/commerce_flag.dart';
 import '../../core/providers.dart';
 import '../map/country_centroids.dart';
@@ -625,9 +626,35 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   /// site doesn't re-trigger the ribbon across later batches.
   final Set<String> _ribbonedHeritageSiteIds = {};
 
+  // ── M254: the scan on the home globe — controls, stats, result ────────────
+
+  /// The scan's outcome, known once photos are processed and saved.
+  JourneyResult? _pendingResult;
+
+  /// The result panel showing (after the globe's finale).
+  JourneyResult? _result;
+
+  /// The traveller skipped the globe presentation (photos keep processing).
+  bool _presentationSkipped = false;
+
+  /// The traveller stopped the scan early.
+  bool _stopRequested = false;
+
+  /// Opens the scan's achievements and celebrations ("See highlights").
+  ScanSummaryScreen Function()? _highlights;
+
+  /// Coalesces live stats: at most one provider write per [_kStatsInterval].
+  Timer? _statsFlush;
+  ScanProgressSnapshot? _statsLatest;
+  static const _kStatsInterval = Duration(milliseconds: 150);
+
+  Timer? _autoDismiss;
+
   @override
   void dispose() {
     _cancelled = true;
+    _statsFlush?.cancel();
+    _autoDismiss?.cancel();
     _yearBannerTimer?.cancel();
     _landmarkRibbonTimer?.cancel();
     _resolverIsolate?.dispose();
@@ -752,12 +779,149 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     }
   }
 
+  // ── M254 helpers ─────────────────────────────────────────────────────────
+
+  /// Publishes live stats for the globe's strip, coalesced: a burst of fast
+  /// batches makes one write, and the last values always land.
+  void _publishStats(ScanProgressSnapshot s, {bool now = false}) {
+    _statsLatest = s;
+    if (now) {
+      _statsFlush?.cancel();
+      _flushStats();
+    } else {
+      _statsFlush ??= Timer(_kStatsInterval, _flushStats);
+    }
+  }
+
+  void _flushStats() {
+    _statsFlush = null;
+    if (!mounted) return;
+    ref.read(scanProgressProvider.notifier).state = _statsLatest;
+  }
+
+  /// Skips the globe presentation. Photo processing is not touched.
+  void _skipPresentation() {
+    if (_presentationSkipped) return;
+    ref.read(globeOverlayProvider.notifier).skipPresentation();
+    setState(() => _presentationSkipped = true);
+  }
+
+  /// Stops the scan early. Everything found so far is kept; the last-scan
+  /// time doesn't move, so the next scan checks the photos not reached.
+  void _stopScan() {
+    _stopRequested = true;
+    _cancelled = true;
+    _skipPresentation();
+  }
+
+  /// The globe's finale ended: show the result over it.
+  void _showResult() {
+    if (!mounted) return;
+    final result =
+        _pendingResult ??
+        JourneyResult(
+          kind: JourneyResultKind.zero,
+          limitedAccess: _permission == PhotoPermissionStatus.limited,
+        );
+    setState(() => _result = result);
+    if (result.autoDismiss) {
+      _autoDismiss = Timer(const Duration(seconds: 4), () {
+        if (mounted && _result == result) _dismissResult();
+      });
+    }
+  }
+
+  /// Closes the result: the overlay goes, the globe returns to normal (with
+  /// the new countries), and this invisible route pops.
+  void _dismissResult() {
+    _autoDismiss?.cancel();
+    ref.read(globeOverlayProvider.notifier).hide();
+    ref.read(scanProgressProvider.notifier).state = null;
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    widget.onScanComplete?.call();
+  }
+
+  /// Opens the scan's highlights (achievements, celebrations) — the summary
+  /// screen, whose Done pops it and this route.
+  void _openHighlights() {
+    final highlights = _highlights;
+    if (highlights == null) return;
+    _autoDismiss?.cancel();
+    ref.read(globeOverlayProvider.notifier).hide();
+    ref.read(scanProgressProvider.notifier).state = null;
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => highlights()));
+  }
+
   /// Pops the (invisible) autoStart route and surfaces [message] on the
   /// underlying screen's ScaffoldMessenger.
   void _popWithMessage(String message) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pop();
     messenger?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// M254: the scan's controls and panels, over the home globe. This route
+  /// sits above the globe overlay, so taps land here.
+  Widget _buildAutoStartLayer(BuildContext context) {
+    final result = _result;
+    final muted = ref.watch(globeAudioMutedProvider);
+    final showControls = result == null && _scanning && !_presentationSkipped;
+    return Stack(
+      children: [
+        if (showControls)
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            right: 8,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: const Key('scan-mute'),
+                  tooltip: muted ? 'Unmute' : 'Mute',
+                  icon: Icon(
+                    muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                    color: Colors.white,
+                  ),
+                  onPressed:
+                      () =>
+                          ref.read(globeAudioMutedProvider.notifier).state =
+                              !muted,
+                ),
+                _ScanControlButton(
+                  key: const Key('scan-skip'),
+                  label: 'Skip',
+                  onPressed: _skipPresentation,
+                ),
+                const SizedBox(width: 6),
+                _ScanControlButton(
+                  key: const Key('scan-stop'),
+                  label: 'Stop',
+                  onPressed: _stopScan,
+                ),
+              ],
+            ),
+          ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child:
+              result != null
+                  ? JourneyResultPanel(
+                    result: result,
+                    onDismiss: _dismissResult,
+                    onHighlights: _highlights == null ? null : _openHighlights,
+                    onOpenSettings: _openSettings,
+                  )
+                  : _presentationSkipped && _scanning
+                  ? ScanProgressPanel(onCancel: _stopScan)
+                  : const SizedBox.shrink(),
+        ),
+      ],
+    );
   }
 
   Future<void> _requestPermission() async {
@@ -862,20 +1026,32 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               _forceFullScan
                   ? const []
                   : _existingEntriesAtScanStart.map((e) => e.isoCode).toList(),
-          onScanComplete: () {
-            ref.read(globeOverlayProvider.notifier).hide();
-            final factory = buildSummary;
-            if (factory != null && mounted) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted)
-                  nav.push(MaterialPageRoute<void>(builder: (_) => factory()));
-              });
-            } else if (mounted) {
-              // Nothing new found: pop ScanScreen back to map.
-              nav.pop();
-            }
-          },
+          // M254: on the home globe (autoStart), the result panel shows over
+          // the globe after its finale. The legacy full-screen scan keeps
+          // its hand-off to the summary screen.
+          onScanComplete:
+              widget.autoStart
+                  ? _showResult
+                  : () {
+                    ref.read(globeOverlayProvider.notifier).hide();
+                    final factory = buildSummary;
+                    if (factory != null && mounted) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) {
+                          nav.push(
+                            MaterialPageRoute<void>(builder: (_) => factory()),
+                          );
+                        }
+                      });
+                    } else if (mounted) {
+                      nav.pop();
+                    }
+                  },
         );
+    _publishStats(
+      ScanProgressSnapshot(countries: _existingEntriesAtScanStart.length),
+      now: true,
+    );
 
     // M132: live-replay trip tracking state.
     // Trips are emitted as completed (stable) legs in chronological order so
@@ -975,6 +1151,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           // very first progress render already knows the total, rather than
           // waiting for batch 1 to also carry it.
           estimatedTotal = event.estimatedTotal;
+          _publishStats(
+            ScanProgressSnapshot(
+              processed: totalProcessed,
+              estimatedTotal: estimatedTotal,
+              countries:
+                  _liveNewEntries.length + _existingEntriesAtScanStart.length,
+            ),
+          );
           if (mounted) {
             setState(() {
               _scanProgress = _ScanProgress(
@@ -1102,6 +1286,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           // tripsIncludingOpenTail) and reused below for both the live count
           // and the stable-trip replay-event logic.
           final batchTrips = tripsIncludingOpenTail(stableTrips, openRunDates);
+          _publishStats(
+            ScanProgressSnapshot(
+              processed: totalProcessed,
+              estimatedTotal: estimatedTotal,
+              countries:
+                  _liveNewEntries.length + _existingEntriesAtScanStart.length,
+              trips: batchTrips.length,
+            ),
+          );
 
           if (mounted) {
             setState(() {
@@ -1275,7 +1468,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       }
       await _repo.savePhotoDates(allPhotoDates);
       // M56-13: persist pre-scan timestamp (ADR-110).
-      await _repo.saveLastScanAt(preScanTimestamp);
+      // M254: not when the scan was stopped early — photos it never reached
+      // would otherwise be skipped by the next incremental scan. What it did
+      // find is saved above.
+      if (!_cancelled) await _repo.saveLastScanAt(preScanTimestamp);
 
       // Re-infer all trips from the full photo date history and persist.
       final allDates = await _repo.loadPhotoDates();
@@ -1384,6 +1580,31 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             newCodes.isEmpty ? _NothingNew() : _NewCountriesFound(newCodes);
       }
 
+      // M254: the outcome for the result panel, tied to this scan.
+      final allCodes = [for (final v in effective) v.countryCode]..sort();
+      _pendingResult = JourneyResult(
+        kind:
+            effective.isEmpty
+                ? JourneyResultKind.zero
+                : preScanCodes.isEmpty
+                ? JourneyResultKind.firstScan
+                : scanResult is _NewCountriesFound
+                ? JourneyResultKind.newCountries
+                : JourneyResultKind.unchanged,
+        totalCodes: allCodes,
+        newCodes:
+            scanResult is _NewCountriesFound ? scanResult.newCodes : const [],
+        limitedAccess: _permission == PhotoPermissionStatus.limited,
+        stoppedEarly: _stopRequested,
+      );
+      _publishStats(
+        (_statsLatest ?? const ScanProgressSnapshot()).copyWith(
+          countries: allCodes.length,
+          photosDone: true,
+        ),
+        now: true,
+      );
+
       if (mounted) {
         setState(() {
           _effectiveVisits = effective;
@@ -1475,6 +1696,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               );
         }
         // else: effective.isEmpty — no geotagged photos; onScanComplete just pops.
+        _highlights = buildSummary;
       }
 
       // M132: emit any trips that were still "open" (the last trip) when the
@@ -1574,8 +1796,19 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         // autoStart renders nothing: tear down the overlay and the invisible
         // modal route, otherwise the app appears frozen with no feedback.
         if (widget.autoStart) {
+          // M254: a distinct failure result over the (restored) globe,
+          // instead of a bare snackbar. Earlier results are untouched.
           ref.read(globeOverlayProvider.notifier).hide();
-          _popWithMessage('Scan failed: $e');
+          ref.read(scanProgressProvider.notifier).state = null;
+          setState(() {
+            _result = JourneyResult(
+              kind: JourneyResultKind.failed,
+              totalCodes: [for (final v in _effectiveVisits) v.countryCode],
+              errorMessage:
+                  "Something went wrong while reading your photos. Your "
+                  'earlier results are safe — try scanning again.',
+            );
+          });
         }
       }
     } finally {
@@ -1700,7 +1933,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   Widget build(BuildContext context) {
     // In autoStart mode, this widget is an invisible orchestrator — the
     // animation is shown via the MainShell overlay (M134).
-    if (widget.autoStart) return const SizedBox.shrink();
+    if (widget.autoStart) return _buildAutoStartLayer(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Scan'),
@@ -3839,4 +4072,28 @@ class _EmptyResultsHint extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A compact pill button over the globe (M254: Skip / Stop during a scan).
+class _ScanControlButton extends StatelessWidget {
+  const _ScanControlButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.tonal(
+    onPressed: onPressed,
+    style: FilledButton.styleFrom(
+      backgroundColor: Colors.black54,
+      foregroundColor: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      minimumSize: const Size(0, 36),
+    ),
+    child: Text(label, style: const TextStyle(fontSize: 13)),
+  );
 }

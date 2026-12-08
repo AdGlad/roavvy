@@ -168,6 +168,10 @@ class _GlobeMapWidgetState extends ConsumerState<GlobeMapWidget>
       return;
     }
 
+    // M254: while the scan/replay overlay drives the globe, the idle spin's
+    // projection is never shown — skip it instead of rebuilding every frame.
+    if (ref.read(globeOverlayProvider).isActive) return;
+
     if (dt.inMilliseconds > 120) return; // skip jump-frames on resume
     final dtSec = dt.inMicroseconds / 1000000.0;
 
@@ -187,7 +191,11 @@ class _GlobeMapWidgetState extends ConsumerState<GlobeMapWidget>
     double targetLngV = _velocity.dx;
     double targetLatV = _velocity.dy;
 
-    if (!_rotationPaused && _velocity.distance < blendThreshold) {
+    // M254: no idle spin under reduced motion (a fling still coasts).
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) == true;
+    if (!_rotationPaused &&
+        !reduceMotion &&
+        _velocity.distance < blendThreshold) {
       // Smoothly interpolate towards idle spin (horizontal only).
       // vertical velocity should trend to zero.
       targetLngV = ui.lerpDouble(targetLngV, idleRadSec, 0.1)!;

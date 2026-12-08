@@ -130,6 +130,40 @@ class TravelReplayController extends ChangeNotifier {
     _startLeg();
   }
 
+  /// M254: jumps to the end — every leg flown, every country collected —
+  /// and completes, so the finale and result panel show at once.
+  void skipToEnd() {
+    if (_disposed || phase == ReplayPhase.done) return;
+    _phaseCtrl?.stop();
+    _phaseCtrl?.dispose();
+    _phaseCtrl = null;
+    currentOverlayEvents = const [];
+    currentOverlayEventIndex = 0;
+    overlayProgress = 0.0;
+    flagRevealProgress = 0.0;
+    flagFlightProgress = 0.0;
+    arcProgress = 1.0;
+    pulseValue = 0.0;
+    final codes = <String>[...collectedCodes];
+    for (final leg in script.legs) {
+      if (!codes.contains(leg.fromCode)) codes.add(leg.fromCode);
+      if (!codes.contains(leg.toCode)) codes.add(leg.toCode);
+    }
+    collectedCodes = codes;
+    currentLegIndex = script.legs.length;
+    _startLeg(); // reaches done and completes
+  }
+
+  /// M254: a long history shortens its celebrations so the story stays
+  /// readable instead of stacking effect after effect.
+  bool get _longHistory => script.legs.length > kLongHistoryLegs;
+
+  /// Legs above which a replay counts as a long history.
+  static const kLongHistoryLegs = 40;
+
+  Duration _celebration(int fullMs) =>
+      Duration(milliseconds: _longHistory ? fullMs ~/ 2 : fullMs);
+
   void stop() {
     _phaseCtrl?.stop();
     _phaseCtrl?.dispose();
@@ -330,7 +364,14 @@ class TravelReplayController extends ChangeNotifier {
   /// After hold: show flag reveal for first visits, then overlays.
   void _afterHold() {
     final leg = script.legs[currentLegIndex];
-    if (leg.isFirstVisit) {
+    if (leg.isFirstVisit && reducedMotion) {
+      // M254: no pop-and-fly under reduced motion; the flag joins the row.
+      if (!collectedCodes.contains(leg.toCode)) {
+        collectedCodes = [...collectedCodes, leg.toCode];
+      }
+      notifyListeners();
+      _proceedToOverlays();
+    } else if (leg.isFirstVisit) {
       _runFlagReveal();
     } else {
       _proceedToOverlays();
@@ -343,7 +384,7 @@ class TravelReplayController extends ChangeNotifier {
     flagRevealProgress = 0.0;
     _callAudio('discovery');
     notifyListeners();
-    final ctrl = _makeCtrl(const Duration(milliseconds: 1500));
+    final ctrl = _makeCtrl(_celebration(1500));
     _phaseCtrl = ctrl;
     ctrl.addListener(() {
       flagRevealProgress = ctrl.value;
@@ -361,7 +402,7 @@ class TravelReplayController extends ChangeNotifier {
     flagFlightProgress = 0.0;
     _callAudio('collection');
     notifyListeners();
-    final ctrl = _makeCtrl(const Duration(milliseconds: 1000));
+    final ctrl = _makeCtrl(_celebration(1000));
     _phaseCtrl = ctrl;
     ctrl.addListener(() {
       flagFlightProgress = ctrl.value;
@@ -396,7 +437,7 @@ class TravelReplayController extends ChangeNotifier {
   /// Opacity = sin(π × overlayProgress) peaks at 0.5.
   void _runOverlay() {
     if (_disposed) return;
-    final ctrl = _makeCtrl(const Duration(milliseconds: 1600));
+    final ctrl = _makeCtrl(_celebration(1600));
     _phaseCtrl = ctrl;
     phase = ReplayPhase.overlay;
     overlayProgress = 0.0;
