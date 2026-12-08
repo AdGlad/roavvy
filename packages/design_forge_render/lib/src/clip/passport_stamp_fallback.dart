@@ -57,8 +57,11 @@ class PassportStampFallback {
       final marginX = width * margin, marginY = height * margin;
       final usableW = width - marginX * 2, usableH = height - marginY * 2;
       final aspect = usableW / math.max(1.0, usableH);
-      final rows = math.max(1, math.sqrt(n / aspect).ceil());
-      final cols = math.max(1, (n / rows).ceil());
+      final gridRows = math.max(1, math.sqrt(n / aspect).ceil());
+      final cols = math.max(1, (n / gridRows).ceil());
+      // M255: only as many rows as the stamps fill, so a short collage uses
+      // the whole page instead of leaving its bottom rows empty.
+      final rows = math.max(1, (n / cols).ceil());
       final cellW = usableW / cols, cellH = usableH / rows;
       final base = math.min(cellW, cellH);
 
@@ -85,6 +88,17 @@ class PassportStampFallback {
       }
     }
     return recorder.endRecording().toImage(width, height);
+  }
+
+  /// One built-in stamp as a [size]² white-on-transparent mask (M255): the
+  /// stand-in for a single stamp whose artwork is missing from a collage of
+  /// real ones, so the collage never silently loses an entry or exit.
+  static Future<ui.Image> single(PassportStampRef ref, int size) {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.translate(size / 2, size / 2);
+    _drawStamp(canvas, ref, size * 0.92);
+    return recorder.endRecording().toImage(size, size);
   }
 
   /// One stamp centred on the canvas origin, fitting a [size]² box.

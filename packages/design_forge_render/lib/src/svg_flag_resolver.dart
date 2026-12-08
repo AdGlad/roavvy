@@ -7,6 +7,7 @@ import 'package:design_forge/design_forge.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'asset_resolver.dart';
+import 'clip/passport_stamp_fallback.dart';
 
 /// Loads a string asset for a key (flag code / silhouette slug / outline id),
 /// e.g. from disk or the asset bundle.
@@ -160,9 +161,18 @@ class SvgFlagResolver implements AssetResolver {
   /// filled with the country's own flag, or plain solid black / white on
   /// transparent (a real passport stamp). Null if the stamp asset is missing.
   Future<ui.Image?> _stampImage(
-      String slug, String? date, int size, PassportInk ink) async {
-    final mask = await _stampInk(slug, date, size, size);
+      String slug, String? date, int size, PassportInk ink,
+      {bool fallback = false}) async {
+    var mask = await _stampInk(slug, date, size, size);
+    // M255: a stamp with no artwork (e.g. an unlinked, wrong-country image)
+    // gets the built-in stamp in its slot, inked like the rest — rather than
+    // vanishing and leaving a country with only its entry, or only its exit.
+    if (mask == null && fallback) {
+      mask = await PassportStampFallback.single(
+          PassportStampRef(slug, date), size);
+    }
     if (mask == null) return null;
+    final inkMask = mask;
     final rect = ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble());
     ui.Image out;
     if (ink == PassportInk.flag) {
@@ -180,7 +190,7 @@ class SvgFlagResolver implements AssetResolver {
                 height: flag.height * fs),
             ui.Paint()..filterQuality = ui.FilterQuality.medium);
         canvas.drawImage(
-            mask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
+            inkMask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
         canvas.restore();
       });
     } else {
@@ -191,7 +201,7 @@ class SvgFlagResolver implements AssetResolver {
         canvas.saveLayer(rect, ui.Paint());
         canvas.drawRect(rect, ui.Paint()..color = colour);
         canvas.drawImage(
-            mask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
+            inkMask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
         canvas.restore();
       });
     }
@@ -216,8 +226,17 @@ class SvgFlagResolver implements AssetResolver {
     return _maskCache.putIfAbsent(key, () async {
       final cell = (math.min(width, height) / 2.4).round().clamp(64, 640);
       final items = <ui.Image>[];
-      for (final ref in stamps) {
-        final s = await _stampImage(ref.slug.toLowerCase(), ref.date, cell, ink);
+      final real = <ui.Image?>[
+        for (final ref in stamps)
+          await _stampImage(ref.slug.toLowerCase(), ref.date, cell, ink),
+      ];
+      // No real artwork at all: the caller draws the built-in collage.
+      if (real.every((i) => i == null)) return null;
+      for (var i = 0; i < stamps.length; i++) {
+        final s = real[i] ??
+            await _stampImage(
+                stamps[i].slug.toLowerCase(), stamps[i].date, cell, ink,
+                fallback: true);
         if (s != null) items.add(s);
       }
       if (items.isEmpty) return null;
@@ -244,8 +263,11 @@ class SvgFlagResolver implements AssetResolver {
       final aspect = usableW / math.max(1.0, usableH);
       // Never more rows than stamps: a single stamp gets the whole page
       // instead of half of it.
-      final rows = math.max(1, math.min(n, math.sqrt(n / aspect).ceil()));
-      final cols = math.max(1, (n / rows).ceil());
+      final gridRows = math.max(1, math.min(n, math.sqrt(n / aspect).ceil()));
+      final cols = math.max(1, (n / gridRows).ceil());
+      // M255: only as many rows as the stamps fill, so a short collage uses
+      // the whole page instead of leaving its bottom rows empty.
+      final rows = math.max(1, (n / cols).ceil());
       final cellW = usableW / cols, cellH = usableH / rows;
       final base = math.min(cellW, cellH);
 
