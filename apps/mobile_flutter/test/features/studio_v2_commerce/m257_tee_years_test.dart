@@ -97,9 +97,10 @@ void main() {
       expect(await c.read(myTeesProvider.future), hasLength(5));
 
       c.read(teeYearsProvider.notifier).state = const PassportYears(2023, 2023);
-      final mine = await c.read(myTeesProvider.future);
-      expect(mine.toSet(), {'ZA', 'MZ', 'FR'});
-      expect(c.read(pairCountriesProvider).toSet(), {'ZA', 'MZ', 'FR'});
+      // M260: nothing is removed — out-of-range countries are greyed out.
+      expect(await c.read(myTeesProvider.future), hasLength(5));
+      expect(c.read(pairCountriesProvider), hasLength(5));
+      expect(c.read(teeYearsScopeProvider).inRange, {'ZA', 'MZ', 'FR'});
       for (final g in c.read(pairSuggestionsProvider)) {
         expect({'ZA', 'MZ', 'FR'}.containsAll(g.codes), isTrue, reason: '$g');
       }
@@ -121,9 +122,12 @@ void main() {
     expect(code(), contains('01 MAY 23')); // latest overall
     c.read(teeYearsProvider.notifier).state = const PassportYears(2010, 2016);
     expect(code(), contains('01 MAY 15')); // latest within 2010–2016
-    // No trip in the years: the design stays, on the latest trip.
+    // M260: no trip in the years, no passport (no fallback outside them).
     c.read(teeYearsProvider.notifier).state = const PassportYears(2019, 2019);
-    expect(code(), contains('01 MAY 23'));
+    expect(
+      c.read(signatureTeesProvider('FR')).map((t) => t.pack.id),
+      isNot(contains('passport_stamp')),
+    );
   });
 
   testWidgets('the slider sets the years; "All years" clears them', (

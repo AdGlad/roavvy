@@ -78,23 +78,21 @@ class MyTeesScreen extends ConsumerWidget {
           if (catalogLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-          final years = ref.watch(teeYearsProvider);
-          return Center(
+          return const Center(
             child: Padding(
-              padding: const EdgeInsets.all(32),
+              padding: EdgeInsets.all(32),
               child: Text(
-                years != null
-                    ? 'No trips in $years. Widen the years to see more '
-                        'countries.'
-                    : 'Every country you visit gets its own tees. '
-                        'Scan your photos to find yours.',
-                key: const Key('my-tees-empty'),
+                'Every country you visit gets its own tees. '
+                'Scan your photos to find yours.',
+                key: Key('my-tees-empty'),
                 textAlign: TextAlign.center,
               ),
             ),
           );
         }
         final pairs = onOpenPairs;
+        // M260: countries outside the Tees tab's years stay, greyed out.
+        final scope = ref.watch(teeYearsScopeProvider);
         final grid = GridView.builder(
           padding: const EdgeInsets.all(16),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -106,18 +104,34 @@ class MyTeesScreen extends ConsumerWidget {
           itemCount: codes.length,
           itemBuilder: (context, i) {
             final cc = codes[i];
+            final greyed = scope.greyedCaption(cc);
+            final art = SignatureTeeArt(countryCode: cc);
             return Material(
               key: Key('my-tee-$cc'),
-              color: cs.surfaceContainerHigh,
+              color:
+                  greyed == null
+                      ? cs.surfaceContainerHigh
+                      : cs.surfaceContainerLow,
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => onOpenTee(context, cc),
+                onTap: greyed == null ? () => onOpenTee(context, cc) : null,
                 child: Padding(
                   padding: const EdgeInsets.all(10),
                   child: Column(
                     children: [
-                      Expanded(child: SignatureTeeArt(countryCode: cc)),
+                      Expanded(
+                        child:
+                            greyed == null
+                                ? art
+                                : Opacity(
+                                  opacity: 0.45,
+                                  child: ColorFiltered(
+                                    colorFilter: _greyscale,
+                                    child: art,
+                                  ),
+                                ),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         kCountryNames[cc] ?? cc,
@@ -125,8 +139,19 @@ class MyTeesScreen extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: text.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
+                          color: greyed == null ? null : cs.onSurfaceVariant,
                         ),
                       ),
+                      if (greyed != null)
+                        Text(
+                          greyed,
+                          key: Key('my-tee-greyed-$cc'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -150,17 +175,29 @@ class MyTeesScreen extends ConsumerWidget {
   }
 }
 
+/// Greyscale for a greyed-out tee (M260).
+const ColorFilter _greyscale = ColorFilter.matrix(<double>[
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0, 0, 0, 1, 0, //
+]);
+
 /// M257: the Tees tab's year range — a dual-ended slider over the years the
-/// traveller's trips started in. Narrowing it keeps only countries visited in
-/// those years (here, in the group chooser and its suggested journeys) and
+/// traveller's trips started in. Narrowing it greys out countries not visited
+/// in those years (M260: on the Tees grid and in the group chooser, where the
+/// bar also sits), shapes every group design to the countries in range, and
 /// dates every passport design's stamps from those years' trips.
+///
+/// M260: shown whenever there is a dated trip; with a single year it reads
+/// that year and has no handles.
 class TeeYearsBar extends ConsumerWidget {
   const TeeYearsBar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final years = ref.watch(tripYearsProvider);
-    if (years.length < 2) return const SizedBox.shrink();
+    if (years.isEmpty) return const SizedBox.shrink();
     final first = years.first, last = years.last;
     final chosen = ref.watch(teeYearsProvider);
     final range = chosen ?? PassportYears(first, last);
@@ -177,7 +214,9 @@ class TeeYearsBar extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  chosen == null ? 'All years ($range)' : '$range',
+                  chosen == null && first < last
+                      ? 'All years ($range)'
+                      : '$range',
                   key: const Key('tee-years-label'),
                   style: text.bodyMedium,
                 ),
@@ -191,19 +230,26 @@ class TeeYearsBar extends ConsumerWidget {
                 ),
             ],
           ),
-          RangeSlider(
-            key: const Key('tee-years-slider'),
-            min: first.toDouble(),
-            max: last.toDouble(),
-            divisions: last - first,
-            values: RangeValues(range.from.toDouble(), range.to.toDouble()),
-            labels: RangeLabels('${range.from}', '${range.to}'),
-            onChanged: (v) {
-              final from = v.start.round(), to = v.end.round();
-              ref.read(teeYearsProvider.notifier).state =
-                  from == first && to == last ? null : PassportYears(from, to);
-            },
-          ),
+          if (first < last)
+            RangeSlider(
+              key: const Key('tee-years-slider'),
+              min: first.toDouble(),
+              max: last.toDouble(),
+              divisions: last - first,
+              // A range from before the trips changed stays on the slider.
+              values: RangeValues(
+                range.from.clamp(first, last).toDouble(),
+                range.to.clamp(first, last).toDouble(),
+              ),
+              labels: RangeLabels('${range.from}', '${range.to}'),
+              onChanged: (v) {
+                final from = v.start.round(), to = v.end.round();
+                ref.read(teeYearsProvider.notifier).state =
+                    from == first && to == last
+                        ? null
+                        : PassportYears(from, to);
+              },
+            ),
         ],
       ),
     );

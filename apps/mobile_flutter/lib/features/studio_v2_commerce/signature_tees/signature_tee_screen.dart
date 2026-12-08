@@ -865,13 +865,15 @@ class _PairHeader extends StatelessWidget {
 
 /// M257: on a stamp design's page, the years the Tees tab chose (its
 /// stamps are those years' trips), with a way back to all years.
+///
+/// M260: a passport stamps every trip — "Stamps every trip", or "Stamps
+/// every trip in 2019–2022" with the way back.
 class TeeYearsNote extends ConsumerWidget {
   const TeeYearsNote({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final years = ref.watch(teeYearsProvider);
-    if (years == null) return const SizedBox.shrink();
     return Padding(
       key: const Key('tee-years-note'),
       padding: const EdgeInsets.only(top: 8),
@@ -881,15 +883,19 @@ class TeeYearsNote extends ConsumerWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              'Stamps from trips in $years',
+              years == null
+                  ? 'Stamps every trip'
+                  : 'Stamps every trip in $years',
+              key: const Key('tee-years-note-text'),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ),
-          TextButton(
-            key: const Key('tee-years-all'),
-            onPressed: () => ref.read(teeYearsProvider.notifier).state = null,
-            child: const Text('All years'),
-          ),
+          if (years != null)
+            TextButton(
+              key: const Key('tee-years-all'),
+              onPressed: () => ref.read(teeYearsProvider.notifier).state = null,
+              child: const Text('All years'),
+            ),
         ],
       ),
     );

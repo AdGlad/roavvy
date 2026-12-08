@@ -68,3 +68,34 @@ itself.
 
 - Merge, then make a TestFlight build so the owner can see it.
 - The version bump goes in the release PR, not here.
+
+## Built (2026-12-09)
+
+- `signature_tees.dart`:
+  - `TeeYearsScope` / `teeYearsScope()` / `teeYearsScopeProvider`, with
+    `inRange`, `dated`, in-range `trips`, `contains` and `greyedCaption`
+    ("No trips in 2019–2022" or "No trip dates").
+  - `prunePicks()`.
+  - `myTeesProvider` and `pairCountriesProvider` no longer filter.
+  - Suggestions drop any group with an out-of-range country.
+  - `teesForPair(scope:)`: `heroPair` only when both countries are in range;
+    `heroList` and the group passport get only the in-range codes, and the
+    passport gets `scope.trips`. The body of `groupPassportTrips` is
+    untouched.
+  - Single-country passport: no fallback outside the range. It stamps every
+    trip in range (all of them for all years), oldest first. It does this
+    through `groupPassportTrips([cc], …)` via `teesFor(passportTrips:)`.
+- `my_tees_screen.dart`:
+  - Out-of-range tiles are greyed out, not tappable, and carry a caption.
+  - `TeeYearsBar` shows with one dated year: it reads that year and has no
+    slider.
+  - Slider values are clamped to the trip years.
+- `pair_tees_screen.dart`:
+  - `TeeYearsBar` sits at the top.
+  - Out-of-range chips are disabled, with the caption as a tooltip.
+  - Picks are pruned when the range narrows.
+  - "All my countries" picks only in-range countries.
+- `signature_tee_screen.dart` (years note only): `TeeYearsNote` reads
+  "Stamps every trip", or "Stamps every trip in YYYY–YYYY" with "All years".
+- Tests are in `m260_tee_years_filter_test.dart`, and
+  `m257_tee_years_test.dart` is updated to the grey-out behaviour.
