@@ -178,7 +178,7 @@ void main() {
       expect(
         code(),
         'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
-          'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
+        'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
       );
 
       await tester.tap(find.byKey(const Key('passport-choose')));
@@ -193,7 +193,7 @@ void main() {
       expect(
         code(),
         'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
-          'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
+        'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
       );
     });
   });
