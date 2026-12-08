@@ -142,4 +142,16 @@ for (const [key, printfulId] of Object.entries(garments_1.TANK_PRINTFUL_VARIANT_
     exports.PRINT_DIMENSIONS[key] = _tshirtDimensions;
     exports.PRINTFUL_VARIANT_IDS[key] = printfulId;
 }
+// M253: the micro-rib tank's front and back print files are 7"x8" (1050x1200
+// @150, printfile 55).
+const _ribDimensions = {
+    widthPx: 1050,
+    heightPx: 1200,
+    dpi: 150,
+    backgroundColor: 'transparent',
+};
+for (const [key, printfulId] of Object.entries(garments_1.RIB_PRINTFUL_VARIANT_IDS)) {
+    exports.PRINT_DIMENSIONS[key] = _ribDimensions;
+    exports.PRINTFUL_VARIANT_IDS[key] = printfulId;
+}
 //# sourceMappingURL=printDimensions.js.map

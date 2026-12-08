@@ -1,5 +1,12 @@
 import { isProdEnvironment } from './env';
-import { TANK_STORE_GIDS, isTankKey, tankKey } from './garments';
+import {
+  RIB_STORE_GIDS,
+  TANK_STORE_GIDS,
+  isRibKey,
+  isTankKey,
+  ribKey,
+  tankKey,
+} from './garments';
 import devGidMap from './assets/shopify/prod_to_dev_gids.json';
 
 /**
@@ -59,6 +66,9 @@ export function markFreeVariantGid(): string | null {
 const TANK_BY_STORE_GID: Record<string, string> = Object.fromEntries([
   ...Object.entries(TANK_STORE_GIDS.dev),
   ...Object.entries(TANK_STORE_GIDS.prod),
+  // M253: the micro-rib tank, the same way.
+  ...Object.entries(RIB_STORE_GIDS.dev),
+  ...Object.entries(RIB_STORE_GIDS.prod),
 ].map(([key, gid]) => [gid, key]));
 
 export function canonicalVariantGid(gid: string): string {
@@ -71,8 +81,9 @@ export function canonicalVariantGid(gid: string): string {
  */
 export function storeVariantGid(gid: string): string | null {
   const prodGid = canonicalVariantGid(gid);
-  if (isTankKey(prodGid)) {
-    const table = isProdEnvironment() ? TANK_STORE_GIDS.prod : TANK_STORE_GIDS.dev;
+  if (isTankKey(prodGid) || isRibKey(prodGid)) {
+    const stores = isTankKey(prodGid) ? TANK_STORE_GIDS : RIB_STORE_GIDS;
+    const table = isProdEnvironment() ? stores.prod : stores.dev;
     return table[prodGid] ?? null;
   }
   if (isProdEnvironment()) return prodGid;
@@ -84,6 +95,7 @@ export function priceVariantGids(): {
   tshirt: string | null;
   poster: string | null;
   tank: string | null;
+  rib: string | null;
 } {
   return {
     tshirt: storeVariantGid(PROD_TSHIRT_PRICE_VARIANT_GID),
@@ -91,5 +103,7 @@ export function priceVariantGids(): {
     // M252: null in a store without the tank (prod until it is added), so
     // the app doesn't offer it.
     tank: storeVariantGid(tankKey('Black', 'M')),
+    // M253: the micro-rib tank.
+    rib: storeVariantGid(ribKey('Black', 'M')),
   };
 }

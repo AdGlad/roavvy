@@ -2,6 +2,11 @@
 
 import { canonicalVariantGid, priceVariantGids, storeVariantGid } from '../catalogue';
 import {
+  RIB_COLOURS,
+  RIB_PRINTFUL_VARIANT_IDS,
+  RIB_SIZES,
+  RIB_STORE_GIDS,
+  ribKey,
   TANK_COLOURS,
   TANK_PRINTFUL_VARIANT_IDS,
   TANK_SIZES,
@@ -86,4 +91,45 @@ test("the tank's mark label prints inside", () => {
     { type: 'front', url: 'f' },
     { type: 'back', url: 'b' },
   ]);
+});
+
+// M253 — the women's micro-rib tank (Printful 780).
+describe('the micro-rib tank', () => {
+  const NAVY_S = ribKey('Navy', 'S');
+
+  test('every colour and size: a Printful 780 variant, a 7"x8" file, both stores', () => {
+    expect(RIB_COLOURS.length * RIB_SIZES.length).toBe(36);
+    for (const c of RIB_COLOURS) {
+      for (const s of RIB_SIZES) {
+        const k = ribKey(c, s);
+        expect(PRINTFUL_VARIANT_IDS[k]).toBe(RIB_PRINTFUL_VARIANT_IDS[k]);
+        expect(PRINT_DIMENSIONS[k]).toEqual(
+          expect.objectContaining({ widthPx: 1050, heightPx: 1200, dpi: 150 }),
+        );
+        expect(RIB_STORE_GIDS.dev[k]).toMatch(/^gid:\/\/shopify\/ProductVariant\//);
+        expect(RIB_STORE_GIDS.prod[k]).toMatch(/^gid:\/\/shopify\/ProductVariant\//);
+      }
+    }
+    expect(RIB_PRINTFUL_VARIANT_IDS[NAVY_S]).toBe(20139);
+    expect(garmentOf(NAVY_S)).toBe('rib');
+  });
+
+  test('each store maps its own variant and back', () => {
+    for (const project of ['roavvy-dev', 'roavvy-prod'] as const) {
+      setProject(project);
+      const gid = storeVariantGid(NAVY_S)!;
+      expect(gid).toBe(
+        project === 'roavvy-prod' ? RIB_STORE_GIDS.prod[NAVY_S] : RIB_STORE_GIDS.dev[NAVY_S],
+      );
+      expect(canonicalVariantGid(gid)).toBe(NAVY_S);
+      expect(priceVariantGids().rib).not.toBeNull();
+    }
+  });
+
+  test('its full front mockup is the 7"x8" area; its mark is the outside label', () => {
+    const area = { top: 0, left: 0, width: 7, height: 8 };
+    const p = buildMockupPlacements('f', null, 'front', true, 'l', undefined, area);
+    expect(p[0].layers[0].position).toEqual(area);
+    expect(p.map((x) => x.placement)).toEqual(['front', 'label_outside']);
+  });
 });

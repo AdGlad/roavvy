@@ -79,10 +79,12 @@ export function buildMockupPlacements(
     placement: 'label_outside',
     area: LABEL_OUTSIDE_AREA,
   },
+  // M253: a garment's whole front print area (the micro-rib tank's is 7"x8").
+  fullArea: V2LayerPosition = FULL_PRINT_AREA,
 ): V2Placement[] {
   const placements: V2Placement[] = [];
   if (frontUrl) {
-    const position = frontIsFullPrintArea ? FULL_PRINT_AREA : frontLayerPosition(frontPosition);
+    const position = frontIsFullPrintArea ? fullArea : frontLayerPosition(frontPosition);
     const layer: V2Layer = position
       ? { type: 'file', url: frontUrl, position }
       : { type: 'file', url: frontUrl };

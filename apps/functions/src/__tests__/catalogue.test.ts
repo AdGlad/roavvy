@@ -72,6 +72,7 @@ describe('dev', () => {
       tshirt: mirror.variants[PROD_TSHIRT_PRICE_VARIANT_GID],
       poster: null,
       tank: expect.stringMatching(/^gid:\/\/shopify\/ProductVariant\//),
+      rib: expect.stringMatching(/^gid:\/\/shopify\/ProductVariant\//),
     });
   });
 });
@@ -89,6 +90,7 @@ describe('prod', () => {
       tshirt: PROD_TSHIRT_PRICE_VARIANT_GID,
       poster: PROD_POSTER_PRICE_VARIANT_GID,
       tank: expect.stringMatching(/^gid:\/\/shopify\/ProductVariant\//),
+      rib: expect.stringMatching(/^gid:\/\/shopify\/ProductVariant\//),
     });
   });
 });

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../print_layout.dart';
 import '../production_render.dart';
 import '../render_service.dart';
-import 'garment_mockup_spec.dart';
 import 'shirt_preview.dart';
 import 'studio_garments.dart';
 
@@ -162,12 +161,7 @@ class TeeSidesPreview extends StatelessWidget {
               guide: guide,
               mark: mark ? PrintLayout.markMockupRectFor(kind) : null,
               markInk: BrandMark.inkFor(shirt).withValues(alpha: 0.92),
-              photo:
-                  kind == GarmentKind.tank
-                      ? BundledGarments.tankPhotoSize
-                      : front
-                      ? BundledGarments.tintBaseFrontSize
-                      : BundledGarments.tintBaseBackSize,
+              photo: kind.photoSize(front: front),
               colour: Theme.of(context).colorScheme.primary,
             ),
           ),

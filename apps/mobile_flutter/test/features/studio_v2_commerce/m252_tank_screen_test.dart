@@ -81,6 +81,7 @@ List<Override> _overrides({
   bool legacy = false,
   bool markFreeSold = true,
   bool tank = false,
+  bool rib = false,
 }) {
   final user = MockUser(isAnonymous: false, uid: 'test-uid');
   final auth = MockFirebaseAuth(signedIn: true, mockUser: user);
@@ -105,6 +106,8 @@ List<Override> _overrides({
                 : null,
         tankMoney:
             tank ? const {'amount': '34.00', 'currencyCode': 'USD'} : null,
+        ribMoney:
+            rib ? const {'amount': '36.00', 'currencyCode': 'USD'} : null,
       ),
     ),
     effectiveVisitsProvider.overrideWith((ref) async => const []),
@@ -144,12 +147,13 @@ void main() {
   Future<List<(GarmentCartRequest, String)>> open(
     WidgetTester tester, {
     required bool tank,
+    bool rib = false,
   }) async {
     await _tall(tester);
     final sent = <(GarmentCartRequest, String)>[];
     await tester.pumpWidget(
       _app(
-        _overrides(tank: tank),
+        _overrides(tank: tank, rib: rib),
         SignatureTeeScreen(
           countryCode: 'jp',
           onAddToCart: (context, r, o) async => sent.add((r, o.size)),
@@ -193,7 +197,7 @@ void main() {
     expect(r.kind, GarmentKind.tank);
     expect(r.garmentColourName, 'Hot Pink');
     expect(size, 'XS');
-    expect(r.title, endsWith('· Tank top'));
+    expect(r.title, endsWith('· Racerback tank'));
   });
 
   testWidgets('back to the tee: an XS choice is cleared', (tester) async {
@@ -206,5 +210,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tee-size-XS')), findsNothing);
     expect(find.text('Choose a size'), findsOneWidget);
+  });
+
+  testWidgets('M253: the micro-rib tank beside the tee and racerback', (
+    tester,
+  ) async {
+    final sent = await open(tester, tank: true, rib: true);
+    expect(find.byKey(const Key('tee-garment-tee')), findsOneWidget);
+    expect(find.byKey(const Key('tee-garment-tank')), findsOneWidget);
+    expect(find.byKey(const Key('tee-garment-rib')), findsOneWidget);
+
+    await _tapKey(tester, 'tee-garment-rib');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tee-colour-Baby Blue')), findsOneWidget);
+    expect(find.byKey(const Key('tee-colour-Hot Pink')), findsNothing);
+    expect(find.textContaining(r'$36.00'), findsWidgets);
+
+    await _tapKey(tester, 'tee-colour-Navy');
+    await tester.pump();
+    await _tapKey(tester, 'tee-size-XS');
+    await tester.pump();
+    await _tapKey(tester, 'tee-add-to-cart');
+    await tester.pumpAndSettle();
+    final (r, size) = sent.single;
+    expect(r.kind, GarmentKind.rib);
+    expect(r.garmentColourName, 'Navy');
+    expect(size, 'XS');
+  });
+
+  testWidgets('only the rib tank sold: two choices, no racerback', (
+    tester,
+  ) async {
+    await open(tester, tank: false, rib: true);
+    expect(find.byKey(const Key('tee-garment-rib')), findsOneWidget);
+    expect(find.byKey(const Key('tee-garment-tank')), findsNothing);
   });
 }

@@ -120,10 +120,11 @@ describe('COMMERCE_ENABLED on', () => {
         posterPrice: null,
         markFreePrice: addonMoney,
         tankPrice: money,
+        ribPrice: null,
       });
       const [url, init] = mockFetch.mock.calls[0];
       expect(url).toContain('roavvy-dev.myshopify.com');
-      expect(JSON.parse(init.body).variables.ids).toEqual([devTee, devAddon, devTank]);
+      expect(JSON.parse(init.body).variables.ids).toEqual([devTee, devAddon, devTank, 'gid://shopify/ProductVariant/48187743830105']);
     } finally {
       for (const k of ['GCLOUD_PROJECT', 'ROAVVY_ENV', 'SHOPIFY_STOREFRONT_TOKEN', 'SHOPIFY_STORE_DOMAIN']) {
         delete process.env[k];
@@ -159,10 +160,11 @@ describe('COMMERCE_ENABLED on', () => {
         posterPrice: null,
         markFreePrice: null, // prod sells no mark-free add-on yet
         tankPrice: money,
+        ribPrice: null,
       });
       const [url, init] = mockFetch.mock.calls[0];
       expect(url).toContain('z8utts-zq.myshopify.com');
-      expect(JSON.parse(init.body).variables.ids).toEqual([devTee, prodPoster, devTank]);
+      expect(JSON.parse(init.body).variables.ids).toEqual([devTee, prodPoster, devTank, 'gid://shopify/ProductVariant/68607122440379']);
     } finally {
       for (const k of ['GCLOUD_PROJECT', 'ROAVVY_ENV', 'SHOPIFY_STOREFRONT_TOKEN', 'SHOPIFY_STORE_DOMAIN']) {
         delete process.env[k];

@@ -26,6 +26,10 @@ import { PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS } from './printDimensions';
 import {
   Garment,
   garmentOf,
+  RIB_MOCKUP_STYLE_BACK,
+  RIB_MOCKUP_STYLE_FRONT,
+  RIB_PRINT_AREA,
+  RIB_PRINTFUL_PRODUCT_ID,
   TANK_LABEL_AREA,
   TANK_MOCKUP_STYLE_BACK,
   TANK_MOCKUP_STYLE_FRONT,
@@ -84,6 +88,7 @@ async function submitPrintfulMockupTask(
   }
 
   const tank = garment === 'tank';
+  const rib = garment === 'rib';
   const placements = buildMockupPlacements(
     frontMockupFileUrl,
     backPrintFileUrl,
@@ -91,6 +96,7 @@ async function submitPrintfulMockupTask(
     frontIsFullPrintArea,
     labelOutsideUrl,
     tank ? { placement: 'label_inside', area: TANK_LABEL_AREA } : undefined,
+    rib ? RIB_PRINT_AREA : undefined,
   );
   const frontLayer = placements.find((p) => p.placement === 'front')?.layers[0];
   if (frontLayer) {
@@ -109,11 +115,17 @@ async function submitPrintfulMockupTask(
   const requestBody = {
     products: [{
       source: 'catalog',
-      catalog_product_id: tank ? TANK_PRINTFUL_PRODUCT_ID : 12,
+      catalog_product_id: tank
+        ? TANK_PRINTFUL_PRODUCT_ID
+        : rib
+          ? RIB_PRINTFUL_PRODUCT_ID
+          : 12,
       catalog_variant_ids: [printfulVariantId],
       mockup_style_ids: tank
         ? [frontMockupFileUrl ? TANK_MOCKUP_STYLE_FRONT : TANK_MOCKUP_STYLE_BACK]
-        : [24458],
+        : rib
+          ? [frontMockupFileUrl ? RIB_MOCKUP_STYLE_FRONT : RIB_MOCKUP_STYLE_BACK]
+          : [24458],
       placements,
     }],
   };
@@ -221,6 +233,8 @@ export const getMerchPrices = onCall<
     posterPrice: ShopifyMoneyV2 | null;
     // M252: the tank's "from" price, or null where this store has no tank.
     tankPrice: ShopifyMoneyV2 | null;
+    // M253: the micro-rib tank's, or null where this store has none.
+    ribPrice: ShopifyMoneyV2 | null;
     // M234: the mark-free add-on, or null where this store doesn't sell it
     // (the app then keeps the mark on and hides the paid option).
     markFreePrice: ShopifyMoneyV2 | null;
@@ -246,6 +260,7 @@ export const getMerchPrices = onCall<
     ...(priceGids.poster ? [priceGids.poster] : []),
     ...(markFreeGid ? [markFreeGid] : []),
     ...(priceGids.tank ? [priceGids.tank] : []),
+    ...(priceGids.rib ? [priceGids.rib] : []),
   ];
 
   const shopifyRes = await fetch(
@@ -312,7 +327,11 @@ export const getMerchPrices = onCall<
   const tankPrice =
     tankNode?.product?.priceRange?.minVariantPrice ?? tankNode?.price ?? null;
 
-  return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice, tankPrice };
+  const ribNode = priceGids.rib ? nodes.find((n) => n?.id === priceGids.rib) : undefined;
+  const ribPrice =
+    ribNode?.product?.priceRange?.minVariantPrice ?? ribNode?.price ?? null;
+
+  return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice, tankPrice, ribPrice };
 });
 
 /**

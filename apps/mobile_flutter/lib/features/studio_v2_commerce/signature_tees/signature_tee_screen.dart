@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/country_names.dart';
 import '../../../core/providers.dart';
-import '../../merch/merch_variant_lookup.dart' show tankGarments;
+import '../../merch/merch_variant_lookup.dart' show ribGarments, tankGarments;
 import '../../merch/shopify_pricing_repository.dart'
     show MerchPrices, shopifyPricingProvider;
 import '../../studio_v2/commerce/garment_cart_request.dart';
@@ -97,12 +97,23 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   /// store sells it ([MerchPrices.tankAvailable]).
   late GarmentKind _kind = widget.reorder?.kind ?? GarmentKind.tee;
 
-  /// [_kind], or the tee while the store has no tank.
-  GarmentKind _kindFor(MerchPrices prices) =>
-      prices.tankAvailable ? _kind : GarmentKind.tee;
+  /// The garments this store sells (M253): the tee, and each tank with a
+  /// price.
+  List<GarmentKind> _kindsFor(MerchPrices prices) => [
+    GarmentKind.tee,
+    if (prices.tankAvailable) GarmentKind.tank,
+    if (prices.ribAvailable) GarmentKind.rib,
+  ];
 
-  List<(String, String)> _garmentsFor(GarmentKind k) =>
-      k == GarmentKind.tank ? tankGarments : teeGarments;
+  /// [_kind], or the tee while the store doesn't sell it.
+  GarmentKind _kindFor(MerchPrices prices) =>
+      _kindsFor(prices).contains(_kind) ? _kind : GarmentKind.tee;
+
+  List<(String, String)> _garmentsFor(GarmentKind k) => switch (k) {
+    GarmentKind.tank => tankGarments,
+    GarmentKind.rib => ribGarments,
+    GarmentKind.tee => teeGarments,
+  };
 
   void _setKind(GarmentKind k) => setState(() {
     if (k == _kind) return;
@@ -403,13 +414,13 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final reorder = widget.reorder;
     // With the mark removed, the shown price includes the mark-free add-on.
     final kind = _kindFor(prices);
-    final tank = kind == GarmentKind.tank;
     final price =
         tee == null
             ? prices.tshirtFromPrice
             : prices.teePrice(
               markFree: _layoutFor(tee).chargesMarkFree,
-              tank: tank,
+              tank: kind == GarmentKind.tank,
+              rib: kind == GarmentKind.rib,
             );
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
@@ -604,21 +615,20 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               markFreePrice: prices.markFreeSurcharge,
                               markRemovable: prices.markFreeAvailable,
                             ),
-                            if (prices.tankAvailable) ...[
+                            if (_kindsFor(prices).length > 1) ...[
                               const SizedBox(height: 14),
                               SegmentedButton<GarmentKind>(
                                 key: const Key('tee-garment'),
                                 showSelectedIcon: false,
                                 segments: [
-                                  for (final k in GarmentKind.values)
+                                  for (final k in _kindsFor(prices))
                                     ButtonSegment(
                                       value: k,
-                                      label: Text(
-                                        k == GarmentKind.tank
-                                            ? "Women's tank"
-                                            : k.label,
-                                        key: Key('tee-garment-${k.name}'),
-                                      ),
+                                      label: Text(switch (k) {
+                                        GarmentKind.tee => 'T-shirt',
+                                        GarmentKind.tank => 'Racerback',
+                                        GarmentKind.rib => 'Micro-rib',
+                                      }, key: Key('tee-garment-${k.name}')),
                                     ),
                                 ],
                                 selected: {kind},
