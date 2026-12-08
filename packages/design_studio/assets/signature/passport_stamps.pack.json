@@ -36,19 +36,9 @@
         "flag"
       ]
     },
-    "clip.scale": {
-      "max": 1.1,
-      "min": 0.9
-    },
     "clip.scatter": {
       "max": 0.7,
       "min": 0.35
-    },
-    "clip.stampMode": {
-      "values": [
-        "entryExit",
-        "entryOnly"
-      ]
     },
     "seed": {
       "integer": true,
@@ -76,7 +66,7 @@
   },
   "maxCountries": 8,
   "minCountries": 2,
-  "notes": "Several countries' real entry + exit stamps on one passport page (M251): each country's own stamps with its own trip dates in the date boxes, scattered with no border. The app fills each country's latest trip; a country without a trip gets empty date boxes. Lab dates are samples.",
+  "notes": "Several countries' real entry + exit stamps on one passport page (M251): each country's own stamps with its own trip dates in the date boxes, scattered with no border. The app stamps every trip (entry + exit each, M261), all stamps one ink height; a country without a trip gets one undated entry stamp. Lab dates are samples.",
   "overrides": {},
   "sampleLists": [
     "za,mz,sz",

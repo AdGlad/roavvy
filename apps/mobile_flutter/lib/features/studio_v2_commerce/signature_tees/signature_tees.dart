@@ -392,9 +392,10 @@ final groupMaxCountriesProvider = Provider<int>((ref) {
 /// Packs that don't take this many countries, or cannot resolve them, are
 /// left out.
 ///
-/// [trips] date a group passport (M251): each country's stamps carry its
-/// latest trip's dates, and a country without a trip gets empty date boxes
-/// (never the pack's sample dates).
+/// [trips] date a group passport (M251, M261): every trip to the group's
+/// countries is stamped with its own dates ([groupPassportTrips]), and a
+/// country without a trip gets an undated stamp (never the pack's sample
+/// dates).
 ///
 /// M260: with [scope] (the Tees tab's years), a design only shows the
 /// countries in range — a two-country design needs both, a list design
@@ -456,38 +457,40 @@ bool usesTripDates(SignatureRecipe pack) =>
 bool usesPassportTrips(SignatureRecipe pack) =>
     jsonEncode(pack.base).contains(SignatureRecipe.passportTripsToken);
 
-/// The group passport's `passportTrips`: each country's latest trip in
-/// [trips], as stamp dates.
+/// The group passport's `passportTrips` (M261): **every** trip to [codes] in
+/// [trips], oldest first, each an entry and an exit stamp — so
+/// South Africa → Mozambique → South Africa gives six stamps. Trips to the
+/// same country on the same start day are stamped once. A chosen country
+/// with no trip gets one undated entry stamp, so it is never left off.
 ///
-/// M255: with [years], every trip to these countries that started in that
-/// range gets its own entry and exit stamps, oldest first (at most
-/// [kMaxPassportTrips], the most recent); a chosen country with no trip in
-/// the range keeps undated stamps, so it is never left off the shirt.
+/// [years] (M255) keeps only the trips that started in that range; null
+/// keeps them all. There is no fixed cap: the renderer (`PassportLayout`)
+/// sizes every stamp alike and, only when the page would be illegible,
+/// drops exits and then the oldest stamps, and reports it.
 String groupPassportTrips(
   List<String> codes,
   List<TripRecord> trips, {
   PassportYears? years,
 }) {
-  if (years == null) {
-    return SignatureRecipe.passportTrips(codes, {
-      for (final c in codes)
-        if (latestTrip(trips, c) case final t?)
-          c.toLowerCase(): (stampDate(t.startedOn), stampDate(t.endedOn)),
-    });
-  }
   final wanted = {for (final c in codes) c.toLowerCase()};
-  var inRange = [
+  final chosen = [
     for (final t in trips)
       if (wanted.contains(t.countryCode.toLowerCase()) &&
-          years.contains(t.startedOn.year))
+          (years == null || years.contains(t.startedOn.year)))
         t,
   ]..sort((a, b) => a.startedOn.compareTo(b.startedOn));
-  if (inRange.length > kMaxPassportTrips) {
-    inRange = inRange.sublist(inRange.length - kMaxPassportTrips);
-  }
-  final dated = {for (final t in inRange) t.countryCode.toLowerCase()};
+  final seen = <String>{};
+  final stamped = [
+    for (final t in chosen)
+      if (seen.add(
+        '${t.countryCode.toLowerCase()}:${t.startedOn.year}-'
+        '${t.startedOn.month}-${t.startedOn.day}',
+      ))
+        t,
+  ];
+  final dated = {for (final t in stamped) t.countryCode.toLowerCase()};
   return [
-    for (final t in inRange)
+    for (final t in stamped)
       '${t.countryCode.toLowerCase()}|${stampDate(t.startedOn)}'
           '|${stampDate(t.endedOn)}',
     for (final c in codes)
@@ -495,8 +498,8 @@ String groupPassportTrips(
   ].join(';');
 }
 
-/// The most trips one passport tee stamps (two stamps each), so a long
-/// range stays readable on a shirt.
+/// Legacy (M255): `groupPassportTrips` no longer caps trips (M261). Kept
+/// only so screens that still mention it compile; drop it with them.
 const int kMaxPassportTrips = 12;
 
 /// An inclusive range of trip start years for a group passport (M255).

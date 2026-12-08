@@ -40,19 +40,9 @@
         "flag"
       ]
     },
-    "clip.scale": {
-      "max": 1.1,
-      "min": 0.9
-    },
     "clip.scatter": {
       "max": 0.7,
       "min": 0.35
-    },
-    "clip.stampMode": {
-      "values": [
-        "entryExit",
-        "entryOnly"
-      ]
     },
     "seed": {
       "integer": true,

@@ -34,9 +34,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('which trips a group passport stamps', () {
-    test("by default, each country's latest trip", () {
+    test('by default, every trip (M261), oldest first', () {
       expect(
         groupPassportTrips(['za', 'mz'], _trips),
+        'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
+        'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
+      );
+    });
+
+    test('a year range keeps only the trips that started in it', () {
+      expect(
+        groupPassportTrips(
+          ['za', 'mz'],
+          _trips,
+          years: const PassportYears(2023, 2023),
+        ),
         'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
       );
     });
@@ -64,7 +76,7 @@ void main() {
       );
     });
 
-    test('a long range keeps the latest $kMaxPassportTrips trips', () {
+    test('a long range keeps every trip: no fixed cap (M261)', () {
       final many = [
         for (var y = 2000; y < 2020; y++)
           _trip('ZA', DateTime(y, 1, 1), DateTime(y, 1, 5)),
@@ -75,8 +87,8 @@ void main() {
         years: const PassportYears(2000, 2019),
       );
       final segments = code.split(';');
-      expect(segments.where((s) => s.startsWith('za|')), hasLength(12));
-      expect(segments.first, startsWith('za|01 JAN 08'));
+      expect(segments.where((s) => s.startsWith('za|')), hasLength(20));
+      expect(segments.first, startsWith('za|01 JAN 00'));
       expect(segments.last, 'mz||');
     });
 
@@ -132,7 +144,7 @@ void main() {
     );
     final group = teeGroup('ZA', ['MZ']);
 
-    test('latest trip by default; a range re-stamps the tee', () async {
+    test('every trip by default; a range re-stamps the tee', () async {
       final container = ProviderContainer(
         overrides: [
           pairPacksProvider.overrideWithValue([pack]),
@@ -149,14 +161,18 @@ void main() {
               .clip!
               .code!;
 
-      expect(code(), 'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23');
+      expect(
+        code(),
+        'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
+          'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
+      );
       container.read(teeYearsProvider.notifier).state = const PassportYears(
-        2019,
+        2023,
         2023,
       );
-      expect(code().split(';'), hasLength(4));
-      container.read(teeYearsProvider.notifier).state = null;
       expect(code(), 'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23');
+      container.read(teeYearsProvider.notifier).state = null;
+      expect(code().split(';'), hasLength(4));
     });
   });
 }
