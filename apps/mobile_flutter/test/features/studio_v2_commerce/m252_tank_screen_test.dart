@@ -106,8 +106,7 @@ List<Override> _overrides({
                 : null,
         tankMoney:
             tank ? const {'amount': '34.00', 'currencyCode': 'USD'} : null,
-        ribMoney:
-            rib ? const {'amount': '36.00', 'currencyCode': 'USD'} : null,
+        ribMoney: rib ? const {'amount': '36.00', 'currencyCode': 'USD'} : null,
       ),
     ),
     effectiveVisitsProvider.overrideWith((ref) async => const []),
