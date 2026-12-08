@@ -361,6 +361,7 @@ List<SignatureTee> teesForPair(
   List<SignatureRecipe> packs,
   TeeGroup pair, {
   List<TripRecord> trips = const [],
+  PassportYears? years,
 }) {
   if (pair.codes.any((c) => c.length != 2)) return const [];
   if (pair.codes.toSet().length != pair.length) return const [];
@@ -378,7 +379,13 @@ List<SignatureTee> teesForPair(
                   codes,
                   tokens:
                       usesPassportTrips(pack)
-                          ? {'passportTrips': groupPassportTrips(codes, trips)}
+                          ? {
+                            'passportTrips': groupPassportTrips(
+                              codes,
+                              trips,
+                              years: years,
+                            ),
+                          }
                           : const {},
                 )
                 : SignatureResolver.heroPair(pack, codes[0], codes[1]),
@@ -396,12 +403,84 @@ bool usesPassportTrips(SignatureRecipe pack) =>
 
 /// The group passport's `passportTrips`: each country's latest trip in
 /// [trips], as stamp dates.
-String groupPassportTrips(List<String> codes, List<TripRecord> trips) =>
-    SignatureRecipe.passportTrips(codes, {
+///
+/// M255: with [years], every trip to these countries that started in that
+/// range gets its own entry and exit stamps, oldest first (at most
+/// [kMaxPassportTrips], the most recent); a chosen country with no trip in
+/// the range keeps undated stamps, so it is never left off the shirt.
+String groupPassportTrips(
+  List<String> codes,
+  List<TripRecord> trips, {
+  PassportYears? years,
+}) {
+  if (years == null) {
+    return SignatureRecipe.passportTrips(codes, {
       for (final c in codes)
         if (latestTrip(trips, c) case final t?)
           c.toLowerCase(): (stampDate(t.startedOn), stampDate(t.endedOn)),
     });
+  }
+  final wanted = {for (final c in codes) c.toLowerCase()};
+  var inRange = [
+    for (final t in trips)
+      if (wanted.contains(t.countryCode.toLowerCase()) &&
+          years.contains(t.startedOn.year))
+        t,
+  ]..sort((a, b) => a.startedOn.compareTo(b.startedOn));
+  if (inRange.length > kMaxPassportTrips) {
+    inRange = inRange.sublist(inRange.length - kMaxPassportTrips);
+  }
+  final dated = {for (final t in inRange) t.countryCode.toLowerCase()};
+  return [
+    for (final t in inRange)
+      '${t.countryCode.toLowerCase()}|${stampDate(t.startedOn)}'
+          '|${stampDate(t.endedOn)}',
+    for (final c in codes)
+      if (!dated.contains(c.toLowerCase())) '${c.toLowerCase()}||',
+  ].join(';');
+}
+
+/// The most trips one passport tee stamps (two stamps each), so a long
+/// range stays readable on a shirt.
+const int kMaxPassportTrips = 12;
+
+/// An inclusive range of trip start years for a group passport (M255).
+@immutable
+class PassportYears {
+  const PassportYears(this.from, this.to) : assert(from <= to);
+
+  final int from;
+  final int to;
+
+  bool contains(int year) => year >= from && year <= to;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PassportYears && other.from == from && other.to == to;
+
+  @override
+  int get hashCode => Object.hash(from, to);
+
+  @override
+  String toString() => from == to ? '$from' : '$from–$to';
+}
+
+/// The years a group's trips started in, oldest first (M255: the range a
+/// group passport can choose from).
+List<int> passportTripYears(List<String> codes, List<TripRecord> trips) {
+  final wanted = {for (final c in codes) c.toLowerCase()};
+  return {
+      for (final t in trips)
+        if (wanted.contains(t.countryCode.toLowerCase())) t.startedOn.year,
+    }.toList()
+    ..sort();
+}
+
+/// The year range a group passport shows (M255); null = each country's
+/// latest trip. Per group, so two groups' tee pages don't share a choice.
+final passportYearsProvider = StateProvider.family<PassportYears?, TeeGroup>(
+  (ref, group) => null,
+);
 
 /// Every design a group can be ordered in.
 final signaturePairTeesProvider = Provider.family<List<SignatureTee>, TeeGroup>(
@@ -419,6 +498,7 @@ final signaturePairTeesProvider = Provider.family<List<SignatureTee>, TeeGroup>(
           dated
               ? ref.watch(tripListProvider).valueOrNull ?? const []
               : const [],
+      years: dated ? ref.watch(passportYearsProvider(pair)) : null,
     );
   },
 );
