@@ -46,6 +46,8 @@ const mockupPlacements_1 = require("./mockupPlacements");
 const commerceGate_1 = require("./commerceGate");
 const env_1 = require("./env");
 const printDimensions_1 = require("./printDimensions");
+const crypto_1 = require("crypto");
+const mockupCollage_1 = require("./mockupCollage");
 const garments_1 = require("./garments");
 const catalogue_1 = require("./catalogue");
 const cartLines_1 = require("./cartLines");
@@ -103,11 +105,11 @@ async function submitPrintfulMockupTask(printfulVariantId, frontMockupFileUrl, b
                         ? garments_1.RIB_PRINTFUL_PRODUCT_ID
                         : 12,
                 catalog_variant_ids: [printfulVariantId],
-                mockup_style_ids: tank
-                    ? [frontMockupFileUrl ? garments_1.TANK_MOCKUP_STYLE_FRONT : garments_1.TANK_MOCKUP_STYLE_BACK]
-                    : rib
-                        ? [frontMockupFileUrl ? garments_1.RIB_MOCKUP_STYLE_FRONT : garments_1.RIB_MOCKUP_STYLE_BACK]
-                        : [24458],
+                // M256: the tanks ask for the ghost front AND back, which the webhook
+                // joins into one image — the cart shows both sides, like the tee's.
+                mockup_style_ids: (0, garments_1.ghostStyles)(garment)
+                    ? [(0, garments_1.ghostStyles)(garment).front, (0, garments_1.ghostStyles)(garment).back]
+                    : [24458],
                 placements,
             }],
     };
@@ -1096,11 +1098,45 @@ exports.printfulMockupWebhook = (0, https_1.onRequest)({ invoker: 'public' }, as
     const config = snap.docs[0].data();
     // Extract collage URL — style 24458 produces a single image for both sides.
     let frontMockupUrl = null;
+    const allMockups = [];
     for (const variantMockup of task?.catalog_variant_mockups ?? []) {
         for (const m of variantMockup.mockups ?? []) {
+            allMockups.push(m);
             const url = m?.mockup_url ?? null;
             if (url && !frontMockupUrl)
                 frontMockupUrl = url;
+        }
+    }
+    // M256: a tank's task returns its ghost front and back separately; join
+    // them into one front-and-back image (stored, with a lasting link), the
+    // way the tee's collage style looks. On any failure the front alone is
+    // kept, so the cart always has a picture.
+    const styles = (0, garments_1.ghostStyles)((0, garments_1.garmentOf)((0, catalogue_1.canonicalVariantGid)(config.variantId)));
+    if (styles && task?.status === 'completed') {
+        const { front, back } = (0, mockupCollage_1.frontAndBack)(allMockups, styles);
+        if (front)
+            frontMockupUrl = front;
+        if (front && back) {
+            try {
+                const [fRes, bRes] = await Promise.all([fetch(front), fetch(back)]);
+                if (!fRes.ok || !bRes.ok)
+                    throw new Error(`download ${fRes.status}/${bRes.status}`);
+                const collage = await (0, mockupCollage_1.composeFrontBack)(Buffer.from(await fRes.arrayBuffer()), Buffer.from(await bRes.arrayBuffer()));
+                const token = (0, crypto_1.randomUUID)();
+                const path = `mockup_collages/${config.configId}.png`;
+                const bucket = (0, storage_1.getStorage)().bucket();
+                await bucket.file(path).save(collage, {
+                    contentType: 'image/png',
+                    metadata: { metadata: { firebaseStorageDownloadTokens: token } },
+                });
+                frontMockupUrl =
+                    `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/` +
+                        `${encodeURIComponent(path)}?alt=media&token=${token}`;
+                console.log(`[printfulMockupWebhook] configId=${config.configId} front+back collage stored`);
+            }
+            catch (e) {
+                console.warn(`[printfulMockupWebhook] collage failed, front only: ${e}`);
+            }
         }
     }
     const mockupStatus = (task?.status === 'completed' && frontMockupUrl) ? 'ready'

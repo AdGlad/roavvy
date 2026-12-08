@@ -17,6 +17,10 @@ export const TANK_PRINTFUL_PRODUCT_ID = 857;
 /** Printful mockup styles for 857: "Women's" front / back. */
 export const TANK_MOCKUP_STYLE_FRONT = 29444;
 export const TANK_MOCKUP_STYLE_BACK = 29445;
+/** M256: "Ghost" front / back (no model) — joined into the cart's
+ * front-and-back image, like the tee's collage. */
+export const TANK_GHOST_STYLE_FRONT = 26124;
+export const TANK_GHOST_STYLE_BACK = 26125;
 /** Inside-label print area: 2"x0.75" (Printful's label_inside area). */
 export const TANK_LABEL_AREA = { top: 0, left: 0, width: 2, height: 0.75 };
 
@@ -193,6 +197,17 @@ export const RIB_PRINTFUL_PRODUCT_ID = 780;
 /** Printful mockup styles for 780: "Women's" front / back. */
 export const RIB_MOCKUP_STYLE_FRONT = 22786;
 export const RIB_MOCKUP_STYLE_BACK = 22787;
+/** M256: "Ghost" front / back (no model), joined for the cart. */
+export const RIB_GHOST_STYLE_FRONT = 22781;
+export const RIB_GHOST_STYLE_BACK = 22782;
+
+/** M256: a tank's ghost front / back styles; null for the tee (its collage
+ * style is one image already). */
+export function ghostStyles(garment: Garment): { front: number; back: number } | null {
+  if (garment === 'tank') return { front: TANK_GHOST_STYLE_FRONT, back: TANK_GHOST_STYLE_BACK };
+  if (garment === 'rib') return { front: RIB_GHOST_STYLE_FRONT, back: RIB_GHOST_STYLE_BACK };
+  return null;
+}
 /** The rib tank's front / back print area, in inches. */
 export const RIB_PRINT_AREA = { top: 0, left: 0, width: 7, height: 8 };
 
