@@ -29,11 +29,11 @@ void main() {
     _trip('SZ', DateTime(2025, 6, 14), DateTime(2025, 6, 16)),
   ];
 
-  test("each country's stamps carry its own latest trip", () {
+  test("each country's stamps carry its own trips (every trip, M261)", () {
     expect(
       groupPassportTrips(['za', 'mz', 'sz', 'na'], trips),
-      'za|01 JUN 25|09 JUN 25;mz|09 JUN 25|14 JUN 25;'
-      'sz|14 JUN 25|16 JUN 25;na||',
+      'za|02 JAN 19|05 JAN 19;za|01 JUN 25|09 JUN 25;'
+      'mz|09 JUN 25|14 JUN 25;sz|14 JUN 25|16 JUN 25;na||',
     );
   });
 
@@ -68,7 +68,8 @@ void main() {
     });
     expect(
       tee.recipe.clip!.code,
-      'za|01 JUN 25|09 JUN 25;mz|09 JUN 25|14 JUN 25;sz|14 JUN 25|16 JUN 25',
+      'za|02 JAN 19|05 JAN 19;za|01 JUN 25|09 JUN 25;'
+      'mz|09 JUN 25|14 JUN 25;sz|14 JUN 25|16 JUN 25',
     );
     expect(img.height, 1200);
   });

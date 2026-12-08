@@ -80,3 +80,32 @@ parameter keeps its meaning.
 
 - Wrong or missing stamp artwork (ZA, KW, MS entry) is reported only. No
   image assets are deleted or replaced.
+
+## Built
+
+- **Shared layout:** `packages/design_forge_render/lib/src/clip/passport_layout.dart`
+  (`PassportLayout`, exported). `parseTrips` (moved from `ClipStage`; an
+  undated segment now gives one entry stamp), `plan` (original radius
+  `45·√(20/n)` clamped 6–100 per 400-px short side, capped by the row;
+  seeded shuffle + one cell per stamp + jitter; `entryOnlyForced` below
+  radius 12, then `dropped` keeps the latest `maxLegibleStamps` = 281),
+  `fit` and `alphaBounds`.
+- **Resolver:** `SvgFlagResolver.resolvePassportCollage` uses the plan; each
+  PNG is trimmed to its ink (cached per slug) and drawn so its ink height is
+  the plan's height (very wide stamps limited by the cell width). No
+  per-stamp `variety`. New public `passportStamp(...)`.
+- **Fallback:** `PassportStampFallback.build` uses the same plan;
+  `single(ref, inkHeight, maxWidth:)` sizes the built-in stamp by its ink box.
+- **App:** `groupPassportTrips` stamps every trip (years null = all; a range
+  filters), dedupes (country, start day), no 12-trip cap. `kMaxPassportTrips`
+  is kept (documented legacy) for the screen text, which M260 owns.
+- **Packs:** `passport_stamps` and `passport_stamp` no longer vary
+  `clip.stampMode` or `clip.scale` (base `entryExit`, 1.0). Recipes are
+  derived from the packs at runtime; the Storage copy is updated by
+  `scripts/publish-signature-packs.sh`, which was **not** run (no deploys).
+- **Not done:** the single-country passport still takes the latest trip
+  (its provider belongs to M260); the "Latest trip" label and the
+  "(the latest 12)" note on the tee screen are M260's to update.
+- **Tests:** `design_forge_render/test/m261_passport_layout_test.dart`,
+  `mobile_flutter/test/features/studio_v2_commerce/m261_passport_entry_exit_test.dart`;
+  M251/M255 expectations updated to every trip.

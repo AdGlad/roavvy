@@ -36,9 +36,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('which trips a group passport stamps', () {
-    test("by default, each country's latest trip", () {
+    test('by default, every trip (M261), oldest first', () {
       expect(
         groupPassportTrips(['za', 'mz'], _trips),
+        'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
+        'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
+      );
+    });
+
+    test('a year range keeps only the trips that started in it', () {
+      expect(
+        groupPassportTrips(
+          ['za', 'mz'],
+          _trips,
+          years: const PassportYears(2023, 2023),
+        ),
         'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
       );
     });
@@ -66,7 +78,7 @@ void main() {
       );
     });
 
-    test('a long range keeps the latest $kMaxPassportTrips trips', () {
+    test('a long range keeps every trip: no fixed cap (M261)', () {
       final many = [
         for (var y = 2000; y < 2020; y++)
           _trip('ZA', DateTime(y, 1, 1), DateTime(y, 1, 5)),
@@ -77,8 +89,8 @@ void main() {
         years: const PassportYears(2000, 2019),
       );
       final segments = code.split(';');
-      expect(segments.where((s) => s.startsWith('za|')), hasLength(12));
-      expect(segments.first, startsWith('za|01 JAN 08'));
+      expect(segments.where((s) => s.startsWith('za|')), hasLength(20));
+      expect(segments.first, startsWith('za|01 JAN 00'));
       expect(segments.last, 'mz||');
     });
 
@@ -134,7 +146,7 @@ void main() {
     );
     final group = teeGroup('ZA', ['MZ']);
 
-    testWidgets('latest trip by default; a range re-stamps the tee', (
+    testWidgets('every trip by default; a range re-stamps the tee', (
       tester,
     ) async {
       final container = ProviderContainer(
@@ -163,7 +175,11 @@ void main() {
               .code!;
 
       expect(find.byKey(const Key('passport-years')), findsOneWidget);
-      expect(code(), 'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23');
+      expect(
+        code(),
+        'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
+          'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
+      );
 
       await tester.tap(find.byKey(const Key('passport-choose')));
       await tester.pump();
@@ -174,7 +190,11 @@ void main() {
 
       await tester.tap(find.byKey(const Key('passport-latest')));
       await tester.pump();
-      expect(code(), 'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23');
+      expect(
+        code(),
+        'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
+          'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
+      );
     });
   });
 }
