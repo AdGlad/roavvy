@@ -23,16 +23,19 @@ final _zaMzZa = [
 ];
 
 SignatureRecipe _pack(String file) => SignaturePackCodec.decode(
-  File('../../packages/design_studio/assets/signature/$file').readAsStringSync(),
+  File(
+    '../../packages/design_studio/assets/signature/$file',
+  ).readAsStringSync(),
 );
 
 void main() {
   test('ZA→MZ→ZA: 6 stamps, 3 entry and 3 exit, in date order', () {
-    final tee = teesForPair(
-      [_pack('passport_stamps.pack.json')],
-      teeGroup('ZA', ['MZ']),
-      trips: _zaMzZa,
-    ).single;
+    final tee =
+        teesForPair(
+          [_pack('passport_stamps.pack.json')],
+          teeGroup('ZA', ['MZ']),
+          trips: _zaMzZa,
+        ).single;
     final clip = tee.recipe.clip!;
     final refs = PassportLayout.parseTrips(clip.code!, clip.stampMode);
     expect(
@@ -81,7 +84,10 @@ void main() {
   });
 
   test('the passport packs never yield entry-only or uneven scale', () {
-    for (final file in ['passport_stamps.pack.json', 'passport_stamp.pack.json']) {
+    for (final file in [
+      'passport_stamps.pack.json',
+      'passport_stamp.pack.json',
+    ]) {
       final pack = _pack(file);
       for (var i = 0; i < 40; i++) {
         final r =
