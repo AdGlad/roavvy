@@ -5,6 +5,7 @@
 library design_forge_render;
 
 export 'src/asset_resolver.dart';
+export 'src/clip/passport_layout.dart';
 export 'src/clip/shape_geometry.dart';
 export 'src/clip/text_mask.dart';
 export 'src/contact_sheet.dart';
