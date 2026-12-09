@@ -155,6 +155,10 @@ ProductionRenderSpec? tshirtPrintSpec(
   if (!placement.printsSomething) return null;
   assert(zone == null || zone.zone.placement == placement);
   final side = placement.side!;
+  // M259: a face the garment can't print has no file (Printful would refuse
+  // it; the layout controls never offer it).
+  final faceInches = kind.printArea(side);
+  if (faceInches == null) return null;
   final layoutArea = layout?.areaInches(side);
   // Drawn into the back file only; a front-only tee's mark is the separate
   // outside-label file ([renderLabelFile]).
@@ -185,13 +189,9 @@ ProductionRenderSpec? tshirtPrintSpec(
   return ProductionRenderSpec(
     placement: placement,
     canvasWidthPx:
-        scaled
-            ? (kind.fileInches(front: isFront).width * dims.dpi).round()
-            : dims.widthPx,
+        scaled ? (faceInches.width * dims.dpi).round() : dims.widthPx,
     canvasHeightPx:
-        scaled
-            ? (kind.fileInches(front: isFront).height * dims.dpi).round()
-            : dims.heightPx,
+        scaled ? (faceInches.height * dims.dpi).round() : dims.heightPx,
     dpi: dims.dpi,
     artworkArea: scaled ? onFile(pxToInches(teeArea)) : teeArea,
     marks: [
@@ -225,15 +225,16 @@ Future<Uint8List?> renderLabelFile(
   GarmentKind kind = GarmentKind.tee,
 }) {
   if (layout == null || !layout.printsMarkAsLabel) return Future.value(null);
-  final tank = kind.markInside;
+  // M259: the garment's table says which label carries the mark.
+  final inside = kind.markLabel == GarmentLabel.inside;
   return BrandMarkLabel.render(
     shirt: StudioGarments.parseHex(garmentHex) ?? const Color(0xFF0E0E0E),
-    // M252: the tank has no outside label; its mark is the 2"×0.75" inside
-    // label (Printful `label_inside`), the mark scaled to fit.
-    sizeInches: tank ? tankLabelFileInches : PrintLayout.labelFileInches,
-    markInches: tank ? tankLabelMarkInches : PrintLayout.labelMarkInches,
+    // M252: the racerback has no outside label; its mark is the 2"×0.75"
+    // inside label (Printful `label_inside`), the mark scaled to fit.
+    sizeInches: inside ? tankLabelFileInches : PrintLayout.labelFileInches,
+    markInches: inside ? tankLabelMarkInches : PrintLayout.labelMarkInches,
     // The inside label prints at 300 dpi.
-    dpi: tank ? 300 : TshirtPrintProfile.dimensions.dpi,
+    dpi: inside ? 300 : TshirtPrintProfile.dimensions.dpi,
   );
 }
 
