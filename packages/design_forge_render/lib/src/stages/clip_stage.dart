@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:design_forge/design_forge.dart';
 
 import '../asset_resolver.dart';
+import '../clip/passport_layout.dart';
 import '../clip/passport_stamp_fallback.dart';
 import '../clip/shape_geometry.dart';
 import '../clip/text_mask.dart';
@@ -37,7 +38,8 @@ class ClipStage extends RenderStage {
     // flag and stamped with the trip DATE, scattered on the page. It replaces the
     // artwork rather than masking it.
     if (meta.resolverKind == ClipShape.passportPage) {
-      final stamps = _parsePassportTrips(clip.code ?? '', clip.stampMode);
+      final stamps =
+          PassportLayout.parseTrips(clip.code ?? '', clip.stampMode);
       if (stamps.isEmpty) return;
       final collage = await ctx.assets.resolvePassportCollage(
         stamps,
@@ -175,36 +177,6 @@ class ClipStage extends RenderStage {
     if (slug.isEmpty) return null;
     final date = bar < 0 ? '' : code.substring(bar + 1).trim();
     return PassportStampRef(slug, date.isEmpty ? null : date);
-  }
-
-  /// Parse a passport-page code into per-trip entry/exit stamp refs. Format is
-  /// `cc|ENTRY|EXIT` segments joined by `;` (a country may repeat for multiple
-  /// trips); a legacy plain `cc,cc,cc` list (no dates) is also accepted.
-  ///
-  /// [mode] (the mobile `stampMode`) selects which stamps to emit: null/
-  /// 'entryExit' = both, 'entryOnly' = arrival only, 'exitOnly' = departure only.
-  List<PassportStampRef> _parsePassportTrips(String code, String? mode) {
-    final wantEntry = mode != 'exitOnly';
-    final wantExit = mode != 'entryOnly';
-    final out = <PassportStampRef>[];
-    for (final seg in code.split(';')) {
-      final s = seg.trim();
-      if (s.isEmpty) continue;
-      final parts = s.split('|');
-      final entry = parts.length > 1 && parts[1].trim().isNotEmpty
-          ? parts[1].trim()
-          : null;
-      final exit = parts.length > 2 && parts[2].trim().isNotEmpty
-          ? parts[2].trim()
-          : null;
-      for (final cc in parts[0].split(',')) {
-        final c = cc.trim().toLowerCase();
-        if (c.isEmpty) continue;
-        if (wantEntry) out.add(PassportStampRef('${c}_entry', entry));
-        if (wantExit) out.add(PassportStampRef('${c}_exit', exit));
-      }
-    }
-    return out;
   }
 
   /// The box the shape occupies: its aspect (recipe override or catalog natural)

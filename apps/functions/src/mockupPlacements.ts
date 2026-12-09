@@ -81,6 +81,9 @@ export function buildMockupPlacements(
   },
   // M253: a garment's whole front print area (the micro-rib tank's is 7"x8").
   fullArea: V2LayerPosition = FULL_PRINT_AREA,
+  // M259: the garment's whole back print area (the racerback's is 10"x12").
+  // The back file is always a full-area file, so it is laid over it exactly.
+  backArea: V2LayerPosition = FULL_PRINT_AREA,
 ): V2Placement[] {
   const placements: V2Placement[] = [];
   if (frontUrl) {
@@ -94,7 +97,7 @@ export function buildMockupPlacements(
     placements.push({
       placement: 'back',
       technique: 'dtg',
-      layers: [{ type: 'file', url: backUrl }],
+      layers: [{ type: 'file', url: backUrl, position: backArea }],
     });
   } else if (labelOutsideUrl) {
     placements.push({

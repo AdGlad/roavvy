@@ -7,6 +7,8 @@ import 'package:design_forge/design_forge.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'asset_resolver.dart';
+import 'clip/passport_layout.dart';
+import 'clip/passport_stamp_fallback.dart';
 
 /// Loads a string asset for a key (flag code / silhouette slug / outline id),
 /// e.g. from disk or the asset bundle.
@@ -107,47 +109,91 @@ class SvgFlagResolver implements AssetResolver {
     }
   }
 
-  /// A stamp's **ink** as a [w]×[h] alpha image: the PNG (contain-fit, centred)
-  /// plus the trip [date] drawn at the metadata position (`middle`-anchored), so
-  /// the alpha is exactly the stamp outline + date — no added border. Used both
-  /// as a clip mask and (via [_flagStamp]) as the flag-fill mask, so the date
-  /// reads in the stamp's ink colour, matching the real passport t-shirt.
+  /// The bounds of each stamp PNG's visible ink, by slug (M261: stamps are
+  /// sized by their ink, not by their padded canvas).
+  final Map<String, Future<ui.Rect?>> _trimCache = {};
+
+  Future<ui.Rect?> _trim(String slug, ui.Image stamp) =>
+      _trimCache.putIfAbsent(slug, () => PassportLayout.alphaBounds(stamp));
+
+  Future<_StampDateSpec?> _dateSpec(String slug, String? date) async {
+    if (date == null || date.trim().isEmpty || _passportMetaLookup == null) {
+      return null;
+    }
+    try {
+      return _StampDateSpec.parse(await _passportMetaLookup!(slug));
+    } catch (_) {
+      return null; // no date overlay
+    }
+  }
+
+  /// Draw the [trim] part of [stamp] into [dst], plus the trip [date] at the
+  /// metadata position (`middle`-anchored, in the PNG's image coordinates),
+  /// so the alpha is exactly the stamp outline + date — no added border.
+  void _drawInk(ui.Canvas canvas, ui.Image stamp, ui.Rect trim,
+      _StampDateSpec? spec, String? date, ui.Rect dst) {
+    final s = dst.width / trim.width;
+    canvas.drawImageRect(stamp, trim, dst,
+        ui.Paint()..filterQuality = ui.FilterQuality.medium);
+    if (spec == null) return;
+    final para = (ui.ParagraphBuilder(ui.ParagraphStyle(
+      textAlign: ui.TextAlign.left,
+      fontSize: spec.fontSize * s,
+      fontWeight: _fontWeight(spec.fontWeight),
+    ))
+          ..pushStyle(ui.TextStyle(
+              color: const ui.Color(0xFFFFFFFF),
+              letterSpacing: spec.letterSpacing * s))
+          ..addText(date!.trim()))
+        .build()
+      ..layout(const ui.ParagraphConstraints(width: 100000));
+    final tw = para.longestLine <= 0 ? para.maxIntrinsicWidth : para.longestLine;
+    final th = para.height;
+    canvas.drawParagraph(
+        para,
+        ui.Offset(dst.left + (spec.x - trim.left) * s - tw / 2,
+            dst.top + (spec.y - trim.top) * s - th / 2));
+  }
+
+  /// A stamp's **ink** as a [w]×[h] alpha image: its visible ink contain-fit
+  /// and centred, plus the trip [date]. Used as a single-stamp clip mask.
   Future<ui.Image?> _stampInk(String slug, String? date, int w, int h) async {
     final stamp = await _decodePng(_passportStampLookup!, slug);
     if (stamp == null) return null;
-    _StampDateSpec? spec;
-    if (date != null && date.trim().isNotEmpty && _passportMetaLookup != null) {
-      try {
-        spec = _StampDateSpec.parse(await _passportMetaLookup!(slug));
-      } catch (_) {/* no date overlay */}
+    final trim = await _trim(slug, stamp);
+    if (trim == null) {
+      stamp.dispose();
+      return null;
     }
+    final spec = await _dateSpec(slug, date);
     final out = await _record(w, h, (canvas) {
-      final s = math.min(w / stamp.width, h / stamp.height) * 0.96;
-      final dw = stamp.width * s, dh = stamp.height * s;
-      final ox = (w - dw) / 2, oy = (h - dh) / 2;
-      canvas.drawImageRect(
-          stamp,
-          ui.Rect.fromLTWH(0, 0, stamp.width.toDouble(), stamp.height.toDouble()),
-          ui.Rect.fromLTWH(ox, oy, dw, dh),
-          ui.Paint()..filterQuality = ui.FilterQuality.medium);
-      if (spec != null) {
-        final para = (ui.ParagraphBuilder(ui.ParagraphStyle(
-          textAlign: ui.TextAlign.left,
-          fontSize: spec.fontSize * s,
-          fontWeight: _fontWeight(spec.fontWeight),
-        ))
-              ..pushStyle(ui.TextStyle(
-                  color: const ui.Color(0xFFFFFFFF),
-                  letterSpacing: spec.letterSpacing * s))
-              ..addText(date!.trim()))
-            .build()
-          ..layout(const ui.ParagraphConstraints(width: 100000));
-        final tw = para.longestLine <= 0 ? para.maxIntrinsicWidth : para.longestLine;
-        final th = para.height;
-        // Date position is `middle`-anchored at (spec.x, spec.y) in image coords.
-        canvas.drawParagraph(
-            para, ui.Offset(ox + spec.x * s - tw / 2, oy + spec.y * s - th / 2));
-      }
+      final s = math.min(w / trim.width, h / trim.height) * 0.96;
+      final dw = trim.width * s, dh = trim.height * s;
+      _drawInk(canvas, stamp, trim, spec, date,
+          ui.Rect.fromLTWH((w - dw) / 2, (h - dh) / 2, dw, dh));
+    });
+    stamp.dispose();
+    return out;
+  }
+
+  /// A collage stamp's ink (+ [date]) as an alpha image exactly its ink box,
+  /// [inkHeight] tall (or [maxWidth] wide for a very wide stamp) — M261.
+  Future<ui.Image?> _stampInkSized(
+      String slug, String? date, double inkHeight, double maxWidth) async {
+    final stamp = await _decodePng(_passportStampLookup!, slug);
+    if (stamp == null) return null;
+    final trim = await _trim(slug, stamp);
+    if (trim == null) {
+      stamp.dispose();
+      return null;
+    }
+    final spec = await _dateSpec(slug, date);
+    final box = PassportLayout.fit(trim.size, inkHeight, maxWidth);
+    final w = math.max(1, box.width.ceil()), h = math.max(1, box.height.ceil());
+    final out = await _record(w, h, (canvas) {
+      _drawInk(canvas, stamp, trim, spec, date,
+          ui.Rect.fromLTWH((w - box.width) / 2, (h - box.height) / 2,
+              box.width, box.height));
     });
     stamp.dispose();
     return out;
@@ -156,42 +202,64 @@ class SvgFlagResolver implements AssetResolver {
   static ui.FontWeight _fontWeight(int w) =>
       ui.FontWeight.values[((w ~/ 100) - 1).clamp(0, 8)];
 
-  /// A single stamp image at [size]²: the stamp ink (+ [date]) inked per [ink] —
-  /// filled with the country's own flag, or plain solid black / white on
-  /// transparent (a real passport stamp). Null if the stamp asset is missing.
-  Future<ui.Image?> _stampImage(
-      String slug, String? date, int size, PassportInk ink) async {
-    final mask = await _stampInk(slug, date, size, size);
+  /// One collage stamp (M261): [ref]'s ink [inkHeight] tall (very wide stamps
+  /// limited to [maxWidth]), inked per [ink] — filled with the country's own
+  /// flag, or solid black / white on transparent. With [fallback], a stamp
+  /// with no artwork gets the built-in stamp at the same size; otherwise it
+  /// is null.
+  Future<ui.Image?> passportStamp(
+    PassportStampRef ref, {
+    required double inkHeight,
+    double maxWidth = double.infinity,
+    PassportInk ink = PassportInk.flag,
+    bool fallback = false,
+  }) async {
+    if (_passportStampLookup == null && !fallback) return null;
+    final slug = ref.slug.toLowerCase();
+    var mask = _passportStampLookup == null
+        ? null
+        : await _stampInkSized(slug, ref.date, inkHeight, maxWidth);
+    // M255: a stamp with no artwork (e.g. an unlinked, wrong-country image)
+    // gets the built-in stamp in its slot, inked like the rest — rather than
+    // vanishing and leaving a country with only its entry, or only its exit.
+    if (mask == null && fallback) {
+      mask = await PassportStampFallback.single(
+          PassportStampRef(slug, ref.date), inkHeight,
+          maxWidth: maxWidth);
+    }
     if (mask == null) return null;
-    final rect = ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble());
+    final inkMask = mask;
+    final w = mask.width, h = mask.height;
+    final rect = ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
     ui.Image out;
     if (ink == PassportInk.flag) {
       final cc = slug.split('_').first;
-      final flag = await resolveFlag(cc, width: size, height: size);
-      out = await _record(size, size, (canvas) {
+      final side = math.max(w, h);
+      final flag = await resolveFlag(cc, width: side, height: side);
+      out = await _record(w, h, (canvas) {
         canvas.saveLayer(rect, ui.Paint());
-        final fs = math.max(size / flag.width, size / flag.height);
+        final fs = math.max(w / flag.width, h / flag.height);
         canvas.drawImageRect(
             flag,
             ui.Rect.fromLTWH(0, 0, flag.width.toDouble(), flag.height.toDouble()),
             ui.Rect.fromCenter(
-                center: ui.Offset(size / 2, size / 2),
+                center: ui.Offset(w / 2, h / 2),
                 width: flag.width * fs,
                 height: flag.height * fs),
             ui.Paint()..filterQuality = ui.FilterQuality.medium);
         canvas.drawImage(
-            mask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
+            inkMask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
         canvas.restore();
       });
     } else {
       final colour = ink == PassportInk.black
           ? const ui.Color(0xFF000000)
           : const ui.Color(0xFFFFFFFF);
-      out = await _record(size, size, (canvas) {
+      out = await _record(w, h, (canvas) {
         canvas.saveLayer(rect, ui.Paint());
         canvas.drawRect(rect, ui.Paint()..color = colour);
         canvas.drawImage(
-            mask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
+            inkMask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
         canvas.restore();
       });
     }
@@ -214,87 +282,50 @@ class SvgFlagResolver implements AssetResolver {
         '@${width}x$height#$seed:${scatter.toStringAsFixed(2)}'
         ':${stampScale.toStringAsFixed(2)}:${ink.name}';
     return _maskCache.putIfAbsent(key, () async {
-      final cell = (math.min(width, height) / 2.4).round().clamp(64, 640);
-      final items = <ui.Image>[];
-      for (final ref in stamps) {
-        final s = await _stampImage(ref.slug.toLowerCase(), ref.date, cell, ink);
-        if (s != null) items.add(s);
-      }
-      if (items.isEmpty) return null;
-      final n = items.length;
-
-      final rng = DeterministicRng(seed != 0
-              ? seed
-              : _stableHash([for (final s in stamps) s.slug].join(',')))
-          .stream('collage');
-
-      // Random placement (mobile parity): shuffle, then even grid cells with
-      // per-cell jitter (scatter). Fisher–Yates for a deterministic shuffle.
-      final order = List<int>.generate(n, (i) => i);
-      for (var i = n - 1; i > 0; i--) {
-        final j = rng.nextInt(i + 1);
-        final t = order[i];
-        order[i] = order[j];
-        order[j] = t;
-      }
-
-      final margin = 0.05;
-      final marginX = width * margin, marginY = height * margin;
-      final usableW = width - marginX * 2, usableH = height - marginY * 2;
-      final aspect = usableW / math.max(1.0, usableH);
-      // Never more rows than stamps: a single stamp gets the whole page
-      // instead of half of it.
-      final rows = math.max(1, math.min(n, math.sqrt(n / aspect).ceil()));
-      final cols = math.max(1, (n / rows).ceil());
-      final cellW = usableW / cols, cellH = usableH / rows;
-      final base = math.min(cellW, cellH);
+      // M261: one shared layout (PassportStampFallback uses it too): every
+      // stamp the same ink height, the original shuffle + grid + jitter.
+      final plan = PassportLayout.plan(stamps,
+          width: width,
+          height: height,
+          seed: seed,
+          scatter: scatter,
+          stampScale: stampScale);
+      if (plan.stamps.isEmpty) return null;
+      final real = <ui.Image?>[
+        for (final ref in plan.stamps)
+          await passportStamp(ref,
+              inkHeight: plan.inkHeight, maxWidth: plan.maxWidth, ink: ink),
+      ];
+      // No real artwork at all: the caller draws the built-in collage.
+      if (real.every((i) => i == null)) return null;
+      final items = <ui.Image>[
+        for (var i = 0; i < plan.stamps.length; i++)
+          real[i] ??
+              (await passportStamp(plan.stamps[i],
+                  inkHeight: plan.inkHeight,
+                  maxWidth: plan.maxWidth,
+                  ink: ink,
+                  fallback: true))!,
+      ];
 
       return _record(width, height, (canvas) {
-        void place(ui.Image img, double cx, double cy, double deg, double target) {
-          final s = target / math.max(img.width, img.height).toDouble();
+        for (var i = 0; i < items.length; i++) {
+          final img = items[i];
+          final slot = plan.slots[i];
+          final c = plan.centreFor(
+              slot, ui.Size(img.width.toDouble(), img.height.toDouble()));
           canvas.save();
-          canvas.translate(cx, cy);
-          canvas.rotate(deg * math.pi / 180);
-          canvas.scale(s);
+          canvas.translate(c.dx, c.dy);
+          canvas.rotate(slot.rotationDeg * math.pi / 180);
           canvas.drawImage(img, ui.Offset(-img.width / 2, -img.height / 2),
               ui.Paint()..filterQuality = ui.FilterQuality.medium);
           canvas.restore();
-        }
-
-        for (var k = 0; k < n; k++) {
-          final img = items[order[k]];
-          final col = k % cols, row = k ~/ cols;
-          // Jitter within the cell by the scatter amount (0 = tight grid).
-          final jx = (rng.nextDouble() - 0.5) * cellW * scatter;
-          final jy = (rng.nextDouble() - 0.5) * cellH * scatter;
-          final variety = 0.9 + rng.nextDouble() * 0.2;
-          // Adaptive: cells shrink with count; stampScale lets the user pack
-          // more in. Capped so a few stamps don't blow up the page.
-          final target = math.min(
-              base * 1.12 * variety * stampScale, math.min(width, height) * 0.8);
-          final half = target * 0.55;
-          final cx = (marginX + (col + 0.5) * cellW + jx)
-              .clamp(marginX + half, width - marginX - half);
-          final cy = (marginY + (row + 0.5) * cellH + jy)
-              .clamp(marginY + half, height - marginY - half);
-          place(img, cx, cy, (rng.nextDouble() * 2 - 1) * 20, target);
         }
         for (final img in items) {
           img.dispose();
         }
       });
     });
-  }
-
-  /// Small stable hash (FNV-1a) so the collage scatter is reproducible across
-  /// sessions (String.hashCode is not guaranteed stable).
-  int _stableHash(String s) {
-    var h = 0x811c9dc5;
-    for (final c in s.codeUnits) {
-      h = (h ^ c) * 0x01000193;
-      h &= 0x7fffffff;
-    }
-    return h;
   }
 
   /// Rasterise a flag SVG at its **native aspect ratio**, scaled to fit within

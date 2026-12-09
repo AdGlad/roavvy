@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/country_names.dart';
+import 'my_tees_screen.dart' show TeeYearsBar;
 import 'signature_tee_widgets.dart';
 import 'signature_tees.dart';
 
@@ -43,6 +44,7 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
   });
 
   /// Picks every country, oldest first, up to [max] (M245: the whole rack).
+  /// M260: only the countries in the Tees tab's years.
   void _pickAll(List<String> countries, int max) => setState(() {
     _picked
       ..clear()
@@ -62,6 +64,19 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
   @override
   Widget build(BuildContext context) {
     final countries = ref.watch(pairCountriesProvider);
+    // M260: countries outside the Tees tab's years are greyed out, and a
+    // pick the range no longer covers is dropped.
+    final scope = ref.watch(teeYearsScopeProvider);
+    final pruned = prunePicks(_picked, scope);
+    if (pruned.length != _picked.length) {
+      _picked
+        ..clear()
+        ..addAll(pruned);
+    }
+    final inRange = [
+      for (final cc in countries)
+        if (scope.contains(cc)) cc,
+    ];
     final suggestions = ref.watch(pairSuggestionsProvider);
     final hasPacks = ref.watch(pairPacksProvider).isNotEmpty;
     final max = ref.watch(groupMaxCountriesProvider).clamp(2, 1000);
@@ -73,136 +88,170 @@ class _PairTeesScreenState extends ConsumerState<PairTeesScreen> {
       appBar: AppBar(
         title: Text(max > 2 ? 'Countries together' : 'Two countries'),
       ),
-      body:
-          !hasPacks || countries.length < 2
-              ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
+      // M260: the Tees tab's years, where group designs are chosen too.
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const TeeYearsBar(),
+          Expanded(
+            child: _body(
+              context,
+              countries,
+              inRange,
+              scope,
+              suggestions,
+              hasPacks,
+              max,
+              cs,
+              text,
+              name,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    List<String> countries,
+    List<String> inRange,
+    TeeYearsScope scope,
+    List<TeeGroup> suggestions,
+    bool hasPacks,
+    int max,
+    ColorScheme cs,
+    TextTheme text,
+    String Function(String) name,
+  ) {
+    return !hasPacks || countries.length < 2
+        ? const Center(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: Text(
+              'These tees need two or more countries. '
+              'Scan your photos to find yours.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        )
+        : ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            if (suggestions.isNotEmpty) ...[
+              Text('Suggested', style: text.titleMedium),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 172,
+                child: ListView.separated(
+                  key: const Key('pair-suggestions'),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: suggestions.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, i) {
+                    final p = suggestions[i];
+                    return _PairTile(
+                      key: Key('pair-suggestion-${p.codes.join('-')}'),
+                      pair: p,
+                      onTap: () => widget.onOpenPair(context, p),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+            Text(
+              max > 2 ? 'Pick two or more' : 'Pick any two',
+              style: text.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              max > 2
+                  ? 'Up to $max. The first prints on the left.'
+                  : 'The first prints on the left.',
+              style: text.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
                   child: Text(
-                    'These tees need two or more countries. '
-                    'Scan your photos to find yours.',
-                    textAlign: TextAlign.center,
+                    _picked.isEmpty
+                        ? (max > 2
+                            ? 'Choose two or more countries'
+                            : 'Choose two countries')
+                        : _picked.length == 1
+                        ? '${name(_picked[0])} & …'
+                        : groupTitle(_picked),
+                    key: const Key('pair-picked'),
+                    style: text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              )
-              : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                IconButton(
+                  key: const Key('pair-swap'),
+                  tooltip: _picked.length > 2 ? 'Reverse order' : 'Swap sides',
+                  onPressed: _picked.length >= 2 ? _swap : null,
+                  icon: const Icon(Icons.swap_horiz),
+                ),
+                FilledButton(
+                  key: const Key('pair-open'),
+                  onPressed:
+                      _picked.length >= 2
+                          ? () => widget.onOpenPair(context, TeeGroup(_picked))
+                          : null,
+                  child: const Text('See tees'),
+                ),
+              ],
+            ),
+            if (max > 2)
+              Row(
                 children: [
-                  if (suggestions.isNotEmpty) ...[
-                    Text('Suggested', style: text.titleMedium),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 172,
-                      child: ListView.separated(
-                        key: const Key('pair-suggestions'),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: suggestions.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 10),
-                        itemBuilder: (context, i) {
-                          final p = suggestions[i];
-                          return _PairTile(
-                            key: Key('pair-suggestion-${p.codes.join('-')}'),
-                            pair: p,
-                            onTap: () => widget.onOpenPair(context, p),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                  Text(
-                    max > 2 ? 'Pick two or more' : 'Pick any two',
-                    style: text.titleMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    max > 2
-                        ? 'Up to $max. The first prints on the left.'
-                        : 'The first prints on the left.',
-                    style: text.bodyMedium?.copyWith(
-                      color: cs.onSurfaceVariant,
+                  TextButton.icon(
+                    key: const Key('pair-pick-all'),
+                    onPressed:
+                        inRange.length < 2
+                            ? null
+                            : () => _pickAll(inRange, max),
+                    icon: const Icon(Icons.select_all),
+                    label: Text(
+                      inRange.length > max
+                          ? 'First $max countries'
+                          : 'All my countries',
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _picked.isEmpty
-                              ? (max > 2
-                                  ? 'Choose two or more countries'
-                                  : 'Choose two countries')
-                              : _picked.length == 1
-                              ? '${name(_picked[0])} & …'
-                              : groupTitle(_picked),
-                          key: const Key('pair-picked'),
-                          style: text.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        key: const Key('pair-swap'),
-                        tooltip:
-                            _picked.length > 2 ? 'Reverse order' : 'Swap sides',
-                        onPressed: _picked.length >= 2 ? _swap : null,
-                        icon: const Icon(Icons.swap_horiz),
-                      ),
-                      FilledButton(
-                        key: const Key('pair-open'),
-                        onPressed:
-                            _picked.length >= 2
-                                ? () => widget.onOpenPair(
-                                  context,
-                                  TeeGroup(_picked),
-                                )
-                                : null,
-                        child: const Text('See tees'),
-                      ),
-                    ],
-                  ),
-                  if (max > 2)
-                    Row(
-                      children: [
-                        TextButton.icon(
-                          key: const Key('pair-pick-all'),
-                          onPressed: () => _pickAll(countries, max),
-                          icon: const Icon(Icons.select_all),
-                          label: Text(
-                            countries.length > max
-                                ? 'First $max countries'
-                                : 'All my countries',
-                          ),
-                        ),
-                        TextButton(
-                          key: const Key('pair-clear'),
-                          onPressed: _picked.isEmpty ? null : _clear,
-                          child: const Text('Clear'),
-                        ),
-                      ],
-                    ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      for (final cc in countries)
-                        FilterChip(
-                          key: Key('pair-pick-$cc'),
-                          label: Text(
-                            _picked.contains(cc)
-                                ? '${_picked.indexOf(cc) + 1}. ${name(cc)}'
-                                : name(cc),
-                          ),
-                          selected: _picked.contains(cc),
-                          showCheckmark: false,
-                          onSelected: (_) => _toggle(cc, max),
-                        ),
-                    ],
+                  TextButton(
+                    key: const Key('pair-clear'),
+                    onPressed: _picked.isEmpty ? null : _clear,
+                    child: const Text('Clear'),
                   ),
                 ],
               ),
-    );
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final cc in countries)
+                  FilterChip(
+                    key: Key('pair-pick-$cc'),
+                    label: Text(
+                      _picked.contains(cc)
+                          ? '${_picked.indexOf(cc) + 1}. ${name(cc)}'
+                          : name(cc),
+                    ),
+                    tooltip: scope.greyedCaption(cc),
+                    selected: _picked.contains(cc),
+                    showCheckmark: false,
+                    // M260: greyed out and disabled outside the years.
+                    onSelected:
+                        scope.contains(cc) ? (_) => _toggle(cc, max) : null,
+                  ),
+              ],
+            ),
+          ],
+        );
   }
 }
 

@@ -115,17 +115,37 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     GarmentKind.tee => teeGarments,
   };
 
-  void _setKind(GarmentKind k) => setState(() {
-    if (k == _kind) return;
-    _kind = k;
-    final list = _garmentsFor(k);
-    // Keep the colour where the new garment has it, else its first.
-    _garment = list.firstWhere(
-      (g) => g.$2 == _garment.$2,
-      orElse: () => list.first,
-    );
-    if (_size != null && !k.sizes.contains(_size)) _size = null;
-  });
+  void _setKind(GarmentKind k, [List<SignatureTee>? tees, SignatureTee? tee]) =>
+      setState(() {
+        if (k == _kind) return;
+        _kind = k;
+        // M259: a layout using a face the new garment lacks falls back to the
+        // nearest preset it can print, with a one-line note.
+        if (tee != null && tees != null) {
+          final layout = _layoutFor(tee);
+          final next = k.placements.fallback(layout);
+          if (next != null && next != layout) {
+            _setLayout(tees, tee, next);
+            _view = TeeView.forLayout(next);
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              SnackBar(
+                key: const Key('tee-garment-fallback'),
+                content: Text(
+                  'The ${k.label.toLowerCase()} prints '
+                  '${next.summary.toLowerCase()} instead.',
+                ),
+              ),
+            );
+          }
+        }
+        final list = _garmentsFor(k);
+        // Keep the colour where the new garment has it, else its first.
+        _garment = list.firstWhere(
+          (g) => g.$2 == _garment.$2,
+          orElse: () => list.first,
+        );
+        if (_size != null && !k.sizes.contains(_size)) _size = null;
+      });
   late String? _packId = widget.packId ?? widget.reorder?.packId;
 
   /// A different design for the front (pack id); null prints [_packId] on
@@ -463,6 +483,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                             TeeViewSwitcher(
                               view: _viewFor(tee),
                               layout: _layoutFor(tee),
+                              kind: kind,
                               onChanged: (v) => setState(() => _view = v),
                             ),
                             const SizedBox(height: 6),
@@ -605,6 +626,8 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                 color: cs.onSurfaceVariant,
                               ),
                             ),
+                            // M257: the Tees tab's years date the stamps.
+                            if (usesTripDates(tee.pack)) const TeeYearsNote(),
                             PrintLayoutControls(
                               key: const Key('tee-layout'),
                               layout: _layoutFor(tee),
@@ -614,6 +637,8 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               // offered only where this store sells it.
                               markFreePrice: prices.markFreeSurcharge,
                               markRemovable: prices.markFreeAvailable,
+                              // M259: only what this garment can print.
+                              kind: kind,
                             ),
                             if (_kindsFor(prices).length > 1) ...[
                               const SizedBox(height: 14),
@@ -632,7 +657,8 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                     ),
                                 ],
                                 selected: {kind},
-                                onSelectionChanged: (s) => _setKind(s.first),
+                                onSelectionChanged:
+                                    (s) => _setKind(s.first, tees, tee),
                               ),
                             ],
                             const SizedBox(height: 14),
@@ -857,6 +883,45 @@ class _PairHeader extends StatelessWidget {
         ),
         country(pair.b, 'tee-pair-b'),
       ],
+    );
+  }
+}
+
+/// M257: on a stamp design's page, the years the Tees tab chose (its
+/// stamps are those years' trips), with a way back to all years.
+///
+/// M260: a passport stamps every trip — "Stamps every trip", or "Stamps
+/// every trip in 2019–2022" with the way back.
+class TeeYearsNote extends ConsumerWidget {
+  const TeeYearsNote({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final years = ref.watch(teeYearsProvider);
+    return Padding(
+      key: const Key('tee-years-note'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          const Icon(Icons.date_range, size: 18),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              years == null
+                  ? 'Stamps every trip'
+                  : 'Stamps every trip in $years',
+              key: const Key('tee-years-note-text'),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          if (years != null)
+            TextButton(
+              key: const Key('tee-years-all'),
+              onPressed: () => ref.read(teeYearsProvider.notifier).state = null,
+              child: const Text('All years'),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -11,14 +11,86 @@
 // (1500x1800 @150); no outside label, so a front-only tank's Roavvy mark is
 // the inside label (`label_inside`).
 
+import placementsFixture from './assets/garment_placements.json';
+
 export type Garment = 'tee' | 'tank' | 'rib';
+
+// ── What each garment prints (M259) ──────────────────────────────────────────
+//
+// One table, from `assets/garment_placements.json` (what Printful's catalogue
+// says, checked by scripts/check_printful_placements.mjs). The app's
+// GarmentKind is held to the same file by a Dart test.
+
+export type Face = 'front' | 'back';
+export type LabelPlacement = 'label_inside' | 'label_outside';
+/** A print area in inches, as a Printful v2 layer position. */
+export type Area = { top: number; left: number; width: number; height: number };
+
+export type GarmentPlacement = {
+  printfulProductId: number;
+  /** The faces Printful prints, front first. */
+  faces: Face[];
+  /** Each face's whole print area. */
+  areas: Partial<Record<Face, Area>>;
+  /** The label the Roavvy mark prints as when no back prints. */
+  label: LabelPlacement;
+  labelArea: Area;
+};
+
+type FixtureGarment = {
+  printfulProductId: number;
+  faces: Partial<Record<Face, { width: number; height: number }>>;
+  markLabel: string;
+  markLabelArea: { width: number; height: number };
+};
+
+function fromFixture(g: FixtureGarment): GarmentPlacement {
+  const faces = (['front', 'back'] as Face[]).filter((f) => !!g.faces[f]);
+  const areas: Partial<Record<Face, Area>> = {};
+  for (const f of faces) {
+    areas[f] = { top: 0, left: 0, width: g.faces[f]!.width, height: g.faces[f]!.height };
+  }
+  return {
+    printfulProductId: g.printfulProductId,
+    faces,
+    areas,
+    label: g.markLabel as LabelPlacement,
+    labelArea: { top: 0, left: 0, ...g.markLabelArea },
+  };
+}
+
+const fixture = placementsFixture.garments as Record<Garment, FixtureGarment>;
+
+export const GARMENT_PLACEMENTS: Record<Garment, GarmentPlacement> = {
+  tee: fromFixture(fixture.tee),
+  tank: fromFixture(fixture.tank),
+  rib: fromFixture(fixture.rib),
+};
+
+/** The faces a design prints that [garment] can't (empty when all allowed). */
+export function disallowedFaces(garment: Garment, prints: { front: boolean; back: boolean }): Face[] {
+  const allowed = GARMENT_PLACEMENTS[garment].faces;
+  return (['front', 'back'] as Face[]).filter((f) => prints[f] && !allowed.includes(f));
+}
+
+/** The 400 message for [disallowedFaces], or null when the design is fine. */
+export function facesError(garment: Garment, prints: { front: boolean; back: boolean }): string | null {
+  const bad = disallowedFaces(garment, prints);
+  if (bad.length === 0) return null;
+  const can = GARMENT_PLACEMENTS[garment].faces.join(' and ');
+  return `This ${garment} can't print on the ${bad.join(' or ')}: it prints on the ${can} only. Update the app and choose a layout again.`;
+}
 
 export const TANK_PRINTFUL_PRODUCT_ID = 857;
 /** Printful mockup styles for 857: "Women's" front / back. */
 export const TANK_MOCKUP_STYLE_FRONT = 29444;
 export const TANK_MOCKUP_STYLE_BACK = 29445;
+/** M256: "Ghost" front / back (no model) — joined into the cart's
+ * front-and-back image, like the tee's collage. */
+export const TANK_GHOST_STYLE_FRONT = 26124;
+export const TANK_GHOST_STYLE_BACK = 26125;
 /** Inside-label print area: 2"x0.75" (Printful's label_inside area). */
-export const TANK_LABEL_AREA = { top: 0, left: 0, width: 2, height: 0.75 };
+export const TANK_LABEL_AREA = GARMENT_PLACEMENTS.tank.labelArea;
 
 export const TANK_COLOURS = ["Black", "White", "Heather Gray", "Hot Pink", "Tahiti Blue", "Cancun", "Light Orange"] as const;
 export const TANK_SIZES = ["XS", "S", "M", "L", "XL", "2XL"] as const;
@@ -193,8 +265,39 @@ export const RIB_PRINTFUL_PRODUCT_ID = 780;
 /** Printful mockup styles for 780: "Women's" front / back. */
 export const RIB_MOCKUP_STYLE_FRONT = 22786;
 export const RIB_MOCKUP_STYLE_BACK = 22787;
+/** M256: "Ghost" front / back (no model), joined for the cart. */
+export const RIB_GHOST_STYLE_FRONT = 22781;
+export const RIB_GHOST_STYLE_BACK = 22782;
+
+/** M256: a tank's ghost front / back styles; null for the tee (its collage
+ * style is one image already). */
+export function ghostStyles(garment: Garment): { front: number; back: number } | null {
+  if (garment === 'tank') return { front: TANK_GHOST_STYLE_FRONT, back: TANK_GHOST_STYLE_BACK };
+  if (garment === 'rib') return { front: RIB_GHOST_STYLE_FRONT, back: RIB_GHOST_STYLE_BACK };
+  return null;
+}
+
+/** The tee's "Collage (Front and Back)" mockup style (one image). */
+export const TEE_COLLAGE_STYLE = 24458;
+
+/**
+ * M259: the mockup styles to request for a design printing [prints]. A tank
+ * asks only for the ghost view of each face that prints — front only, back
+ * only, or both (joined by the webhook) — so the cart never shows a blank
+ * side. The tee keeps its one-image collage style.
+ */
+export function mockupStyleIds(garment: Garment, prints: { front: boolean; back: boolean }): number[] {
+  const styles = ghostStyles(garment);
+  if (!styles) return [TEE_COLLAGE_STYLE];
+  const ids = [
+    ...(prints.front ? [styles.front] : []),
+    ...(prints.back ? [styles.back] : []),
+  ];
+  return ids.length > 0 ? ids : [styles.front];
+}
+
 /** The rib tank's front / back print area, in inches. */
-export const RIB_PRINT_AREA = { top: 0, left: 0, width: 7, height: 8 };
+export const RIB_PRINT_AREA = GARMENT_PLACEMENTS.rib.areas.front!;
 
 export const RIB_COLOURS = ["Black", "White", "Navy", "Baby Blue", "Pink", "Athletic Heather"] as const;
 export const RIB_SIZES = ["XS", "S", "M", "L", "XL", "2XL"] as const;
