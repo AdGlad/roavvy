@@ -21,7 +21,8 @@ describe('buildMockupPlacements', () => {
   it('includes front and back together (front + back / crest combinations)', () => {
     const p = buildMockupPlacements(front, back, 'front', true);
     expect(p.map((x) => x.placement)).toEqual(['front', 'back']);
-    expect(p[1].layers).toEqual([{ type: 'file', url: back }]);
+    // M259: the back is laid over the whole back area explicitly.
+    expect(p[1].layers).toEqual([{ type: 'file', url: back, position: FULL_PRINT_AREA }]);
   });
 
   it('back only', () => {

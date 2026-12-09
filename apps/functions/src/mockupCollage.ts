@@ -29,6 +29,22 @@ export function frontAndBack(
 }
 
 /**
+ * M259: [sides] with any face the design doesn't print dropped, so the cart
+ * never joins a blank side. When neither face is known to print (an older
+ * config), [sides] is returned unchanged.
+ */
+export function printedSides(
+  sides: { front: string | null; back: string | null },
+  prints: { front: boolean; back: boolean },
+): { front: string | null; back: string | null } {
+  if (!prints.front && !prints.back) return sides;
+  return {
+    front: prints.front ? sides.front : null,
+    back: prints.back ? sides.back : null,
+  };
+}
+
+/**
  * Joins [front] and [back] (PNG bytes) the way Printful's tee collage is laid
  * out: a square, transparent [size]² image with the back view top-left and
  * the front view bottom-right, overlapping it, each at [scale] of the
