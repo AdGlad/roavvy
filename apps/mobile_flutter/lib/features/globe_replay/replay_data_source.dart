@@ -106,6 +106,9 @@ abstract interface class ReplayDataSource implements Listenable {
 
   /// Returns and removes the next event. Returns null if [hasNextEvent] is false.
   ReplayEvent? dequeue();
+
+  /// M254: country arrivals queued and not yet dequeued.
+  int get queuedLegCount;
 }
 
 // ── HistoricalReplayDataSource ─────────────────────────────────────────────────
@@ -124,6 +127,9 @@ class HistoricalReplayDataSource extends ChangeNotifier
   }
 
   final Queue<ReplayEvent> _queue = Queue();
+
+  @override
+  int get queuedLegCount => _queue.whereType<CountryDiscoveredEvent>().length;
 
   void _buildQueue(TravelReplayScript script) {
     int? lastYear;

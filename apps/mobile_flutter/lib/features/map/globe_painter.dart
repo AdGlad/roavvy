@@ -8,6 +8,7 @@ import 'country_centroids.dart';
 import 'country_visual_state.dart';
 import 'globe_photo_heatmap.dart';
 import 'globe_projection.dart';
+import 'globe_simplify.dart';
 import 'photo_heatmap_layer.dart';
 
 // ── Colour constants (mirror country_polygon_layer.dart — ADR-116) ─────────────
@@ -152,6 +153,10 @@ const _kCloudCycleMs = 40 * 60 * 1000; // 40 minutes
 /// 7. Optional highlight halo on [highlightedCode] (celebration — ADR-123).
 /// 8. Heritage/challenge site markers, drawn last so they stay legible.
 class GlobePainter extends CustomPainter {
+  /// M258: draw simplified outlines (on). A switch for benchmarks only.
+  @visibleForTesting
+  static bool simplifyOutlines = true;
+
   const GlobePainter({
     required this.polygons,
     required this.visualStates,
@@ -271,6 +276,11 @@ class GlobePainter extends CustomPainter {
     // 3. Country polygons — back-face culled. Centroids, antimeridian splits
     // and unit vectors depend only on the (identity-stable) geometry, so they
     // are computed once per polygon and cached.
+    //
+    // M258: countries never overlap, so every country of one fill/border
+    // colour pair goes into ONE path, drawn once — about a dozen draw calls a
+    // frame instead of two per visible country (thousands).
+    final batches = <(Color, Color), Path>{};
     for (final poly in polygons) {
       if (_kSuppressed.contains(poly.isoCode)) continue;
       if (poly.vertices.isEmpty) continue;
@@ -293,15 +303,33 @@ class GlobePainter extends CustomPainter {
       // Each CountryPolygon has one contiguous ring; split at antimeridian.
       var unitRings = _unitRingsCache[poly];
       if (unitRings == null) {
+        // M258: a simplified outline (~11× fewer vertices) — the lookup
+        // geodata is far finer than a globe can show, and every vertex is
+        // re-projected every frame.
         unitRings = [
-          for (final ring in projection.splitAtAntimeridian(poly.vertices))
+          for (final ring in projection.splitAtAntimeridian(
+            simplifyOutlines ? drawRing(poly.vertices) : poly.vertices,
+          ))
             [for (final v in ring) GlobeProjection.unitVector(v.$1, v.$2)],
         ];
         _unitRingsCache[poly] = unitRings;
       }
+      final batch = batches.putIfAbsent((fillColor, borderColor), Path.new);
       for (final ring in unitRings) {
-        _paintRing(canvas, size, ring, fillColor, borderColor);
+        _addRing(batch, size, ring);
       }
+    }
+    for (final MapEntry(key: (fill, border), value: path) in batches.entries) {
+      canvas.drawPath(path, Paint()..color = fill);
+    }
+    for (final MapEntry(key: (_, border), value: path) in batches.entries) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = border
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _kStrokeWidth,
+      );
     }
 
     // 4. Atmosphere rim.
@@ -538,17 +566,10 @@ class GlobePainter extends CustomPainter {
     }
   }
 
-  void _paintRing(
-    ui.Canvas canvas,
-    ui.Size size,
-    List<(double, double, double)> ring,
-    Color fill,
-    Color border,
-  ) {
+  /// Appends [ring]'s visible part to [path] (M258: batched per colour).
+  void _addRing(Path path, ui.Size size, List<(double, double, double)> ring) {
     if (ring.length < 3) return;
 
-    Offset? firstVisible;
-    final path = Path();
     bool started = false;
 
     for (final vertex in ring) {
@@ -563,23 +584,12 @@ class GlobePainter extends CustomPainter {
       }
       if (!started) {
         path.moveTo(pt.dx, pt.dy);
-        firstVisible ??= pt;
         started = true;
       } else {
         path.lineTo(pt.dx, pt.dy);
       }
     }
     if (started) path.close();
-    if (firstVisible == null) return;
-
-    canvas.drawPath(path, Paint()..color = fill);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = border
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _kStrokeWidth,
-    );
   }
 
   Color _fillColor(String isoCode, CountryVisualState state) => switch (state) {

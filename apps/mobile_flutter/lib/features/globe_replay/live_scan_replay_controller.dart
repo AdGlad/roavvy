@@ -82,7 +82,9 @@ class LiveScanReplayController extends ChangeNotifier {
   int processedCount = 0;
 
   /// Approximate number of [CountryDiscoveredEvent]s waiting in the queue.
-  int get queuedLegCount => _pendingLegCount;
+  /// Arrivals still waiting to be presented (M254: read from the source;
+  /// the old counter was never incremented, so the badge never showed).
+  int get queuedLegCount => dataSource.queuedLegCount;
 
   /// Live-accumulated GPS points for the overlay's heat map (M182 T5) — one
   /// per non-null leg endpoint as [CountryDiscoveredEvent]s arrive. A coarser
@@ -111,7 +113,7 @@ class LiveScanReplayController extends ChangeNotifier {
   TravelLeg? _activeLeg;
   final List<TravelLeg> _completedLegs = [];
   List<ReplayOverlayEvent> _pendingOverlayEvents = [];
-  int _pendingLegCount = 0;
+  bool _skipping = false;
   bool _scanComplete = false;
   bool _disposed = false;
 
@@ -147,6 +149,85 @@ class LiveScanReplayController extends ChangeNotifier {
     _processNextEvent();
   }
 
+  /// M254: skips the presentation. Every arrival already found — and every
+  /// one still to come — lands on the globe at once, with no flights or
+  /// celebrations, and the controller completes when the scan does. Photo
+  /// processing is untouched: this only changes what is drawn.
+  void skipToEnd() {
+    if (_disposed || _skipping) return;
+    _skipping = true;
+    _phaseCtrl?.stop();
+    _phaseCtrl?.dispose();
+    _phaseCtrl = null;
+    activeYearBanner = null;
+    currentOverlayEvents = const [];
+    currentOverlayEventIndex = 0;
+    flagRevealProgress = 0.0;
+    flagFlightProgress = 0.0;
+    arcProgress = 1.0;
+    pulseValue = 0.0;
+    final active = _activeLeg;
+    if (active != null) {
+      _completedLegs.add(active);
+      _collect(active.toCode);
+      _activeLeg = null;
+      currentLegIndex++;
+    }
+    _drainSkipping();
+  }
+
+  /// Whether the presentation was skipped ([skipToEnd]).
+  bool get skipped => _skipping;
+
+  void _collect(String code) {
+    if (!collectedCodes.contains(code)) {
+      collectedCodes = [...collectedCodes, code];
+    }
+  }
+
+  /// Consumes queued events without animation (a loop, not recursion, so a
+  /// long history can't overflow the stack).
+  void _drainSkipping() {
+    while (!_disposed) {
+      final event = dataSource.dequeue();
+      if (event == null) {
+        if (dataSource.isExhausted || _scanComplete) {
+          _complete();
+        } else {
+          liveState = LiveScanReplayState.waitingForEvents;
+          phase = ReplayPhase.idle;
+          notifyListeners();
+        }
+        return;
+      }
+      switch (event) {
+        case CountryDiscoveredEvent e:
+          final leg = TravelLeg(
+            fromCode: e.fromCode,
+            toCode: e.toCode,
+            date: e.date,
+            fromLat: e.fromLat,
+            fromLng: e.fromLng,
+            toLat: e.toLat,
+            toLng: e.toLng,
+            isFirstVisit: e.isFirstVisit,
+          );
+          _completedLegs.add(leg);
+          _collect(e.fromCode);
+          _collect(e.toCode);
+          currentLegIndex++;
+        case ScanProgressUpdatedEvent e:
+          processedCount = e.processedCount;
+        case ScanCompletedEvent _:
+          _scanComplete = true;
+        case YearStartedEvent _ ||
+            HeritageSiteDiscoveredEvent _ ||
+            AchievementUnlockedEvent _:
+          break; // the result panel and summary carry these
+      }
+    }
+  }
+
   void stop() {
     _phaseCtrl?.stop();
     _phaseCtrl?.dispose();
@@ -162,7 +243,11 @@ class LiveScanReplayController extends ChangeNotifier {
 
   void _onDataSourceUpdate() {
     if (liveState == LiveScanReplayState.waitingForEvents) {
-      _processNextEvent();
+      if (_skipping) {
+        _drainSkipping();
+      } else {
+        _processNextEvent();
+      }
     }
   }
 
@@ -184,7 +269,6 @@ class LiveScanReplayController extends ChangeNotifier {
       case YearStartedEvent e:
         _showYearBanner(e.year);
       case CountryDiscoveredEvent e:
-        _pendingLegCount = (_pendingLegCount - 1).clamp(0, 9999);
         // M182 T5: accumulate leg endpoints for the overlay heat map.
         var heatPointAdded = false;
         if (e.fromLat != null && e.fromLng != null) {
@@ -244,7 +328,8 @@ class LiveScanReplayController extends ChangeNotifier {
     phase = ReplayPhase.hold; // reuse hold phase visuals for year banner
     notifyListeners();
 
-    final ctrl = _makeCtrl(const Duration(milliseconds: _kYearBannerMs));
+    // M254: a quick year change when arrivals are queuing.
+    final ctrl = _makeCtrl(_celebration(_kYearBannerMs));
     _phaseCtrl = ctrl;
     ctrl.addStatusListener((s) {
       if (s == AnimationStatus.completed) {
@@ -419,11 +504,24 @@ class LiveScanReplayController extends ChangeNotifier {
 
   void _afterHold(List<ReplayOverlayEvent> overlays) {
     if (_activeLeg?.isFirstVisit == true) {
+      if (reducedMotion) {
+        // M254: no pop-and-fly under reduced motion; the flag joins the row.
+        final code = _activeLeg?.toCode;
+        if (code != null) _collect(code);
+        notifyListeners();
+        _proceedToOverlays(overlays);
+        return;
+      }
       _runFlagReveal(overlays);
     } else {
       _proceedToOverlays(overlays);
     }
   }
+
+  /// M254: a celebration's length — shortened when arrivals are queuing, so
+  /// closely spaced discoveries on a long history don't stack up.
+  Duration _celebration(int fullMs) =>
+      Duration(milliseconds: _busy ? fullMs ~/ 2 : fullMs);
 
   void _runFlagReveal(List<ReplayOverlayEvent> overlays) {
     if (_disposed) return;
@@ -431,7 +529,7 @@ class LiveScanReplayController extends ChangeNotifier {
     flagRevealProgress = 0.0;
     _callAudio('discovery');
     notifyListeners();
-    final ctrl = _makeCtrl(const Duration(milliseconds: 1500));
+    final ctrl = _makeCtrl(_celebration(1500));
     _phaseCtrl = ctrl;
     ctrl.addListener(() {
       flagRevealProgress = ctrl.value;
@@ -449,7 +547,7 @@ class LiveScanReplayController extends ChangeNotifier {
     flagFlightProgress = 0.0;
     _callAudio('collection');
     notifyListeners();
-    final ctrl = _makeCtrl(const Duration(milliseconds: 1000));
+    final ctrl = _makeCtrl(_celebration(1000));
     _phaseCtrl = ctrl;
     ctrl.addListener(() {
       flagFlightProgress = ctrl.value;
@@ -482,7 +580,7 @@ class LiveScanReplayController extends ChangeNotifier {
 
   void _runOverlay() {
     if (_disposed) return;
-    final ctrl = _makeCtrl(const Duration(milliseconds: 1600));
+    final ctrl = _makeCtrl(_celebration(1600));
     _phaseCtrl = ctrl;
     phase = ReplayPhase.overlay;
     overlayProgress = 0.0;
@@ -532,16 +630,34 @@ class LiveScanReplayController extends ChangeNotifier {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
+  /// M254: more arrivals waiting than the globe can show at full pace. The
+  /// presentation then trims holds and celebrations so the traveller still
+  /// sees where they went instead of watching a growing queue.
+  bool get _busy => dataSource.queuedLegCount > kBusyBacklog;
+
+  /// Arrivals waiting before the presentation compresses itself.
+  static const kBusyBacklog = 6;
+
+  /// Base hold on a first visit when the presentation has caught up: long
+  /// enough to see the country light up before the camera moves on.
+  static const kFirstVisitHoldMs = 600;
+
   LegPacing _pacingFor(TravelLeg leg) {
     final dist = ReplayPacingRules.legArcDistance(leg);
+    final busy = _busy;
     return LegPacing(
-      departureSettleMs: _kDepartureSettleMs,
-      departureHoldMs: _kDepartureHoldMs,
+      departureSettleMs: busy ? 450 : _kDepartureSettleMs,
+      departureHoldMs: busy ? 80 : _kDepartureHoldMs,
       flightMs: TravelReplayScriptBuilder.legDurationMs(
         (currentLegIndex + 1).clamp(1, 100),
       ),
       pulseMs: _kPulseMs,
-      holdMs: _kHoldMs,
+      holdMs:
+          busy
+              ? 60
+              : leg.isFirstVisit
+              ? kFirstVisitHoldMs
+              : _kHoldMs,
       peakScale: ReplayPacingRules.peakScaleForArc(dist),
       scaleDipAmount: ReplayPacingRules.scaleDipForArc(dist),
     );

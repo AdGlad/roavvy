@@ -71,6 +71,20 @@ class LiveScanReplayDataSource extends ChangeNotifier
     notifyListeners();
   }
 
+  /// M254: legs (country arrivals) waiting to be presented — the
+  /// presentation backlog the globe paces itself against.
+  @override
+  int get queuedLegCount {
+    var n = 0;
+    for (final e in _queue) {
+      if (e is CountryDiscoveredEvent) n++;
+    }
+    return n;
+  }
+
+  /// M254: whether the scan has finished sending events (every photo is in).
+  bool get scanComplete => _scanComplete;
+
   @override
   bool get hasNextEvent => _queue.isNotEmpty;
 

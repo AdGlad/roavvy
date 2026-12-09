@@ -18,6 +18,8 @@ import 'replay_data_source.dart';
 import 'package:confetti/confetti.dart';
 
 import '../../core/flag_colours.dart';
+import '../../core/globe_overlay.dart';
+import 'journey_result.dart';
 import 'country_discovery_overlay.dart';
 import 'replay_overlay_widgets.dart';
 import '../commerce_entry/commerce_entry.dart';
@@ -87,6 +89,23 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
   double _speedMultiplier = 1.0;
   bool _scanCompleteCalled = false;
 
+  // ── Finale (M254) ───────────────────────────────────────────────────────────
+  // After the last arrival the globe settles and the flight paths fade out,
+  // leaving the visited countries highlighted; then the scan's result (or the
+  // replay's panel) appears.
+  late final AnimationController _finaleCtrl;
+  bool _finaleStarted = false;
+
+  /// Replay only: the result panel is showing.
+  bool _showReplayResult = false;
+
+  // Live legs as one stable list, rebuilt only when a leg changes (M254: was
+  // rebuilt — and its painter script with it — on every animation frame).
+  List<TravelLeg> _legsCache = const [];
+  int _legsCacheIndex = -1;
+  TravelLeg? _legsCacheActive;
+  TravelReplayScript? _liveScriptCache;
+
   // ── Heat map snapshot (M182 T5) ─────────────────────────────────────────────
   // A stable list reference across per-frame rebuilds, only replaced when
   // _liveCtrl.heatPointsVersion actually changes — see
@@ -137,6 +156,14 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
       duration: const Duration(milliseconds: 600),
     );
 
+    _finaleCtrl = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: reduceMotion ? 300 : 1400),
+    )..addListener(_writeGlobeFrame);
+    _finaleCtrl.addStatusListener((s) {
+      if (s == AnimationStatus.completed) _onFinaleDone();
+    });
+
     if (_isLiveMode) {
       _liveCtrl = LiveScanReplayController(
         dataSource: widget.dataSource!,
@@ -144,8 +171,9 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
         initialCollectedCodes: widget.initialCollectedCodes,
       );
       _liveCtrl!.reducedMotion = reduceMotion;
-      _liveCtrl!.speedMultiplier =
-          3.0; // scan replay runs at 3× to keep pace with detection
+      // M254/M258: 2.6× (3× rushed every leg, 2× felt slow). The controller
+      // also compresses itself when arrivals queue up.
+      _liveCtrl!.speedMultiplier = 2.6;
       _liveCtrl!.audioController = _audioCtrl;
       _liveCtrl!.addListener(_onControllerUpdate);
     } else {
@@ -180,6 +208,7 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
       _ctrl!.dispose();
     }
     _audioCtrl.dispose();
+    _finaleCtrl.dispose();
     _heritagePulseCtrl.dispose();
     _confettiCtrl.dispose();
     // Clear the main globe frame so GlobeMapWidget returns to normal state.
@@ -189,11 +218,46 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // M254: the app's (or iOS's) reduced-motion setting, not just the
+    // platform flag read once at start.
+    final reduce =
+        MediaQuery.maybeDisableAnimationsOf(context) == true ||
+        WidgetsBinding
+            .instance
+            .platformDispatcher
+            .accessibilityFeatures
+            .reduceMotion;
+    _liveCtrl?.reducedMotion = reduce;
+    _ctrl?.reducedMotion = reduce;
+  }
+
+  /// M254: the scan's presentation was skipped (from the scan's controls).
+  void _skipToEnd() {
+    _audioCtrl.stopAll();
+    if (_isLiveMode) {
+      _liveCtrl!.skipToEnd();
+    } else {
+      _ctrl!.skipToEnd();
+    }
+  }
+
+  void _onFinaleDone() {
+    if (!mounted || _scanCompleteCalled) return;
+    _scanCompleteCalled = true;
+    if (widget.onScanComplete != null) {
+      widget.onScanComplete!.call();
+    } else if (widget.embedded && !_isLiveMode) {
+      setState(() => _showReplayResult = true);
+    }
+  }
+
   // ── Embedded: drive main globe frame ─────────────────────────────────────
 
   void _writeGlobeFrame() {
     if (!widget.embedded || !mounted) return;
-    final isDone = _phase == ReplayPhase.done;
     final painterScript = _isLiveMode ? _liveScript : widget.script!;
     ref.read(replayGlobeFrameProvider.notifier).state = ReplayGlobeFrame(
       projection: _projection,
@@ -204,11 +268,14 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
         currentLegIndex: _currentLegIndex,
         arcProgress: _arcProgress,
         pulseValue: _pulseValue,
+        trailOpacity: 1.0 - _finaleCtrl.value,
       ),
       highlightedCode: _currentArrivalCode(),
       pulseValue: _pulseValue,
       heritageSiteCoords: _heritageSiteCoords,
-      opacity: isDone ? 0.15 : 1.0,
+      // M254: the finished globe stays bright, countries highlighted (it
+      // was dimmed to 15%).
+      opacity: 1.0,
       // M182 T5: only live scans accumulate heat points; historical replay
       // stays empty (no heat shown), matching prior behaviour for that path.
       photoLocations: _isLiveMode ? _currentHeatPoints : const [],
@@ -216,12 +283,13 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
   }
 
   void _onControllerUpdate() {
-    if (!_scanCompleteCalled &&
-        _phase == ReplayPhase.done &&
-        widget.onScanComplete != null) {
-      _scanCompleteCalled = true;
+    // M254: the last arrival → the finale (settle, fade the paths), then the
+    // result. Replaces the immediate hand-off that cut straight away.
+    if (!_finaleStarted && _phase == ReplayPhase.done) {
+      _finaleStarted = true;
+      _audioCtrl.stopAll();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onScanComplete!.call();
+        if (mounted) _finaleCtrl.forward();
       });
     }
     // Drive the main globe with the current frame when embedded.
@@ -243,8 +311,35 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
       }
     }
     _lastPhaseWasFlagFlight = _phase == ReplayPhase.flagFlight;
-    if (mounted) setState(() {});
+    // M258: the globe already has this frame (above). The overlay's own UI —
+    // flag row, labels, badges — only changes with the phase, the leg, the
+    // flags or a progress-driven overlay; skip rebuilding it on the many
+    // camera-only ticks of a flight.
+    final sig = _uiSignature();
+    if (mounted &&
+        (!widget.embedded || sig != _lastUiSignature || _progressDrivenPhase)) {
+      _lastUiSignature = sig;
+      setState(() {});
+    }
   }
+
+  Object? _lastUiSignature;
+
+  /// Phases whose UI animates with the controller's progress values.
+  bool get _progressDrivenPhase =>
+      _phase == ReplayPhase.flagReveal ||
+      _phase == ReplayPhase.flagFlight ||
+      _phase == ReplayPhase.overlay;
+
+  Object _uiSignature() => Object.hash(
+    _phase,
+    _currentLegIndex,
+    _collectedCodes.length,
+    _slotPulseTrigger,
+    _isLiveMode ? _liveCtrl!.activeYearBanner : null,
+    _isLiveMode ? _liveCtrl!.queuedLegCount : null,
+    _isLiveMode ? _liveCtrl!.activeLeg : _currentLeg,
+  );
 
   bool _lastPhaseWasFlagFlight = false;
 
@@ -312,8 +407,19 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
   /// All legs known so far (historical: all legs; live: completed + active).
   List<TravelLeg> get _currentLegs {
     if (_isLiveMode) {
-      final active = _liveCtrl!.activeLeg;
-      return [..._liveCtrl!.completedLegs, if (active != null) active];
+      final ctrl = _liveCtrl!;
+      final active = ctrl.activeLeg;
+      if (ctrl.currentLegIndex != _legsCacheIndex ||
+          !identical(active, _legsCacheActive)) {
+        _legsCache = List.unmodifiable([
+          ...ctrl.completedLegs,
+          if (active != null) active,
+        ]);
+        _legsCacheIndex = ctrl.currentLegIndex;
+        _legsCacheActive = active;
+        _liveScriptCache = null;
+      }
+      return _legsCache;
     }
     return widget.script!.legs;
   }
@@ -329,7 +435,24 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
 
   // ── Visual state helpers ────────────────────────────────────────────────────
 
+  // M258: the highlight map only changes with the leg and phase — cached,
+  // not rebuilt on every animation frame.
+  Map<String, CountryVisualState> _visualStatesCache = const {};
+  Object? _visualStatesKey;
+
   Map<String, CountryVisualState> _buildReplayVisualStates() {
+    final key = Object.hash(
+      _currentLegIndex,
+      _phase,
+      _currentLegs.length,
+      identical(_currentLegs, _legsCache) ? _legsCacheActive : null,
+    );
+    if (key == _visualStatesKey) return _visualStatesCache;
+    _visualStatesKey = key;
+    return _visualStatesCache = _computeReplayVisualStates();
+  }
+
+  Map<String, CountryVisualState> _computeReplayVisualStates() {
     final result = <String, CountryVisualState>{};
     final legs = _currentLegs;
     final cur = _currentLegIndex;
@@ -375,8 +498,9 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
   /// Builds a virtual [TravelReplayScript] from current legs for
   /// [GlobeReplayPainter] in live mode.
   TravelReplayScript get _liveScript {
-    return TravelReplayScript(
-      legs: _currentLegs,
+    final legs = _currentLegs;
+    return _liveScriptCache ??= TravelReplayScript(
+      legs: legs,
       mode: TravelReplayMode.allTime,
       label: '',
     );
@@ -386,6 +510,21 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
   Widget build(BuildContext context) {
     final polygons = ref.watch(polygonsProvider);
     ref.watch(countryVisualStatesProvider);
+    // M254: the scan's controls live on its route above this overlay; they
+    // skip the presentation and mute the sound through these providers.
+    ref.listen<bool>(
+      globeOverlayProvider.select((s) => s.presentationSkipped),
+      (_, skipped) {
+        if (skipped) _skipToEnd();
+      },
+    );
+    ref.listen<bool>(globeAudioMutedProvider, (_, muted) {
+      setState(() {
+        _isMuted = muted;
+        _audioCtrl.isMuted = muted;
+        if (muted) _audioCtrl.stopAll();
+      });
+    });
 
     final isDone = _phase == ReplayPhase.done;
     final isOverlay =
@@ -411,7 +550,7 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
           // Globe + replay arc — non-embedded (full-screen route) only.
           Positioned.fill(
             child: AnimatedOpacity(
-              opacity: isDone ? 0.15 : 1.0,
+              opacity: 1.0,
               duration: const Duration(milliseconds: 600),
               curve: Curves.easeInQuad,
               child: CustomPaint(
@@ -433,6 +572,7 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
                     currentLegIndex: _currentLegIndex,
                     arcProgress: _arcProgress,
                     pulseValue: _pulseValue,
+                    trailOpacity: 1.0 - _finaleCtrl.value,
                   ),
                 ),
               ),
@@ -450,54 +590,88 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _isLiveMode
-                          ? 'Scanning your travels…'
-                          : widget.script!.label,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
+                    child: Padding(
+                      // M254: room for the scan's Skip / Stop / mute, drawn
+                      // top-right by the scan's route above this overlay.
+                      padding: EdgeInsets.only(
+                        right: _isLiveMode && !isDone ? 170 : 0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _isLiveMode
+                                ? (isDone
+                                    ? 'Your travels'
+                                    : 'Scanning your travels…')
+                                : widget.script!.label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          // M254: journey stats stay visible all scan long.
+                          if (_isLiveMode)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 6),
+                              child: ScanStatsStrip(),
+                            ),
+                        ],
                       ),
                     ),
                   ),
-                  _LegCounter(
-                    current: _currentLegIndex,
-                    total: _isLiveMode ? null : currentLegs.length,
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      _isMuted
-                          ? Icons.volume_off_rounded
-                          : Icons.volume_up_rounded,
-                      color: Colors.white,
+                  // The scan's own controls sit on its route above this
+                  // overlay (which can't take taps during a scan).
+                  if (!_isLiveMode) ...[
+                    _LegCounter(
+                      current: _currentLegIndex,
+                      total: currentLegs.length,
                     ),
-                    tooltip: _isMuted ? 'Unmute' : 'Mute',
-                    onPressed: () {
-                      setState(() {
-                        _isMuted = !_isMuted;
-                        _audioCtrl.isMuted = _isMuted;
-                        if (_isMuted) _audioCtrl.stopAll();
-                      });
-                    },
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white),
-                    tooltip: 'Stop replay',
-                    onPressed: () {
-                      if (_isLiveMode) {
-                        _liveCtrl!.stop();
-                      } else {
-                        _ctrl!.stop();
-                      }
-                      _audioCtrl.stopAll();
-                      if (widget.embedded) {
-                        widget.onClose?.call();
-                      } else {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
+                    if (!isDone)
+                      TextButton(
+                        key: const Key('replay-skip'),
+                        onPressed: _skipToEnd,
+                        child: const Text(
+                          'Skip',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    IconButton(
+                      icon: Icon(
+                        _isMuted
+                            ? Icons.volume_off_rounded
+                            : Icons.volume_up_rounded,
+                        color: Colors.white,
+                      ),
+                      tooltip: _isMuted ? 'Unmute' : 'Mute',
+                      onPressed: () {
+                        setState(() {
+                          _isMuted = !_isMuted;
+                          _audioCtrl.isMuted = _isMuted;
+                          if (_isMuted) _audioCtrl.stopAll();
+                        });
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white),
+                      tooltip: 'Stop replay',
+                      onPressed: () {
+                        if (_isLiveMode) {
+                          _liveCtrl!.stop();
+                        } else {
+                          _ctrl!.stop();
+                        }
+                        _audioCtrl.stopAll();
+                        if (widget.embedded) {
+                          widget.onClose?.call();
+                        } else {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -505,7 +679,8 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
         ),
 
         // Bottom: flag list + leg label + speed selector (hidden in live mode).
-        if (!isDone)
+        // M254: at the end the flag row stays, with the result below it.
+        if (!_showReplayResult)
           Positioned(
             bottom: 0,
             left: 0,
@@ -518,7 +693,7 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Speed selector — historical mode only.
-                    if (!_isLiveMode)
+                    if (!_isLiveMode && !isDone)
                       _SpeedSelector(
                         value: _speedMultiplier,
                         onChanged: (v) {
@@ -528,13 +703,13 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
                           });
                         },
                       ),
-                    if (!_isLiveMode) const SizedBox(height: 6),
+                    if (!_isLiveMode && !isDone) const SizedBox(height: 6),
                     if (collectedCodes.isNotEmpty)
                       _CollectedFlagRow(
                         countryCodes: collectedCodes,
                         slotPulseTrigger: _slotPulseTrigger,
                       ),
-                    if (!isOverlay && _currentLeg != null)
+                    if (!isDone && !isOverlay && _currentLeg != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: _LegLabel(leg: _currentLeg!, phase: _phase),
@@ -568,24 +743,38 @@ class _GlobeReplayWidgetState extends ConsumerState<GlobeReplayWidget>
             ),
           ),
 
-        // Live-mode: "Scanning live…" chip when waiting for events.
-        if (_isLiveMode &&
-            _liveCtrl!.liveState == LiveScanReplayState.waitingForEvents)
+        // M254: the replay's ending — the flag row and the result panel.
+        if (_showReplayResult)
           Positioned(
-            top: 80,
             left: 0,
             right: 0,
-            child: Center(
-              child: _ScanningLiveChip(
-                processedCount: _liveCtrl!.processedCount,
-              ),
+            bottom: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (collectedCodes.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _CollectedFlagRow(
+                      countryCodes: collectedCodes,
+                      slotPulseTrigger: _slotPulseTrigger,
+                    ),
+                  ),
+                JourneyResultPanel(
+                  result: JourneyResult(
+                    kind: JourneyResultKind.replay,
+                    totalCodes: collectedCodes,
+                  ),
+                  onDismiss: () => widget.onClose?.call(),
+                ),
+              ],
             ),
           ),
 
         // Live-mode: queue depth badge.
-        if (_isLiveMode && _liveCtrl!.queuedLegCount >= 2)
+        if (_isLiveMode && !isDone && _liveCtrl!.queuedLegCount >= 2)
           Positioned(
-            top: 80,
+            top: 132,
             right: 16,
             child: _QueueDepthBadge(count: _liveCtrl!.queuedLegCount),
           ),
@@ -882,43 +1071,6 @@ class _CollectedFlagRow extends StatelessWidget {
 
 // ── Live-mode-only widgets ─────────────────────────────────────────────────────
 
-/// Pulsing "Scanning live… N photos" pill shown when waiting for events.
-class _ScanningLiveChip extends StatelessWidget {
-  const _ScanningLiveChip({required this.processedCount});
-  final int processedCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.black87,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.6)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(
-            width: 10,
-            height: 10,
-            child: CircularProgressIndicator(
-              strokeWidth: 1.5,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.amber),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'Scanning… $processedCount photos',
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Subtle badge showing how many country legs are queued.
 class _QueueDepthBadge extends StatelessWidget {
   const _QueueDepthBadge({required this.count});
   final int count;
