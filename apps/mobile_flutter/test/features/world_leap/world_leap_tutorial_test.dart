@@ -107,6 +107,98 @@ void main() {
     });
   });
 
+  // M262: the shell keeps every tab mounted (IndexedStack) and marks the
+  // visible one with TickerMode(enabled: true). The lobby is built at launch
+  // and right after sign-up, so the tutorial must wait for the Play tab to
+  // be opened, not pop up over the Map's "Scan now" page.
+  group('M262: tutorial waits for the Play tab to be opened', () {
+    Future<ValueNotifier<bool>> pumpHiddenTab(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final selected = ValueNotifier(false);
+      addTearDown(selected.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ValueListenableBuilder<bool>(
+            valueListenable: selected,
+            builder:
+                (_, isSelected, __) => IndexedStack(
+                  index: isSelected ? 1 : 0,
+                  children: [
+                    TickerMode(
+                      enabled: !isSelected,
+                      child: const Text('Scan now'),
+                    ),
+                    TickerMode(
+                      enabled: isSelected,
+                      child: const WorldLeapLobbyScreen(),
+                    ),
+                  ],
+                ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      return selected;
+    }
+
+    testWidgets('not shown while the Play tab is mounted but hidden', (
+      tester,
+    ) async {
+      await pumpHiddenTab(tester);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        find.textContaining('Drag on the highlighted country'),
+        findsNothing,
+      );
+      expect(await hasSeenWorldLeapTutorial(), isFalse);
+    });
+
+    testWidgets('shown the first time the Play tab is opened', (tester) async {
+      final selected = await pumpHiddenTab(tester);
+
+      selected.value = true;
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        find.textContaining('Drag on the highlighted country'),
+        findsOneWidget,
+      );
+      expect(await hasSeenWorldLeapTutorial(), isTrue);
+    });
+
+    testWidgets('not shown again on a later visit', (tester) async {
+      final selected = await pumpHiddenTab(tester);
+      selected.value = true;
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      Navigator.of(
+        tester.element(find.textContaining('Drag on the highlighted country')),
+      ).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      selected.value = false;
+      await tester.pump();
+      selected.value = true;
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        find.textContaining('Drag on the highlighted country'),
+        findsNothing,
+      );
+    });
+  });
+
   group('hasSeenWorldLeapTutorial / showWorldLeapTutorial', () {
     testWidgets('marks the tutorial as seen once opened', (tester) async {
       SharedPreferences.setMockInitialValues({});

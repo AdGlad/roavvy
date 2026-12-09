@@ -4,6 +4,7 @@
 // The actual game (WorldLeapScreen) is pushed as a route only when the
 // user taps Play, so the controller is never created until then.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -23,9 +24,34 @@ class _WorldLeapLobbyScreenState extends State<WorldLeapLobbyScreen> {
   // the controller is constructed with the right behaviour from the start.
   bool _beginnerMode = false;
 
+  // M262: the shell keeps every tab mounted in an IndexedStack, so this
+  // screen is built at launch (and right after sign-up) even though the
+  // player hasn't opened Play. The shell marks the visible tab with
+  // TickerMode(enabled: true); the tutorial waits for that, so it first
+  // appears when the player actually opens the Play tab.
+  ValueListenable<bool>? _visible;
+  bool _tutorialChecked = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.getNotifier(context);
+    if (!identical(visible, _visible)) {
+      _visible?.removeListener(_onVisibilityChanged);
+      _visible = visible..addListener(_onVisibilityChanged);
+    }
+    _onVisibilityChanged();
+  }
+
+  @override
+  void dispose() {
+    _visible?.removeListener(_onVisibilityChanged);
+    super.dispose();
+  }
+
+  void _onVisibilityChanged() {
+    if (_tutorialChecked || !(_visible?.value ?? false)) return;
+    _tutorialChecked = true;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _maybeAutoShowTutorial(),
     );
@@ -33,8 +59,11 @@ class _WorldLeapLobbyScreenState extends State<WorldLeapLobbyScreen> {
 
   Future<void> _maybeAutoShowTutorial() async {
     final seen = await hasSeenWorldLeapTutorial();
-    if (!seen && mounted) {
+    if (!seen && mounted && (_visible?.value ?? false)) {
       await showWorldLeapTutorial(context, beginnerMode: _beginnerMode);
+    } else if (!seen) {
+      // The player left the tab before it could open: try again next visit.
+      _tutorialChecked = false;
     }
   }
 
