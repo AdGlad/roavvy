@@ -626,11 +626,8 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                 color: cs.onSurfaceVariant,
                               ),
                             ),
-                            // M255: a group passport chooses which trips
-                            // it stamps — each country's latest, or a range
-                            // of years.
-                            if (pair != null && usesPassportTrips(tee.pack))
-                              PassportYearsPicker(group: pair),
+                            // M257: the Tees tab's years date the stamps.
+                            if (usesTripDates(tee.pack)) const TeeYearsNote(),
                             PrintLayoutControls(
                               key: const Key('tee-layout'),
                               layout: _layoutFor(tee),
@@ -890,85 +887,39 @@ class _PairHeader extends StatelessWidget {
   }
 }
 
-/// M255: which trips a group passport stamps — each country's latest trip,
-/// or every trip that started in a chosen range of years.
-class PassportYearsPicker extends ConsumerWidget {
-  const PassportYearsPicker({super.key, required this.group});
-
-  final TeeGroup group;
+/// M257: on a stamp design's page, the years the Tees tab chose (its
+/// stamps are those years' trips), with a way back to all years.
+///
+/// M260: a passport stamps every trip — "Stamps every trip", or "Stamps
+/// every trip in 2019–2022" with the way back.
+class TeeYearsNote extends ConsumerWidget {
+  const TeeYearsNote({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final trips = ref.watch(tripListProvider).valueOrNull ?? const [];
-    final codes = group.codes;
-    final years = passportTripYears(codes, trips);
-    if (years.isEmpty) return const SizedBox.shrink();
-    final chosen = ref.watch(passportYearsProvider(group));
-    final text = Theme.of(context).textTheme;
-    void choose(PassportYears? y) =>
-        ref.read(passportYearsProvider(group).notifier).state = y;
-
-    final first = years.first, last = years.last;
-    final range = chosen ?? PassportYears(first, last);
-    final wanted = {for (final c in codes) c.toLowerCase()};
-    final tripCount =
-        trips
-            .where(
-              (t) =>
-                  wanted.contains(t.countryCode.toLowerCase()) &&
-                  range.contains(t.startedOn.year),
-            )
-            .length;
-    final shown = tripCount.clamp(0, kMaxPassportTrips);
-
+    final years = ref.watch(teeYearsProvider);
     return Padding(
-      key: const Key('passport-years'),
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      key: const Key('tee-years-note'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
         children: [
-          Text('Stamps', style: text.labelLarge),
-          const SizedBox(height: 6),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: false,
-                label: Text('Latest trip', key: Key('passport-latest')),
-              ),
-              ButtonSegment(
-                value: true,
-                label: Text('Choose years', key: Key('passport-choose')),
-              ),
-            ],
-            selected: {chosen != null},
-            onSelectionChanged:
-                (s) => choose(s.first ? PassportYears(first, last) : null),
-          ),
-          if (chosen != null) ...[
-            if (first < last)
-              RangeSlider(
-                key: const Key('passport-range'),
-                min: first.toDouble(),
-                max: last.toDouble(),
-                divisions: last - first,
-                values: RangeValues(
-                  chosen.from.toDouble(),
-                  chosen.to.toDouble(),
-                ),
-                labels: RangeLabels('${chosen.from}', '${chosen.to}'),
-                onChanged:
-                    (v) =>
-                        choose(PassportYears(v.start.round(), v.end.round())),
-              ),
-            Text(
-              '$chosen · $shown ${shown == 1 ? 'trip' : 'trips'}, '
-              'entry and exit stamps each'
-              '${tripCount > kMaxPassportTrips ? ' (the latest $kMaxPassportTrips)' : ''}',
-              key: const Key('passport-range-label'),
-              style: text.bodySmall,
+          const Icon(Icons.date_range, size: 18),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              years == null
+                  ? 'Stamps every trip'
+                  : 'Stamps every trip in $years',
+              key: const Key('tee-years-note-text'),
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
-          ],
+          ),
+          if (years != null)
+            TextButton(
+              key: const Key('tee-years-all'),
+              onPressed: () => ref.read(teeYearsProvider.notifier).state = null,
+              child: const Text('All years'),
+            ),
         ],
       ),
     );

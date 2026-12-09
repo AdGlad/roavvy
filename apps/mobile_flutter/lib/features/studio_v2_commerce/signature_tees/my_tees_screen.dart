@@ -51,77 +51,206 @@ class MyTeesScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: tees.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => const Center(child: Text("Couldn't load your tees.")),
-        data: (codes) {
-          if (codes.isEmpty) {
-            if (catalogLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'Every country you visit gets its own tees. '
-                  'Scan your photos to find yours.',
-                  textAlign: TextAlign.center,
+      // M257: one year range for every design, at the top of the Tees tab.
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const TeeYearsBar(),
+          Expanded(child: _body(context, ref, tees, catalogLoading, cs, text)),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<String>> tees,
+    bool catalogLoading,
+    ColorScheme cs,
+    TextTheme text,
+  ) {
+    return tees.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, __) => const Center(child: Text("Couldn't load your tees.")),
+      data: (codes) {
+        if (codes.isEmpty) {
+          if (catalogLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Text(
+                'Every country you visit gets its own tees. '
+                'Scan your photos to find yours.',
+                key: Key('my-tees-empty'),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+        }
+        final pairs = onOpenPairs;
+        // M260: countries outside the Tees tab's years stay, greyed out.
+        final scope = ref.watch(teeYearsScopeProvider);
+        final grid = GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.78,
+          ),
+          itemCount: codes.length,
+          itemBuilder: (context, i) {
+            final cc = codes[i];
+            final greyed = scope.greyedCaption(cc);
+            final art = SignatureTeeArt(countryCode: cc);
+            return Material(
+              key: Key('my-tee-$cc'),
+              color:
+                  greyed == null
+                      ? cs.surfaceContainerHigh
+                      : cs.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: greyed == null ? () => onOpenTee(context, cc) : null,
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child:
+                            greyed == null
+                                ? art
+                                : Opacity(
+                                  opacity: 0.45,
+                                  child: ColorFiltered(
+                                    colorFilter: _greyscale,
+                                    child: art,
+                                  ),
+                                ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        kCountryNames[cc] ?? cc,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: greyed == null ? null : cs.onSurfaceVariant,
+                        ),
+                      ),
+                      if (greyed != null)
+                        Text(
+                          greyed,
+                          key: Key('my-tee-greyed-$cc'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             );
-          }
-          final pairs = onOpenPairs;
-          final grid = GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.78,
+          },
+        );
+        if (pairs == null) return grid;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: PairTeesCard(onOpen: pairs),
             ),
-            itemCount: codes.length,
-            itemBuilder: (context, i) {
-              final cc = codes[i];
-              return Material(
-                key: Key('my-tee-$cc'),
-                color: cs.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(16),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => onOpenTee(context, cc),
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      children: [
-                        Expanded(child: SignatureTeeArt(countryCode: cc)),
-                        const SizedBox(height: 8),
-                        Text(
-                          kCountryNames[cc] ?? cc,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-          if (pairs == null) return grid;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            Expanded(child: grid),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Greyscale for a greyed-out tee (M260).
+const ColorFilter _greyscale = ColorFilter.matrix(<double>[
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0, 0, 0, 1, 0, //
+]);
+
+/// M257: the Tees tab's year range — a dual-ended slider over the years the
+/// traveller's trips started in. Narrowing it greys out countries not visited
+/// in those years (M260: on the Tees grid and in the group chooser, where the
+/// bar also sits), shapes every group design to the countries in range, and
+/// dates every passport design's stamps from those years' trips.
+///
+/// M260: shown whenever there is a dated trip; with a single year it reads
+/// that year and has no handles.
+class TeeYearsBar extends ConsumerWidget {
+  const TeeYearsBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final years = ref.watch(tripYearsProvider);
+    if (years.isEmpty) return const SizedBox.shrink();
+    final first = years.first, last = years.last;
+    final chosen = ref.watch(teeYearsProvider);
+    final range = chosen ?? PassportYears(first, last);
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      key: const Key('tee-years'),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: PairTeesCard(onOpen: pairs),
+              Text('Years', style: text.labelLarge),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  chosen == null && first < last
+                      ? 'All years ($range)'
+                      : '$range',
+                  key: const Key('tee-years-label'),
+                  style: text.bodyMedium,
+                ),
               ),
-              Expanded(child: grid),
+              if (chosen != null)
+                TextButton(
+                  key: const Key('tee-years-reset'),
+                  onPressed:
+                      () => ref.read(teeYearsProvider.notifier).state = null,
+                  child: const Text('All years'),
+                ),
             ],
-          );
-        },
+          ),
+          if (first < last)
+            RangeSlider(
+              key: const Key('tee-years-slider'),
+              min: first.toDouble(),
+              max: last.toDouble(),
+              divisions: last - first,
+              // A range from before the trips changed stays on the slider.
+              values: RangeValues(
+                range.from.clamp(first, last).toDouble(),
+                range.to.clamp(first, last).toDouble(),
+              ),
+              labels: RangeLabels('${range.from}', '${range.to}'),
+              onChanged: (v) {
+                final from = v.start.round(), to = v.end.round();
+                ref.read(teeYearsProvider.notifier).state =
+                    from == first && to == last
+                        ? null
+                        : PassportYears(from, to);
+              },
+            ),
+        ],
       ),
     );
   }

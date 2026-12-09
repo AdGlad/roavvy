@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:design_forge/design_forge.dart';
 import 'package:design_studio/design_studio.dart';
@@ -193,10 +194,15 @@ TripRecord? latestTrip(List<TripRecord> trips, String countryCode) {
 ///
 /// A pack that uses trip tokens is filled from [trip] and left out without
 /// one; a pack that cannot resolve for the country is left out.
+///
+/// M260: [passportTrips] (a [groupPassportTrips] code for this country)
+/// replaces a trip-token passport's stamps, so it stamps every trip rather
+/// than only [trip].
 List<SignatureTee> teesFor(
   List<SignatureRecipe> packs,
   String countryCode, {
   TripRecord? trip,
+  String? passportTrips,
 }) {
   if (countryCode.length != 2) return const [];
   final cc = countryCode.toLowerCase();
@@ -216,14 +222,16 @@ List<SignatureTee> teesFor(
     final needsTrip = pack.tokens.keys.any(kTripTokens.contains);
     if (needsTrip && trip == null) continue;
     try {
-      out.add((
-        pack: pack,
-        recipe: SignatureResolver.hero(
-          pack,
-          cc,
-          tokens: needsTrip ? tripTokens(trip!) : const {},
-        ),
-      ));
+      var recipe = SignatureResolver.hero(
+        pack,
+        cc,
+        tokens: needsTrip ? tripTokens(trip!) : const {},
+      );
+      final clip = recipe.clip;
+      if (needsTrip && passportTrips != null && clip?.code != null) {
+        recipe = recipe.copyWith(clip: clip!.copyWith(code: passportTrips));
+      }
+      out.add((pack: pack, recipe: recipe));
     } catch (_) {
       // A pack that can't resolve for this country is simply not offered.
     }
@@ -239,8 +247,38 @@ final signatureTeesProvider = Provider.family<List<SignatureTee>, String>((
 ) {
   final packs = ref.watch(signaturePacksProvider);
   if (packs.isEmpty) return const [];
-  final trips = ref.watch(tripListProvider).valueOrNull ?? const [];
-  return teesFor(packs, countryCode, trip: latestTrip(trips, countryCode));
+  // M260: a passport stamps every trip to the country within the Tees tab's
+  // years (all years when none are set), oldest first — never a trip
+  // outside them: a country with no trip in the years has no passport
+  // design (its Tees tile is greyed out).
+  final all = ref.watch(tripListProvider).valueOrNull ?? const <TripRecord>[];
+  final years = ref.watch(teeYearsProvider);
+  final inYears = tripsInYears(all, years);
+  final trip = latestTrip(inYears, countryCode);
+  final cc = countryCode.toLowerCase();
+  final mine = [
+    for (final t in inYears)
+      if (t.countryCode.toLowerCase() == cc) t,
+  ];
+  return teesFor(
+    packs,
+    countryCode,
+    trip: trip,
+    passportTrips:
+        trip == null
+            ? null
+            : groupPassportTrips(
+              [cc],
+              mine,
+              // Every trip: the range they span when no years are set.
+              years:
+                  years ??
+                  PassportYears(
+                    mine.map((t) => t.startedOn.year).reduce(math.min),
+                    mine.map((t) => t.startedOn.year).reduce(math.max),
+                  ),
+            ),
+  );
 });
 
 /// One tee: the design [TeeKey.packId] gives the country, or the country's
@@ -358,18 +396,30 @@ final groupMaxCountriesProvider = Provider<int>((ref) {
 /// countries is stamped with its own dates ([groupPassportTrips]), and a
 /// country without a trip gets an undated stamp (never the pack's sample
 /// dates).
+///
+/// M260: with [scope] (the Tees tab's years), a design only shows the
+/// countries in range — a two-country design needs both, a list design
+/// drops the others — and a group passport gets only those countries and
+/// the trips in range ([TeeYearsScope.trips], which replace [trips]).
 List<SignatureTee> teesForPair(
   List<SignatureRecipe> packs,
   TeeGroup pair, {
   List<TripRecord> trips = const [],
   PassportYears? years,
+  TeeYearsScope? scope,
 }) {
   if (pair.codes.any((c) => c.length != 2)) return const [];
   if (pair.codes.toSet().length != pair.length) return const [];
   final codes = [for (final c in pair.codes) c.toLowerCase()];
+  final shown = [
+    for (final c in codes)
+      if (scope == null || scope.contains(c)) c,
+  ];
+  final passportTrips = scope?.trips ?? trips;
   final out = <SignatureTee>[];
   for (final pack in packs) {
     if (!pack.accepts(codes.length)) continue;
+    if (shown.length < 2 || !pack.accepts(shown.length)) continue;
     try {
       out.add((
         pack: pack,
@@ -377,19 +427,19 @@ List<SignatureTee> teesForPair(
             pack.isList
                 ? SignatureResolver.heroList(
                   pack,
-                  codes,
+                  shown,
                   tokens:
                       usesPassportTrips(pack)
                           ? {
                             'passportTrips': groupPassportTrips(
-                              codes,
-                              trips,
+                              shown,
+                              passportTrips,
                               years: years,
                             ),
                           }
                           : const {},
                 )
-                : SignatureResolver.heroPair(pack, codes[0], codes[1]),
+                : SignatureResolver.heroPair(pack, shown[0], shown[1]),
       ));
     } catch (_) {
       // Not offered for this pair.
@@ -397,6 +447,11 @@ List<SignatureTee> teesForPair(
   }
   return out;
 }
+
+/// M257: whether [pack] stamps trip dates — a single-country passport
+/// (trip tokens) or a group passport.
+bool usesTripDates(SignatureRecipe pack) =>
+    usesPassportTrips(pack) || pack.tokens.keys.any(kTripTokens.contains);
 
 /// Whether a list pack draws the group's passport stamps (M251).
 bool usesPassportTrips(SignatureRecipe pack) =>
@@ -479,21 +534,121 @@ List<int> passportTripYears(List<String> codes, List<TripRecord> trips) {
     ..sort();
 }
 
-/// The year range a group passport shows (M255); null = each country's
-/// latest trip. Per group, so two groups' tee pages don't share a choice.
-final passportYearsProvider = StateProvider.family<PassportYears?, TeeGroup>(
-  (ref, group) => null,
+/// M257: the year range the Tees tab is showing (its dual slider); null =
+/// all years. It filters the countries offered — every country grid, the
+/// group chooser and its suggested journeys — and the trips the passport
+/// designs stamp, so every design tells the story of those years.
+final teeYearsProvider = StateProvider<PassportYears?>((ref) => null);
+
+/// [trips] that started in [years] (all of them when null).
+List<TripRecord> tripsInYears(List<TripRecord> trips, PassportYears? years) =>
+    years == null
+        ? trips
+        : [
+          for (final t in trips)
+            if (years.contains(t.startedOn.year)) t,
+        ];
+
+/// M260: which countries the Tees tab's years cover. Nothing is removed for
+/// being out of range — every list greys those countries out instead — and
+/// every design is shaped from [inRange] and [trips].
+@immutable
+class TeeYearsScope {
+  const TeeYearsScope({
+    required this.years,
+    required this.inRange,
+    required this.dated,
+    required this.trips,
+  });
+
+  /// The chosen years; null = all years.
+  final PassportYears? years;
+
+  /// Upper-case codes with a trip that started in [years].
+  final Set<String> inRange;
+
+  /// Upper-case codes with any trip at all (a country added by hand has
+  /// none).
+  final Set<String> dated;
+
+  /// The trips that started in [years] (all of them when null).
+  final List<TripRecord> trips;
+
+  /// Whether [countryCode] (any case) is in range. Every country is, for all
+  /// years — including one added by hand.
+  bool contains(String countryCode) =>
+      years == null || inRange.contains(countryCode.toUpperCase());
+
+  /// Why [countryCode] is greyed out ("No trips in 2019–2022", or "No trip
+  /// dates" for a country added by hand); null when it is in range.
+  String? greyedCaption(String countryCode) {
+    if (contains(countryCode)) return null;
+    return dated.contains(countryCode.toUpperCase())
+        ? 'No trips in $years'
+        : 'No trip dates';
+  }
+}
+
+/// [TeeYearsScope] for [trips] and [years], as a pure function.
+TeeYearsScope teeYearsScope(List<TripRecord> trips, PassportYears? years) {
+  final inYears = tripsInYears(trips, years);
+  return TeeYearsScope(
+    years: years,
+    inRange: {for (final t in inYears) t.countryCode.toUpperCase()},
+    dated: {for (final t in trips) t.countryCode.toUpperCase()},
+    trips: inYears,
+  );
+}
+
+/// M260: the Tees tab's years as a [TeeYearsScope]: which countries are in
+/// range, and the trips in range.
+final teeYearsScopeProvider = Provider<TeeYearsScope>(
+  (ref) => teeYearsScope(
+    ref.watch(tripListProvider).valueOrNull ?? const [],
+    ref.watch(teeYearsProvider),
+  ),
 );
+
+/// M260: [picked] without the countries [scope] greys out — the group
+/// chooser drops those picks when the range narrows.
+List<String> prunePicks(List<String> picked, TeeYearsScope scope) => [
+  for (final c in picked)
+    if (scope.contains(c)) c,
+];
+
+/// [visits] limited to countries with a trip in [years] (all when null). A
+/// country added by hand, with no dated trip, only shows for all years.
+List<EffectiveVisitedCountry> visitsInYears(
+  List<EffectiveVisitedCountry> visits,
+  List<TripRecord> trips,
+  PassportYears? years,
+) {
+  if (years == null) return visits;
+  final codes = {
+    for (final t in tripsInYears(trips, years)) t.countryCode.toUpperCase(),
+  };
+  return [
+    for (final v in visits)
+      if (codes.contains(v.countryCode.toUpperCase())) v,
+  ];
+}
+
+/// Every year a trip started in, oldest first: the Tees tab slider's range.
+final tripYearsProvider = Provider<List<int>>((ref) {
+  final trips = ref.watch(tripListProvider).valueOrNull ?? const [];
+  return {for (final t in trips) t.startedOn.year}.toList()..sort();
+});
 
 /// Every design a group can be ordered in.
 final signaturePairTeesProvider = Provider.family<List<SignatureTee>, TeeGroup>(
   (ref, pair) {
     final packs = ref.watch(pairPacksProvider);
     // Trips date only a group passport (M251): other groups never rebuild
-    // when the trip list loads or changes.
+    // when the trip list loads or changes — unless a year range is set.
     final dated = packs.any(
       (p) => p.isList && p.accepts(pair.length) && usesPassportTrips(p),
     );
+    final years = ref.watch(teeYearsProvider);
     return teesForPair(
       packs,
       pair,
@@ -501,7 +656,9 @@ final signaturePairTeesProvider = Provider.family<List<SignatureTee>, TeeGroup>(
           dated
               ? ref.watch(tripListProvider).valueOrNull ?? const []
               : const [],
-      years: dated ? ref.watch(passportYearsProvider(pair)) : null,
+      years: dated ? years : null,
+      // M260: the years shape every group design, not only a passport.
+      scope: years == null ? null : ref.watch(teeYearsScopeProvider),
     );
   },
 );
@@ -647,7 +804,8 @@ List<TeeGroup> pairSuggestions({
 }
 
 /// The visited countries a pair can be picked from, most recently
-/// discovered first.
+/// discovered first. M260: every one — the chooser greys out those outside
+/// the Tees tab's years ([teeYearsScopeProvider]) rather than hiding them.
 final pairCountriesProvider = Provider<List<String>>((ref) {
   final visits = ref.watch(effectiveVisitsProvider).valueOrNull ?? const [];
   return orderTees([
@@ -665,13 +823,25 @@ final pairTeesAvailableProvider = Provider<bool>(
 );
 
 /// The traveller's suggested pairs ([pairSuggestions]).
-final pairSuggestionsProvider = Provider<List<TeeGroup>>(
-  (ref) => pairSuggestions(
-    trips: ref.watch(tripListProvider).valueOrNull ?? const [],
-    visits: ref.watch(effectiveVisitsProvider).valueOrNull ?? const [],
-    maxGroup: ref.watch(groupMaxCountriesProvider),
-  ),
-);
+final pairSuggestionsProvider = Provider<List<TeeGroup>>((ref) {
+  // M257: journeys within the Tees tab's years.
+  final years = ref.watch(teeYearsProvider);
+  final trips = ref.watch(tripListProvider).valueOrNull ?? const [];
+  final scope = ref.watch(teeYearsScopeProvider);
+  return [
+    for (final g in pairSuggestions(
+      trips: tripsInYears(trips, years),
+      visits: visitsInYears(
+        ref.watch(effectiveVisitsProvider).valueOrNull ?? const [],
+        trips,
+        years,
+      ),
+      maxGroup: ref.watch(groupMaxCountriesProvider),
+    ))
+      // M260: a journey with any country outside the years is hidden.
+      if (g.codes.every(scope.contains)) g,
+  ];
+});
 
 /// The recipe that prints [tee] on the shirt [garmentHex] (`#RRGGBB`).
 ///
@@ -732,6 +902,9 @@ List<(String, String)> get teeGarments => [
 
 /// Every visited country that has a tee, most recently first visited first.
 /// Countries with no known first visit (added by hand) follow, by name.
+///
+/// M260: every country, whatever the Tees tab's years — the grid greys out
+/// those outside them ([teeYearsScopeProvider]) instead of hiding them.
 final myTeesProvider = FutureProvider<List<String>>((ref) async {
   final packs = ref.watch(signaturePacksProvider);
   final visits = await ref.watch(effectiveVisitsProvider.future);

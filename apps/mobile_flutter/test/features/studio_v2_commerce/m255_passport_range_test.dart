@@ -2,10 +2,8 @@ import 'dart:io';
 
 import 'package:design_forge/design_forge.dart';
 import 'package:design_studio/design_studio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_flutter/core/providers.dart';
-import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tee_screen.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/features/studio_v2/host/bundle_asset_resolver.dart';
@@ -138,7 +136,7 @@ void main() {
     });
   });
 
-  group('choosing the years on the tee page', () {
+  group('the Tees tab years date the group passport (M257)', () {
     final pack = SignaturePackCodec.decode(
       File(
         '../../packages/design_studio/assets/signature/passport_stamps.pack.json',
@@ -146,9 +144,7 @@ void main() {
     );
     final group = teeGroup('ZA', ['MZ']);
 
-    testWidgets('every trip by default; a range re-stamps the tee', (
-      tester,
-    ) async {
+    test('every trip by default; a range re-stamps the tee', () async {
       final container = ProviderContainer(
         overrides: [
           pairPacksProvider.overrideWithValue([pack]),
@@ -157,15 +153,6 @@ void main() {
       );
       addTearDown(container.dispose);
       await container.read(tripListProvider.future);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            home: Scaffold(body: PassportYearsPicker(group: group)),
-          ),
-        ),
-      );
-      await tester.pump();
       String code() =>
           container
               .read(signaturePairTeesProvider(group))
@@ -174,27 +161,18 @@ void main() {
               .clip!
               .code!;
 
-      expect(find.byKey(const Key('passport-years')), findsOneWidget);
       expect(
         code(),
         'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
         'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
       );
-
-      await tester.tap(find.byKey(const Key('passport-choose')));
-      await tester.pump();
-      expect(container.read(passportYearsProvider(group)), isNotNull);
-      expect(find.byKey(const Key('passport-range')), findsOneWidget);
-      expect(find.textContaining('2019–2023 · 4 trips'), findsOneWidget);
+      container.read(teeYearsProvider.notifier).state = const PassportYears(
+        2023,
+        2023,
+      );
+      expect(code(), 'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23');
+      container.read(teeYearsProvider.notifier).state = null;
       expect(code().split(';'), hasLength(4));
-
-      await tester.tap(find.byKey(const Key('passport-latest')));
-      await tester.pump();
-      expect(
-        code(),
-        'za|01 MAR 19|10 MAR 19;mz|10 MAR 19|15 MAR 19;'
-        'za|01 JUN 23|09 JUN 23;mz|09 JUN 23|14 JUN 23',
-      );
     });
   });
 }
