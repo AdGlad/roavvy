@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:design_forge/design_forge.dart' show countryDisplayName;
+
 import '../asset_resolver.dart';
 import 'passport_layout.dart';
 import 'shape_geometry.dart';
@@ -140,7 +142,10 @@ class PassportStampFallback {
     }
 
     final label = exit ? 'DEPARTURE' : 'ARRIVAL';
-    _text(canvas, cc, size * 0.16, ui.Offset(0, -size * 0.13));
+    // The country's name, as on a real stamp, not its ISO code (M263).
+    _text(canvas, countryDisplayName(cc).toUpperCase(), size * 0.16,
+        ui.Offset(0, -size * 0.13),
+        maxWidth: size * (exit ? 0.64 : 0.78));
     _text(canvas, label, size * 0.075, ui.Offset(0, size * 0.02));
     final date = ref.date?.trim();
     if (date != null && date.isNotEmpty) {
@@ -148,9 +153,11 @@ class PassportStampFallback {
     }
   }
 
-  /// Draw [text] centred at [centre] at [fontSize].
+  /// Draw [text] centred at [centre] at [fontSize], smaller if it would be
+  /// wider than [maxWidth].
   static void _text(
-      ui.Canvas canvas, String text, double fontSize, ui.Offset centre) {
+      ui.Canvas canvas, String text, double fontSize, ui.Offset centre,
+      {double maxWidth = double.infinity}) {
     final para = (ui.ParagraphBuilder(ui.ParagraphStyle(
       textAlign: ui.TextAlign.left,
       fontSize: fontSize,
@@ -161,7 +168,11 @@ class PassportStampFallback {
         .build()
       ..layout(const ui.ParagraphConstraints(width: 100000));
     final w = para.longestLine <= 0 ? para.maxIntrinsicWidth : para.longestLine;
-    canvas.drawParagraph(
-        para, ui.Offset(centre.dx - w / 2, centre.dy - para.height / 2));
+    final k = w > maxWidth ? maxWidth / w : 1.0;
+    canvas.save();
+    canvas.translate(centre.dx, centre.dy);
+    canvas.scale(k);
+    canvas.drawParagraph(para, ui.Offset(-w / 2, -para.height / 2));
+    canvas.restore();
   }
 }

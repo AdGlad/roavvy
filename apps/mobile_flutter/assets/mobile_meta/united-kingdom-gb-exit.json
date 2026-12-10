@@ -1,6 +1,6 @@
 {
-  "name": "united-kingdom-gb-entry",
-  "png_asset": "united-kingdom-gb-entry.png",
+  "name": "united-kingdom-gb-exit",
+  "png_asset": "united-kingdom-gb-exit.png",
   "placeholders": {
     "date": "{{DATE}}",
     "color": "{{COLOR}}"

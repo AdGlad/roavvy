@@ -74,6 +74,19 @@ void main() {
     expect(source.passportStampPath('sc_entry'), isNotNull);
   });
 
+  test("M263: the Lab shows the app's stamps, not files by name", () {
+    final source = FlagSource.locate()!;
+    // `south-africa-za-entry.png` is a US stamp, unlinked in the manifest.
+    expect(source.passportStampPath('za_entry'),
+        endsWith('/south-africa-za-entry-derived.png'));
+    expect(source.passportStampMetaPath('za_entry'),
+        endsWith('/south-africa-za-entry-derived.json'));
+    for (final slug in source.passportStampSlugs()) {
+      expect(File(source.passportStampPath(slug)!).existsSync(), isTrue,
+          reason: slug);
+    }
+  });
+
   testWidgets('a real passport entry/exit stamp clips the flag', (tester) async {
     final source = FlagSource.locate()!;
     final renderer = CanvasRenderer(assets: source.resolver());
