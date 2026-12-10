@@ -880,6 +880,27 @@ SignatureTee? chestDefaultTee(List<SignatureTee> tees) {
 PrintLayout teeLayout(SignatureTee tee) =>
     PrintLayout.fromJson(tee.pack.layout);
 
+/// M266: the tee page opens on Service Ribbons on the left chest and the
+/// passport stamps on the main back print (owner, 2026-12-11).
+const PrintLayout kTeePageLayout = PrintLayout(
+  front: ZonePrint(PrintZone.leftChest),
+  back: ZonePrint(PrintZone.fullBack),
+);
+
+/// The back's opening design (M266): the passport stamps — the group
+/// design for several countries, the one-country design otherwise —
+/// or null when neither is offered.
+const List<String> kBackDefaultPackIds = ['passport_stamps', 'passport_stamp'];
+
+SignatureTee? backDefaultTee(List<SignatureTee> tees) {
+  for (final id in kBackDefaultPackIds) {
+    for (final t in tees) {
+      if (t.pack.id == id) return t;
+    }
+  }
+  return null;
+}
+
 /// Renders tee previews. One for the whole app so every surface shares the
 /// [RenderService] image cache — a design rendered on the celebration is not
 /// rendered again on the country page.

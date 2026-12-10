@@ -1,316 +1,201 @@
 // M266: the tee page's simpler controls.
 //
-// - [TeeFaceFlip]: one Front / Back switch on the shirt (plus swipe).
-// - [TeePlacementTiles]: "Where it prints" as small shirt pictures, with a
-//   Custom tile that opens the zone and print-size controls in a sheet.
+// - [TeeDesignSidePicker]: Front design / Back design, naming each.
+// - [TeeZonePicker]: where the chosen side's design prints (main, left chest,
+//   right chest; main, upper back, collar; or not at all) and how big.
 // - [TeeMarkRow]: "Roavvy mark under the collar", on = it prints.
 // - [TeeBuyBar]: the price and Add to cart, always on screen.
 // - [showShirtSizePicker]: the size sheet Add to cart opens when no size is
 //   chosen yet.
+// - [showTeeZoom]: the shirt full screen, pinch to zoom.
+
+import 'dart:math' as math;
 
 import 'package:design_studio/design_studio.dart'
-    show GarmentKind, GarmentPlacements, PrintLayout, PrintSide, PrintZone;
-import 'package:design_studio/garment_mockup.dart'
-    show PrintLayoutControls, TeeView;
+    show GarmentKind, PrintLayout, PrintSide, PrintZone;
 import 'package:flutter/material.dart';
 
-/// Front / Back, with a dot on each face that prints. Only the faces the
-/// garment has are offered; a one-face garment shows nothing.
-class TeeFaceFlip extends StatelessWidget {
-  const TeeFaceFlip({
+/// The tile name for a zone, in the context of its side (M266).
+String teeZoneLabel(PrintZone z) => switch (z) {
+  PrintZone.fullFront || PrintZone.fullBack => 'Main',
+  PrintZone.leftChest => 'Left chest',
+  PrintZone.rightChest => 'Right chest',
+  PrintZone.upperBack => 'Upper back',
+  PrintZone.backNeck => 'Collar',
+};
+
+/// Where [side]'s design prints: one picture tile per zone the garment
+/// offers on that side, then "None" (not while the other side is blank —
+/// a shirt prints something), then that zone's print size.
+class TeeZonePicker extends StatelessWidget {
+  const TeeZonePicker({
     super.key,
-    required this.view,
-    required this.layout,
-    required this.kind,
-    required this.onChanged,
-  });
-
-  final TeeView view;
-  final PrintLayout layout;
-  final GarmentKind kind;
-  final ValueChanged<TeeView> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final faces = kind.placements.faces;
-    final views = [
-      for (final v in const [TeeView.front, TeeView.back])
-        if (faces.contains(v.side)) v,
-    ];
-    if (views.length < 2) return const SizedBox.shrink();
-    final cs = Theme.of(context).colorScheme;
-    final selected =
-        view.side == PrintSide.front ? TeeView.front : TeeView.back;
-    return Material(
-      color: cs.surface.withValues(alpha: 0.92),
-      shape: const StadiumBorder(),
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: Row(
-          key: const Key('tee-view'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final v in views)
-              _FlipSegment(
-                key: Key('tee-view-${v.name}'),
-                label: v.label,
-                selected: v == selected,
-                prints: layout.prints(v.side!),
-                onTap: () => onChanged(v),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FlipSegment extends StatelessWidget {
-  const _FlipSegment({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.prints,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final bool prints;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final fg = selected ? cs.onPrimary : cs.onSurface;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: prints ? '$label, prints' : '$label, blank',
-      excludeSemantics: true,
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          constraints: const BoxConstraints(minHeight: 36, minWidth: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: ShapeDecoration(
-            shape: const StadiumBorder(),
-            color: selected ? cs.primary : Colors.transparent,
-          ),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(color: fg, fontWeight: FontWeight.w600),
-              ),
-              if (prints) ...[
-                const SizedBox(width: 5),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: selected ? cs.onPrimary : cs.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Where it prints": one picture tile per preset the garment offers, then
-/// Custom, which opens the zone and print-size controls in a sheet.
-class TeePlacementTiles extends StatelessWidget {
-  const TeePlacementTiles({
-    super.key,
+    required this.side,
     required this.layout,
     required this.kind,
     required this.onChanged,
     this.onFocus,
   });
 
+  final PrintSide side;
   final PrintLayout layout;
   final GarmentKind kind;
   final ValueChanged<PrintLayout> onChanged;
   final ValueChanged<PrintSide>? onFocus;
 
-  GarmentPlacements get _can => kind.placements;
-
-  Future<void> _openCustom(BuildContext context) async {
-    var current = layout;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder:
-          (sheet) => StatefulBuilder(
-            builder:
-                (sheet, setSheet) => SafeArea(
-                  child: SingleChildScrollView(
-                    key: const Key('tee-custom-sheet'),
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Custom print',
-                          style: Theme.of(sheet).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Choose where each side prints and how big. '
-                          'The shirt behind updates as you go.',
-                          style: Theme.of(sheet).textTheme.bodySmall,
-                        ),
-                        PrintLayoutControls(
-                          key: const Key('tee-layout'),
-                          layout: current,
-                          kind: kind,
-                          showPresets: false,
-                          showMark: false,
-                          onFocus: onFocus,
-                          onChanged: (l) {
-                            setSheet(() => current = l);
-                            onChanged(l);
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        FilledButton(
-                          key: const Key('tee-custom-done'),
-                          onPressed: () => Navigator.of(sheet).pop(),
-                          child: const Text('Done'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-          ),
-    );
+  void _set(PrintLayout next) {
+    if (next != layout) onChanged(next);
+    onFocus?.call(side);
   }
 
   @override
   Widget build(BuildContext context) {
-    final preset = layout.preset;
-    final custom = preset == null || !_can.presets.contains(preset);
-    return SizedBox(
-      height: 96,
-      child: ListView(
-        key: const Key('tee-placements'),
-        scrollDirection: Axis.horizontal,
-        children: [
-          for (final p in _can.presets)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: _PlacementTile(
-                key: Key('layout-preset-${p.name}'),
-                label: p.label,
-                front: p.frontZone,
-                back: p.backZone,
-                selected: p == preset,
-                onTap: () {
-                  final next = p.applyTo(layout);
-                  if (next != layout) onChanged(next);
-                  onFocus?.call(
-                    p.backZone != null ? PrintSide.back : PrintSide.front,
-                  );
-                },
+    final text = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final zp = layout.on(side);
+    final other = side == PrintSide.front ? layout.back : layout.front;
+    final zones = kind.placements.zonesOn(side);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 104,
+          child: ListView(
+            key: Key('tee-zones-${side.name}'),
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final z in zones)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _ZoneTile(
+                    key: Key('layout-zone-${side.name}-${z.name}'),
+                    label: teeZoneLabel(z),
+                    side: side,
+                    zone: z,
+                    selected: zp?.zone == z,
+                    onTap: () => _set(layout.withZone(side, z)),
+                  ),
+                ),
+              _ZoneTile(
+                key: Key('layout-zone-${side.name}-none'),
+                label: 'None',
+                side: side,
+                zone: null,
+                selected: zp == null,
+                // The last printed side can't be cleared.
+                onTap:
+                    other == null
+                        ? null
+                        : () => _set(layout.withZone(side, null)),
               ),
-            ),
-          _PlacementTile(
-            key: const Key('layout-preset-custom'),
-            label: 'Custom',
-            front: layout.front?.zone,
-            back: layout.back?.zone,
-            selected: custom,
-            icon: Icons.tune,
-            onTap: () => _openCustom(context),
+            ],
           ),
+        ),
+        if (zp != null) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text('Print size', style: text.labelLarge),
+              Expanded(
+                child: Slider(
+                  key: Key('layout-size-${side.name}'),
+                  min: zp.zone.minScale,
+                  max: 1,
+                  value: zp.scale,
+                  onChangeStart: (_) => onFocus?.call(side),
+                  onChanged: (v) => onChanged(layout.withScale(side, v)),
+                ),
+              ),
+              Text(
+                layout.sizeLabel(side)!,
+                key: Key('layout-size-label-${side.name}'),
+                style: text.labelMedium,
+              ),
+            ],
+          ),
+          if (zp.scale >= 0.999)
+            Text(
+              'Largest size for ${zp.zone.label.toLowerCase()}',
+              style: text.bodySmall?.copyWith(color: muted),
+            ),
         ],
-      ),
+      ],
     );
   }
 }
 
-class _PlacementTile extends StatelessWidget {
-  const _PlacementTile({
+class _ZoneTile extends StatelessWidget {
+  const _ZoneTile({
     super.key,
     required this.label,
-    required this.front,
-    required this.back,
+    required this.side,
+    required this.zone,
     required this.selected,
     required this.onTap,
-    this.icon,
   });
 
   final String label;
-  final PrintZone? front;
-  final PrintZone? back;
+  final PrintSide side;
+  final PrintZone? zone;
   final bool selected;
-  final VoidCallback onTap;
-  final IconData? icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final enabled = onTap != null;
     return Semantics(
       button: true,
       selected: selected,
+      enabled: enabled,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          width: 84,
-          padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
-          decoration: BoxDecoration(
-            color:
-                selected
-                    ? cs.primaryContainer
-                    : cs.surfaceContainerHighest.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? cs.primary : cs.outlineVariant,
-              width: selected ? 2 : 1,
+      child: Opacity(
+        opacity: enabled || selected ? 1 : 0.45,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            width: 84,
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+            decoration: BoxDecoration(
+              color:
+                  selected
+                      ? cs.primaryContainer
+                      : cs.surfaceContainerHighest.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? cs.primary : cs.outlineVariant,
+                width: selected ? 2 : 1,
+              ),
             ),
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child:
-                    icon != null
-                        ? Icon(icon, color: cs.onSurfaceVariant)
-                        : CustomPaint(
-                          size: Size.infinite,
-                          painter: _MiniShirtsPainter(
-                            front: front,
-                            back: back,
-                            shirt: cs.onSurfaceVariant.withValues(alpha: 0.35),
-                            ink: cs.primary,
-                          ),
-                        ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.labelMedium?.copyWith(
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            child: Column(
+              children: [
+                Expanded(
+                  child: CustomPaint(
+                    size: Size.infinite,
+                    painter: _MiniShirtPainter(
+                      back: side == PrintSide.back,
+                      zone: zone,
+                      shirt: cs.onSurfaceVariant.withValues(alpha: 0.35),
+                      ink: cs.primary,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelMedium?.copyWith(
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -318,34 +203,32 @@ class _PlacementTile extends StatelessWidget {
   }
 }
 
-/// Two tiny shirts, front then back, with each printed zone filled in.
-class _MiniShirtsPainter extends CustomPainter {
-  _MiniShirtsPainter({
-    required this.front,
+/// A tiny shirt with [zone] filled in; the back has a higher neckline.
+class _MiniShirtPainter extends CustomPainter {
+  _MiniShirtPainter({
     required this.back,
+    required this.zone,
     required this.shirt,
     required this.ink,
   });
 
-  final PrintZone? front;
-  final PrintZone? back;
+  final bool back;
+  final PrintZone? zone;
   final Color shirt;
   final Color ink;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width / 2;
-    _shirt(canvas, Rect.fromLTWH(0, 0, w, size.height), front);
-    _shirt(canvas, Rect.fromLTWH(w, 0, w, size.height), back);
-  }
+  void paint(Canvas canvas, Size size) => _shirt(canvas, Offset.zero & size);
 
-  void _shirt(Canvas canvas, Rect box, PrintZone? zone) {
+  void _shirt(Canvas canvas, Rect box) {
     // A simple tee: body plus two short sleeves, fitted to the box.
     final h = box.height;
-    final bw = h * 0.62;
+    // Body width: fits the height, and leaves room for the sleeves.
+    final bw = math.min(h * 0.62, box.width / 1.9);
     final cx = box.center.dx;
-    final top = box.top + h * 0.04;
-    final body = Rect.fromLTWH(cx - bw / 2, top, bw, h * 0.92);
+    final bh = math.min(h * 0.92, bw * 1.45);
+    final top = box.top + (h - bh) / 2;
+    final body = Rect.fromLTWH(cx - bw / 2, top, bw, bh);
     final sleeve = bw * 0.32;
     final path =
         Path()
@@ -361,11 +244,12 @@ class _MiniShirtsPainter extends CustomPainter {
           ..lineTo(body.right, body.top)
           ..close();
     canvas.drawPath(path, Paint()..color = shirt);
+    final zone = this.zone;
     if (zone == null) return;
     // The 12" x 16" print area sits inside the body, below the collar.
     final area = Rect.fromLTWH(
       body.left + bw * 0.14,
-      body.top + h * 0.12,
+      body.top + bh * 0.13,
       bw * 0.72,
       bw * 0.72 * 16 / 12,
     );
@@ -383,9 +267,9 @@ class _MiniShirtsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MiniShirtsPainter old) =>
-      old.front != front ||
+  bool shouldRepaint(_MiniShirtPainter old) =>
       old.back != back ||
+      old.zone != zone ||
       old.shirt != shirt ||
       old.ink != ink;
 }
@@ -570,3 +454,145 @@ Future<String?> showShirtSizePicker(
         ),
       ),
 );
+
+/// Front design / Back design: which side the design row and "Where it
+/// prints" are for. Each names that side's design, or "Not printed".
+class TeeDesignSidePicker extends StatelessWidget {
+  const TeeDesignSidePicker({
+    super.key = const Key('tee-design-side'),
+    required this.side,
+    required this.frontTitle,
+    required this.backTitle,
+    required this.onChanged,
+  });
+
+  final PrintSide side;
+
+  /// Null: that side prints nothing.
+  final String? frontTitle;
+  final String? backTitle;
+  final ValueChanged<PrintSide> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    Widget label(String face, String? title, PrintSide s) => Column(
+      key: Key('tee-design-side-${s.name}'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$face design',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        Text(
+          title ?? 'Not printed',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: title == null ? muted : null,
+            fontStyle: title == null ? FontStyle.italic : null,
+          ),
+        ),
+      ],
+    );
+    return SegmentedButton<PrintSide>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: PrintSide.front,
+          label: label('Front', frontTitle, PrintSide.front),
+        ),
+        ButtonSegment(
+          value: PrintSide.back,
+          label: label('Back', backTitle, PrintSide.back),
+        ),
+      ],
+      selected: {side},
+      onSelectionChanged: (s) => onChanged(s.first),
+    );
+  }
+}
+
+/// The shirt full screen: pinch or double-tap to zoom, drag to look around.
+Future<void> showTeeZoom(
+  BuildContext context, {
+  required Color backdrop,
+  required WidgetBuilder builder,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder:
+        (page) => Scaffold(
+          key: const Key('tee-zoom'),
+          backgroundColor: backdrop,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            title: const Text('Pinch or double-tap to zoom'),
+          ),
+          body: SafeArea(
+            child: TeeZoomable(
+              maxScale: 6,
+              doubleTap: true,
+              child: builder(page),
+            ),
+          ),
+        ),
+  ),
+);
+
+/// Pinch to zoom [child]; with [doubleTap], double-tap zooms in or back
+/// out (not on the page, where a single tap picks a side).
+class TeeZoomable extends StatefulWidget {
+  const TeeZoomable({
+    super.key,
+    required this.child,
+    this.maxScale = 4,
+    this.doubleTap = false,
+  });
+
+  final Widget child;
+  final double maxScale;
+  final bool doubleTap;
+
+  @override
+  State<TeeZoomable> createState() => _TeeZoomableState();
+}
+
+class _TeeZoomableState extends State<TeeZoomable> {
+  final _controller = TransformationController();
+  TapDownDetails? _tap;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    if (_controller.value.getMaxScaleOnAxis() > 1.01) {
+      _controller.value = Matrix4.identity();
+      return;
+    }
+    final p = _tap?.localPosition ?? Offset.zero;
+    const s = 2.5;
+    _controller.value =
+        Matrix4.identity()
+          ..translateByDouble(-p.dx * (s - 1), -p.dy * (s - 1), 0, 1)
+          ..scaleByDouble(s, s, 1, 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewer = InteractiveViewer(
+      transformationController: _controller,
+      maxScale: widget.maxScale,
+      child: widget.child,
+    );
+    if (!widget.doubleTap) return viewer;
+    return GestureDetector(
+      onDoubleTapDown: (d) => _tap = d,
+      onDoubleTap: _toggle,
+      child: viewer,
+    );
+  }
+}

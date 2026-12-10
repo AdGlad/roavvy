@@ -6,10 +6,11 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:design_forge_render/design_forge_render.dart';
 import 'package:design_studio/design_studio.dart';
-import 'package:design_studio/garment_mockup.dart' show TeeView;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'tee_layout_helpers.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_screen.dart'
     show merchCartCountProvider;
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
@@ -30,7 +31,6 @@ import 'package:mobile_flutter/features/stats/stats_screen.dart';
 import 'package:mobile_flutter/features/studio_v2/commerce/garment_cart_request.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_adapter.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_service.dart';
-import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/tee_screen_controls.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/my_tees_screen.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tee_screen.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tees.dart';
@@ -318,6 +318,7 @@ void main() {
           _overrides(commerce: true),
           SignatureTeeScreen(
             countryCode: 'jp',
+            packId: 'torn_flag',
             onAddToCart: (context, r, o) async {
               sent.add((r, o));
               return true;
@@ -326,6 +327,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // A back-only tee (the page opens on chest + back since M266).
+      await setTeeLayout(tester, PrintLayoutPreset.back);
 
       for (final (_, name) in StudioController.garments) {
         final orderable = !StudioV2CartAdapter.unstockedColours.contains(name);
@@ -434,6 +437,7 @@ void main() {
           _overrides(commerce: true, trips: [trip]),
           SignatureTeeScreen(
             countryCode: 'JP',
+            packId: 'torn_flag',
             onAddToCart: (context, r, o) async {
               sent.add(r);
               return true;
@@ -442,6 +446,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await setTeeLayout(tester, PrintLayoutPreset.back);
       expect(find.text('Torn Flag · Japan'), findsOneWidget);
       expect(find.byKey(const Key('tee-design-torn_flag')), findsOneWidget);
       await tester.tap(find.byKey(const Key('tee-design-passport_stamp')));
@@ -484,17 +489,16 @@ void main() {
       // The pack has no layout: a full back print (below the Roavvy mark),
       // shown from the back.
       expect(find.byKey(const Key('tee-brand-mark')), findsOneWidget);
-      expect(_flipView(tester), TeeView.back);
       expect(find.byKey(const Key('tee-guide-back')), findsNothing);
 
-      await _tapKey(tester, 'layout-preset-crestAndBack');
-      await tester.pump();
-      // A preset keeps the primary (back) design in view; turn to the front
-      // to see the crest, with its size limit outlined.
-      expect(_flipView(tester), TeeView.back);
-      await tester.tap(find.byKey(const Key('tee-view-front')));
-      await tester.pump();
+      // M266: the front's spot, from the front design's choices; its size
+      // limit is outlined.
+      await setTeeLayout(tester, PrintLayoutPreset.crestAndBack);
+      await chooseTeeSide(tester, PrintSide.front);
       expect(find.byKey(const Key('tee-guide-front')), findsOneWidget);
+      // The print-size slider for the chosen side's spot.
+      expect(find.byKey(const Key('layout-size-front')), findsOneWidget);
+      expect(find.text('3.5″ × 3.5″', skipOffstage: false), findsOneWidget);
 
       await _tapKey(tester, 'tee-size-M');
       await tester.pump();
@@ -575,9 +579,7 @@ void main() {
       },
     );
 
-    testWidgets('one Front / Back switch; a swipe turns the shirt', (
-      tester,
-    ) async {
+    testWidgets('M266: the shirt always shows both faces', (tester) async {
       await _tall(tester);
       await tester.pumpWidget(
         _app(
@@ -586,68 +588,66 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.fling(
-        find.byKey(const Key('tee-swipe')),
-        const Offset(-300, 0),
-        1000,
-      );
-      await tester.pump();
-      expect(_flipView(tester), TeeView.front);
       expect(find.byKey(const Key('tee-face-front')), findsOneWidget);
-      // M266: no "Both" view on the page.
-      expect(find.byKey(const Key('tee-view-both')), findsNothing);
-      await tester.tap(find.byKey(const Key('tee-view-back')));
-      await tester.pump();
-      expect(_flipView(tester), TeeView.back);
       expect(find.byKey(const Key('tee-face-back')), findsOneWidget);
+      // M266: opens on the left chest and the full back.
+      expect(find.text('Front · Left chest'), findsOneWidget);
+      expect(find.text('Back · Full back'), findsOneWidget);
     });
 
-    testWidgets('a layout approved in the Lab is the one the page opens on', (
-      tester,
-    ) async {
-      await _tall(tester);
-      final crest = _pack.copyWith(
-        layout:
-            const PrintLayout(
-              front: ZonePrint(PrintZone.leftChest),
-              back: ZonePrint(PrintZone.upperBack, scale: 0.8),
-            ).toJson(),
-      );
-      final sent = <GarmentCartRequest>[];
-      await tester.pumpWidget(
-        _app(
-          [
-            ..._overrides(commerce: true),
-            signatureCatalogProvider.overrideWith(
-              (ref) async => SignatureCatalog([crest]),
+    testWidgets(
+      'the page opens on left chest + main back, whatever the pack\'s Lab layout',
+      (tester) async {
+        await _tall(tester);
+        final crest = _pack.copyWith(
+          layout:
+              const PrintLayout(
+                front: ZonePrint(PrintZone.leftChest),
+                back: ZonePrint(PrintZone.upperBack, scale: 0.8),
+              ).toJson(),
+        );
+        final sent = <GarmentCartRequest>[];
+        await tester.pumpWidget(
+          _app(
+            [
+              ..._overrides(commerce: true),
+              signatureCatalogProvider.overrideWith(
+                (ref) async => SignatureCatalog([crest]),
+              ),
+            ],
+            SignatureTeeScreen(
+              countryCode: 'jp',
+              onAddToCart: (context, r, o) async {
+                sent.add(r);
+                return true;
+              },
             ),
-          ],
-          SignatureTeeScreen(
-            countryCode: 'jp',
-            onAddToCart: (context, r, o) async {
-              sent.add(r);
-              return true;
-            },
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      // M266: not a preset, so it opens as Custom; the sheet shows the zones.
-      await _tapKey(tester, 'layout-preset-custom');
-      await tester.pumpAndSettle();
-      expect(find.text('Upper back'), findsWidgets);
-      await tester.tap(find.byKey(const Key('tee-custom-done')));
-      await tester.pumpAndSettle();
-      await _tapKey(tester, 'tee-size-S');
-      await tester.pump();
-      await _tapKey(tester, 'tee-add-to-cart');
-      await tester.pumpAndSettle();
-      expect(
-        sent.single.layout!.back,
-        const ZonePrint(PrintZone.upperBack, scale: 0.8),
-      );
-      expect(sent.single.backPosition, 'upper_back');
-    });
+        );
+        await tester.pumpAndSettle();
+        // M266 (owner, 2026-12-11): the page's own default, not the pack's.
+        final main = tester.widget<Semantics>(
+          find
+              .descendant(
+                of: find.byKey(
+                  const Key('layout-zone-back-fullBack'),
+                  skipOffstage: false,
+                ),
+                matching: find.byType(Semantics),
+                skipOffstage: false,
+              )
+              .first,
+        );
+        expect(main.properties.selected, isTrue);
+        await _tapKey(tester, 'tee-size-S');
+        await tester.pump();
+        await _tapKey(tester, 'tee-add-to-cart');
+        await tester.pumpAndSettle();
+        expect(sent.single.layout!.back, const ZonePrint(PrintZone.fullBack));
+        expect(sent.single.layout!.front, const ZonePrint(PrintZone.leftChest));
+        expect(sent.single.backPosition, 'center');
+      },
+    );
 
     testWidgets('opens on the requested design', (tester) async {
       await _tall(tester);
@@ -953,7 +953,3 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
   await tester.pump();
   await tester.tap(f);
 }
-
-/// M266: the face the page's Front / Back switch shows.
-TeeView _flipView(WidgetTester tester) =>
-    tester.widget<TeeFaceFlip>(find.byType(TeeFaceFlip)).view;

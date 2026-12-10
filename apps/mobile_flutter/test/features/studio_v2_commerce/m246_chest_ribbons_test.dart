@@ -8,6 +8,8 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'tee_layout_helpers.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/features/merch/shopify_pricing_repository.dart';
@@ -163,7 +165,7 @@ void main() {
   }
 
   Future<void> preset(WidgetTester tester, PrintLayoutPreset p) =>
-      tap(tester, 'layout-preset-${p.name}');
+      setTeeLayout(tester, p);
 
   Future<GarmentCartRequest> addToCart(
     WidgetTester tester,
@@ -173,6 +175,31 @@ void main() {
     await tap(tester, 'tee-add-to-cart');
     return sent.last;
   }
+
+  testWidgets('M266: opens on ribbons at the left chest, stamps on the back', (
+    tester,
+  ) async {
+    await _tall(tester);
+    final sent = <GarmentCartRequest>[];
+    await tester.pumpWidget(
+      _app(
+        _overrides(),
+        SignatureTeeScreen(
+          countryCode: 'JP',
+          onAddToCart: (context, req, o) async {
+            sent.add(req);
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final r = await addToCart(tester, sent);
+    expect(r.layout!.front, const ZonePrint(PrintZone.leftChest));
+    expect(r.layout!.back, const ZonePrint(PrintZone.fullBack));
+    expect(r.designRef!['packId'], 'passport_stamp');
+    expect(r.designRef!['frontPackId'], 'service_ribbons');
+  });
 
   test('one country gets one ribbon; Flag Grid stays a group design', () {
     final tees = teesFor([_torn, _ribbons, _grid], 'JP');
@@ -220,7 +247,7 @@ void main() {
   ) async {
     final sent = await open(tester);
     await preset(tester, PrintLayoutPreset.crestAndBack);
-    await tap(tester, 'tee-view-front');
+    await tap(tester, 'tee-design-side-front');
     await tap(tester, 'tee-design-passport_stamp');
     var r = await addToCart(tester, sent);
     expect(r.designRef!['frontPackId'], 'passport_stamp');
