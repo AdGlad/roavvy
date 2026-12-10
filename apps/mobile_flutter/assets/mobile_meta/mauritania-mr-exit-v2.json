@@ -1,0 +1,24 @@
+{
+  "name": "mauritania-mr-exit-v2",
+  "png_asset": "mauritania-mr-exit-v2.png",
+  "placeholders": {
+    "date": "{{DATE}}",
+    "color": "{{COLOR}}",
+    "date_format": "{{DATE_FORMAT}}"
+  },
+  "date": {
+    "x": 450.0,
+    "y": 326.0,
+    "rotation": 0.0,
+    "font_size": 84.0,
+    "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+    "font_weight": 700,
+    "letter_spacing": 0.9072,
+    "anchor": "middle",
+    "date_format": "dd MMM yyyy"
+  },
+  "image": {
+    "width": 900,
+    "height": 570
+  }
+}

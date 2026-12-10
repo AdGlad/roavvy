@@ -78,9 +78,9 @@ void main() {
     final source = FlagSource.locate()!;
     // `south-africa-za-entry.png` is a US stamp, unlinked in the manifest.
     expect(source.passportStampPath('za_entry'),
-        endsWith('/south-africa-za-entry-derived.png'));
+        endsWith('/south-africa-za-entry-v2.png'));
     expect(source.passportStampMetaPath('za_entry'),
-        endsWith('/south-africa-za-entry-derived.json'));
+        endsWith('/south-africa-za-entry-v2.json'));
     for (final slug in source.passportStampSlugs()) {
       expect(File(source.passportStampPath(slug)!).existsSync(), isTrue,
           reason: slug);

@@ -74,6 +74,15 @@ void main() {
     expect(manifest.values.toSet().intersection(wrong), isEmpty);
   });
 
+  test('the countries given new artwork are stamped both ways', () {
+    const countries = 'HK KH KN MR MS NF PM RO SA SB SL SN SX VC';
+    for (final cc in countries.split(' ')) {
+      for (final side in ['entry', 'exit']) {
+        expect(manifest['$cc-$side'], endsWith('-$side-v2'), reason: cc);
+      }
+    }
+  });
+
   test('South Africa, Mozambique, South Africa: six real stamps', () async {
     final stamps = BundledPassportStamps();
     final refs = PassportLayout.parseTrips(
@@ -84,7 +93,7 @@ void main() {
       for (final r in refs)
         (jsonDecode(await stamps.meta(r.slug)) as Map)['name'] as String,
     ];
-    expect(bases.where((b) => b == 'south-africa-za-entry-derived').length, 2);
+    expect(bases.where((b) => b == 'south-africa-za-entry-v2').length, 2);
     expect(bases.where((b) => b == 'south-africa-za-exit-derived').length, 2);
     for (final r in refs) {
       expect(await stamps.png(r.slug), isNotEmpty, reason: r.slug);

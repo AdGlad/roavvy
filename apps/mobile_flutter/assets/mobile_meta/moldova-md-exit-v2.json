@@ -1,0 +1,24 @@
+{
+  "name": "moldova-md-exit-v2",
+  "png_asset": "moldova-md-exit-v2.png",
+  "placeholders": {
+    "date": "{{DATE}}",
+    "color": "{{COLOR}}",
+    "date_format": "{{DATE_FORMAT}}"
+  },
+  "date": {
+    "x": 400.0,
+    "y": 280.0,
+    "rotation": 0.0,
+    "font_size": 98.0,
+    "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+    "font_weight": 700,
+    "letter_spacing": 1.0584,
+    "anchor": "middle",
+    "date_format": "dd MMM yyyy"
+  },
+  "image": {
+    "width": 800,
+    "height": 540
+  }
+}

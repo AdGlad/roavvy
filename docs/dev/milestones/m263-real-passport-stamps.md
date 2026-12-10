@@ -31,12 +31,24 @@ generated".
   country's name instead of its code.
 - **Lab:** reads the app's manifest.
 
-## Still open (needs new artwork)
+## New artwork (owner approved all 43, 2026-12-10)
 
-- No real stamp at all, so both sides are built in: Cambodia, Hong Kong,
-  Kiribati, Libya, Mauritania, Montserrat, Nauru, Nigeria, Romania, Saint Kitts
-  and Nevis, Saint Vincent, Saudi Arabia, Senegal, Sierra Leone, Solomon
-  Islands, Vatican City, and some territories.
+43 stamps redrawn from reference photos, as `*-v2` files. Source and
+references: `apps/mobile_flutter/tool/passport_stamp_art/`.
+
+- **Had no stamp (14):** Cambodia, Hong Kong, Mauritania, Montserrat, Norfolk
+  Island, Romania, Saint Kitts and Nevis, Saint Pierre and Miquelon, Saint
+  Vincent, Saudi Arabia, Senegal, Sierra Leone, Sint Maarten, Solomon Islands.
+- **Real design replaces a stand-in (14):** Burundi, Chad, Cuba, Djibouti,
+  Greece, Greenland, Guinea, Kuwait, Mali, Moldova, Samoa, Slovenia, South
+  Africa (entry), Turkmenistan.
+- **Adapted (7):** no readable photo of that side, so it follows the country's
+  other stamp. Marked in `REFERENCES.md`.
+
+## Still open
+
+- **No genuine stamp found (26), built-in stamp kept:** Nigeria, Libya,
+  Kiribati, Nauru, Vatican City and 21 territories.
 - A date is part of the picture, under the trip date: Canada, Lesotho exit,
   Kuwait exit ("MAY"), and possibly Bangladesh exit, Ethiopia exit and Réunion
   entry.
