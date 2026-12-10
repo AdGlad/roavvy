@@ -328,6 +328,7 @@ void main() {
             onAddToCart: (context, req, o) async {
               sent.add(req);
               opts.add(o);
+              return true;
             },
           ),
         ),

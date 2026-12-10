@@ -68,7 +68,8 @@ class StudioV2CartAdapter {
   /// customer will absolutely tap it again.
   static bool _busy = false;
 
-  /// Puts the approved design in the existing Roavvy cart.
+  /// Puts the approved design in the existing Roavvy cart. True when it is
+  /// now in the cart (M265: the page then offers the cart).
   ///
   /// The route this DOES NOT take is the point: the V1 preview screen, and
   /// with it `MerchImageProcessor`, which would re-fit the artwork into the
@@ -79,12 +80,12 @@ class StudioV2CartAdapter {
   /// [options] is for a host that has already asked for size and quantity on
   /// its own page (the torn-flag tee product page, M200); when it is valid the
   /// size sheet is not shown a second time. Null asks, as the Studio does.
-  Future<void> addToCart(
+  Future<bool> addToCart(
     BuildContext context,
     GarmentCartRequest r, {
     StudioV2PurchaseOptions? options,
   }) async {
-    if (_busy) return;
+    if (_busy) return false;
 
     // Refuse a colour the store cannot actually make, by name. Falling through
     // to a substitute here would charge for one shirt and ship another.
@@ -97,7 +98,7 @@ class StudioV2CartAdapter {
           ),
         ),
       );
-      return;
+      return false;
     }
 
     final container = ProviderScope.containerOf(context, listen: false);
@@ -106,7 +107,7 @@ class StudioV2CartAdapter {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Sign in to order a shirt.')),
       );
-      return;
+      return false;
     }
 
     // Size and quantity are commerce's questions, asked once, here — never
@@ -120,7 +121,7 @@ class StudioV2CartAdapter {
                   .read(shopifyPricingProvider)
                   .whenOrNull(data: (p) => p.tshirtFromPrice),
             );
-    if (chosen == null || !context.mounted) return;
+    if (chosen == null || !context.mounted) return false;
 
     _busy = true;
     final messenger = ScaffoldMessenger.of(context)..showSnackBar(
@@ -154,7 +155,7 @@ class StudioV2CartAdapter {
       _busy = false;
     }
     messenger.hideCurrentSnackBar();
-    if (!context.mounted) return;
+    if (!context.mounted) return outcome is StudioV2CartAdded;
 
     switch (outcome) {
       case StudioV2CartAdded(:final metadata):
@@ -196,6 +197,7 @@ class StudioV2CartAdapter {
           ),
         );
     }
+    return outcome is StudioV2CartAdded;
   }
 
   /// Studio garment colours that the store has no variant for yet.

@@ -148,7 +148,10 @@ void main() {
           countryCode: reorder?.countryCode ?? 'JP',
           packId: reorder?.packId ?? 'torn_flag',
           reorder: reorder,
-          onAddToCart: (context, req, o) async => sent.add(req),
+          onAddToCart: (context, req, o) async {
+            sent.add(req);
+            return true;
+          },
         ),
       ),
     );

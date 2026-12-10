@@ -160,6 +160,7 @@ abstract final class CommerceEntry {
     (_) => SignatureTeeScreen(
       countryCode: countryCode.toUpperCase(),
       packId: packId,
+      onOpenCart: openCart,
     ),
   );
 
@@ -170,6 +171,7 @@ abstract final class CommerceEntry {
     (_) => const MyTeesScreen(
       onOpenTee: openSignatureTee,
       onOpenPairs: openPairTees,
+      onOpenCart: openCart,
     ),
   );
 
@@ -186,6 +188,7 @@ abstract final class CommerceEntry {
       countryCode: pair.a,
       groupWith: pair.rest,
       packId: packId,
+      onOpenCart: openCart,
     ),
   );
 
@@ -206,6 +209,7 @@ abstract final class CommerceEntry {
         groupWith: order.groupWith,
         packId: order.packId,
         reorder: order,
+        onOpenCart: openCart,
       ),
     );
   }
