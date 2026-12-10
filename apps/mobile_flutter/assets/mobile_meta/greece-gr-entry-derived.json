@@ -1,0 +1,24 @@
+{
+  "name": "greece-gr-entry-derived",
+  "png_asset": "greece-gr-entry-derived.png",
+  "placeholders": {
+    "date": "{{DATE}}",
+    "color": "{{COLOR}}",
+    "date_format": "{{DATE_FORMAT}}"
+  },
+  "date": {
+    "x": 156.5,
+    "y": 107.0,
+    "rotation": 0.0,
+    "font_size": 25.6479,
+    "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+    "font_weight": 700,
+    "letter_spacing": 0.4069,
+    "anchor": "middle",
+    "date_format": "dd MMM yyyy"
+  },
+  "image": {
+    "width": 313,
+    "height": 214
+  }
+}

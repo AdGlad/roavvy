@@ -153,35 +153,36 @@ class FlagSource {
   Directory get countryPathsDir => Directory('${_assetsDir.path}/country_paths');
 
   /// Real passport entry/exit stamp PNGs (ink on transparent) live in the app's
-  /// `assets/mobile_png/`, named `<country>-<cc>-<entry|exit>.png`.
+  /// `assets/mobile_png/`, indexed by `assets/mobile_meta/stamp_manifest.json`.
   Directory get _stampDir => Directory('${_assetsDir.path}/mobile_png');
 
   // Normalised slug (`sc_entry`, `us_exit`) → absolute PNG path. Normalising to
   // the `cc_<name>` convention lets the same single-country filtering used for
   // silhouettes work unchanged. Built once, lazily.
   Map<String, String>? _stampIndex;
+  final Map<String, String> _stampMeta = {};
 
+  // M263: read from the app's own manifest, never from file names. Some files
+  // hold another country's stamp (`south-africa-za-entry.png` is a US one) and
+  // are unlinked in the manifest; the Lab must show what the app prints.
   void _ensureStampIndex() {
     if (_stampIndex != null) return;
     final idx = <String, String>{};
-    final d = _stampDir;
-    if (d.existsSync()) {
-      final re = RegExp(r'^.+-([a-z]{2})-(entry|exit)\.png$', caseSensitive: false);
-      for (final f in d.listSync()) {
-        if (f is! File) continue;
-        final name = f.path.split(Platform.pathSeparator).last;
-        final m = re.firstMatch(name);
+    final metaDir = '${_assetsDir.path}/mobile_meta';
+    final manifest = File('$metaDir/stamp_manifest.json');
+    if (manifest.existsSync()) {
+      final map = (jsonDecode(manifest.readAsStringSync()) as Map)
+          .cast<String, String>();
+      final re = RegExp(r'^([A-Z]{2})-(entry|exit)$');
+      for (final MapEntry(:key, value: base) in map.entries) {
+        final m = re.firstMatch(key);
         if (m == null) continue;
-        final cc = m.group(1)!.toLowerCase();
-        final dir = m.group(2)!.toLowerCase();
-        var slug = '${cc}_$dir';
-        // Disambiguate rare per-country variants (e.g. two entry stamps).
-        var n = 2;
-        while (idx.containsKey(slug)) {
-          slug = '${cc}_$dir$n';
-          n++;
-        }
-        idx[slug] = f.path;
+        final meta = File('$metaDir/$base.json');
+        if (!meta.existsSync()) continue;
+        final png = (jsonDecode(meta.readAsStringSync()) as Map)['png_asset'];
+        final slug = '${m.group(1)!.toLowerCase()}_${m.group(2)}';
+        idx[slug] = '${_stampDir.path}/$png';
+        _stampMeta[slug] = meta.path;
       }
     }
     _stampIndex = idx;
@@ -200,13 +201,10 @@ class FlagSource {
   }
 
   /// Absolute path to a passport-stamp's JSON metadata (date position/font),
-  /// derived from its PNG path (`…/mobile_png/<base>.png` → `…/mobile_meta/<base>.json`).
+  /// or null.
   String? passportStampMetaPath(String slug) {
-    final png = passportStampPath(slug);
-    if (png == null) return null;
-    final base = png.split(Platform.pathSeparator).last;
-    final stem = base.endsWith('.png') ? base.substring(0, base.length - 4) : base;
-    return '${_assetsDir.path}/mobile_meta/$stem.json';
+    _ensureStampIndex();
+    return _stampMeta[slug];
   }
 
   Directory get continentPathsDir =>

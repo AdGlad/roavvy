@@ -185,5 +185,29 @@ void main() {
         expect(await PassportLayout.alphaBounds(img!), isNotNull);
       });
     });
+
+    testWidgets("M263: a missing side uses the country's own other stamp",
+        (tester) async {
+      await tester.runAsync(() async {
+        // A solid square: nothing like the built-in stamp's outline.
+        final png = await _png(200, 200, const ui.Rect.fromLTWH(0, 0, 200, 200));
+        final resolver = SvgFlagResolver(_flag,
+            passportStampLookup: (k) async =>
+                k == 'za_exit' || k == 'ie_entry'
+                    ? png
+                    : (throw StateError('missing')));
+        for (final slug in ['za_entry', 'za_exit', 'ie_entry', 'ie_exit']) {
+          final img = await resolver.passportStamp(PassportStampRef(slug),
+              inkHeight: 100, ink: PassportInk.black);
+          expect(img, isNotNull, reason: slug);
+          expect(img!.width, 100, reason: slug);
+        }
+        // No artwork in either direction: the caller's built-in stamp.
+        expect(
+            await resolver.passportStamp(const PassportStampRef('hk_entry'),
+                inkHeight: 100),
+            isNull);
+      });
+    });
   });
 }

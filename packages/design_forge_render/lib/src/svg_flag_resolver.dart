@@ -109,6 +109,22 @@ class SvgFlagResolver implements AssetResolver {
     }
   }
 
+  /// The real artwork for [slug], with the slug it was found under (M263).
+  ///
+  /// A country with artwork for only one direction uses that stamp for both:
+  /// its own real stamp always beats the built-in one, which beside real
+  /// stamps looks made up. Null only when the country has no artwork at all.
+  Future<(String, ui.Image)?> _stampArt(String slug) async {
+    final other = slug.endsWith('_entry')
+        ? slug.replaceFirst(RegExp(r'_entry$'), '_exit')
+        : slug.replaceFirst(RegExp(r'_exit$'), '_entry');
+    for (final s in {slug, other}) {
+      final image = await _decodePng(_passportStampLookup!, s);
+      if (image != null) return (s, image);
+    }
+    return null;
+  }
+
   /// The bounds of each stamp PNG's visible ink, by slug (M261: stamps are
   /// sized by their ink, not by their padded canvas).
   final Map<String, Future<ui.Rect?>> _trimCache = {};
@@ -157,9 +173,10 @@ class SvgFlagResolver implements AssetResolver {
 
   /// A stamp's **ink** as a [w]×[h] alpha image: its visible ink contain-fit
   /// and centred, plus the trip [date]. Used as a single-stamp clip mask.
-  Future<ui.Image?> _stampInk(String slug, String? date, int w, int h) async {
-    final stamp = await _decodePng(_passportStampLookup!, slug);
-    if (stamp == null) return null;
+  Future<ui.Image?> _stampInk(String ref, String? date, int w, int h) async {
+    final art = await _stampArt(ref);
+    if (art == null) return null;
+    final (slug, stamp) = art;
     final trim = await _trim(slug, stamp);
     if (trim == null) {
       stamp.dispose();
@@ -179,9 +196,10 @@ class SvgFlagResolver implements AssetResolver {
   /// A collage stamp's ink (+ [date]) as an alpha image exactly its ink box,
   /// [inkHeight] tall (or [maxWidth] wide for a very wide stamp) — M261.
   Future<ui.Image?> _stampInkSized(
-      String slug, String? date, double inkHeight, double maxWidth) async {
-    final stamp = await _decodePng(_passportStampLookup!, slug);
-    if (stamp == null) return null;
+      String ref, String? date, double inkHeight, double maxWidth) async {
+    final art = await _stampArt(ref);
+    if (art == null) return null;
+    final (slug, stamp) = art;
     final trim = await _trim(slug, stamp);
     if (trim == null) {
       stamp.dispose();
@@ -219,9 +237,9 @@ class SvgFlagResolver implements AssetResolver {
     var mask = _passportStampLookup == null
         ? null
         : await _stampInkSized(slug, ref.date, inkHeight, maxWidth);
-    // M255: a stamp with no artwork (e.g. an unlinked, wrong-country image)
-    // gets the built-in stamp in its slot, inked like the rest — rather than
-    // vanishing and leaving a country with only its entry, or only its exit.
+    // A country with no real artwork in either direction (see [_stampArt])
+    // gets the built-in stamp in its slot, inked like the rest, rather than
+    // vanishing from the page (M255).
     if (mask == null && fallback) {
       mask = await PassportStampFallback.single(
           PassportStampRef(slug, ref.date), inkHeight,
