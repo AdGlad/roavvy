@@ -146,7 +146,10 @@ void main() {
         SignatureTeeScreen(
           countryCode: 'JP',
           packId: 'torn_flag',
-          onAddToCart: (context, req, o) async => sent.add(req),
+          onAddToCart: (context, req, o) async {
+            sent.add(req);
+            return true;
+          },
         ),
       ),
     );

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:design_studio/garment_mockup.dart' show TeeBackdrop;
 import 'package:flutter/material.dart';
 
+import '../shared/quokka/quokka_animation.dart';
 import 'merch_cart_item.dart';
 import 'merch_cart_repository.dart';
 
@@ -85,6 +88,7 @@ class MerchCartItemCard extends StatelessWidget {
               url: item.frontMockupUrl,
               title: title,
               colour: item.colour,
+              addedAt: item.createdAt,
             ),
 
             // Info area
@@ -111,7 +115,18 @@ class MerchCartItemCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      MerchCartStatusBadge(status: item.status),
+                      // M265: not "Ready to checkout" while the mockup is
+                      // still on its way.
+                      MerchCartStatusBadge(
+                        status:
+                            item.status == MerchCartItemStatus.mockupReady &&
+                                    MockupWaiting.isWaiting(
+                                      item.frontMockupUrl,
+                                      item.createdAt,
+                                    )
+                                ? MerchCartItemStatus.mockupGenerating
+                                : item.status,
+                      ),
                       const Spacer(),
                       IconButton(
                         icon: const Icon(Icons.delete_outline),
@@ -173,10 +188,19 @@ class MerchCartItemCard extends StatelessWidget {
 // ── Mockup image ───────────────────────────────────────────────────────────────
 
 class _MockupImage extends StatelessWidget {
-  const _MockupImage({this.url, required this.title, this.colour});
+  const _MockupImage({
+    this.url,
+    required this.title,
+    this.colour,
+    this.addedAt,
+  });
 
   final String? url;
   final String title;
+
+  /// When the item went into the cart: while Printful's mockup is still on
+  /// its way, a recent item shows [MockupWaiting] instead of a blank (M265).
+  final DateTime? addedAt;
 
   /// The shirt colour as the store names it (Black, White, Blue, Red, Grey).
   final String? colour;
@@ -230,6 +254,16 @@ class _MockupImage extends StatelessWidget {
                   height: height - 16,
                   width: double.infinity,
                   fit: BoxFit.contain,
+                  loadingBuilder:
+                      (_, child, progress) =>
+                          progress == null
+                              ? child
+                              : SizedBox(
+                                height: height - 16,
+                                child: const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              ),
                   errorBuilder:
                       (_, __, ___) => _placeholder(theme, height - 16),
                 ),
@@ -251,6 +285,14 @@ class _MockupImage extends StatelessWidget {
             ],
           ),
         ),
+      );
+    }
+    if (MockupWaiting.isWaiting(url, addedAt)) {
+      return MockupWaiting(
+        addedAt: addedAt!,
+        height: height,
+        backdrop: backdropFor(colour),
+        orElse: _placeholder(theme, height),
       );
     }
     return _placeholder(theme, height);
@@ -475,6 +517,112 @@ class _MockupViewerScreenState extends State<MockupViewerScreen>
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: onBackdrop.withValues(alpha: 0.7),
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Waiting for Printful's mockup (M265) ──────────────────────────────────────
+
+/// Shown in place of the shirt picture while Printful makes the official
+/// mockup, which usually takes a few seconds after the tee goes in the cart.
+/// After [patience] it gives way to [orElse], so a mockup that never comes
+/// doesn't leave the animation running for ever.
+class MockupWaiting extends StatefulWidget {
+  const MockupWaiting({
+    super.key,
+    required this.addedAt,
+    required this.orElse,
+    this.height = 300,
+    this.backdrop,
+  });
+
+  final DateTime addedAt;
+  final Widget orElse;
+  final double height;
+  final Color? backdrop;
+
+  /// How long to wait before showing the plain placeholder instead.
+  static const patience = Duration(minutes: 3);
+
+  /// True while [url] hasn't arrived and the item is recent.
+  static bool isWaiting(String? url, DateTime? addedAt, {DateTime? now}) =>
+      (url == null || url.isEmpty) &&
+      addedAt != null &&
+      (now ?? DateTime.now()).difference(addedAt) < patience;
+
+  @override
+  State<MockupWaiting> createState() => _MockupWaitingState();
+}
+
+class _MockupWaitingState extends State<MockupWaiting> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    final left =
+        MockupWaiting.patience - DateTime.now().difference(widget.addedAt);
+    if (left > Duration.zero) {
+      _timer = Timer(left, () {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!MockupWaiting.isWaiting(null, widget.addedAt)) return widget.orElse;
+    final light = (widget.backdrop ?? TeeBackdrop.light) == TeeBackdrop.light;
+    final ink = light ? const Color(0xFF1D2326) : Colors.white;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      key: const Key('cart-mockup-waiting'),
+      height: widget.height,
+      width: double.infinity,
+      color: widget.backdrop ?? TeeBackdrop.light,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Semantics(
+        liveRegion: true,
+        label: 'Waiting for the official Printful mockup',
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const QuokkaAnimation(anim: QuokkaAnim.think, size: 130),
+            const SizedBox(height: 8),
+            Text(
+              'Waiting for the official Printful mockup',
+              textAlign: TextAlign.center,
+              style: text.titleSmall?.copyWith(
+                color: ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'It only takes a few seconds.',
+              textAlign: TextAlign.center,
+              style: text.bodySmall?.copyWith(
+                color: ink.withValues(alpha: 0.75),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: 140,
+              child: LinearProgressIndicator(
+                minHeight: 3,
+                color: ink,
+                backgroundColor: ink.withValues(alpha: 0.15),
               ),
             ),
           ],

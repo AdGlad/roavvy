@@ -10,6 +10,8 @@ import 'package:design_studio/garment_mockup.dart' show TeeView;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/features/merch/merch_cart_screen.dart'
+    show merchCartCountProvider;
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/data/achievement_repository.dart';
@@ -315,7 +317,10 @@ void main() {
           _overrides(commerce: true),
           SignatureTeeScreen(
             countryCode: 'jp',
-            onAddToCart: (context, r, o) async => sent.add((r, o)),
+            onAddToCart: (context, r, o) async {
+              sent.add((r, o));
+              return true;
+            },
           ),
         ),
       );
@@ -361,6 +366,55 @@ void main() {
       expect(o.size, 'L');
     });
 
+    testWidgets('M265: once added, the page offers the cart', (tester) async {
+      await _tall(tester);
+      var opened = 0;
+      var added = true;
+      await tester.pumpWidget(
+        _app(
+          [
+            ..._overrides(commerce: true),
+            merchCartCountProvider.overrideWithValue(2),
+          ],
+          SignatureTeeScreen(
+            countryCode: 'jp',
+            onAddToCart: (context, r, o) async => added,
+            onOpenCart: (_) => opened++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The cart is one tap away, with its count.
+      expect(find.byKey(const Key('tee-cart')), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      await _tapKey(tester, 'tee-cart');
+      expect(opened, 1);
+
+      await _tapKey(tester, 'tee-size-L');
+      await _tapKey(tester, 'tee-add-to-cart');
+      await tester.pumpAndSettle();
+      expect(find.text('Added to your cart'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tee-added-view-cart')));
+      await tester.pumpAndSettle();
+      expect(opened, 2);
+      expect(find.text('Added to your cart'), findsNothing);
+
+      // Keep designing stays on the page.
+      await _tapKey(tester, 'tee-add-to-cart');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('tee-added-keep')));
+      await tester.pumpAndSettle();
+      expect(opened, 2);
+      expect(find.byKey(const Key('tee-add-to-cart')), findsOneWidget);
+
+      // Not added (failed, signed out): no offer.
+      added = false;
+      await _tapKey(tester, 'tee-add-to-cart');
+      await tester.pumpAndSettle();
+      expect(find.text('Added to your cart'), findsNothing);
+    });
+
     testWidgets('switching design sends that design to the cart', (
       tester,
     ) async {
@@ -379,7 +433,10 @@ void main() {
           _overrides(commerce: true, trips: [trip]),
           SignatureTeeScreen(
             countryCode: 'JP',
-            onAddToCart: (context, r, o) async => sent.add(r),
+            onAddToCart: (context, r, o) async {
+              sent.add(r);
+              return true;
+            },
           ),
         ),
       );
@@ -415,7 +472,10 @@ void main() {
           _overrides(commerce: true),
           SignatureTeeScreen(
             countryCode: 'jp',
-            onAddToCart: (context, r, o) async => sent.add(r),
+            onAddToCart: (context, r, o) async {
+              sent.add(r);
+              return true;
+            },
           ),
         ),
       );
@@ -465,7 +525,10 @@ void main() {
             _overrides(commerce: true),
             SignatureTeeScreen(
               countryCode: 'jp',
-              onAddToCart: (context, r, o) async => sent.add(r),
+              onAddToCart: (context, r, o) async {
+                sent.add(r);
+                return true;
+              },
             ),
           ),
         );
@@ -569,7 +632,10 @@ void main() {
           ],
           SignatureTeeScreen(
             countryCode: 'jp',
-            onAddToCart: (context, r, o) async => sent.add(r),
+            onAddToCart: (context, r, o) async {
+              sent.add(r);
+              return true;
+            },
           ),
         ),
       );

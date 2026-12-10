@@ -332,7 +332,10 @@ void main() {
           SignatureTeeScreen(
             countryCode: 'gr',
             pairWith: 'it',
-            onAddToCart: (context, r, o) async => sent.add((r, o)),
+            onAddToCart: (context, r, o) async {
+              sent.add((r, o));
+              return true;
+            },
           ),
         ),
       );

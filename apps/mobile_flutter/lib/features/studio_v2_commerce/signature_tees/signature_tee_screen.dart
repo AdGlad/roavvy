@@ -17,22 +17,23 @@ import '../../merch/merch_variant_lookup.dart' show ribGarments, tankGarments;
 import '../../merch/shopify_pricing_repository.dart'
     show MerchPrices, shopifyPricingProvider;
 import '../../studio_v2/commerce/garment_cart_request.dart';
+import '../../merch/cart_button.dart';
 import '../studio_v2_cart_adapter.dart';
 import '../studio_v2_cart_service.dart' show StudioV2PurchaseOptions;
 import 'signature_tee_widgets.dart';
 import 'signature_tees.dart';
 import 'tee_reorder.dart';
 
-/// Puts a tee in the cart. The default is the Studio V2 cart adapter; tests
-/// inject a recorder.
+/// Puts a tee in the cart, true when it is now there. The default is the
+/// Studio V2 cart adapter; tests inject a recorder.
 typedef TeeAddToCart =
-    Future<void> Function(
+    Future<bool> Function(
       BuildContext context,
       GarmentCartRequest request,
       StudioV2PurchaseOptions options,
     );
 
-Future<void> _studioCart(
+Future<bool> _studioCart(
   BuildContext context,
   GarmentCartRequest r,
   StudioV2PurchaseOptions options,
@@ -58,7 +59,12 @@ class SignatureTeeScreen extends ConsumerStatefulWidget {
     this.groupWith,
     this.reorder,
     this.onAddToCart = _studioCart,
+    this.onOpenCart,
   });
+
+  /// Opens the cart (M265): from the app bar, and from the "Added to your
+  /// cart" panel. Null (tests, hosts without a cart) shows neither.
+  final void Function(BuildContext context)? onOpenCart;
 
   /// "Buy again" (M235): the order being bought again. The page opens on its
   /// design, layout, Roavvy mark choice, shirt and size; the traveller can
@@ -407,14 +413,32 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
         frontTee: _frontTee(_tees(ref), tee),
         kind: _kindFor(prices),
       );
-      await widget.onAddToCart(
+      final added = await widget.onAddToCart(
         context,
         request,
         StudioV2PurchaseOptions(size: size),
       );
+      if (added && mounted) {
+        setState(() => _adding = false);
+        await _offerCart();
+      }
     } finally {
-      if (mounted) setState(() => _adding = false);
+      if (mounted && _adding) setState(() => _adding = false);
     }
+  }
+
+  /// M265: once the tee is in the cart, ask where to go next rather than
+  /// putting the same Add to cart button back.
+  Future<void> _offerCart() async {
+    final openCart = widget.onOpenCart;
+    if (openCart == null) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final goToCart = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => const TeeAddedSheet(),
+    );
+    if (goToCart == true && mounted) openCart(context);
   }
 
   @override
@@ -447,7 +471,16 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final service = ref.watch(signatureTeeRenderServiceProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
+      appBar: AppBar(
+        title: Text(name),
+        actions: [
+          if (widget.onOpenCart case final openCart?)
+            CartButton(
+              key: const Key('tee-cart'),
+              onPressed: () => openCart(context),
+            ),
+        ],
+      ),
       body:
           tee == null
               ? Center(
@@ -921,6 +954,55 @@ class TeeYearsNote extends ConsumerWidget {
               child: const Text('All years'),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// M265: shown when a tee has been added to the cart. Pops true for View cart,
+/// false for Keep designing.
+class TeeAddedSheet extends StatelessWidget {
+  const TeeAddedSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Icon(Icons.check_circle_rounded, size: 48, color: cs.primary),
+            const SizedBox(height: 12),
+            Text(
+              'Added to your cart',
+              textAlign: TextAlign.center,
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Printful is making the official preview of your shirt. It '
+              'appears in your cart in a few seconds.',
+              textAlign: TextAlign.center,
+              style: text.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              key: const Key('tee-added-view-cart'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('View cart'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('tee-added-keep'),
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Keep designing'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -155,7 +155,10 @@ void main() {
         _overrides(tank: tank, rib: rib),
         SignatureTeeScreen(
           countryCode: 'jp',
-          onAddToCart: (context, r, o) async => sent.add((r, o.size)),
+          onAddToCart: (context, r, o) async {
+            sent.add((r, o.size));
+            return true;
+          },
         ),
       ),
     );

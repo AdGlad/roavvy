@@ -37,6 +37,67 @@ Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
 void main() {
   group('MerchCartItemCard', () {
+    testWidgets(
+      'M265: a just-added item waits for the Printful mockup, then shows it',
+      (tester) async {
+        MerchCartItem recent({String? url}) => MerchCartItem(
+          id: 'item-1',
+          status: MerchCartItemStatus.mockupReady,
+          productType: 'tshirt',
+          variantId: 'v1',
+          templateType: 'passport',
+          colour: 'Black',
+          size: 'M',
+          frontPosition: 'center',
+          backPosition: 'center',
+          selectedCountryCodes: const ['GB'],
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+          frontMockupUrl: url,
+        );
+        await tester.pumpWidget(
+          _wrap(MerchCartItemCard(item: recent(), uid: 'uid-1')),
+        );
+        await tester.pump();
+        expect(find.byKey(const Key('cart-mockup-waiting')), findsOneWidget);
+        expect(
+          find.text('Waiting for the official Printful mockup'),
+          findsOneWidget,
+        );
+        expect(find.text('Generating…'), findsOneWidget);
+        expect(find.text('Ready to checkout'), findsNothing);
+
+        await tester.pumpWidget(
+          _wrap(
+            MerchCartItemCard(
+              item: recent(url: 'https://example.com/m.png'),
+              uid: 'uid-1',
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.byKey(const Key('cart-mockup-waiting')), findsNothing);
+        expect(find.text('Ready to checkout'), findsOneWidget);
+      },
+    );
+
+    test('M265: an old item with no mockup stops waiting', () {
+      final now = DateTime(2026, 12, 11, 12);
+      expect(MockupWaiting.isWaiting(null, now, now: now), isTrue);
+      expect(
+        MockupWaiting.isWaiting(
+          null,
+          now.subtract(const Duration(minutes: 4)),
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(
+        MockupWaiting.isWaiting('https://x/m.png', now, now: now),
+        isFalse,
+      );
+    });
+
     testWidgets('renders fallback title when item.title is null', (
       tester,
     ) async {

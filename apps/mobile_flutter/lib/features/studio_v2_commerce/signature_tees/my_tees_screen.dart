@@ -1,3 +1,4 @@
+import '../../merch/cart_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,10 +44,8 @@ class MyTeesScreen extends ConsumerWidget {
         actions: [
           const CheckForDesignsButton(),
           if (onOpenCart case final openCart?)
-            IconButton(
+            CartButton(
               key: const Key('tees-cart'),
-              tooltip: 'Cart',
-              icon: const Icon(Icons.shopping_bag_outlined),
               onPressed: () => openCart(context),
             ),
         ],

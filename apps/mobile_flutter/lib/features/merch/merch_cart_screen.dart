@@ -296,7 +296,17 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
 
   @override
   Widget build(BuildContext context) {
-    final item = widget.item;
+    // M265: follow the live item, so Printful's mockup appears here when it
+    // arrives instead of staying on the copy this screen was opened with.
+    final item =
+        ref
+            .watch(merchCartProvider)
+            .whenOrNull(
+              data:
+                  (items) =>
+                      items.where((i) => i.id == widget.item.id).firstOrNull,
+            ) ??
+        widget.item;
     final theme = Theme.of(context);
     final canCheckout = item.checkoutUrl != null;
 
@@ -390,17 +400,24 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
                       ),
                     )
                   else
-                    Container(
-                      height: 200,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          Icons.dry_cleaning_outlined,
-                          size: 64,
-                          color: theme.colorScheme.onSurfaceVariant,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: MockupWaiting(
+                        addedAt: item.createdAt,
+                        height: 260,
+                        orElse: Container(
+                          height: 200,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.dry_cleaning_outlined,
+                              size: 64,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
                       ),
                     ),
