@@ -1,24 +1,24 @@
 {
-  "name": "saint-barth\u00e9lemy-bl-entry",
-  "png_asset": "saint-barth\u00e9lemy-bl-entry.png",
+  "name": "saint-barthélemy-bl-entry",
+  "png_asset": "saint-barthélemy-bl-entry.png",
   "placeholders": {
     "date": "{{DATE}}",
     "color": "{{COLOR}}",
     "date_format": "{{DATE_FORMAT}}"
   },
   "date": {
-    "x": 123.0,
-    "y": 128.0,
+    "x": 409.1,
+    "y": 693.9,
     "rotation": 0.0,
-    "font_size": 30.6816,
+    "font_size": 45.58,
     "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
     "font_weight": 700,
-    "letter_spacing": 0.3198,
+    "letter_spacing": 0.4923,
     "anchor": "middle",
     "date_format": "dd MMM yyyy"
   },
   "image": {
-    "width": 246,
-    "height": 256
+    "width": 820,
+    "height": 849
   }
 }

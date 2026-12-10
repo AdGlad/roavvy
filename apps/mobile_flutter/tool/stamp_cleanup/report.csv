@@ -1,0 +1,430 @@
+﻿stamp,country,side,action,what changed,spelling,printed date removed,question
+abkhazia-ab-entry,Abkhazia,entry,cleaned,Abkhaz country name spelled properly; stray mark removed.,АПСНЫ АХЪЫНТКАРРА → АҦСНЫ АҲӘЫНҬҚАРРА,,"The third line starts with ""ЖЭ"", which I could not make sense of. Keep it or drop it?"
+abkhazia-ab-exit,Abkhazia,exit,cleaned,Stray stroke after ИНГУР removed; frame redrawn cleanly.,ИНГУРІ → ИНГУР,,
+andorra-ad-entry,Andorra,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+united-arab-emirates-ae-entry,United Arab Emirates,entry,redrawn,"Arabic redrawn (United Arab Emirates, Dubai International Airport), ""UAe"" made UAE, ENTRY moved inside the border.",UAe → UAE; Arabic country and airport names,,"I dropped the word ""VISTO"": it ran into the border and does not belong there. OK?"
+united-arab-emirates-ae-exit,United Arab Emirates,exit,redrawn,"EXT corrected to EXIT, Arabic redrawn, date box levelled.",EXT → EXIT; Arabic country and airport names,,
+afghanistan-af-entry,Afghanistan,entry,cleaned,Edges cleaned only; wording untouched.,,,"Place name reads ""Healtan"" (probably Hairatan) and the Dari text is not real words. Needs a real reference."
+afghanistan-af-exit,Afghanistan,exit,cleaned,Edges cleaned only; wording untouched.,,,"Says ""Islamadad"" on an Afghan exit stamp, and the Dari text is not real words. Needs a real reference."
+antigua-and-barbuda-ag-entry,Antigua and Barbuda,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+anguilla-ai-entry,Anguilla,entry,cleaned,PROHHIBITED corrected.,PROHHIBITED → PROHIBITED,,
+anguilla-ai-exit-derived,Anguilla,exit,cleaned,PROHHIBITED corrected.,PROHHIBITED → PROHIBITED,,
+albania-al-entry,Albania,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+albania-al-exit,Albania,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+armenia-am-entry,Armenia,entry,cleaned,"Armenian for ""Armenia"" and ""Ayrum"" corrected.",Armenian lettering for Armenia and Ayrum,,"The second Armenian line and the word ""VISS"" are not real words. Remove them?"
+armenia-am-exit,Armenia,exit,cleaned,"Armenian for ""Armenia"" and ""Ayrum"" corrected.",Armenian lettering for Armenia and Ayrum,,The second Armenian line is not a real word. Remove it?
+angola-ao-entry,Angola,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+angola-ao-exit,Angola,exit,redrawn,Top line now matches the entry stamp; LUANDA no longer runs into the laurel.,MEIOS DO ESTRANGEIROS → MIGRAÇÃO E ESTRANGEIROS,,
+antarctica-aq-entry,Antarctica,entry and exit,cleaned,Lines cleared behind the date so it can be read; longitude mark corrected.,64°16''W → 64°16'W,,
+argentina-ar-entry,Argentina,entry and exit,cleaned,Broken date box line closed.,,,
+american-samoa-as-entry,American Samoa,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+american-samoa-as-exit,American Samoa,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+austria-at-entry,Austria,entry,redrawn,Broken train box redrawn.,,,
+austria-at-exit,Austria,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+australia-au-entry,Australia,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+australia-au-exit,Australia,exit,redrawn,Lettering levelled and moved clear of the ring.,,,"I dropped the word ""VISAS"": it ran through the inner ring. OK?"
+aruba-aw-entry,Aruba,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+azerbaijan-az-entry,Azerbaijan,entry,cleaned,GİRİŞ (entry) and airport name corrected.,GINİSİH → GİRİŞ; HAVALIMAN → HAVALİMANI,,
+azerbaijan-az-exit,Azerbaijan,exit,cleaned,Compass and arrow moved apart so the date fits.,,,"Bottom line ""133 AVİCİTİN ALYİYI YAŞLI LƏNKƏRAN"" is not real Azerbaijani apart from Lənkəran. What should it say?"
+bosnia-and-herzegovina-ba-entry,Bosnia and Herzegovina,entry,cleaned,Cyrillic spelling corrected.,БжХ → БиХ; ІВАНИЦА → ИВАНИЦА,,"I dropped ""VISITI / VISAS / VISA"" under the car: not real wording. OK?"
+bosnia-and-herzegovina-ba-exit,Bosnia and Herzegovina,exit,cleaned,БиХ corrected.,БІХ → БиХ,,"Border post reads ""ПОЛЈАНИ ПОРЖАНІ"", which is not a place I can identify."
+barbados-bb-entry,Barbados,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+barbados-bb-exit-derived,Barbados,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+bangladesh-bd-entry,Bangladesh,entry,cleaned,Worn frame and date box redrawn.,,,
+bangladesh-bd-exit,Bangladesh,exit,redrawn,"Baked date ""10 OCT 2022"", scribbles and an upside-down line of garbage removed; side text redrawn.",,10 OCT 2022,"I also dropped the left-hand text ""DHAD-19-19 DHNHA"" because it is not readable wording. OK?"
+belgium-be-entry,Belgium,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+belgium-be-exit,Belgium,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+burkina-faso-bf-entry,Burkina Faso,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+burkina-faso-bf-exit,Burkina Faso,exit,cleaned,VISA made smaller so the date fits in the box.,,,
+bulgaria-bg-entry,Bulgaria,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+bulgaria-bg-exit,Bulgaria,exit,cleaned,"""B6"" corrected to BG.",B6 → BG,,
+bahrain-bh-entry,Bahrain,entry,redrawn,Country name completed and Arabic corrected.,KINGDOM OF → KINGDOM OF BAHRAIN; Arabic lines,,
+bahrain-bh-exit,Bahrain,exit,redrawn,BAHHRAIN and PASSSPORTS corrected; Arabic for Kingdom of Bahrain and exit redrawn.,BAHHRAIN → BAHRAIN; PASSSPORTS → PASSPORTS,,"The second Arabic line (under the country name) is not readable. What should it say, or remove it?"
+burundi-bi-entry-v2,Burundi,entry,already good,,,,
+burundi-bi-exit,Burundi,exit,cleaned,Edges cleaned only; wording untouched.,,,"Bottom text reads ""BUREAU GENERAL D D'ETAT"" and ""OBRA-MUHWA""; neither is right, and I can't be sure of the real wording."
+benin-bj-entry,Benin,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+benin-bj-exit,Benin,exit,redrawn,"Emblem detail restored (it printed as a solid blot). It is smaller and higher, so the airport name and the date are clear.",D.C.P.N.-D.R.O.S.T → D.G.P.N.-D.R.G.S.T (as on the entry stamp),,
+saint-barthélemy-bl-entry,Saint Barthélemy,entry and exit,cleaned,Word under the crest removed so the date has a clear space.,,,"It reads ""Port d'arme privée"" (private gun permit), not a border stamp. I dropped ""privée"" to fit the date. Needs a real reference."
+bermuda-bm-entry,Bermuda,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+brunei-xx-entry,Brunei,entry,cleaned,Spacing opened up for the date.,,,The Jawi (Arabic script) line is not readable words.
+brunei-xx-exit,Brunei,exit,cleaned,UJUNG JAPAN corrected to UJUNG JALAN.,UJUNG JAPAN → UJUNG JALAN,,The Jawi (Arabic script) line is not readable words.
+bolivia-bo-entry,Bolivia,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+bolivia-bo-exit,Bolivia,exit,cleaned,GOBIEERNO and MIGRACIOŃN corrected.,GOBIEERNO → GOBIERNO; MIGRACIOŃN → MIGRACIÓN,,
+caribbean-netherlands-bq-entry,"Bonaire, Sint Eustatius and Saba",entry,cleaned,"Edges sharpened, levelled and centred.",,,
+caribbean-netherlands-bq-exit,"Bonaire, Sint Eustatius and Saba",exit,cleaned,Turned the right way up (it was on its side).,,,
+brazil-br-entry,Brazil,entry,cleaned,"Baked number and a stray ""19"" removed; bottom line repaired.",,"0 0000 00 1 and 19 (number and year, not a full date)",
+brazil-br-exit,Brazil,exit,cleaned,Baked number under the date removed.,,13 031 554 2 (number under the date),
+bahamas-bs-entry,Bahamas,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+bhutan-bt-entry,Bhutan,entry,cleaned,"VTRY and ""DOM OF BHUTAN"" completed.",VTRY → ENTRY; DOM OF BHUTAN → KINGDOM OF BHUTAN,,
+bhutan-bt-exit,Bhutan,exit,redrawn,"Garbled text in the centre removed and the airport line completed, matching the entry stamp.",TION: PARO AIR AIRPO → IMMIGRATION · PARO AIRPORT,,"I dropped the big ""11"" and the sideways ""THIMPHU T H"" that filled the date space. OK?"
+botswana-bw-entry,Botswana,entry,cleaned,Levelled; IMMIGRATTION corrected.,IMMIGRATIION → IMMIGRATION,,
+botswana-bw-exit,Botswana,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+belarus-by-entry,Belarus,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+belarus-by-exit,Belarus,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+belize-bz-entry,Belize,entry,cleaned,Doubled Int'l removed and Philip corrected.,Phllip → Philip; Int'l Int'l → Int'l,,
+belize-bz-exit,Belize,exit,cleaned,WESTERM corrected.,WESTERM → WESTERN,,
+canada-ca-entry,Canada,entry and exit,cleaned,Baked date removed.,,01 AL 2017,
+democratic-republic-of-the-congo-cd-entry,"Congo, Democratic Republic",entry,redrawn,Two outline figures that covered the lettering removed; name corrected to match the exit stamp.,BEACH NACIONAL → BEACH NGOBILA,,
+democratic-republic-of-the-congo-cd-exit,"Congo, Democratic Republic",exit,redrawn,Country line corrected and moved clear of the badge.,DREP. DEM. DU CONGC → REP. DEM. DU CONGO,,
+central-african-republic-cf-entry,Central African Republic,entry,cleaned,Cleaned.,,,"I dropped the italic word ""Visas"" inside the date brackets; the exit stamp has none. OK?"
+central-african-republic-cf-exit,Central African Republic,exit,cleaned,Ink smudge on the right bracket replaced with a clean bracket.,,,
+congo-cg-entry,Congo,entry,redrawn,French spelling corrected; box and crocodile moved apart so the date fits.,Spéclal Transfronteller → Spécial Transfrontalier; Immiigration → Immigration,,
+congo-cg-exit,Congo,exit,redrawn,Box and crocodile moved apart so the date fits.,Reunion fé COL r'130 → Transfrontalier (as on the entry stamp),,"The top line was garbled (""Service Spécial Reunion fé COL...""). I used the entry stamp's wording. OK?"
+switzerland-ch-entry,Switzerland,entry,redrawn,"Country badge (CH in stars) added to match the exit stamp, which has it.",,,
+switzerland-ch-exit,Switzerland,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+côte-divoire-ci-entry,Côte d'Ivoire,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+côte-divoire-ci-exit,Côte d'Ivoire,exit,cleaned,NATIONALLE corrected.,NATIONALLE → NATIONALE,,
+cook-islands-ck-entry,Cook Islands,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+cook-islands-ck-exit,Cook Islands,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+chile-cl-entry,Chile,entry,cleaned,INVESTIGACIOONES corrected; ENT made smaller so it clears the date.,INVESTIGACIOONES → INVESTIGACIONES,,
+chile-cl-exit,Chile,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+cameroon-cm-entry,Cameroon,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+cameroon-cm-exit,Cameroon,exit,redrawn,Redrawn: two overlapping copies of the box and lettering had run together. Wording follows the entry stamp.,DOUAALA → DOUALA; SORTTE → SORTIE,,
+china-cn-entry,China,entry,cleaned,"""Entry"" character given its brackets, as on the exit stamp.",北京入 → 北京（入）,,
+china-cn-exit,China,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+colombia-co-entry,Colombia,entry,cleaned,Top line restored from the original colours (it printed as black bars).,MIGRACIONCCOL → MIGRACIÓN COL,,
+colombia-co-exit,Colombia,exit,redrawn,Top line and MIGRACIÓN COL redrawn.,E.S.R → ESPECIAL; MIGRACIÓNCOL → MIGRACIÓN COL,,"The small text down the left side and along the bottom mixes English and Spanish scraps (""AND OR EQUIPO 30 UNIT/AIR""). Remove it?"
+costa-rica-cr-entry,Costa Rica,entry,cleaned,Baked month removed.,,DIC. (December),
+costa-rica-cr-exit,Costa Rica,exit,redrawn,Crest was a solid black blot; replaced with the crest from the entry stamp.,,,
+cuba-cu-entry,Cuba,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+cuba-cu-exit-v2,Cuba,exit,already good,,,,
+cape-verde-cv-entry,Cabo Verde,entry,cleaned,"""IV"" corrected to CPV, as on the exit stamp.",IV → CPV,,
+cape-verde-cv-exit,Cabo Verde,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+curaçao-cw-entry,Curaçao,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+curaçao-cw-exit,Curaçao,exit,cleaned,Baked month removed; levelled.,,SEP,
+cyprus-cy-entry,Cyprus,entry,cleaned,"""CV"" corrected to CY.",CV → CY,,
+cyprus-cy-exit,Cyprus,exit,redrawn,Russian two-headed eagle replaced with the CY stars badge; filled-in lettering redrawn.,DAFWAKA → LARNAKA,,
+czech-republic-cz-entry,Czechia,entry,redrawn,Country badge drawn properly; RUZYNĚ corrected.,RUZYNÉ → RUZYNĚ,,
+czech-republic-cz-exit,Czechia,exit,cleaned,Airport name and arrow corrected.,KUZIVNÉ → RUZYNĚ,,
+germany-de-entry,Germany,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+germany-de-exit,Germany,exit,cleaned,Filled-in lettering restored.,,,
+djibouti-dj-entry,Djibouti,entry,cleaned,Contrôle corrected.,Contróle → Contrôle,,"I dropped the stray word ""VISADOS/VISAS"". OK?"
+djibouti-dj-exit-v2,Djibouti,exit,already good,,,,
+denmark-dk-entry,Denmark,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+denmark-dk-exit,Denmark,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+dominica-dm-entry,Dominica,entry,cleaned,Date enlarged and moved beside FOR.,,,
+dominica-dm-exit,Dominica,exit,cleaned,Doubled OF removed.,OF OF → OF,,
+dominican-republic-do-entry,Dominican Republic,entry,redrawn,ADMITIDO heading restored from the original colours (it printed as a black bar); side lettering moved off the border.,,,
+dominican-republic-do-exit,Dominican Republic,exit,cleaned,"Patterned border, crest and SALIDA restored from the original colours (they printed as solid black).",,,
+algeria-dz-entry,Algeria,entry,cleaned,"Arabic for ""Border Police"" corrected.",Arabic شرطة الحدود,,Arabic airport and side words are not readable. Needs a real reference.
+algeria-dz-exit,Algeria,exit,cleaned,"Arabic for ""Border Police"" corrected.",Arabic شرطة الحدود,,"The middle line reads roughly ""Bahrain airport"" in Arabic, so this may be based on another country's stamp. Arabic airport and side words are not readable. Needs a real reference."
+ecuador-ec-entry,Ecuador,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+ecuador-ec-exit,Ecuador,exit,cleaned,Date centred in its box.,,,
+estonia-ee-entry,Estonia,entry,cleaned,Ship and entry arrow restored from the original colours (they printed as black squares).,,,"I dropped the words ""VISAS VISAS"". OK?"
+estonia-ee-exit,Estonia,exit,redrawn,Odd shape beside the car removed; badge and arrow redrawn.,,,
+egypt-eg-entry,Egypt,entry,cleaned,Edges cleaned only; wording untouched.,,,"Nonsense wording: ""SAMUEL EGERT"", ""EGY-EGYPT/EIN"", ""LB TΠ"", ""20 GBP"". Needs a real reference."
+egypt-eg-exit,Egypt,exit,redrawn,Baked date digits removed; Arabic for Sharm El Sheikh and Egypt redrawn.,Arabic شرم الشيخ and مصر,3 ل 3 (remains of a date),
+eritrea-er-entry,Eritrea,entry,cleaned,"Date moved beside ""Date of first"".",,,"This looks like a visa form, not an entry stamp. Keep it?"
+eritrea-er-exit,Eritrea,exit,cleaned,SINGLE journeys moved down so the date fits.,,,"This looks like an exit visa, not a border stamp. Keep it?"
+spain-es-entry,Spain,entry,redrawn,"Empty stars badge given its E, as on the exit stamp; broken frame closed.",,,
+spain-es-exit,Spain,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+ethiopia-et-entry,Ethiopia,entry,cleaned,Edges cleaned only; wording untouched.,,,The Amharic line is not readable words. Needs a real reference.
+ethiopia-et-exit,Ethiopia,exit,cleaned,Baked date removed.,,17 DEC 2024,
+finland-fi-entry,Finland,entry,cleaned,"Badge now reads FIN, as on the exit stamp.",FI → FIN,,
+finland-fi-exit,Finland,exit,cleaned,Stray dots removed.,,,
+fiji-fj-entry,Fiji,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+fiji-fj-exit,Fiji,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+falkland-islands-xx-entry,Falkland Islands,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+falkland-islands-xx-exit,Falkland Islands,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+micronesia-xx-entry,Micronesia,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+micronesia-xx-exit,Micronesia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+faroe-islands-fo-entry,Faroe Islands,entry,redrawn,"Baked digits removed, plane added to the empty box, broken frame closed.",FORDYR → FØROYAR,99 99 (number under the date),"The transport box was empty. I used a plane, because F marks an airport. OK?"
+faroe-islands-fo-exit,Faroe Islands,exit,redrawn,Worn and half missing. Redrawn to match the entry stamp.,,,"Badge and transport box were empty. I used DK and a plane, as on the entry stamp. OK?"
+france-fr-entry,France,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+france-fr-exit,France,exit,redrawn,Jumbled plane redrawn.,,,
+gabon-ga-entry,Gabon,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+gabon-ga-exit,Gabon,exit,cleaned,Date moved to its line; an official's name removed.,,,"This is a visa extension form, not an exit stamp. Needs a real reference."
+united-kingdom-gb-entry,United Kingdom,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+united-kingdom-gb-exit,United Kingdom,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+grenada-gd-entry,Grenada,entry and exit,redrawn,Black streak that hid part of the lettering removed; same wording redrawn.,,,
+georgia-ge-entry,Georgia,entry,cleaned,Arrow moved clear of the date.,,,"I dropped the stray word ""VISAS/VISAS"". OK?"
+georgia-ge-exit,Georgia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+french-guiana-gf-entry,French Guiana,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+french-guiana-gf-exit,French Guiana,exit,redrawn,Damaged exit arrow redrawn.,,,
+ghana-gh-entry,Ghana,entry,cleaned,GHANÁ corrected.,GHANÁ → GHANA,,
+ghana-gh-exit,Ghana,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+gibraltar-gi-entry,Gibraltar,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+gibraltar-gi-exit-derived,Gibraltar,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+greenland-gl-entry,Greenland,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+greenland-gl-exit-v2,Greenland,exit,already good,,,,
+gambia-gm-entry,Gambia,entry,cleaned,Bottom line corrected.,IMMIGRATION OI OFFFICEH → IMMIGRATION OFFICER,,
+gambia-gm-exit,Gambia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+guinea-gn-entry-v2,Guinea,entry,already good,,,,
+guinea-gn-exit,Guinea,exit,cleaned,Conakry corrected.,Conkry → Conakry,,The exit stamp shows both SORTIE and ENTRÉE at its sides. Keep both?
+guadeloupe-gp-entry,Guadeloupe,entry,redrawn,Levelled; plane added to the empty picture box.,,,"The transport box was empty. I used a plane, as Pointe-à-Pitre is an airport. OK?"
+guadeloupe-gp-exit,Guadeloupe,exit,redrawn,Kite-like scribble replaced with a plane; arrow redrawn.,,,"Place reads ""POLE AERIENS"", probably Pôle Caraïbes (the airport). Change it?"
+equatorial-guinea-gq-entry,Equatorial Guinea,entry,cleaned,NACICONAL corrected.,NACICONAL → NACIONAL,,
+equatorial-guinea-gq-exit,Equatorial Guinea,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+greece-gr-entry-v2,Greece,entry,already good,,,,
+greece-gr-exit,Greece,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+south-georgia-and-the-south-sandwich-islands-gs-entry,South Georgia and the South Sandwich Islands,entry and exit,cleaned,"Crest detail restored from the original colours, and made smaller so the date has its own space.",,,
+guatemala-gt-entry,Guatemala,entry,redrawn,"Too damaged to clean. Redrawn on the exit stamp's layout, using its emblem.","IGM rows tidied (IIGM, ISC., IGG.)",,"I left out the officer name: a person's name should not be on a shirt. OK?"
+guatemala-gt-exit,Guatemala,exit,cleaned,GUATEMALTECO corrected.,GUATEMALTECCO → GUATEMALTECO,,"I removed the officer name: a person's name should not be on a shirt. OK?"
+guinea-bissau-gw-entry,Guinea-Bissau,entry,redrawn,Ministry line completed from the exit stamp; date line completed.,visiti/visas/visas → DE INTERIOR; DELEGACIA REGIGONAL → DELEGAÇÃO REGIONAL,,
+guinea-bissau-gw-exit,Guinea-Bissau,exit,cleaned,Cleaned.,,,"Delegation reads ""SAÚHEU"", possibly Cacheu (as on the entry stamp). Change it?"
+guyana-gy-entry,Guyana,entry,cleaned,Stray dashes removed; TIMEHRI corrected.,TIMEHHRI → TIMEHRI,,"Field labels read ""Sec"" and ""$c"", which are not real words. Remove them?"
+guyana-gy-exit,Guyana,exit,cleaned,Airport name completed; stray cross removed.,THE   THE → TIMEHRI,,
+hong-kong-hk-entry-v2,Hong Kong,entry,already good,,,,
+hong-kong-hk-exit-v2,Hong Kong,exit,already good,,,,
+honduras-hn-entry,Honduras,entry,cleaned,Date moved to the FECHA line.,,,"I dropped the stray word ""Visas"". OK? It also has a long serial number printed on it. Keep the number?"
+honduras-hn-exit,Honduras,exit,cleaned,Date moved to the FECHA line; an officer code removed.,FECHA. → FECHA:,,It shows a long serial number. Remove it?
+croatia-hr-entry,Croatia,entry,redrawn,Damaged stars badge redrawn.,,,"I dropped ""签證 / VISAS"" (Chinese for visa): it does not belong on a Croatian stamp. OK?"
+croatia-hr-exit,Croatia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+haiti-ht-entry,Haiti,entry,cleaned,Emblem made smaller so the date has its own space; HAÏTI corrected.,D'HÃITI → D'HAÏTI; L'HÁITI → D'HAÏTI,,
+haiti-ht-exit,Haiti,exit,cleaned,Broken outer border closed and a stray line removed.,,,
+hungary-hu-entry,Hungary,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+hungary-hu-exit,Hungary,exit,redrawn,Field of stray dots and broken lines removed; badge and top border redrawn.,,,"The transport picture is missing from the original, so the top right is now empty. Car, train or leave blank?"
+indonesia-id-entry,Indonesia,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+indonesia-id-exit,Indonesia,exit,redrawn,Side lettering redrawn; lines moved apart so the date fits.,DIRECTORATC INEGRATION → DIRECTORATE IMMIGRATION; INDONESIAIN → INDONESIA,,
+ireland-ie-entry,Ireland,entry and exit,redrawn,Spelling corrected; JF seal restored from the original colours (it printed as a solid oval).,Dubiin → Dublin; ourpose → purpose,,
+israel-il-entry,Israel,entry,redrawn,"Hebrew redrawn to match the English (Ben Gurion, border control, visit permit, months).",Hebrew lettering,,
+israel-il-exit,Israel,exit,cleaned,"Hebrew for ""exit"" corrected.",Hebrew יציאה,,"The Hebrew along the top is not readable apart from ""Israel"". What should it say?"
+india-in-entry,India,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+india-in-exit,India,exit,redrawn,Centre lettering levelled and spaced so the date fits.,,,
+iraq-iq-entry,Iraq,entry,redrawn,Redrawn without the cartoon fist that filled the date space.,,,"The original was mostly nonsense (""DOKEMENCES"", unreadable Arabic, a fist holding a stamp). I kept only the airport name, in English and Arabic, and the number. Needs a real reference."
+iraq-iq-exit,Iraq,exit,cleaned,Stray squiggles and a bracket removed; spaced for the date.,International) → International,,
+iran-ir-entry,Iran,entry,redrawn,Baked Persian date removed; top line redrawn to match the exit stamp.,Persian top line,۱۳۹۵/۱/۰۶ (Persian calendar),
+iran-ir-exit,Iran,exit,cleaned,Stray slash (from an old date) removed; Persian corrected; ragged frame redrawn.,"Persian lettering (Shiraz air border, exit)","a single ""/"" left from an old date",
+iceland-is-entry,Iceland,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+iceland-is-exit,Iceland,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+italy-it-entry,Italy,entry,redrawn,"Clock-like circle replaced with the I stars badge, as on the exit stamp.",,,
+italy-it-exit,Italy,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+jamaica-jm-entry,Jamaica,entry and exit,cleaned,JAMAICA was printed twice; the one under the date removed. PERMITTED corrected.,PERRMITTED → PERMITTED,,
+jordan-jo-entry,Jordan,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+jordan-jo-exit,Jordan,exit,cleaned,"Arabic country name and ""departure"" corrected.",Arabic المملكة الأردنية الهاشمية and مغادرة,,"The Arabic above ""W.A.B"" is not readable. What should it say?"
+japan-jp-entry,Japan,entry,cleaned,"Japanese corrected; date moved to the ""Date of permit"" line; worn edge redrawn.",短期一帯住 → 短期滞在; 在留期限 → 在留期間,,
+japan-jp-exit,Japan,exit,cleaned,"Upside-down ""IMMAGRALION"" replaced with IMMIGRATION; date moved to the clear space.",IMMAGRALION → IMMIGRATION,,
+kenya-ke-entry,Kenya,entry,redrawn,Garbled micro-lettering around the edge redrawn as a repeated REPUBLIC OF KENYA.,micro-lettering border,,
+kenya-ke-exit,Kenya,exit,cleaned,Baked numbers under the date removed.,,"01– 0376 and ""0i"" (number under the date)",
+kyrgyzstan-kg-entry,Kyrgyzstan,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+kyrgyzstan-kg-exit,Kyrgyzstan,exit,cleaned,Baked number in the date box removed.,,011111> (number in the date box),
+cambodia-kh-entry-v2,Cambodia,entry,already good,,,,
+cambodia-kh-exit-v2,Cambodia,exit,already good,,,,
+comoros-km-entry,Comoros,entry,redrawn,Labels ran through the date box and off the border. Redrawn with the same elements.,ARRIVIÉ → ARRIVÉE; UNION DES COMO → COMORES; GRAND COMORES → GRANDE COMORE; AIRETALE TALE → SURETE NATIONALE,,"""AIRETALE ... TALE"" is my reading of SURETE NATIONALE, from the exit stamp. OK?"
+comoros-km-exit,Comoros,exit,cleaned,SURETE corrected; scratch removed.,SUPETE → SURETE,,
+saint-kitts-and-nevis-kn-entry-v2,Saint Kitts and Nevis,entry,already good,,,,
+saint-kitts-and-nevis-kn-exit-v2,Saint Kitts and Nevis,exit,already good,,,,
+democratic-peoples-republic-of-korea-kp-entry,North Korea,entry,cleaned,Edges cleaned only; wording untouched.,,,"Reads ""CHILDREN / 동반자 핀아 / 항공통행검사소 111"". Part of the Korean is not a real word and it does not read as an entry stamp. Needs a real reference."
+democratic-peoples-republic-of-korea-kp-exit,North Korea,exit,cleaned,Part of another seal at the right edge removed; spaced for the date.,,,"Place reads 신주, probably 신의주 (Sinuiju). Change it?"
+republic-of-korea-xx-entry,South Korea,entry,cleaned,Emblem restored from the original colours (it printed as a black dot); date moved to a clear line.,,,
+republic-of-korea-xx-exit,South Korea,exit,redrawn,Outer lettering redrawn evenly; plane no longer covers the Korean.,"KOREA LMIGRATION, REPUBLIC IMMIGRATION → KOREA IMMIGRATION",,
+kuwait-kw-entry-v2,Kuwait,entry,already good,,,,
+kuwait-kw-exit,Kuwait,exit,redrawn,Baked month removed; Arabic redrawn; two overlapping words separated.,Arabic دولة الكويت and مغادرة,MAY,
+cayman-islands-ky-entry,Cayman Islands,entry,cleaned,Top border closed.,,,"I dropped the stray word ""Visas"". OK? It sat in a gap in the top border."
+cayman-islands-ky-exit-derived,Cayman Islands,exit,cleaned,Top border closed.,,,"I dropped the stray word ""Visas"". OK? It sat in a gap in the top border."
+kazakhstan-kz-entry,Kazakhstan,entry,cleaned,ASTANA 007 in the border and the emblem restored from the original colours; Kazakh spelling corrected.,БАКЫЛАУ → БАҚЫЛАУ,,
+kazakhstan-kz-exit,Kazakhstan,exit,redrawn,ALMATY in the border restored from the original colours; Kazakh spelling corrected.,КАЗАКСТАН → КАЗАҚСТАН; ШЕКАРАЛЫК → ШЕКАРАЛЫҚ; БАКЫЛАУ → БАҚЫЛАУ,,
+laos-la-entry,Laos,entry,cleaned,Date moved to the ARRIVAL line.,,,
+laos-la-exit,Laos,exit,cleaned,Lines closed up so the date fits.,,,
+lebanon-lb-entry,Lebanon,entry,redrawn,"Levelled; Arabic redrawn to match the French (General Security, Rafic Hariri airport, Beirut).",Arabic lettering,,
+lebanon-lb-exit,Lebanon,exit,redrawn,Arabic redrawn to match the French.,Arabic lettering,,
+saint-lucia-lc-entry,Saint Lucia,entry,redrawn,"Right-hand 41 completed, matching the left.",,,"I dropped the sideways ""VISAS / IKOKOT"": not real wording. OK?"
+saint-lucia-lc-exit,Saint Lucia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+liechtenstein-li-entry,Liechtenstein,entry and exit,cleaned,LIECHTTENSTEIN corrected.,LIECHTTENSTEIN → LIECHTENSTEIN,,
+sri-lanka-lk-entry,Sri Lanka,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+sri-lanka-lk-exit,Sri Lanka,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+liberia-lr-entry,Liberia,entry and exit,cleaned,Date moved above DATE.,,,"Fourth line ends ""DAYS IN lRA"". Should it be LIBERIA?"
+lesotho-ls-entry,Lesotho,entry,cleaned,Pattern cleared behind the date on the Entry line.,,,
+lesotho-ls-exit,Lesotho,exit,cleaned,Baked date removed.,,18 MAY 2009,
+lithuania-lt-entry,Lithuania,entry,redrawn,"Bowed, broken frame and tilted picture box redrawn square.",,,"I dropped the stray word ""Visas"". OK?"
+lithuania-lt-exit,Lithuania,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+luxembourg-lu-entry,Luxembourg,entry,redrawn,"Country badge and plane added: the exit stamp has both, this one was blank.",,,OK to add the badge and plane?
+luxembourg-lu-exit,Luxembourg,exit,redrawn,Plane-shaped arrow replaced with a proper exit arrow.,,,
+latvia-lv-entry,Latvia,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+latvia-lv-exit,Latvia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+morocco-ma-entry,Morocco,entry,redrawn,"Arabic corrected (Kingdom of Morocco, Tangier port police, entry).",Arabic lettering,,
+morocco-ma-exit,Morocco,exit,redrawn,Marrakech and Arabic corrected; open corner closed.,Marrakecch → Marrakech; Arabic lettering,,
+monaco-mc-entry,Monaco,entry and exit,cleaned,Crest detail restored from the original colours. Date moved into its box (it was printed over the crest).,,,
+moldova-md-entry,Moldova,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+moldova-md-exit-v2,Moldova,exit,already good,,,,
+montenegro-me-entry,Montenegro,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+montenegro-me-exit,Montenegro,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+saint-martin-france-xx-entry,Saint Martin,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+saint-martin-mf-exit-derived,Saint Martin,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+madagascar-mg-entry,Madagascar,entry,redrawn,"Date moved beside ""IVATO, le""; French corrected and moved off the seal.",Cenural → Central; Police des Air → Police de l'Air; RONREPOBLIKAN'I → REPOBLIKAN'I,,The tiny lettering inside the round seal is garbled. It is barely readable at shirt size. Accept it?
+madagascar-mg-exit,Madagascar,exit,cleaned,Spelling corrected; date moved to the clear space.,REPOLIBLIKAN'i → REPOBLIKAN'I; Frontiéres → Frontières,,The tiny lettering inside the round seal is garbled. It is barely readable at shirt size. Accept it?
+marshall-islands-mh-entry,Marshall Islands,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+marshall-islands-mh-exit-derived,Marshall Islands,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+north-macedonia-mk-entry,North Macedonia,entry,cleaned,Pattern cleared behind the date; border post corrected.,ТАВАНОВЦЕ → ТАБАНОВЦЕ,,"The picture box reads ""ЧЕСН К. 100"" instead of showing a car or train. Replace it with a car?"
+north-macedonia-mk-exit,North Macedonia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+mali-ml-entry-v2,Mali,entry,already good,,,,
+mali-ml-exit-v2,Mali,exit,already good,,,,
+myanmar-mm-entry,Myanmar,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+myanmar-mm-exit,Myanmar,exit,cleaned,MYANAR corrected; stray mark removed.,MYANAR → MYANMAR,,
+mongolia-mn-entry,Mongolia,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+mongolia-mn-exit,Mongolia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+macau-xx-entry,Macao,entry,cleaned,"The date now replaces the ""AD (DD-MM-YYYY)"" placeholder instead of covering the wording.",,,
+macau-mo-exit-derived,Macao,exit,cleaned,"The date now replaces the ""AD (DD-MM-YYYY)"" placeholder instead of covering the wording.",,,
+martinique-mq-entry,Martinique,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+martinique-mq-exit,Martinique,exit,redrawn,Half-drawn ship picture redrawn.,,,"Number reads ""OC1"", probably 001. Change it?"
+mauritania-mr-entry-v2,Mauritania,entry,already good,,,,
+mauritania-mr-exit-v2,Mauritania,exit,already good,,,,
+montserrat-ms-entry-v2,Montserrat,entry,already good,,,,
+montserrat-ms-exit-v2,Montserrat,exit,already good,,,,
+malta-mt-entry,Malta,entry,cleaned,"""A DAC"" corrected to AIRPORT.",A DAC → AIRPORT,,
+malta-mt-exit,Malta,exit,redrawn,Badge and airport name redrawn to match the entry stamp.,VALTA NACIONAL A OPAR → MALTA INTERNATIONAL AIRPORT,,I took the airport name from the entry stamp. OK?
+mauritius-mu-entry,Mauritius,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+mauritius-mu-exit,Mauritius,exit,cleaned,First word completed.,NMIGRATION → IMMIGRATION,,
+maldives-mv-entry,Maldives,entry,cleaned,Title moved up so the date fits; pattern edges cleaned.,,,
+maldives-mv-exit,Maldives,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+malawi-mw-entry,Malawi,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+malawi-mw-exit,Malawi,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+mexico-mx-entry,Mexico,entry,cleaned,Date moved clear of QUERÉTARO.,,,
+mexico-mx-exit,Mexico,exit,cleaned,GOBERNACCIÓN corrected.,GOBERNACCIÓN → GOBERNACIÓN,,"""INMIGRACIÓN / INMUN / OFICIO OCON169"" does not look like real wording. Needs a real reference."
+malaysia-my-entry,Malaysia,entry,cleaned,"Doubled ""and"" removed.",enter and and remain → enter and remain,,
+malaysia-my-exit,Malaysia,exit,cleaned,Date moved into its box.,,,"I removed a black tag reading ""签証 VISAS"" from the lower left corner. OK?"
+mozambique-mz-entry,Mozambique,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+mozambique-mz-exit,Mozambique,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+namibia-na-entry,Namibia,entry,cleaned,Spelling corrected; date moved above IMMIGRATION OFFICER.,Aomitted → Admitted; nct exceediing → not exceeding; PUBLIC OF → REPUBLIC OF,,
+namibia-na-exit,Namibia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+new-caledonia-nc-entry,New Caledonia,entry,redrawn,Levelled; jumbled plane redrawn.,,,
+new-caledonia-nc-exit,New Caledonia,exit,cleaned,Levelled; hyphen corrected.,Outre.Mer → Outre-Mer,,
+niger-ne-entry,Niger,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+niger-ne-exit-derived,Niger,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+norfolk-island-nf-entry-v2,Norfolk Island,entry,already good,,,,
+norfolk-island-nf-exit-v2,Norfolk Island,exit,already good,,,,
+nicaragua-ni-entry,Nicaragua,entry,cleaned,Missing letter restored.,REPÚBI ICA → REPÚBLICA,,
+nicaragua-ni-exit,Nicaragua,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+netherlands-nl-entry,Netherlands,entry,cleaned,IJMOND corrected.,IMOND → IJMOND,,
+netherlands-nl-exit,Netherlands,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+norway-no-entry,Norway,entry,redrawn,N added to the empty stars badge and a plane to the empty picture box.,,,"Badge and transport box were empty. I used N (Norway) and a plane, because F marks an airport. OK?"
+norway-no-exit-derived,Norway,exit,redrawn,N added to the empty stars badge and a plane to the empty picture box.,,,"Badge and transport box were empty. I used N (Norway) and a plane, because F marks an airport. OK?"
+nepal-np-entry,Nepal,entry,cleaned,"Nepali for ""Nepal"" corrected; side text moved inside the frame.",नेपाला → नेपाल,,
+nepal-np-exit,Nepal,exit,cleaned,Cleaned.,,,"The Nepali word under TIA - KTM is not a real word. Should it be ""departure"" (प्रस्थान), or be removed?"
+niue-nu-entry,Niue,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+niue-nu-exit,Niue,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+new-zealand-nz-entry,New Zealand,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+new-zealand-nz-exit-derived,New Zealand,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+oman-om-entry,Oman,entry,cleaned,Bottom line now matches the exit stamp.,MUSCAT INT. OF OMAN → SULTANATE OF OMAN,,
+oman-om-exit,Oman,exit,redrawn,"Spelling corrected; Arabic for Muscat airport and ""exit"" redrawn; stray strokes removed.",OFF OMAN → OF OMAN; AIRPOP → AIRPORT; Arabic lettering,,
+south-ossetia-os-entry,South Ossetia,entry and exit,cleaned,Russian spelling corrected; date moved beside the issuing office.,правипам → правилами; уведомпяем → уведомлен; дневныий → дневный,,"This is a registration notice, not an entry stamp, and I fixed the Russian as best I could. Please have it checked."
+panama-pa-entry,Panama,entry,cleaned,REPUPUBLICA corrected; date moved to the empty panel above.,REPUPUBLICA → REPUBLICA; INTER.I. → INTER.,,
+panama-pa-exit-derived,Panama,exit,cleaned,REPUPUBLICA corrected; date moved to the empty panel above.,REPUPUBLICA → REPUBLICA; INTER.I. → INTER.,,
+peru-pe-entry,Peru,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+peru-pe-exit,Peru,exit,cleaned,Missing space added.,JORGECHÁVEZ → JORGE CHÁVEZ,,
+french-polynesia-pf-entry,French Polynesia,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+french-polynesia-pf-exit,French Polynesia,exit,cleaned,Area code corrected: 987 is French Polynesia.,937 → 987,,
+papua-new-guinea-pg-entry,Papua New Guinea,entry,cleaned,Date moved clear of the bird.,,,
+papua-new-guinea-pg-exit,Papua New Guinea,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+philippines-ph-entry,Philippines,entry,cleaned,"Date moved below the star, where it fits.",,,
+philippines-ph-exit,Philippines,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+pakistan-pk-entry,Pakistan,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+pakistan-pk-exit,Pakistan,exit,cleaned,"Urdu motto corrected (Faith, Unity, Discipline).",Urdu ایمان، اتحاد، نظم,,
+poland-pl-entry,Poland,entry,cleaned,Entry arrow restored from the original colours (it printed as a black square).,,,"The border post reads ""SAMOCHÓD"", which just means ""car"". Which crossing should it be?"
+poland-pl-exit,Poland,exit,redrawn,Jumbled plane redrawn.,,,
+saint-pierre-and-miquelon-pm-entry-v2,Saint Pierre and Miquelon,entry,already good,,,,
+saint-pierre-and-miquelon-pm-exit-v2,Saint Pierre and Miquelon,exit,already good,,,,
+palestine-ps-entry,Palestine,entry,redrawn,Arabic redrawn to match the English.,Arabic lettering,,"Please have the Arabic for ""Rafah border control"" checked."
+palestine-ps-exit,Palestine,exit,redrawn,Arabic redrawn to match the English; baked digits removed.,Arabic lettering,1  1 (digits left from a date),"Please have the Arabic for ""Rafah border control"" checked."
+portugal-pt-entry,Portugal,entry,redrawn,Plane added to the empty picture box.,,,"The transport box was empty. I used a plane, as on the exit stamp. OK?"
+portugal-pt-exit,Portugal,exit,redrawn,The plane was inside the arrow and the picture box was empty; put right.,,,
+palau-pw-entry,Palau,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+palau-pw-exit,Palau,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+paraguay-py-entry,Paraguay,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+qatar-qa-entry,Qatar,entry,redrawn,"QAATAR corrected; Arabic redrawn, with the number 584 on the right to match the left.",QAATAR → QATAR; Arabic lettering,,
+qatar-qa-exit,Qatar,exit,redrawn,"Garbled ring of text replaced with STATE OF QATAR, as on the entry stamp.",STATE OF QATAE OR. QATAR OF QATAS → STATE OF QATAR,,
+réunion-re-entry,Réunion,entry,cleaned,"Baked date removed, along with a stray line outside the frame. The trip date now sits in its place.",,02 AVR 2017,
+réunion-re-exit,Réunion,exit,redrawn,Redrawn in the same pattern as the other French overseas stamps.,Outer Me/Mont → Outre-Mer; ROLLAND → ROLAND,,"The original had ""Outer Me/Mont"", ""Freedom & Authority"" and ""R.140/74"". I replaced them with Outre-Mer and 974 (Réunion). OK?"
+romania-ro-entry-v2,Romania,entry,already good,,,,
+romania-ro-exit-v2,Romania,exit,already good,,,,
+serbia-rs-entry,Serbia,entry,cleaned,Baked strokes beside УЛ (entry) removed.,,|| (strokes from an old date),
+serbia-rs-exit,Serbia,exit,cleaned,Cleaned.,,,"I dropped the stray word ""visas –"". OK?"
+russia-xx-entry,Russia,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+rwanda-rw-entry,Rwanda,entry,cleaned,Spelling corrected.,DƏ → DG; Emmigration → Emigration; AIIRPORT → AIRPORT; INT'. → INT'L,,
+rwanda-rw-exit,Rwanda,exit,cleaned,Spelling corrected; date moved above the line.,N0SS → NISS; Immigrationa → Immigration,,"The centre reads ""EXITI001"". Should it be EXIT 1001, or EXIT 001?"
+saudi-arabia-sa-entry-v2,Saudi Arabia,entry,already good,,,,
+saudi-arabia-sa-exit-v2,Saudi Arabia,exit,already good,,,,
+solomon-islands-sb-entry-v2,Solomon Islands,entry,already good,,,,
+solomon-islands-sb-exit-v2,Solomon Islands,exit,already good,,,,
+seychelles-sc-entry,Seychelles,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+seychelles-sc-exit,Seychelles,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+sudan-sd-entry,Sudan,entry,redrawn,Stars and ARRIVAL in the border restored from the original colours; overlapping words separated so the date fits.,,,"Centre wording (""TOURIST TRAVEL Reasons SUDAN"") and the Arabic are not real. I dropped ""Reasons"". Needs a real reference."
+sudan-sd-exit,Sudan,exit,cleaned,Stray marks on the left removed.,,,The Arabic across the top is not readable words. What should it say?
+sweden-se-entry,Sweden,entry,redrawn,A snake-like pattern and a slash that crossed the lettering and date space removed.,STOCKHOLLM → STOCKHOLM,,
+sweden-se-exit,Sweden,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+singapore-sg-entry,Singapore,entry,cleaned,Subject corrected.,Subiect → Subject,,
+singapore-sg-exit,Singapore,exit,cleaned,SINNGAPORE corrected; date enlarged.,SINNGAPORE → SINGAPORE,,
+saint-helena-ascension-and-tristan-da-cunha-sh-entry,"Saint Helena, Ascension and Tristan da Cunha",entry,cleaned,"Edges sharpened, levelled and centred.",,,
+saint-helena-ascension-and-tristan-da-cunha-sh-exit,"Saint Helena, Ascension and Tristan da Cunha",exit,cleaned,"Edges sharpened, levelled and centred.",,,
+slovenia-si-entry,Slovenia,entry,redrawn,Badge now reads SI; jumbled car picture replaced.,31 → SI,,
+slovenia-si-exit-v2,Slovenia,exit,already good,,,,
+slovakia-sk-entry,Slovakia,entry,redrawn,"SK badge added, as on the exit stamp; damaged arrow redrawn.",,,
+slovakia-sk-exit,Slovakia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+sierra-leone-sl-entry-v2,Sierra Leone,entry,already good,,,,
+sierra-leone-sl-exit-v2,Sierra Leone,exit,already good,,,,
+san-marino-sm-entry,San Marino,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+senegal-sn-entry-v2,Senegal,entry,already good,,,,
+senegal-sn-exit-v2,Senegal,exit,already good,,,,
+somalia-so-entry,Somalia,entry,redrawn,Bottom lettering moved clear of the border.,,,
+somalia-so-exit,Somalia,exit,redrawn,"Half a round entry seal (GALID means entry) removed from the corner; OFFICEER and Arabic ""exit"" corrected.",OFFICEER → OFFICER; Arabic خروج,,
+suriname-sr-entry,Suriname,entry,cleaned,Wording moved up so the date fits; broken frame closed.,,,
+suriname-sr-exit,Suriname,exit,redrawn,Ragged frame redrawn; LUCHTHAVEN (airport) corrected.,LICHTENAVEH → LUCHTHAVEN,,"It says ""A.F.M."" where the entry stamp says ""J.A.P. INT."" Change it to match?"
+south-sudan-ss-entry,South Sudan,entry,cleaned,AIIRPORT corrected.,AIIRPORT → AIRPORT,,
+south-sudan-ss-exit,South Sudan,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+são-tomé-and-príncipe-xx-entry,São Tomé and Príncipe,entry,cleaned,Accents corrected.,Sáo Tomé e Principe → São Tomé e Príncipe,,
+são-tomé-and-príncipe-xx-exit,São Tomé and Príncipe,exit,cleaned,Accents corrected; date moved off the emblem.,São Tome e Principe → São Tomé e Príncipe,,
+el-salvador-sv-entry,El Salvador,entry and exit,cleaned,"Edges sharpened, levelled and centred.",,,
+sint-maarten-sx-entry-v2,Sint Maarten,entry,already good,,,,
+sint-maarten-sx-exit-v2,Sint Maarten,exit,already good,,,,
+syria-sy-entry,Syria,entry,redrawn,Arabic corrected; baked lettering under the date removed; border closed.,Arabic lettering,ثمن ١٠ (lettering under the date),Please have the Arabic checked by a reader.
+syria-sy-exit,Syria,exit,cleaned,Arabic country name and department corrected.,Arabic lettering,,"The line above reads ""Crossing Egypt Damascus"" in Arabic. What should it say?"
+eswatini-sz-entry,Eswatini,entry,cleaned,BOARDER corrected.,BOARDER → BORDER,,
+eswatini-sz-exit,Eswatini,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+chad-td-entry,Chad,entry,cleaned,Cleaned.,,,"I dropped the stray words ""VISAS"" and ""S"". OK?"
+chad-td-exit-v2,Chad,exit,already good,,,,
+togo-tg-entry,Togo,entry,redrawn,Lines closed up so the date fits.,SEJOUR PERMISCÉ → SEJOUR PERMIS,,"Original read ""SEJOUR PERMISCÉ ENTREE"". Is SEJOUR PERMIS right?"
+togo-tg-exit,Togo,exit,cleaned,Lines closed up so the date fits.,,,"I can't identify the border post ""KAMETOMO"". Is it right?"
+thailand-th-entry,Thailand,entry,cleaned,Lettering in the waves restored from the original colours; IMMIGRATION completed.,MMIGRATION → IMMIGRATION,,
+thailand-th-exit,Thailand,exit,cleaned,Spelling corrected; DEPARTED moved up so the date fits.,IIMIGRATION HAIILAND → IMMIGRATION THAILAND,,
+tajikistan-tj-entry,Tajikistan,entry and exit,redrawn,Tajik corrected to match the English (Republic of Tajikistan).,ТОЧИКИСТОN ТОЧИКИСТОН → ҶУМҲУРИИ ТОҶИКИСТОН,,
+east-timor-xx-entry,Timor-Leste,entry,cleaned,Eagle detail restored from the original colours; spelling corrected; date moved to clear space.,BATIGUADE → BATUGADE; intérior → interior,,
+east-timor-xx-exit,Timor-Leste,exit,cleaned,Spelling corrected.,OO INTERIOR → DO INTERIOR; SERVICOS → SERVIÇOS,,"The post reads ""LATITUDE"", which is not a place. What should it be?"
+turkmenistan-tm-entry-v2,Turkmenistan,entry,already good,,,,
+turkmenistan-tm-exit,Turkmenistan,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+tunisia-tn-entry,Tunisia,entry,redrawn,Drawn from a real Tunis-Carthage stamp; the old one read as another country. Entry wording adapted from the exit stamp.,Arabic lettering,,
+tunisia-tn-exit,Tunisia,exit,redrawn,Drawn from a real Tunis-Carthage stamp; the old one read as another country.,Arabic lettering,,
+tonga-to-entry,Tonga,entry,cleaned,Airport seal restored from the original colours (it printed as a solid black half circle); spelling corrected.,enler → enter; dayss → days; empioyment → employment; HI'A MOTU → FUA'AMOTU,,
+tonga-to-exit,Tonga,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+turkey-xx-entry,Türkiye,entry,redrawn,Scribble over the picture box replaced with a plane.,,,
+turkey-xx-exit,Türkiye,exit,cleaned,Broken frame redrawn.,,,
+trinidad-and-tobago-tt-entry,Trinidad and Tobago,entry and exit,cleaned,Missing NOT corrected.,EMPLOYMENT SO. → EMPLOYMENT NOT,,
+tuvalu-tv-entry,Tuvalu,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+tuvalu-tv-exit,Tuvalu,exit,cleaned,A badge had replaced the T of TUVALU; name completed.,UVALU → TUVALU,,
+taiwan-tw-entry,Taiwan,entry,cleaned,Closing bracket added.,(TAIWAN → (TAIWAN),,
+taiwan-tw-exit,Taiwan,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+tanzania-tz-entry,Tanzania,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+tanzania-tz-exit,Tanzania,exit,cleaned,Date moved off the eagles.,,,The two-headed eagle drawing does not look Tanzanian. Remove it?
+ukraine-ua-entry,Ukraine,entry,cleaned,"Border post corrected (Mali Selmentsi, a foot crossing, matching the walking figure).",МАН-СЕЛМЕНЦ → МАЛІ СЕЛМЕНЦІ,,
+ukraine-ua-exit,Ukraine,exit,redrawn,Redrawn: loose boxes and a second UA that ran off the edge removed; same wording.,,,
+uganda-ug-entry,Uganda,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+uganda-ug-exit,Uganda,exit,cleaned,ENTERBE corrected.,ENTERBE → ENTEBBE,,
+united-states-us-entry,United States,entry,cleaned,DEPARTMENT corrected.,DEPARTENT → DEPARTMENT,,
+united-states-us-exit,United States,exit,cleaned,DEPARTMENT corrected.,DEPARTENT → DEPARTMENT,,The United States exit uses the same ADMITTED stamp as the entry. Fine as it is?
+uruguay-uy-entry,Uruguay,entry,cleaned,Ragged double frame redrawn.,,,
+uruguay-uy-exit,Uruguay,exit,cleaned,Doubled line removed and accent corrected; date moved below the crest.,MIGRACÍON → MIGRACIÓN,,
+uzbekistan-uz-entry,Uzbekistan,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+uzbekistan-uz-exit,Uzbekistan,exit,cleaned,Cleaned.,,,Two different stamps are joined together here (border control and customs). Keep only the upper one?
+saint-vincent-vc-entry-v2,Saint Vincent and the Grenadines,entry,already good,,,,
+saint-vincent-vc-exit-v2,Saint Vincent and the Grenadines,exit,already good,,,,
+venezuela-ve-entry,Venezuela,entry,cleaned,SAIME logo restored from the original colours; spelling corrected.,FRONTERIZIO DE VENNEZUELA → FRONTERIZO DE VENEZUELA; UREÑÁ → UREÑA,,"It has COLOMBIA and ""1COBA"" down the sides of a Venezuelan stamp. Keep them?"
+venezuela-ve-exit,Venezuela,exit,cleaned,SAN ANTONIO corrected.,SAMANTONIO → SAN ANTONIO,,
+british-virgin-islands-vg-entry,Virgin Islands (British),entry,cleaned,Spelling corrected.,Employmant.Prohiited → Employment Prohibited,,
+british-virgin-islands-vg-exit-derived,Virgin Islands (British),exit,cleaned,Spelling corrected.,Employmant.Prohiited → Employment Prohibited,,
+vietnam-vn-entry,Vietnam,entry,redrawn,"Damaged plane and arrow redrawn, as on the exit stamp.",,,
+vietnam-vn-exit,Vietnam,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+vanuatu-vu-entry,Vanuatu,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+vanuatu-vu-exit,Vanuatu,exit,cleaned,VANUATU corrected.,VANWATU → VANUATU,,
+samoa-ws-entry,Samoa,entry,cleaned,Spelling corrected.,GOVERNMENTT → GOVERNMENT; Employmenf → Employment,,
+samoa-ws-exit-v2,Samoa,exit,already good,,,,
+kosovo-xk-entry,Kosovo,entry,cleaned,"Edges sharpened, levelled and centred.",,,
+kosovo-xk-exit,Kosovo,exit,cleaned,KOSOVËS corrected.,KOSOVĒS → KOSOVËS,,
+yemen-ye-entry,Yemen,entry,redrawn,"Arabic corrected (Socotra airport, entry, 217).",Arabic lettering,,
+yemen-ye-exit,Yemen,exit,redrawn,Arabic corrected to match the entry stamp.,Arabic lettering,,"I dropped a second ""EXII"" at the top left. The lower panel is empty where the entry stamp says SOCOTRA AIRPORT. Add it?"
+mayotte-yt-entry-derived,Mayotte,entry,cleaned,Outre-Mer corrected.,Outro.Mar → Outre-Mer,,
+mayotte-yt-exit,Mayotte,exit,cleaned,Outre-Mer corrected.,Outro.Mar → Outre-Mer,,
+south-africa-za-entry-v2,South Africa,entry,already good,,,,
+south-africa-za-exit-derived,South Africa,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+zambia-zm-entry,Zambia,entry,redrawn,Small print re-set so words no longer break in the middle.,"ANY BU SINESS, ACTIVI- TY, PROFESSION N OT: line breaks fixed",,
+zambia-zm-exit,Zambia,exit,cleaned,"Edges sharpened, levelled and centred.",,,
+zimbabwe-zw-entry,Zimbabwe,entry,cleaned,Closing bracket added; side numbers moved off the frame.,(A049 → (A049),,
+zimbabwe-zw-exit,Zimbabwe,exit,cleaned,"Edges sharpened, levelled and centred.",,,

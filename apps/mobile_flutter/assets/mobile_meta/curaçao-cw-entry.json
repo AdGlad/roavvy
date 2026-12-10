@@ -1,24 +1,24 @@
 {
-  "name": "cura\u00e7ao-cw-entry",
-  "png_asset": "cura\u00e7ao-cw-entry.png",
+  "name": "curaçao-cw-entry",
+  "png_asset": "curaçao-cw-entry.png",
   "placeholders": {
     "date": "{{DATE}}",
     "color": "{{COLOR}}",
     "date_format": "{{DATE_FORMAT}}"
   },
   "date": {
-    "x": 181.0,
-    "y": 119.0,
+    "x": 452.0,
+    "y": 301.0,
     "rotation": 0.0,
-    "font_size": 28.5243,
+    "font_size": 69.15,
     "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
     "font_weight": 700,
-    "letter_spacing": 0.4706,
+    "letter_spacing": 0.7468,
     "anchor": "middle",
     "date_format": "dd MMM yyyy"
   },
   "image": {
-    "width": 362,
-    "height": 238
+    "width": 900,
+    "height": 603
   }
 }

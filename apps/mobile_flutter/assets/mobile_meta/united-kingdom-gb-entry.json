@@ -6,17 +6,17 @@
     "color": "{{COLOR}}"
   },
   "date": {
-    "x": 276.5,
-    "y": 185.0221,
+    "x": 450.0,
+    "y": 307.0,
     "rotation": 0.0,
-    "font_size": 34.7786,
+    "font_size": 64.8,
     "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
     "font_weight": 700,
-    "letter_spacing": 1.3587,
+    "letter_spacing": 0.6998,
     "anchor": "middle"
   },
   "image": {
-    "width": 553,
-    "height": 377
+    "width": 900,
+    "height": 626
   }
 }
