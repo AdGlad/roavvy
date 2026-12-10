@@ -1,24 +1,24 @@
 {
-  "name": "cura\u00e7ao-cw-exit",
-  "png_asset": "cura\u00e7ao-cw-exit.png",
+  "name": "curaçao-cw-exit",
+  "png_asset": "curaçao-cw-exit.png",
   "placeholders": {
     "date": "{{DATE}}",
     "color": "{{COLOR}}",
     "date_format": "{{DATE_FORMAT}}"
   },
   "date": {
-    "x": 169.0,
-    "y": 106.0,
+    "x": 453.0,
+    "y": 285.0,
     "rotation": 0.0,
-    "font_size": 25.4082,
+    "font_size": 66.0,
     "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
     "font_weight": 700,
-    "letter_spacing": 0.4394,
+    "letter_spacing": 0.7128,
     "anchor": "middle",
     "date_format": "dd MMM yyyy"
   },
   "image": {
-    "width": 338,
-    "height": 212
+    "width": 900,
+    "height": 560
   }
 }

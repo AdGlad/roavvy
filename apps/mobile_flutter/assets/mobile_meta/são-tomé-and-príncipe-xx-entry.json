@@ -1,24 +1,24 @@
 {
-  "name": "s\u00e3o-tom\u00e9-and-pr\u00edncipe-xx-entry",
-  "png_asset": "s\u00e3o-tom\u00e9-and-pr\u00edncipe-xx-entry.png",
+  "name": "são-tomé-and-príncipe-xx-entry",
+  "png_asset": "são-tomé-and-príncipe-xx-entry.png",
   "placeholders": {
     "date": "{{DATE}}",
     "color": "{{COLOR}}",
     "date_format": "{{DATE_FORMAT}}"
   },
   "date": {
-    "x": 169.0,
-    "y": 99.0,
+    "x": 450.0,
+    "y": 268.0,
     "rotation": 0.0,
-    "font_size": 23.7303,
+    "font_size": 64.8,
     "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
     "font_weight": 700,
-    "letter_spacing": 0.4394,
+    "letter_spacing": 0.6998,
     "anchor": "middle",
     "date_format": "dd MMM yyyy"
   },
   "image": {
-    "width": 338,
-    "height": 198
+    "width": 900,
+    "height": 538
   }
 }

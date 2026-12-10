@@ -1,24 +1,24 @@
 {
-  "name": "s\u00e3o-tom\u00e9-and-pr\u00edncipe-xx-exit",
-  "png_asset": "s\u00e3o-tom\u00e9-and-pr\u00edncipe-xx-exit.png",
+  "name": "são-tomé-and-príncipe-xx-exit",
+  "png_asset": "são-tomé-and-príncipe-xx-exit.png",
   "placeholders": {
     "date": "{{DATE}}",
     "color": "{{COLOR}}",
     "date_format": "{{DATE_FORMAT}}"
   },
   "date": {
-    "x": 200.0,
-    "y": 133.5,
+    "x": 578.0,
+    "y": 277.5,
     "rotation": 0.0,
-    "font_size": 32,
+    "font_size": 82.99,
     "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
     "font_weight": 700,
-    "letter_spacing": 0.52,
+    "letter_spacing": 0.8963,
     "anchor": "middle",
     "date_format": "dd MMM yyyy"
   },
   "image": {
-    "width": 400,
-    "height": 267
+    "width": 900,
+    "height": 542
   }
 }

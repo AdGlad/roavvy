@@ -1,24 +1,24 @@
 {
-  "name": "c\u00f4te-divoire-ci-exit",
-  "png_asset": "c\u00f4te-divoire-ci-exit.png",
+  "name": "côte-divoire-ci-exit",
+  "png_asset": "côte-divoire-ci-exit.png",
   "placeholders": {
     "date": "{{DATE}}",
     "color": "{{COLOR}}",
     "date_format": "{{DATE_FORMAT}}"
   },
   "date": {
-    "x": 189.0,
-    "y": 114.0,
+    "x": 449.0,
+    "y": 276.0,
     "rotation": 0.0,
-    "font_size": 27.3258,
+    "font_size": 76.5,
     "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
     "font_weight": 700,
-    "letter_spacing": 0.4914,
+    "letter_spacing": 0.8262,
     "anchor": "middle",
     "date_format": "dd MMM yyyy"
   },
   "image": {
-    "width": 378,
-    "height": 228
+    "width": 900,
+    "height": 551
   }
 }

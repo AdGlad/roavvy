@@ -7,18 +7,18 @@
     "date_format": "{{DATE_FORMAT}}"
   },
   "date": {
-    "x": 168.5,
-    "y": 102.0,
+    "x": 450.0,
+    "y": 276.0,
     "rotation": 0.0,
-    "font_size": 24.4494,
+    "font_size": 64.8,
     "font_family": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
     "font_weight": 700,
-    "letter_spacing": 0.4381,
+    "letter_spacing": 0.6998,
     "anchor": "middle",
     "date_format": "dd MMM yyyy"
   },
   "image": {
-    "width": 337,
-    "height": 204
+    "width": 900,
+    "height": 553
   }
 }
