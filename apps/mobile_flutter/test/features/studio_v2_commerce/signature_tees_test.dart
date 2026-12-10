@@ -30,6 +30,7 @@ import 'package:mobile_flutter/features/stats/stats_screen.dart';
 import 'package:mobile_flutter/features/studio_v2/commerce/garment_cart_request.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_adapter.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_service.dart';
+import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/tee_screen_controls.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/my_tees_screen.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tee_screen.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tees.dart';
@@ -336,19 +337,19 @@ void main() {
       }
       expect(find.text(r'$39.00'), findsOneWidget);
 
-      // No size yet: nothing can be added.
-      expect(find.text('Choose a size'), findsOneWidget);
+      // M266: no size yet: Add to cart asks for one first.
+      expect(find.text('Shirt size not chosen'), findsOneWidget);
       await _tapKey(tester, 'tee-add-to-cart');
-      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('tee-size-sheet')), findsOneWidget);
       expect(sent, isEmpty);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
 
       await _tapKey(tester, 'tee-colour-White');
       await _tapKey(tester, 'tee-size-L');
       await tester.pump();
-      expect(
-        find.text(r'Add to cart · $39.00', skipOffstage: false),
-        findsOneWidget,
-      );
+      expect(find.text('Size L'), findsOneWidget);
       await _tapKey(tester, 'tee-add-to-cart');
       await tester.pumpAndSettle();
 
@@ -482,26 +483,18 @@ void main() {
       await tester.pumpAndSettle();
       // The pack has no layout: a full back print (below the Roavvy mark),
       // shown from the back.
-      expect(find.text('12″ × 15″', skipOffstage: false), findsOneWidget);
       expect(find.byKey(const Key('tee-brand-mark')), findsOneWidget);
-      final back = tester.widget<SegmentedButton<TeeView>>(
-        find.byKey(const Key('tee-view')),
-      );
-      expect(back.selected, {TeeView.back});
+      expect(_flipView(tester), TeeView.back);
       expect(find.byKey(const Key('tee-guide-back')), findsNothing);
 
       await _tapKey(tester, 'layout-preset-crestAndBack');
       await tester.pump();
       // A preset keeps the primary (back) design in view; turn to the front
       // to see the crest, with its size limit outlined.
-      final after = tester.widget<SegmentedButton<TeeView>>(
-        find.byKey(const Key('tee-view')),
-      );
-      expect(after.selected, {TeeView.back});
+      expect(_flipView(tester), TeeView.back);
       await tester.tap(find.byKey(const Key('tee-view-front')));
       await tester.pump();
       expect(find.byKey(const Key('tee-guide-front')), findsOneWidget);
-      expect(find.text('3.5″ × 3.5″', skipOffstage: false), findsOneWidget);
 
       await _tapKey(tester, 'tee-size-M');
       await tester.pump();
@@ -534,14 +527,17 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          find.text(r'Remove Roavvy mark (+$5.00)', skipOffstage: false),
+          find.text(
+            r'A small roavvy.com · remove for +$5.00',
+            skipOffstage: false,
+          ),
           findsOneWidget,
         );
         expect(
           tester.widget<Text>(find.byKey(const Key('tee-price'))).data,
           r'$39.00',
         );
-        await _tapKey(tester, 'layout-remove-mark');
+        await _tapKey(tester, 'tee-mark');
         await tester.pump();
         expect(find.byKey(const Key('tee-brand-mark')), findsNothing);
         // The shown price includes the add-on.
@@ -551,7 +547,6 @@ void main() {
         );
         await _tapKey(tester, 'tee-size-M');
         await tester.pump();
-        expect(find.text(r'Add to cart · $44.00'), findsOneWidget);
         await _tapKey(tester, 'tee-add-to-cart');
         await tester.pumpAndSettle();
         expect(sent.single.layout!.brandMark, isFalse);
@@ -571,15 +566,16 @@ void main() {
         );
         await tester.pumpAndSettle();
         final sw = tester.widget<Switch>(
-          find.byKey(const Key('layout-remove-mark'), skipOffstage: false),
+          find.byKey(const Key('tee-mark'), skipOffstage: false),
         );
-        expect(sw.value, isFalse);
+        // M266: on = the mark prints.
+        expect(sw.value, isTrue);
         expect(sw.onChanged, isNull);
         expect(find.byKey(const Key('tee-brand-mark')), findsOneWidget);
       },
     );
 
-    testWidgets('Both shows the two faces; a swipe turns the shirt', (
+    testWidgets('one Front / Back switch; a swipe turns the shirt', (
       tester,
     ) async {
       await _tall(tester);
@@ -596,18 +592,14 @@ void main() {
         1000,
       );
       await tester.pump();
-      expect(
-        tester
-            .widget<SegmentedButton<TeeView>>(find.byKey(const Key('tee-view')))
-            .selected,
-        {TeeView.front},
-      );
-      await tester.tap(find.byKey(const Key('tee-view-both')));
-      await tester.pump();
+      expect(_flipView(tester), TeeView.front);
       expect(find.byKey(const Key('tee-face-front')), findsOneWidget);
+      // M266: no "Both" view on the page.
+      expect(find.byKey(const Key('tee-view-both')), findsNothing);
+      await tester.tap(find.byKey(const Key('tee-view-back')));
+      await tester.pump();
+      expect(_flipView(tester), TeeView.back);
       expect(find.byKey(const Key('tee-face-back')), findsOneWidget);
-      expect(find.text('Front · blank'), findsOneWidget);
-      expect(find.text('Back · Full back'), findsOneWidget);
     });
 
     testWidgets('a layout approved in the Lab is the one the page opens on', (
@@ -640,7 +632,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Upper back', skipOffstage: false), findsWidgets);
+      // M266: not a preset, so it opens as Custom; the sheet shows the zones.
+      await _tapKey(tester, 'layout-preset-custom');
+      await tester.pumpAndSettle();
+      expect(find.text('Upper back'), findsWidgets);
+      await tester.tap(find.byKey(const Key('tee-custom-done')));
+      await tester.pumpAndSettle();
       await _tapKey(tester, 'tee-size-S');
       await tester.pump();
       await _tapKey(tester, 'tee-add-to-cart');
@@ -956,3 +953,7 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
   await tester.pump();
   await tester.tap(f);
 }
+
+/// M266: the face the page's Front / Back switch shows.
+TeeView _flipView(WidgetTester tester) =>
+    tester.widget<TeeFaceFlip>(find.byType(TeeFaceFlip)).view;

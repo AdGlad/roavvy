@@ -220,7 +220,7 @@ void main() {
   ) async {
     final sent = await open(tester);
     await preset(tester, PrintLayoutPreset.crestAndBack);
-    await tap(tester, 'tee-design-side-front');
+    await tap(tester, 'tee-view-front');
     await tap(tester, 'tee-design-passport_stamp');
     var r = await addToCart(tester, sent);
     expect(r.designRef!['frontPackId'], 'passport_stamp');

@@ -345,7 +345,7 @@ void main() {
         find.textContaining('Buying again: same design, shirt and size'),
         findsOneWidget,
       );
-      expect(find.text('Colour · Navy'), findsOneWidget);
+      expect(find.text('Colour  Navy', findRichText: true), findsOneWidget);
       expect(
         tester.widget<ChoiceChip>(find.byKey(const Key('tee-size-L'))).selected,
         isTrue,
@@ -386,7 +386,7 @@ void main() {
         TeeReorder.fromSaved(cartItem: _legacyCartItem())!,
       );
       expect(find.textContaining("we've matched your design"), findsOneWidget);
-      expect(find.text('Colour · Navy'), findsOneWidget);
+      expect(find.text('Colour  Navy', findRichText: true), findsOneWidget);
       await _tapKey(tester, 'tee-add-to-cart');
       await tester.pumpAndSettle();
       expect(sent.single.title, 'Japan · Torn Flag');
@@ -503,7 +503,7 @@ void main() {
       expect(page.countryCode, 'JP');
       expect(page.packId, 'torn_flag');
       expect(page.reorder!.layout, _crestNoMark);
-      expect(find.text('Colour · Navy'), findsOneWidget);
+      expect(find.text('Colour  Navy', findRichText: true), findsOneWidget);
     });
 
     testWidgets('from the order: Buy again, not the legacy Design again', (

@@ -1,13 +1,7 @@
 import 'package:design_studio/design_studio.dart'
     show GarmentKind, PrintLayout, PrintSide;
 import 'package:design_studio/garment_mockup.dart'
-    show
-        PrintLayoutControls,
-        TeeBackdrop,
-        teeBackdropFor,
-        TeeSidesPreview,
-        TeeView,
-        TeeViewSwitcher;
+    show TeeBackdrop, teeBackdropFor, TeeSidesPreview, TeeView;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +17,7 @@ import '../studio_v2_cart_service.dart' show StudioV2PurchaseOptions;
 import 'signature_tee_widgets.dart';
 import 'signature_tees.dart';
 import 'tee_reorder.dart';
+import 'tee_screen_controls.dart';
 
 /// Puts a tee in the cart, true when it is now there. The default is the
 /// Studio V2 cart adapter; tests inject a recorder.
@@ -167,8 +162,6 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   /// print alone, restored if the back prints again (M246).
   String? _chestSwappedFrom;
 
-  /// Which face the design row is choosing for, when both faces print.
-  PrintSide _designSide = PrintSide.back;
   late String _a = widget.countryCode.toUpperCase();
 
   /// The countries after [_a] (empty for a one-country tee).
@@ -247,7 +240,75 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   TeeView _viewFor(SignatureTee tee) =>
       _view ?? TeeView.forLayout(_layoutFor(tee));
 
-  void _setLayout(List<SignatureTee> tees, SignatureTee tee, PrintLayout l) =>
+  /// M266: a layout change that also changes a design says so, with Undo —
+  /// nothing changes silently.
+  void _setLayout(List<SignatureTee> tees, SignatureTee tee, PrintLayout l) {
+    final before = (
+      layouts: Map<String, PrintLayout>.of(_layouts),
+      packId: _packId,
+      frontPackId: _frontPackId,
+      frontPicked: _frontPicked,
+      swappedFrom: _chestSwappedFrom,
+      view: _view,
+    );
+    final hadFront = _frontPackId != null;
+    final oldId = tee.pack.id;
+    _applyLayout(tees, tee, l);
+    final newId = _packId ?? oldId;
+    String title(String id) =>
+        tees.where((t) => t.pack.id == id).firstOrNull?.pack.title ?? id;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    if (_chestSwappedFrom != null && newId != oldId) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          key: const Key('tee-change-note'),
+          content: Text(
+            '${title(newId)} suits a chest print, so we switched to it.',
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed:
+                () => setState(() {
+                  // Keep the new layout with the design they had.
+                  _chestSwappedFrom = null;
+                  _frontPicked = true;
+                  _packId = oldId;
+                  _layouts[oldId] = l;
+                }),
+          ),
+        ),
+      );
+    } else if (hadFront && _frontPackId == null) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          key: const Key('tee-change-note'),
+          content: Text(
+            'This prints one side, so the shirt now has one design: '
+            '${title(newId)}.',
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed:
+                () => setState(() {
+                  _layouts
+                    ..clear()
+                    ..addAll(before.layouts);
+                  _packId = before.packId;
+                  _frontPackId = before.frontPackId;
+                  _frontPicked = before.frontPicked;
+                  _chestSwappedFrom = before.swappedFrom;
+                  _view = before.view;
+                }),
+          ),
+        ),
+      );
+    }
+  }
+
+  void _applyLayout(List<SignatureTee> tees, SignatureTee tee, PrintLayout l) =>
       setState(() {
         final front = _frontPackId;
         if (front != null && !_splits(l)) {
@@ -333,7 +394,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
           _view = null;
           return;
         }
-        if (_designSide == PrintSide.front) {
+        if (_viewFor(tee).side == PrintSide.front) {
           _frontPicked = true;
           _frontPackId = id == tee.pack.id ? null : id;
           _view = TeeView.front;
@@ -451,7 +512,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final tees = _tees(ref);
     final frontTee = tee == null ? null : _frontTee(tees, tee);
     final split = tee != null && _splits(_layoutFor(tee));
-    final designSide = split ? _designSide : null;
+    final designSide = split ? (_viewFor(tee).side ?? PrintSide.back) : null;
     final loading = ref.watch(signatureCatalogProvider).isLoading;
     final pair = _pair;
     final name = pair == null ? kCountryNames[_cc] ?? _cc : pairTitle(pair);
@@ -470,6 +531,24 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final text = Theme.of(context).textTheme;
     final service = ref.watch(signatureTeeRenderServiceProvider);
 
+    Widget heading(String label, {String? value, Key? key}) => Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 8),
+      child: Text.rich(
+        key: key,
+        TextSpan(
+          text: label,
+          style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          children: [
+            if (value != null)
+              TextSpan(
+                text: '  $value',
+                style: text.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              ),
+          ],
+        ),
+      ),
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(name),
@@ -481,6 +560,16 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
             ),
         ],
       ),
+      // M266: the price and Add to cart are always on screen.
+      bottomNavigationBar:
+          tee == null
+              ? null
+              : TeeBuyBar(
+                price: price,
+                size: _size,
+                adding: _adding,
+                onAdd: service == null ? null : () => _buy(kind),
+              ),
       body:
           tee == null
               ? Center(
@@ -499,12 +588,14 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                         ),
               )
               : SafeArea(
+                bottom: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // The shirt stays in view; the controls scroll under it.
+                    // M266: a bigger shirt that stays in view; one Front /
+                    // Back switch sits on it (or swipe).
                     Expanded(
-                      flex: 5,
+                      flex: 6,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                         child: Column(
@@ -513,119 +604,75 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               _PairHeader(pair: pair, onSwap: _swap),
                               const SizedBox(height: 6),
                             ],
-                            TeeViewSwitcher(
-                              view: _viewFor(tee),
-                              layout: _layoutFor(tee),
-                              kind: kind,
-                              onChanged: (v) => setState(() => _view = v),
-                            ),
-                            const SizedBox(height: 6),
                             Expanded(
                               child: TeeBackdrop(
                                 garmentColour: _garment.$1,
                                 borderRadius: BorderRadius.circular(16),
-                                child:
-                                    service == null
-                                        ? const TeePlaceholder()
-                                        : TeeSidesPreview(
-                                          key: Key(
-                                            pair == null
-                                                ? 'tee-preview-${tee.pack.id}'
-                                                : 'tee-preview-${tee.pack.id}-'
-                                                    '${pair.codes.join('-')}',
-                                          ),
-                                          service: service,
-                                          recipe: teeRecipe(
-                                            frontTee!,
-                                            _garment.$1,
-                                          ),
-                                          backRecipe: teeRecipe(
-                                            tee,
-                                            _garment.$1,
-                                          ),
-                                          layout: _layoutFor(tee),
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child:
+                                          service == null
+                                              ? const TeePlaceholder()
+                                              : TeeSidesPreview(
+                                                key: Key(
+                                                  pair == null
+                                                      ? 'tee-preview-${tee.pack.id}'
+                                                      : 'tee-preview-${tee.pack.id}-'
+                                                          '${pair.codes.join('-')}',
+                                                ),
+                                                service: service,
+                                                recipe: teeRecipe(
+                                                  frontTee!,
+                                                  _garment.$1,
+                                                ),
+                                                backRecipe: teeRecipe(
+                                                  tee,
+                                                  _garment.$1,
+                                                ),
+                                                layout: _layoutFor(tee),
+                                                view: _viewFor(tee),
+                                                onViewChanged:
+                                                    (v) => setState(
+                                                      () => _view = v,
+                                                    ),
+                                                garmentColour: _garment.$1,
+                                                kind: kind,
+                                                longSide: kTeePreviewLongSide,
+                                                showGuides: _guides,
+                                                placeholder:
+                                                    const TeePlaceholder(),
+                                              ),
+                                    ),
+                                    Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      bottom: 10,
+                                      child: Center(
+                                        child: TeeFaceFlip(
                                           view: _viewFor(tee),
-                                          onViewChanged:
-                                              (v) => setState(() => _view = v),
-                                          garmentColour: _garment.$1,
+                                          layout: _layoutFor(tee),
                                           kind: kind,
-                                          longSide: kTeePreviewLongSide,
-                                          showGuides: _guides,
-                                          placeholder: const TeePlaceholder(),
+                                          onChanged:
+                                              (v) => setState(() => _view = v),
                                         ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    if (tees.length > 1 && designSide != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                        child: SegmentedButton<PrintSide>(
-                          key: const Key('tee-design-side'),
-                          showSelectedIcon: false,
-                          segments: [
-                            for (final side in const [
-                              PrintSide.front,
-                              PrintSide.back,
-                            ])
-                              ButtonSegment(
-                                value: side,
-                                label: Text(
-                                  side == PrintSide.front
-                                      ? 'Front design'
-                                      : 'Back design',
-                                  key: Key('tee-design-side-${side.name}'),
-                                ),
-                              ),
-                          ],
-                          selected: {designSide},
-                          onSelectionChanged:
-                              (s) => setState(() {
-                                _designSide = s.first;
-                                _view = TeeView.of(s.first);
-                              }),
-                        ),
-                      ),
-                    if (tees.length > 1)
-                      SizedBox(
-                        height: 92,
-                        child: ListView.separated(
-                          key: const Key('tee-designs'),
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                          itemCount: tees.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 8),
-                          itemBuilder: (context, i) {
-                            final t = tees[i];
-                            return _DesignChoice(
-                              key: Key('tee-design-${t.pack.id}'),
-                              countryCode: _cc,
-                              groupWith: _others,
-                              packId: t.pack.id,
-                              title: t.pack.title,
-                              garmentColour: _garment.$1,
-                              selected:
-                                  t.pack.id ==
-                                  (designSide == PrintSide.front
-                                          ? frontTee!
-                                          : tee)
-                                      .pack
-                                      .id,
-                              onTap: () => _pickDesign(tees, tee, t.pack.id),
-                            );
-                          },
-                        ),
-                      ),
-                    Flexible(
-                      flex: 6,
+                    Expanded(
+                      flex: 5,
                       child: SingleChildScrollView(
                         key: const Key('tee-controls'),
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
                               '${teeDesignsTitle(tee, frontTee)} · $name',
@@ -633,7 +680,6 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 2),
                             if (reorder != null) ...[
                               const SizedBox(height: 4),
                               Text(
@@ -650,31 +696,61 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                   color: cs.onSurfaceVariant,
                                 ),
                               ),
-                              const SizedBox(height: 4),
                             ],
-                            Text(
-                              key: const Key('tee-price'),
-                              price ?? 'Price confirmed at checkout',
-                              style: text.titleMedium?.copyWith(
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
                             // M257: the Tees tab's years date the stamps.
                             if (usesTripDates(tee.pack)) const TeeYearsNote(),
-                            PrintLayoutControls(
-                              key: const Key('tee-layout'),
-                              layout: _layoutFor(tee),
-                              onChanged: (l) => _setLayout(tees, tee, l),
-                              onFocus: _focus,
-                              // M234: removing the mark is a paid add-on,
-                              // offered only where this store sells it.
-                              markFreePrice: prices.markFreeSurcharge,
-                              markRemovable: prices.markFreeAvailable,
-                              // M259: only what this garment can print.
-                              kind: kind,
-                            ),
+                            // 1. Design. With both sides printing, the row
+                            // chooses for the side on show: flip to change the
+                            // other.
+                            if (tees.length > 1) ...[
+                              heading(
+                                'Design',
+                                key:
+                                    designSide == null
+                                        ? null
+                                        : const Key('tee-design-side'),
+                                value:
+                                    designSide == null
+                                        ? null
+                                        : designSide == PrintSide.front
+                                        ? 'for the front · flip for the back'
+                                        : 'for the back · flip for the front',
+                              ),
+                              SizedBox(
+                                height: 118,
+                                child: ListView.separated(
+                                  key: const Key('tee-designs'),
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: tees.length,
+                                  separatorBuilder:
+                                      (_, __) => const SizedBox(width: 8),
+                                  itemBuilder: (context, i) {
+                                    final t = tees[i];
+                                    return _DesignChoice(
+                                      key: Key('tee-design-${t.pack.id}'),
+                                      countryCode: _cc,
+                                      groupWith: _others,
+                                      packId: t.pack.id,
+                                      title: t.pack.title,
+                                      garmentColour: _garment.$1,
+                                      selected:
+                                          t.pack.id ==
+                                          (designSide == PrintSide.front
+                                                  ? frontTee!
+                                                  : tee)
+                                              .pack
+                                              .id,
+                                      onTap:
+                                          () =>
+                                              _pickDesign(tees, tee, t.pack.id),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                            // 2. Shirt: type and colour.
                             if (_kindsFor(prices).length > 1) ...[
-                              const SizedBox(height: 14),
+                              heading('Shirt'),
                               SegmentedButton<GarmentKind>(
                                 key: const Key('tee-garment'),
                                 showSelectedIcon: false,
@@ -682,11 +758,11 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                   for (final k in _kindsFor(prices))
                                     ButtonSegment(
                                       value: k,
-                                      label: Text(switch (k) {
-                                        GarmentKind.tee => 'T-shirt',
-                                        GarmentKind.tank => 'Racerback',
-                                        GarmentKind.rib => 'Micro-rib',
-                                      }, key: Key('tee-garment-${k.name}')),
+                                      label: Text(
+                                        k.label,
+                                        key: Key('tee-garment-${k.name}'),
+                                        textAlign: TextAlign.center,
+                                      ),
                                     ),
                                 ],
                                 selected: {kind},
@@ -694,15 +770,10 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                     (s) => _setKind(s.first, tees, tee),
                               ),
                             ],
-                            const SizedBox(height: 14),
-                            Text(
-                              'Colour · ${_garment.$2}',
-                              style: text.labelLarge,
-                            ),
-                            const SizedBox(height: 8),
+                            heading('Colour', value: _garment.$2),
                             Wrap(
-                              spacing: 10,
-                              runSpacing: 8,
+                              spacing: 12,
+                              runSpacing: 10,
                               children: [
                                 for (final g in _garmentsFor(kind))
                                   _Swatch(
@@ -714,11 +785,11 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                   ),
                               ],
                             ),
-                            const SizedBox(height: 14),
-                            Text('Size', style: text.labelLarge),
-                            const SizedBox(height: 6),
+                            // 3. Shirt size.
+                            heading('Shirt size'),
                             Wrap(
                               spacing: 8,
+                              runSpacing: 8,
                               children: [
                                 for (final s in kind.sizes)
                                   ChoiceChip(
@@ -730,23 +801,26 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                   ),
                               ],
                             ),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton(
-                                key: const Key('tee-add-to-cart'),
-                                onPressed:
-                                    _size == null || _adding
-                                        ? null
-                                        : _addToCart,
-                                child: Text(
-                                  _size == null
-                                      ? 'Choose a size'
-                                      : price == null
-                                      ? 'Add to cart'
-                                      : 'Add to cart · $price',
-                                ),
-                              ),
+                            // 4. Where it prints: already set to the approved
+                            // layout, so last.
+                            heading(
+                              'Where it prints',
+                              value: _layoutFor(tee).preset?.label ?? 'Custom',
+                            ),
+                            TeePlacementTiles(
+                              layout: _layoutFor(tee),
+                              kind: kind,
+                              onChanged: (l) => _setLayout(tees, tee, l),
+                              onFocus: _focus,
+                            ),
+                            const SizedBox(height: 12),
+                            TeeMarkRow(
+                              layout: _layoutFor(tee),
+                              // M234: removing the mark is a paid add-on,
+                              // offered only where this store sells it.
+                              markFreePrice: prices.markFreeSurcharge,
+                              markRemovable: prices.markFreeAvailable,
+                              onChanged: (l) => _setLayout(tees, tee, l),
                             ),
                           ],
                         ),
@@ -756,6 +830,20 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                 ),
               ),
     );
+  }
+
+  /// Add to cart: with no size chosen yet, ask for one first.
+  Future<void> _buy(GarmentKind kind) async {
+    if (_size == null) {
+      final s = await showShirtSizePicker(
+        context,
+        sizes: kind.sizes,
+        current: _size,
+      );
+      if (s == null || !mounted) return;
+      setState(() => _size = s);
+    }
+    await _addToCart();
   }
 }
 
@@ -784,8 +872,8 @@ class _Swatch extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 36,
-          height: 36,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: colour,
             shape: BoxShape.circle,
@@ -831,23 +919,45 @@ class _DesignChoice extends StatelessWidget {
       label: title,
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          width: 72,
-          decoration: BoxDecoration(
-            // The same backdrop as the big shirt, so dark shirts read here too.
-            color: teeBackdropFor(garmentColour),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? cs.primary : cs.outlineVariant,
-              width: selected ? 2.5 : 1,
-            ),
-          ),
-          padding: const EdgeInsets.all(4),
-          child: SignatureTeeArt(
-            countryCode: countryCode,
-            groupWith: groupWith,
-            packId: packId,
-            garmentColour: garmentColour,
+        child: SizedBox(
+          width: 80,
+          child: Column(
+            children: [
+              Expanded(
+                child: Container(
+                  width: 80,
+                  decoration: BoxDecoration(
+                    // The same backdrop as the big shirt, so dark shirts
+                    // read here too.
+                    color: teeBackdropFor(garmentColour),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: selected ? cs.primary : cs.outlineVariant,
+                      width: selected ? 2.5 : 1,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  child: SignatureTeeArt(
+                    countryCode: countryCode,
+                    groupWith: groupWith,
+                    packId: packId,
+                    garmentColour: garmentColour,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              // M266: the design's name under its picture.
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? cs.primary : null,
+                ),
+              ),
+            ],
           ),
         ),
       ),

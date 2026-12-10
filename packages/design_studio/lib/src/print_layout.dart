@@ -85,8 +85,10 @@ enum PrintZone {
   /// The print file's printable area, in inches (front and back alike).
   static const Size printFileInches = Size(12, 16);
 
-  static List<PrintZone> on(PrintSide side) =>
-      [for (final z in values) if (z.side == side) z];
+  static List<PrintZone> on(PrintSide side) => [
+        for (final z in values)
+          if (z.side == side) z
+      ];
 
   static PrintZone? byName(Object? name) {
     for (final z in values) {
@@ -110,12 +112,12 @@ enum PrintZone {
 
   /// Where the zone is on the garment photograph, at full size.
   Rect get mockupRect => switch (this) {
-    PrintZone.fullFront => BundledGarments.frontCenterArea,
-    PrintZone.leftChest => BundledGarments.frontLeftChestArea,
-    PrintZone.rightChest => BundledGarments.frontRightChestArea,
-    PrintZone.fullBack => BundledGarments.backPrintArea,
-    PrintZone.upperBack || PrintZone.backNeck => backInchesToMockup(inches),
-  };
+        PrintZone.fullFront => BundledGarments.frontCenterArea,
+        PrintZone.leftChest => BundledGarments.frontLeftChestArea,
+        PrintZone.rightChest => BundledGarments.frontRightChestArea,
+        PrintZone.fullBack => BundledGarments.backPrintArea,
+        PrintZone.upperBack || PrintZone.backNeck => backInchesToMockup(inches),
+      };
 
   /// [mockupRect] at [scale], shrunk the same way as [areaInches].
   Rect mockupRectAt([double scale = 1]) =>
@@ -176,9 +178,9 @@ class ZonePrint {
   Rect get mockupRect => zone.mockupRectAt(scale);
 
   Map<String, Object?> toJson() => {
-    'zone': zone.name,
-    if (scale != 1) 'scale': double.parse(scale.toStringAsFixed(3)),
-  };
+        'zone': zone.name,
+        if (scale != 1) 'scale': double.parse(scale.toStringAsFixed(3)),
+      };
 
   static ZonePrint? fromJson(Object? json, PrintSide side) {
     if (json is! Map) return null;
@@ -203,10 +205,10 @@ class ZonePrint {
 enum PrintLayoutPreset {
   back('Back', null, PrintZone.fullBack),
   front('Front', PrintZone.fullFront, null),
-  crestAndBack('Crest + back', PrintZone.leftChest, PrintZone.fullBack),
+  crestAndBack('Chest + back', PrintZone.leftChest, PrintZone.fullBack),
   frontAndBack('Front + back', PrintZone.fullFront, PrintZone.fullBack),
   frontAndNeck('Front + neck', PrintZone.fullFront, PrintZone.backNeck),
-  crest('Crest only', PrintZone.leftChest, null);
+  crest('Chest only', PrintZone.leftChest, null);
 
   const PrintLayoutPreset(this.label, this.frontZone, this.backZone);
 
@@ -215,13 +217,12 @@ enum PrintLayoutPreset {
   final PrintZone? backZone;
 
   PrintLayout get layout => PrintLayout(
-    front: frontZone == null ? null : ZonePrint(frontZone!),
-    back: backZone == null ? null : ZonePrint(backZone!),
-  );
+        front: frontZone == null ? null : ZonePrint(frontZone!),
+        back: backZone == null ? null : ZonePrint(backZone!),
+      );
 
   /// [layout], keeping the brand-mark choice of [from].
-  PrintLayout applyTo(PrintLayout from) =>
-      layout.withBrandMark(from.brandMark);
+  PrintLayout applyTo(PrintLayout from) => layout.withBrandMark(from.brandMark);
 }
 
 /// Where a design prints on a t-shirt: at most one zone per face, at least
@@ -232,7 +233,7 @@ enum PrintLayoutPreset {
 /// layout approved in the Lab is the one the app opens with.
 class PrintLayout {
   const PrintLayout({this.front, this.back, this.brandMark = true})
-    : assert(front != null || back != null, 'a layout must print something');
+      : assert(front != null || back != null, 'a layout must print something');
 
   /// Whether the small Roavvy mark ([BrandMark]) prints below the back
   /// collar. On by default for every tee (M234); turning it off is the paid
@@ -324,10 +325,9 @@ class PrintLayout {
   }
 
   /// [markMockupRect] on [kind]'s back photo.
-  static Rect markMockupRectFor(GarmentKind kind) =>
-      kind == GarmentKind.tee
-          ? markMockupRect
-          : kind.inchesToMockup(markInches, front: false);
+  static Rect markMockupRectFor(GarmentKind kind) => kind == GarmentKind.tee
+      ? markMockupRect
+      : kind.inchesToMockup(markInches, front: false);
 
   /// The size [side] actually prints at (after the mark's clearance).
   String? sizeLabel(PrintSide side) {
@@ -359,19 +359,18 @@ class PrintLayout {
 
   /// The faces that print, back first (the primary design).
   List<ZonePrint> get faces => [
-    if (back != null) back!,
-    if (front != null) front!,
-  ];
+        if (back != null) back!,
+        if (front != null) front!,
+      ];
 
   /// [side] set to [zone] (null clears it). Refused — returns this — when it
   /// would leave nothing printing.
   PrintLayout withZone(PrintSide side, PrintZone? zone) {
     assert(zone == null || zone.side == side);
     final current = on(side);
-    final next =
-        zone == null
-            ? null
-            : ZonePrint(zone, scale: current?.zone == zone ? current!.scale : 1);
+    final next = zone == null
+        ? null
+        : ZonePrint(zone, scale: current?.zone == zone ? current!.scale : 1);
     final f = side == PrintSide.front ? next : front;
     final b = side == PrintSide.back ? next : back;
     if (f == null && b == null) return this;
@@ -382,8 +381,10 @@ class PrintLayout {
     final z = on(side);
     if (z == null) return this;
     return side == PrintSide.front
-        ? PrintLayout(front: z.withScale(scale), back: back, brandMark: brandMark)
-        : PrintLayout(front: front, back: z.withScale(scale), brandMark: brandMark);
+        ? PrintLayout(
+            front: z.withScale(scale), back: back, brandMark: brandMark)
+        : PrintLayout(
+            front: front, back: z.withScale(scale), brandMark: brandMark);
   }
 
   /// The preset this layout's zones match, sizes aside; null is "custom".
@@ -396,15 +397,15 @@ class PrintLayout {
 
   /// A short description, e.g. `Left chest + Full back`.
   String get summary => [
-    if (front != null) front!.zone.label,
-    if (back != null) back!.zone.label,
-  ].join(' + ');
+        if (front != null) front!.zone.label,
+        if (back != null) back!.zone.label,
+      ].join(' + ');
 
   Map<String, Object?> toJson() => {
-    if (front != null) 'front': front!.toJson(),
-    if (back != null) 'back': back!.toJson(),
-    if (!brandMark) 'mark': false,
-  };
+        if (front != null) 'front': front!.toJson(),
+        if (back != null) 'back': back!.toJson(),
+        if (!brandMark) 'mark': false,
+      };
 
   /// Reads [toJson]. Anything unreadable (an empty map, a zone this build
   /// doesn't know, a zone on the wrong face) falls back to [standard] rather

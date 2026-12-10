@@ -217,7 +217,7 @@ void main() {
     await preset(tester, PrintLayoutPreset.crestAndBack);
     expect(find.byKey(const Key('tee-design-side')), findsOneWidget);
 
-    await tap(tester, 'tee-design-side-front');
+    await tap(tester, 'tee-view-front');
     // The front is what's being chosen for, and shows on the shirt.
     expect(find.byKey(const Key('tee-face-front')), findsOneWidget);
     await tap(tester, 'tee-design-passport_stamp');
@@ -225,7 +225,7 @@ void main() {
     expect(find.text('$both · Japan'), findsOneWidget);
 
     // The back still has Torn Flag.
-    await tap(tester, 'tee-design-side-back');
+    await tap(tester, 'tee-view-back');
     expect(selected(tester, 'torn_flag'), isTrue);
     expect(find.byKey(const Key('tee-face-back')), findsOneWidget);
 
@@ -258,7 +258,7 @@ void main() {
   ) async {
     final sent = await open(tester);
     await preset(tester, PrintLayoutPreset.frontAndBack);
-    await tap(tester, 'tee-design-side-front');
+    await tap(tester, 'tee-view-front');
     await tap(tester, 'tee-design-passport_stamp');
     await tap(tester, 'tee-design-torn_flag');
     final r = await addToCart(tester, sent);
@@ -271,7 +271,7 @@ void main() {
   ) async {
     final sent = await open(tester);
     await preset(tester, PrintLayoutPreset.crestAndBack);
-    await tap(tester, 'tee-design-side-front');
+    await tap(tester, 'tee-view-front');
     await tap(tester, 'tee-design-passport_stamp');
     await preset(tester, PrintLayoutPreset.crest);
     expect(find.byKey(const Key('tee-design-side')), findsNothing);
@@ -285,7 +285,7 @@ void main() {
   testWidgets('down to the back only: the back design is kept', (tester) async {
     final sent = await open(tester);
     await preset(tester, PrintLayoutPreset.crestAndBack);
-    await tap(tester, 'tee-design-side-front');
+    await tap(tester, 'tee-view-front');
     await tap(tester, 'tee-design-passport_stamp');
     await preset(tester, PrintLayoutPreset.back);
     final r = await addToCart(tester, sent);

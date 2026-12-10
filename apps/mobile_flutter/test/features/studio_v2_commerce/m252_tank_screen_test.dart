@@ -211,7 +211,7 @@ void main() {
     await _tapKey(tester, 'tee-garment-tee');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tee-size-XS')), findsNothing);
-    expect(find.text('Choose a size'), findsOneWidget);
+    expect(find.text('Shirt size not chosen'), findsOneWidget);
   });
 
   testWidgets('M253: the micro-rib tank beside the tee and racerback', (
