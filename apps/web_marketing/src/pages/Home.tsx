@@ -170,6 +170,8 @@ const FEATURE_SCREENS = [
   { src: '/images/screenshots/daily-challange.jpg', alt: 'Daily UNESCO challenge', label: 'Daily Challenge' },
   { src: '/images/screenshots/travel-status.jpg', alt: 'Travel status overview', label: 'Travel Status' },
   { src: '/images/screenshots/passport.jpg', alt: 'Travel passport', label: 'Passport' },
+  { src: '/images/screenshots/tee-designer.jpg', alt: 'Design a T-shirt from your countries', label: 'Travel T-shirts' },
+  { src: '/images/screenshots/tee-cart.jpg', alt: 'Your cart with print previews', label: 'Cart' },
 ]
 
 function ScreenshotsSection() {
@@ -414,7 +416,7 @@ function SuccessSection() {
     {
       icon: '👕',
       title: 'Travel T-shirts from your own map',
-      body: 'Order a T-shirt designed from the actual countries on your map, printed to order and shipped to your door. The app itself stays free.',
+      body: 'Design a T-shirt or tank from the actual countries on your map, with a design front and back, printed to order and shipped to your door in the UK, Australia and New Zealand. The app itself stays free.',
     },
     {
       icon: '📤',

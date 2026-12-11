@@ -208,14 +208,14 @@ function MerchFeature() {
           <div className="order-2 lg:order-1">
             <div className="grid grid-cols-2 gap-3">
               <img
-                src="/images/screenshots/mockups.jpg"
-                alt="Travel t-shirt product mockup"
+                src="/images/screenshots/tee-designer.jpg"
+                alt="The T-shirt designer: front and back designs, shirt, colour, size, shipping and delivery"
                 className="rounded-2xl w-full shadow-xl"
                 loading="lazy"
               />
               <img
-                src="/images/screenshots/custom-tshirts.jpg"
-                alt="Custom travel t-shirts"
+                src="/images/screenshots/tee-cart.jpg"
+                alt="The cart with official print previews of each shirt"
                 className="rounded-2xl w-full shadow-xl mt-6"
                 loading="lazy"
               />
@@ -225,15 +225,17 @@ function MerchFeature() {
             <span className="section-label">Travel T-shirts</span>
             <h2 className="section-heading">Turn your travel history into a T-shirt</h2>
             <p className="section-subheading">
-              Order a T-shirt designed from the actual countries on your own map. Pick a design, a colour and a size, see exactly how it will print, and check out securely in the app. Not a generic souvenir, but a piece of your real travel story.
+              Design a T-shirt or tank from the actual countries on your own map. Choose a design for the front and one for the back, pick exactly where each prints, see the shirt from both sides, and check out securely in the app. Not a generic souvenir, but a piece of your real travel story.
             </p>
 
             <ul className="mt-8 space-y-3">
               {[
-                "Flags from the exact countries you've stood in",
-                'Custom layouts generated from your real travel map',
-                'Printed to order by Printful and shipped worldwide',
-                'Optional: the app stays free, T-shirts are the only thing you can buy',
+                "Flags, hearts and real passport stamps from the countries you've stood in",
+                'A design for the front and the back: chest, full front, upper back or collar',
+                'T-shirts, racerback tanks and micro-rib tanks, in a choice of colours',
+                'See the shipping cost and delivery time before you add to cart',
+                'Printed to order and shipped to the UK, Australia and New Zealand',
+                'Optional: the app stays free, shirts are the only thing you can buy',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
                   <CheckIcon />

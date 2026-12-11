@@ -73,7 +73,7 @@ const topics = [
     faqs: [
       {
         q: 'How do I order a T-shirt?',
-        a: 'In the app, open the T-shirt section, choose a design made from your visited countries, pick a colour and size, and check the preview of exactly what will be printed. Then check out securely. Your order goes straight to our print partner, Printful, to be made.',
+        a: 'In the app, open the Tees tab and choose a country. Pick a design for the front and one for the back, choose where each prints (chest, full front, upper back or collar), then the shirt (T-shirt, racerback or micro-rib tank), colour, size and the country to ship to. You see the shirt from both sides, the shipping cost and the delivery time before you add it to your cart. In the cart, the official print preview appears within seconds; then check out securely. Your order goes straight to our print partner, Printful, to be made.',
       },
       {
         q: 'How much does a T-shirt cost?',
@@ -81,7 +81,7 @@ const topics = [
       },
       {
         q: 'Where do you ship, and how long does it take?',
-        a: 'We ship to most countries. Each T-shirt is printed to order, so most orders arrive within 7 to 14 business days, and international orders can take longer depending on customs. You will receive a tracking number by email once your order ships.',
+        a: 'We currently ship to the United Kingdom, Australia and New Zealand, with more countries coming. Each shirt is printed to order; the app shows the shipping cost and an estimated delivery time before you add it to your cart, and most orders arrive within 3 to 10 business days after printing. You will receive a tracking number by email once your order ships.',
       },
       {
         q: 'Can I change or cancel my order?',
@@ -93,7 +93,7 @@ const topics = [
       },
       {
         q: "I can't see T-shirts in the app",
-        a: 'T-shirts may not yet be available for every account or country. Make sure you have the latest version of Roavvy from the App Store.',
+        a: 'T-shirts are currently available in the United Kingdom, Australia and New Zealand. Make sure you have the latest version of Roavvy from the App Store.',
       },
     ],
   },
