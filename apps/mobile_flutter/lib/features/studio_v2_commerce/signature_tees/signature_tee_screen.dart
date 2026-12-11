@@ -652,9 +652,14 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                 key: Key('tee-face-caption-${side.name}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                // M272: ink that reads on the shirt's backdrop (light
+                // behind dark shirts), not the theme's text colour.
                 style: text.labelMedium?.copyWith(
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? null : cs.onSurfaceVariant,
+                  color: (teeBackdropFor(_garment.$1) == TeeBackdrop.light
+                          ? const Color(0xFF1D2326)
+                          : Colors.white)
+                      .withValues(alpha: selected ? 1 : 0.7),
                 ),
               ),
             ),
