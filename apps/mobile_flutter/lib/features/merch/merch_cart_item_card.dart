@@ -533,6 +533,10 @@ class _MockupViewerScreenState extends State<MockupViewerScreen>
   }
 }
 
+/// The backdrop behind a [colour] shirt's mockup (M269): light stone behind
+/// a dark shirt, charcoal behind a light one — the cart's, everywhere.
+Color cartMockupBackdrop(String? colour) => _MockupImage.backdropFor(colour);
+
 // ── Waiting for Printful's mockup (M265) ──────────────────────────────────────
 
 /// Shown in place of the shirt picture while Printful makes the official

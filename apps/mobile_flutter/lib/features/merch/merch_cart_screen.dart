@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/commerce/commerce_flag.dart';
 import '../../core/providers.dart';
 import 'checkout_browser.dart';
+import 'checkout_order_watch.dart';
 import 'merch_cart_item.dart';
 import 'merch_cart_item_card.dart';
 import 'merch_cart_repository.dart';
@@ -88,10 +91,9 @@ class MerchCartScreen extends ConsumerWidget {
                 (context, i) => MerchCartItemCard(
                   item: items[i],
                   uid: uid,
+                  // M269: no checkout until Printful's mockup is in.
                   onCheckout:
-                      items[i].status == MerchCartItemStatus.mockupReady ||
-                              items[i].status ==
-                                  MerchCartItemStatus.checkoutStarted
+                      canCheckOut(items[i])
                           ? () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder:
@@ -107,37 +109,63 @@ class MerchCartScreen extends ConsumerWidget {
   }
 }
 
+/// Whether [item] can go to checkout (M269): ready, with a checkout link,
+/// and Printful's official mockup received.
+bool canCheckOut(MerchCartItem item) =>
+    (item.status == MerchCartItemStatus.mockupReady ||
+        item.status == MerchCartItemStatus.checkoutStarted) &&
+    (item.frontMockupUrl?.isNotEmpty ?? false);
+
+/// Opens the checkout page; true when it opened. Tests inject a fake.
+typedef CheckoutLauncher = Future<bool> Function(Uri uri);
+
+Future<bool> _openInApp(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+
 // ── Cart item checkout screen ─────────────────────────────────────────────────
 
 /// Minimal screen that shows the saved cart item and launches checkout.
 ///
 /// Reached by tapping a `mockupReady` cart item.
 class CartItemCheckoutScreen extends ConsumerStatefulWidget {
-  const CartItemCheckoutScreen({super.key, required this.item});
+  const CartItemCheckoutScreen({
+    super.key,
+    required this.item,
+    this.firestore,
+    this.launch = _openInApp,
+    this.paymentWait = const Duration(minutes: 10),
+    this.printWait = const Duration(seconds: 90),
+  });
 
   final MerchCartItem item;
+
+  /// Defaults to [FirebaseFirestore.instance]; tests pass a fake.
+  final FirebaseFirestore? firestore;
+  final CheckoutLauncher launch;
+
+  /// How long to wait for the payment, then for Printful (M269).
+  final Duration paymentWait;
+  final Duration printWait;
 
   @override
   ConsumerState<CartItemCheckoutScreen> createState() =>
       _CartItemCheckoutScreenState();
 }
 
-class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
-    with WidgetsBindingObserver {
+class _CartItemCheckoutScreenState
+    extends ConsumerState<CartItemCheckoutScreen> {
   bool _confirmed = false;
-  bool _checkoutStarted = false; // true once Proceed is tapped — locks the UI
-  bool _checkoutLaunched = false;
-  bool _pollingInProgress = false;
 
-  // Watch for the order for up to 10 minutes: filling in Shopify's checkout
-  // (address, card) often takes longer than the old 100 s window.
-  static const int _pollIntervalSeconds = 3;
-  static const int _pollMaxAttempts = 200; // 600 s total
+  /// Null while reviewing; otherwise where the checkout has got to (M269).
+  CheckoutStage? _stage;
+  StreamSubscription<CheckoutStage>? _watch;
+
+  FirebaseFirestore get _db => widget.firestore ?? FirebaseFirestore.instance;
+  MerchCartRepository get _repo => MerchCartRepository(_db);
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     // A returning `checkoutStarted` item means a previous checkout was
     // abandoned (purchased items are filtered out of the cart). Recover it:
     // pre-confirm so "Proceed to Checkout" is enabled without forcing the user
@@ -147,7 +175,7 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
       _confirmed = true;
       final uid = ref.read(currentUidProvider);
       if (uid != null) {
-        MerchCartRepository(FirebaseFirestore.instance)
+        _repo
             .markCheckoutAbandoned(uid, widget.item.id)
             .catchError((e) => debugPrint('[cart] markCheckoutAbandoned: $e'));
       }
@@ -156,133 +184,300 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    _watch?.cancel();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        _checkoutLaunched &&
-        !_pollingInProgress) {
-      _pollingInProgress = true;
-      _pollForPurchase();
-    }
-  }
-
-  Future<void> _launchCheckout() async {
-    final url = widget.item.checkoutUrl;
-    if (url == null) return; // Button is disabled in this case (see build).
-    // Lock the UI immediately — navigate away from review and block back nav
-    // before opening the browser so the user cannot return and double-order.
-    setState(() => _checkoutStarted = true);
-    // Mark the item as checkout-started so it is tracked while the browser is
-    // open; it is reverted to mockupReady on return if no purchase is confirmed.
-    final uid = ref.read(currentUidProvider);
-    if (uid != null) {
-      MerchCartRepository(FirebaseFirestore.instance)
-          .markCheckoutStarted(uid, widget.item.id)
-          .catchError((e) => debugPrint('[cart] markCheckoutStarted: $e'));
-    }
+  Uri? _checkoutUri(MerchCartItem item) {
+    final url = item.checkoutUrl;
+    if (url == null) return null;
     final base = Uri.parse(url);
-    final uri = base.replace(
+    return base.replace(
       queryParameters: {
         ...base.queryParameters,
         'return_to': '${AppEnv.current.urlScheme}://return',
       },
     );
-    if (!mounted) return;
-    final launched = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+  }
+
+  Future<void> _launchCheckout(MerchCartItem item) async {
+    final uri = _checkoutUri(item);
+    final uid = ref.read(currentUidProvider);
+    if (uri == null || uid == null) return;
+    setState(() => _stage = CheckoutStage.awaitingPayment);
+    _repo
+        .markCheckoutStarted(uid, item.id)
+        .catchError((e) => debugPrint('[cart] markCheckoutStarted: $e'));
+    final launched = await widget.launch(uri);
     if (!mounted) return;
     if (!launched) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Could not open checkout')));
-      setState(() => _checkoutStarted = false);
+      await _abandon(quiet: true);
       return;
     }
-    // inAppBrowserView returns immediately after presenting — app stays in
-    // foreground so didChangeAppLifecycleState(resumed) never fires.
-    // Start polling directly.
-    setState(() => _checkoutLaunched = true);
-    if (!_pollingInProgress) {
-      _pollingInProgress = true;
-      _pollForPurchase();
+    // Follow the order: paid in Shopify, then accepted by Printful.
+    await _watch?.cancel();
+    _watch = CheckoutOrderWatch(
+      firestore: _db,
+      uid: uid,
+      itemId: item.id,
+      configId: item.merchConfigId,
+      paymentWait: widget.paymentWait,
+      printWait: widget.printWait,
+    ).watch().listen(_onStage);
+  }
+
+  Future<void> _reopen(MerchCartItem item) async {
+    final uri = _checkoutUri(item);
+    if (uri == null) return;
+    final ok = await widget.launch(uri);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open checkout')));
+    }
+    // After "we didn't see a payment", watch again.
+    if (ok && _stage == CheckoutStage.paymentNotSeen && mounted) {
+      final uid = ref.read(currentUidProvider);
+      if (uid == null) return;
+      setState(() => _stage = CheckoutStage.awaitingPayment);
+      await _watch?.cancel();
+      _watch = CheckoutOrderWatch(
+        firestore: _db,
+        uid: uid,
+        itemId: item.id,
+        configId: item.merchConfigId,
+        paymentWait: widget.paymentWait,
+        printWait: widget.printWait,
+      ).watch().listen(_onStage);
     }
   }
 
-  Future<void> _pollForPurchase() async {
-    final uid = ref.read(currentUidProvider);
-    if (uid == null) {
-      _pollingInProgress = false;
-      if (mounted) _showProcessingFallback();
-      return;
+  Future<void> _onStage(CheckoutStage stage) async {
+    if (!mounted) return;
+    setState(() => _stage = stage);
+    if (stage == CheckoutStage.sendingToPrint) {
+      // Paid: bring the traveller back from Shopify's page into the app.
+      await closeCheckoutBrowser();
     }
+    if (stage == CheckoutStage.submitted && mounted) {
+      final item = widget.item;
+      final product = item.isTshirt ? MerchProduct.tshirt : MerchProduct.poster;
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder:
+              (_) => MerchPostPurchaseScreen(
+                product: product,
+                countryCount: item.selectedCountryCodes.length,
+                frontMockupUrl: item.frontMockupUrl,
+                designTitle: item.title,
+              ),
+        ),
+      );
+    }
+  }
 
-    final docRef = FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('cartItems')
-        .doc(widget.item.id);
-
-    for (int attempt = 0; attempt < _pollMaxAttempts; attempt++) {
-      await Future<void>.delayed(const Duration(seconds: _pollIntervalSeconds));
-      if (!mounted) return;
+  /// The traveller didn't finish paying: stop waiting, put the item back
+  /// in the cart as ready, and say no order was placed.
+  Future<void> _abandon({bool quiet = false}) async {
+    // Paid after all (the confirmation was on its way)? Then don't undo it.
+    final uid0 = ref.read(currentUidProvider);
+    if (uid0 != null) {
       try {
-        final snap = await docRef.get();
+        final snap =
+            await _db
+                .collection('users')
+                .doc(uid0)
+                .collection('cartItems')
+                .doc(widget.item.id)
+                .get();
         if (snap.data()?['status'] == 'purchased') {
-          _checkoutLaunched = false;
-          _pollingInProgress = false;
-          // Bring the traveller back from Shopify's page into the app.
-          await closeCheckoutBrowser();
-          if (!mounted) return;
-          final product =
-              widget.item.isTshirt ? MerchProduct.tshirt : MerchProduct.poster;
-          await Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder:
-                  (_) => MerchPostPurchaseScreen(
-                    product: product,
-                    countryCount: widget.item.selectedCountryCodes.length,
-                    frontMockupUrl: widget.item.frontMockupUrl,
-                    designTitle: widget.item.title,
-                  ),
-            ),
-          );
+          if (mounted) setState(() => _stage = CheckoutStage.sendingToPrint);
           return;
         }
-      } catch (_) {
-        // Network error mid-poll — continue.
-      }
+      } catch (_) {}
     }
-
-    _checkoutLaunched = false;
-    _pollingInProgress = false;
-    if (mounted) _showProcessingFallback();
+    // The screen goes back first; clean-up runs behind it.
+    final watch = _watch;
+    _watch = null;
+    if (!mounted) return;
+    setState(() => _stage = null);
+    unawaited(watch?.cancel());
+    final uid = ref.read(currentUidProvider);
+    if (uid != null) {
+      _repo
+          .markCheckoutAbandoned(uid, widget.item.id)
+          .catchError((e) => debugPrint('[cart] markCheckoutAbandoned: $e'));
+    }
+    unawaited(closeCheckoutBrowser());
+    if (!quiet) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          key: Key('checkout-abandoned'),
+          content: Text(
+            'No order was placed. Your shirt is still in your cart.',
+          ),
+        ),
+      );
+    }
   }
 
-  void _showProcessingFallback() {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text("We're processing your order"),
-            content: const Text(
-              "If you completed payment, you'll receive a confirmation email "
-              'shortly. Your order will appear in your order history once confirmed.',
-            ),
+  Widget _status(
+    ThemeData theme,
+    MerchCartItem item, {
+    required Widget icon,
+    required String title,
+    required String body,
+    List<Widget> actions = const [],
+  }) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: icon),
+              const SizedBox(height: 24),
+              Text(
+                title,
+                key: const Key('checkout-status-title'),
+                style: theme.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                body,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              if (actions.isNotEmpty) const SizedBox(height: 28),
+              ...actions,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  void _home() => Navigator.of(context).popUntil((route) => route.isFirst);
+
+  Widget? _stageScreen(ThemeData theme, MerchCartItem item) {
+    const spinner = SizedBox(
+      width: 36,
+      height: 36,
+      child: CircularProgressIndicator(),
+    );
+    Icon icon(IconData i, Color c) => Icon(i, size: 48, color: c);
+    switch (_stage) {
+      case null:
+        return null;
+      case CheckoutStage.awaitingPayment:
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _abandon();
+          },
+          child: _status(
+            theme,
+            item,
+            icon: spinner,
+            title: 'Finish paying in the checkout',
+            body:
+                "We'll confirm your order here as soon as the payment goes "
+                'through.',
             actions: [
+              FilledButton(
+                key: const Key('checkout-reopen'),
+                onPressed: () => _reopen(item),
+                child: const Text('Back to checkout'),
+              ),
+              const SizedBox(height: 8),
               TextButton(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                },
-                child: const Text('Back to map'),
+                key: const Key('checkout-abandon'),
+                onPressed: _abandon,
+                child: const Text("I didn't finish – back to my cart"),
               ),
             ],
           ),
-    );
+        );
+      case CheckoutStage.sendingToPrint:
+        return PopScope(
+          canPop: false,
+          child: _status(
+            theme,
+            item,
+            icon: spinner,
+            title: 'Payment received',
+            body: 'Sending your shirt to print…',
+          ),
+        );
+      case CheckoutStage.submitted:
+        return _status(
+          theme,
+          item,
+          icon: icon(Icons.check_circle_rounded, theme.colorScheme.primary),
+          title: 'Order placed',
+          body: 'Your shirt is on its way to print.',
+        );
+      case CheckoutStage.printFailed:
+        return _status(
+          theme,
+          item,
+          icon: icon(Icons.error_outline, theme.colorScheme.error),
+          title: "Paid, but your shirt didn't reach the printer",
+          body:
+              "Your payment went through, but we couldn't send your shirt to "
+              "print. Please don't order again: reply to your order "
+              "confirmation email and we'll sort it out.",
+          actions: [
+            FilledButton(onPressed: _home, child: const Text('Back to Roavvy')),
+          ],
+        );
+      case CheckoutStage.printUnconfirmed:
+        return _status(
+          theme,
+          item,
+          icon: icon(Icons.schedule, theme.colorScheme.primary),
+          title: 'Payment received',
+          body:
+              "Your order is still being sent to print. You'll get an email "
+              "when it's confirmed, and it will show in My orders.",
+          actions: [FilledButton(onPressed: _home, child: const Text('Done'))],
+        );
+      case CheckoutStage.paymentNotSeen:
+        return _status(
+          theme,
+          item,
+          icon: icon(Icons.info_outline, theme.colorScheme.onSurfaceVariant),
+          title: "We haven't received your order",
+          body:
+              "If you paid, you'll get an email from the store and the order "
+              'will show in My orders. If not, your shirt is still in your '
+              'cart.',
+          actions: [
+            FilledButton(
+              key: const Key('checkout-reopen'),
+              onPressed: () => _reopen(item),
+              child: const Text('Back to checkout'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('checkout-abandon'),
+              onPressed: () async {
+                await _abandon(quiet: true);
+                if (mounted) Navigator.of(context).pop();
+              },
+              child: const Text('Back to my cart'),
+            ),
+          ],
+        );
+    }
   }
 
   static String _positionLabel(String position) => switch (position) {
@@ -308,62 +503,11 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
             ) ??
         widget.item;
     final theme = Theme.of(context);
-    final canCheckout = item.checkoutUrl != null;
+    final hasMockup = item.frontMockupUrl?.isNotEmpty ?? false;
+    final canCheckout = item.checkoutUrl != null && hasMockup;
 
-    if (_checkoutStarted) {
-      return PopScope(
-        canPop: false,
-        child: Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (_pollingInProgress) ...[
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 28),
-                      Text(
-                        'Checking your order…',
-                        style: theme.textTheme.titleLarge,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        "We'll take you to your order confirmation\nas soon as payment is confirmed.",
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ] else ...[
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 28),
-                      Text(
-                        'Opening checkout…',
-                        style: theme.textTheme.titleLarge,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                    if (_checkoutLaunched) ...[
-                      const SizedBox(height: 32),
-                      TextButton(
-                        onPressed:
-                            () => Navigator.of(
-                              context,
-                            ).popUntil((route) => route.isFirst),
-                        child: const Text('Back to Roavvy'),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    final stageScreen = _stageScreen(theme, item);
+    if (stageScreen != null) return stageScreen;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Continue to Checkout')),
@@ -379,22 +523,31 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
                   if (item.frontMockupUrl != null)
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: AspectRatio(
-                        aspectRatio: 3 / 4,
-                        child: InteractiveViewer(
-                          panEnabled: false,
-                          minScale: 1.0,
-                          maxScale: 4.0,
-                          child: Image.network(
-                            item.frontMockupUrl!,
-                            fit: BoxFit.contain,
-                            loadingBuilder:
-                                (_, child, p) =>
-                                    p == null
-                                        ? child
-                                        : const Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
+                      child: Container(
+                        key: const Key('checkout-mockup-backdrop'),
+                        // M269: the cart's backdrop, so a black shirt reads.
+                        color: cartMockupBackdrop(item.colour),
+                        child: AspectRatio(
+                          aspectRatio: 3 / 4,
+                          child: InteractiveViewer(
+                            panEnabled: false,
+                            minScale: 1.0,
+                            maxScale: 4.0,
+                            child: Image.network(
+                              item.frontMockupUrl!,
+                              fit: BoxFit.contain,
+                              errorBuilder:
+                                  (_, __, ___) => const Center(
+                                    child: Icon(Icons.broken_image_outlined),
+                                  ),
+                              loadingBuilder:
+                                  (_, child, p) =>
+                                      p == null
+                                          ? child
+                                          : const Center(
+                                            child: CircularProgressIndicator(),
+                                          ),
+                            ),
                           ),
                         ),
                       ),
@@ -406,6 +559,7 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
                         addedAt: item.createdAt,
                         itemId: item.id,
                         height: 260,
+                        backdrop: cartMockupBackdrop(item.colour),
                         orElse: Container(
                           height: 200,
                           decoration: BoxDecoration(
@@ -481,7 +635,18 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!canCheckout) ...[
+                  if (!hasMockup && item.checkoutUrl != null) ...[
+                    Text(
+                      key: const Key('checkout-waiting-mockup'),
+                      'Checkout opens as soon as the official Printful '
+                      'preview is ready.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                  ] else if (!canCheckout) ...[
                     Text(
                       "This design isn't ready for checkout yet. "
                       'Please regenerate it from your cart and try again.',
@@ -503,7 +668,7 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
                         child: FilledButton(
                           onPressed:
                               (_confirmed && canCheckout)
-                                  ? _launchCheckout
+                                  ? () => _launchCheckout(item)
                                   : null,
                           child: const Text('Proceed to Checkout'),
                         ),
