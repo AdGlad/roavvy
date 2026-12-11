@@ -8,6 +8,7 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/core/commerce/commerce_access.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_service.dart'
     show StudioV2PurchaseOptions;
 import 'package:mobile_flutter/features/merch/shipping_quote.dart';
@@ -356,6 +357,39 @@ void main() {
       );
       expect(add().onPressed, isNull);
     });
+
+    testWidgets(
+      'M271: a ship-to outside the flag\'s countries: no Add to cart',
+      (tester) async {
+        await _tall(tester);
+        await tester.pumpWidget(
+          _app([
+            ..._overrides(tank: true, rib: true),
+            shipToCountryProvider.overrideWith(
+              (ref) => ShipToCountry(initial: 'US'),
+            ),
+            shippingQuoteProvider.overrideWith((ref, cc) async => quote(cc)),
+            commerceAccessProvider.overrideWithValue(
+              const CommerceAccess(
+                open: true,
+                allowedCountries: ['AU', 'GB', 'NZ'],
+              ),
+            ),
+          ], const SignatureTeeScreen(countryCode: 'jp')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text("We don't ship to United States yet."),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('tee-add-to-cart')))
+              .onPressed,
+          isNull,
+        );
+      },
+    );
 
     testWidgets('import tax is flagged where it may apply', (tester) async {
       await openIn(tester, 'CH', (cc) => quote(cc, duties: true));

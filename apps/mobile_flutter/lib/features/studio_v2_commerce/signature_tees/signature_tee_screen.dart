@@ -19,6 +19,7 @@ import '../studio_v2_cart_adapter.dart';
 import '../studio_v2_cart_service.dart' show StudioV2PurchaseOptions;
 import 'signature_tee_widgets.dart';
 import 'signature_tees.dart';
+import '../../../core/commerce/commerce_access.dart';
 import '../../merch/shipping_quote.dart';
 import 'tee_reorder.dart';
 import 'tee_screen_controls.dart';
@@ -736,7 +737,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                 onShipTo: () => _pickShipTo(shipTo, quote),
                 shipping: shipping?.rateLabel,
                 delivery: shipping?.daysLabel,
-                problem: quote?.problem(kind),
+                problem: _shipProblem(shipTo, quote, kind),
                 dutiesMayApply: quote?.dutiesMayApply ?? false,
               ),
       body:
@@ -984,12 +985,25 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     );
   }
 
+  /// Why this shirt can't be bought for [shipTo]: the flag's country list
+  /// (M271), then where the store and Printful can ship (M270).
+  String? _shipProblem(String shipTo, ShippingQuote? quote, GarmentKind kind) {
+    if (!ref.watch(commerceAccessProvider).canShipTo(shipTo)) {
+      return "We don't ship to ${kCountryNames[shipTo] ?? shipTo} yet.";
+    }
+    return quote?.problem(kind);
+  }
+
   /// M270: change the ship-to country.
   Future<void> _pickShipTo(String current, ShippingQuote? quote) async {
+    final access = ref.read(commerceAccessProvider);
     final picked = await showShipToPicker(
       context,
       current: current,
-      sold: quote?.soldCountries ?? const [],
+      sold: [
+        for (final c in quote?.soldCountries ?? const <String>[])
+          if (access.canShipTo(c)) c,
+      ],
     );
     if (picked != null && mounted) {
       await ref.read(shipToCountryProvider.notifier).set(picked);

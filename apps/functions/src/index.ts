@@ -424,6 +424,8 @@ export const createMerchCart = onCall<
     // (not the store default GBP). Distinct from selectedCountryCodes, which are
     // the design's travel countries and must NOT drive currency.
     const effectiveBuyerCountry = normalizeBuyerCountry(buyerCountry);
+    // M271: the flag's country list (a listed account may buy anywhere).
+    await assertCommerceAllowed(uid, effectiveBuyerCountry);
     // 'left_chest' | 'center' | 'right_chest' | 'none' — defaults to 'center'
     const effectiveFrontPosition: string = (typeof frontPosition === 'string' && frontPosition.length > 0) ? frontPosition : 'center';
     // 'center' | 'none' — defaults to 'center'
