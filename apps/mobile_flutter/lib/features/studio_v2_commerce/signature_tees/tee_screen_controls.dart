@@ -108,7 +108,7 @@ class TeeZonePicker extends StatelessWidget {
                 ),
               ),
               Text(
-                layout.sizeLabel(side)!,
+                layout.sizeLabelFor(side, kind)!,
                 key: Key('layout-size-label-${side.name}'),
                 style: text.labelMedium,
               ),

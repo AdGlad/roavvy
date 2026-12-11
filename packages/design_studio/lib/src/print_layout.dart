@@ -316,12 +316,34 @@ class PrintLayout {
   }
 
   /// [mockupRect] on [kind]'s photo (M252): the tee's calibrated rects, or
-  /// the tank's, mapped from the same inches.
+  /// the garment's own spot ([fileInches]) on its photo (M267).
   Rect? mockupRectFor(PrintSide side, GarmentKind kind) {
     if (kind == GarmentKind.tee) return mockupRect(side);
-    final a = areaInches(side);
+    final a = fileInches(side, kind);
     if (a == null) return null;
-    return kind.inchesToMockup(a, front: side == PrintSide.front);
+    return kind.fileInchesToMockup(a, front: side == PrintSide.front);
+  }
+
+  /// Where [side]'s design prints on [kind]'s own print file, in its inches
+  /// (M267): the tee's [areaInches]; another garment's standard spot for
+  /// the zone ([GarmentKind.zoneInches]) at its size, kept below the Roavvy
+  /// mark on the back when the mark prints there.
+  Rect? fileInches(PrintSide side, GarmentKind kind) {
+    if (kind == GarmentKind.tee) return areaInches(side);
+    final z = on(side);
+    if (z == null) return null;
+    final r = kind.zoneAreaInches(z.zone, z.scale);
+    if (side == PrintSide.front || !printsMarkOnBack) return r;
+    final mark = kind.backFileRect(markInches);
+    final clear = mark.bottom +
+        (markClearInches - markInches.bottom) * kind.scale(front: false);
+    return r.top >= clear ? r : Rect.fromLTRB(r.left, clear, r.right, r.bottom);
+  }
+
+  /// The size [side] prints at on [kind] (after the mark's clearance).
+  String? sizeLabelFor(PrintSide side, GarmentKind kind) {
+    final a = fileInches(side, kind);
+    return a == null ? null : PrintZone.labelFor(a);
   }
 
   /// [markMockupRect] on [kind]'s back photo.
