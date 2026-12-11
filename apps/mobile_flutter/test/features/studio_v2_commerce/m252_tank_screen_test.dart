@@ -8,6 +8,9 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_service.dart'
+    show StudioV2PurchaseOptions;
+import 'package:mobile_flutter/features/merch/shipping_quote.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/features/merch/shopify_pricing_repository.dart';
@@ -246,5 +249,141 @@ void main() {
     await open(tester, tank: false, rib: true);
     expect(find.byKey(const Key('tee-garment-rib')), findsOneWidget);
     expect(find.byKey(const Key('tee-garment-tank')), findsNothing);
+  });
+
+  group('M270: ship-to, shipping and delivery', () {
+    ShippingQuote quote(
+      String cc, {
+      bool sold = true,
+      bool tankShips = true,
+      bool duties = false,
+    }) => ShippingQuote.fromJson({
+      'country': cc,
+      'sold': sold,
+      'dutiesMayApply': duties,
+      'soldCountries': ['AU', 'DE', 'UA', 'CH'],
+      'garments': {
+        'tee': {
+          'ships': true,
+          'rate': '7.69',
+          'currency': 'AUD',
+          'minDays': 3,
+          'maxDays': 6,
+        },
+        'tank': {
+          'ships': tankShips,
+          'rate': tankShips ? '7.69' : null,
+          'currency': 'AUD',
+        },
+        'rib': {
+          'ships': true,
+          'rate': '7.69',
+          'currency': 'AUD',
+          'minDays': 4,
+          'maxDays': 6,
+        },
+      },
+    });
+
+    Future<List<StudioV2PurchaseOptions>> openIn(
+      WidgetTester tester,
+      String country,
+      ShippingQuote Function(String) quoteFor,
+    ) async {
+      await _tall(tester);
+      final sent = <StudioV2PurchaseOptions>[];
+      await tester.pumpWidget(
+        _app(
+          [
+            ..._overrides(tank: true, rib: true),
+            shipToCountryProvider.overrideWith(
+              (ref) => ShipToCountry(initial: country),
+            ),
+            shippingQuoteProvider.overrideWith((ref, cc) async => quoteFor(cc)),
+          ],
+          SignatureTeeScreen(
+            countryCode: 'jp',
+            onAddToCart: (context, r, o) async {
+              sent.add(o);
+              return true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return sent;
+    }
+
+    testWidgets('shows the shipping, the delivery time and the country', (
+      tester,
+    ) async {
+      final sent = await openIn(tester, 'DE', (cc) => quote(cc));
+      expect(find.text(r' + A$7.69 shipping'), findsOneWidget);
+      expect(find.text('Arrives in about 3–6 days'), findsOneWidget);
+      expect(find.text('Ship to Germany ▾'), findsOneWidget);
+      await _tapKey(tester, 'tee-size-M');
+      await tester.pump();
+      await _tapKey(tester, 'tee-add-to-cart');
+      await tester.pumpAndSettle();
+      // The order goes to the chosen country.
+      expect(sent.single.shipTo, 'DE');
+    });
+
+    testWidgets('a country the store does not ship to: no Add to cart', (
+      tester,
+    ) async {
+      await openIn(tester, 'ZA', (cc) => quote(cc, sold: false));
+      expect(find.text("We don't ship to South Africa yet."), findsOneWidget);
+      final add = tester.widget<FilledButton>(
+        find.byKey(const Key('tee-add-to-cart')),
+      );
+      expect(add.onPressed, isNull);
+      expect(find.byKey(const Key('tee-shipping')), findsNothing);
+    });
+
+    testWidgets('the racerback to Ukraine: off, the tee still on', (
+      tester,
+    ) async {
+      await openIn(tester, 'UA', (cc) => quote(cc, tankShips: false));
+      FilledButton add() =>
+          tester.widget<FilledButton>(find.byKey(const Key('tee-add-to-cart')));
+      expect(add().onPressed, isNotNull);
+      await _tapKey(tester, 'tee-garment-tank');
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining("racerback tank can't be shipped to Ukraine"),
+        findsOneWidget,
+      );
+      expect(add().onPressed, isNull);
+    });
+
+    testWidgets('import tax is flagged where it may apply', (tester) async {
+      await openIn(tester, 'CH', (cc) => quote(cc, duties: true));
+      expect(
+        find.text('Arrives in about 3–6 days · import tax may apply'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('changing the ship-to country re-quotes', (tester) async {
+      final asked = <String>[];
+      await openIn(tester, 'DE', (cc) {
+        asked.add(cc);
+        return quote(cc, sold: cc != 'ZA');
+      });
+      await tester.tap(find.byKey(const Key('tee-ship-to')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('ship-to-search')),
+        'South Africa',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Not shipping here yet'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ship-to-ZA')));
+      await tester.pumpAndSettle();
+      expect(asked, contains('ZA'));
+      expect(find.text('Ship to South Africa ▾'), findsOneWidget);
+      expect(find.text("We don't ship to South Africa yet."), findsOneWidget);
+    });
   });
 }

@@ -1,3 +1,4 @@
+import 'shipping_quote.dart' show shipToCountryProvider;
 import 'dart:io';
 
 import 'package:cloud_functions/cloud_functions.dart';
@@ -148,7 +149,8 @@ final shopifyPricingProvider = FutureProvider<MerchPrices>((ref) async {
       options: HttpsCallableOptions(timeout: const Duration(seconds: 10)),
     );
     final result = await callable.call<Map<String, dynamic>>({
-      'countryCode': buyerCountryCode(),
+      // M270: prices in the ship-to country's currency.
+      'countryCode': ref.watch(shipToCountryProvider),
     });
     return MerchPrices.fromJson(result.data);
   } catch (_) {

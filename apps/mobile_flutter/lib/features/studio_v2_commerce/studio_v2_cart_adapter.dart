@@ -148,7 +148,7 @@ class StudioV2CartAdapter {
         request: r,
         options: chosen,
         uid: uid,
-        buyerCountry: buyerCountryCode(),
+        buyerCountry: options?.shipTo ?? buyerCountryCode(),
         // Fail-CLOSED until M26.1's placement is measured on a real garment.
         fulfilmentEnabled: container.read(studioV2FulfilmentEnabledProvider),
       );

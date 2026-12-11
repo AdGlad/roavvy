@@ -610,6 +610,12 @@ class _CartItemCheckoutScreenState
                             label: 'Countries',
                             value: '${item.selectedCountryCodes.length}',
                           ),
+                          const SizedBox(height: 8),
+                          // M270: the address decides it, in Shopify.
+                          const _Row(
+                            label: 'Shipping',
+                            value: 'Calculated at checkout',
+                          ),
                         ],
                       ),
                     ),

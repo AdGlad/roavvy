@@ -25,7 +25,11 @@ class StudioV2PurchaseOptions {
     required this.size,
     this.quantity = 1,
     this.preview,
+    this.shipTo,
   });
+
+  /// The ship-to country (M270); null uses the phone's region.
+  final String? shipTo;
 
   final String size;
   final int quantity;

@@ -19,6 +19,7 @@ import '../studio_v2_cart_adapter.dart';
 import '../studio_v2_cart_service.dart' show StudioV2PurchaseOptions;
 import 'signature_tee_widgets.dart';
 import 'signature_tees.dart';
+import '../../merch/shipping_quote.dart';
 import 'tee_reorder.dart';
 import 'tee_screen_controls.dart';
 
@@ -536,7 +537,11 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
       final added = await widget.onAddToCart(
         context,
         request,
-        StudioV2PurchaseOptions(size: size, preview: _snapshot()),
+        StudioV2PurchaseOptions(
+          size: size,
+          preview: _snapshot(),
+          shipTo: ref.read(shipToCountryProvider),
+        ),
       );
       if (added && mounted) {
         setState(() => _adding = false);
@@ -591,6 +596,9 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final service = ref.watch(signatureTeeRenderServiceProvider);
+    final shipTo = ref.watch(shipToCountryProvider);
+    final quote = ref.watch(shippingQuoteProvider(shipTo)).valueOrNull;
+    final shipping = quote?.garment(kind);
 
     Widget heading(String label, {String? value, Key? key}) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 8),
@@ -723,6 +731,13 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                 size: _size,
                 adding: _adding,
                 onAdd: service == null ? null : () => _buy(kind),
+                // M270: where it ships, what it costs, and when.
+                shipTo: kCountryNames[shipTo] ?? shipTo,
+                onShipTo: () => _pickShipTo(shipTo, quote),
+                shipping: shipping?.rateLabel,
+                delivery: shipping?.daysLabel,
+                problem: quote?.problem(kind),
+                dutiesMayApply: quote?.dutiesMayApply ?? false,
               ),
       body:
           tee == null
@@ -967,6 +982,18 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                 ),
               ),
     );
+  }
+
+  /// M270: change the ship-to country.
+  Future<void> _pickShipTo(String current, ShippingQuote? quote) async {
+    final picked = await showShipToPicker(
+      context,
+      current: current,
+      sold: quote?.soldCountries ?? const [],
+    );
+    if (picked != null && mounted) {
+      await ref.read(shipToCountryProvider.notifier).set(picked);
+    }
   }
 
   /// Add to cart: with no size chosen yet, ask for one first.

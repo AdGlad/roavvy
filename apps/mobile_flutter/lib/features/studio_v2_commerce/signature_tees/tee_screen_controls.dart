@@ -346,6 +346,12 @@ class TeeBuyBar extends StatelessWidget {
     required this.adding,
     required this.onAdd,
     this.onChangeSize,
+    this.shipTo,
+    this.onShipTo,
+    this.shipping,
+    this.delivery,
+    this.problem,
+    this.dutiesMayApply = false,
   });
 
   final String? price;
@@ -353,6 +359,21 @@ class TeeBuyBar extends StatelessWidget {
   final bool adding;
   final VoidCallback? onAdd;
   final VoidCallback? onChangeSize;
+
+  /// M270: the ship-to country's name, tappable to change it.
+  final String? shipTo;
+  final VoidCallback? onShipTo;
+
+  /// e.g. "A$7.69"; null while unknown.
+  final String? shipping;
+
+  /// e.g. "3–6 days".
+  final String? delivery;
+
+  /// Why this shirt can't be bought for the ship-to country; Add to cart is
+  /// off while set.
+  final String? problem;
+  final bool dutiesMayApply;
 
   @override
   Widget build(BuildContext context) {
@@ -372,27 +393,86 @@ class TeeBuyBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      price ?? 'Price at checkout',
-                      key: const Key('tee-price'),
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          price ?? 'Price at checkout',
+                          key: const Key('tee-price'),
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (shipping != null && problem == null)
+                          Flexible(
+                            child: Text(
+                              ' + $shipping shipping',
+                              key: const Key('tee-shipping'),
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                    Text(
-                      size == null ? 'Shirt size not chosen' : 'Size $size',
-                      key: const Key('tee-bar-size'),
-                      style: text.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
+                    // Wraps rather than overflowing beside the button.
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          size == null ? 'Shirt size not chosen' : 'Size $size',
+                          key: const Key('tee-bar-size'),
+                          style: text.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        if (shipTo != null) ...[
+                          Text(
+                            ' · ',
+                            style: text.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          InkWell(
+                            key: const Key('tee-ship-to'),
+                            onTap: onShipTo,
+                            child: Text(
+                              'Ship to $shipTo ▾',
+                              style: text.bodySmall?.copyWith(
+                                color: cs.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
+                    if (problem != null)
+                      Text(
+                        problem!,
+                        key: const Key('tee-ship-problem'),
+                        style: text.bodySmall?.copyWith(color: cs.error),
+                      )
+                    else if (delivery != null || dutiesMayApply)
+                      Text(
+                        [
+                          if (delivery != null) 'Arrives in about $delivery',
+                          if (dutiesMayApply) 'import tax may apply',
+                        ].join(' · '),
+                        key: const Key('tee-delivery'),
+                        style: text.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
                   ],
                 ),
               ),
               FilledButton(
                 key: const Key('tee-add-to-cart'),
                 style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
-                onPressed: adding ? null : onAdd,
+                onPressed: adding || problem != null ? null : onAdd,
                 child:
                     adding
                         ? const Row(
