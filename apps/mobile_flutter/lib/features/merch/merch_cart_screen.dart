@@ -404,6 +404,7 @@ class _CartItemCheckoutScreenState extends ConsumerState<CartItemCheckoutScreen>
                       borderRadius: BorderRadius.circular(12),
                       child: MockupWaiting(
                         addedAt: item.createdAt,
+                        itemId: item.id,
                         height: 260,
                         orElse: Container(
                           height: 200,

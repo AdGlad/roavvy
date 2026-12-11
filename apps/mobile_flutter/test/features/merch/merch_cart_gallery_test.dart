@@ -1,8 +1,11 @@
 // T4 — MerchCartItemCard + MerchCartStatusBadge widget tests (M141)
 
+import 'dart:io';
+
 import 'package:design_studio/garment_mockup.dart' show TeeBackdrop;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/features/merch/cart_previews.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_item.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_item_card.dart';
 
@@ -36,6 +39,73 @@ Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 void main() {
+  late Directory previews;
+  setUp(() {
+    previews = Directory.systemTemp.createTempSync('cart_previews');
+    CartPreviews.directory = () async => previews;
+    CartPreviews.clear();
+  });
+  tearDown(() => previews.deleteSync(recursive: true));
+
+  group('M268: the design, dimmed, while Printful works', () {
+    MerchCartItem item({String? url}) => MerchCartItem(
+      id: 'item-9',
+      status: MerchCartItemStatus.mockupGenerating,
+      productType: 'tshirt',
+      variantId: 'v1',
+      templateType: 'passport',
+      colour: 'Black',
+      size: 'M',
+      frontPosition: 'center',
+      backPosition: 'center',
+      selectedCountryCodes: const ['GB'],
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+      frontMockupUrl: url,
+    );
+
+    testWidgets('shows the design-page snapshot with the note', (tester) async {
+      final image = await tester.runAsync(
+        () => createTestImage(width: 40, height: 30),
+      );
+      CartPreviews.put('item-9', image!);
+      await tester.pumpWidget(_wrap(MerchCartItemCard(item: item(), uid: 'u')));
+      await tester.pump();
+      expect(find.byKey(const Key('cart-preview-image')), findsOneWidget);
+      expect(find.text('Official preview on its way'), findsOneWidget);
+      expect(find.text('Preparing your preview…'), findsNothing);
+      // The official mockup replaces it.
+      await tester.pumpWidget(
+        _wrap(
+          MerchCartItemCard(
+            item: item(url: 'https://example.com/m.png'),
+            uid: 'u',
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('cart-preview-image')), findsNothing);
+    });
+
+    testWidgets('a snapshot is kept on disk for the next session', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        final image = await createTestImage(width: 20, height: 20);
+        CartPreviews.put('item-7', image);
+        // The write runs in the background.
+        for (var i = 0; i < 50; i++) {
+          if (File('${previews.path}/item-7.png').existsSync()) break;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        CartPreviews.clear();
+        final bytes = await CartPreviews.load('item-7');
+        expect(bytes, isNotNull);
+        expect(bytes!.length, greaterThan(0));
+      });
+    });
+  });
+
   group('MerchCartItemCard', () {
     testWidgets(
       'M265: a just-added item waits for the Printful mockup, then shows it',
@@ -60,10 +130,8 @@ void main() {
         );
         await tester.pump();
         expect(find.byKey(const Key('cart-mockup-waiting')), findsOneWidget);
-        expect(
-          find.text('Waiting for the official Printful mockup'),
-          findsOneWidget,
-        );
+        // M268: no design-page snapshot here, so the simple spinner.
+        expect(find.text('Preparing your preview…'), findsOneWidget);
         expect(find.text('Generating…'), findsOneWidget);
         expect(find.text('Ready to checkout'), findsNothing);
 

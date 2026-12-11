@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:design_studio/design_studio.dart';
@@ -20,10 +21,18 @@ import 'studio_v2_cart_adapter.dart' show StudioV2CartAdapter;
 /// [DesignRecipe]: the same shirt design is the same design in S or in 2XL.
 /// They live here, beside the variant they resolve.
 class StudioV2PurchaseOptions {
-  const StudioV2PurchaseOptions({required this.size, this.quantity = 1});
+  const StudioV2PurchaseOptions({
+    required this.size,
+    this.quantity = 1,
+    this.preview,
+  });
 
   final String size;
   final int quantity;
+
+  /// The shirt as it looked on the design page (M268): kept for the new
+  /// cart item, shown dimmed while Printful makes the official mockup.
+  final ui.Image? preview;
 
   bool get isValid =>
       (tshirtSizes.contains(size) || tankSizes.contains(size)) &&

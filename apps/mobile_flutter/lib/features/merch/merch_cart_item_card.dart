@@ -1,10 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:design_studio/garment_mockup.dart' show TeeBackdrop;
 import 'package:flutter/material.dart';
 
-import '../shared/quokka/quokka_animation.dart';
+import 'cart_previews.dart';
 import 'merch_cart_item.dart';
 import 'merch_cart_repository.dart';
 
@@ -89,6 +90,7 @@ class MerchCartItemCard extends StatelessWidget {
               title: title,
               colour: item.colour,
               addedAt: item.createdAt,
+              itemId: item.id,
             ),
 
             // Info area
@@ -193,10 +195,14 @@ class _MockupImage extends StatelessWidget {
     required this.title,
     this.colour,
     this.addedAt,
+    this.itemId,
   });
 
   final String? url;
   final String title;
+
+  /// The cart item, for its design-page snapshot (M268).
+  final String? itemId;
 
   /// When the item went into the cart: while Printful's mockup is still on
   /// its way, a recent item shows [MockupWaiting] instead of a blank (M265).
@@ -290,6 +296,7 @@ class _MockupImage extends StatelessWidget {
     if (MockupWaiting.isWaiting(url, addedAt)) {
       return MockupWaiting(
         addedAt: addedAt!,
+        itemId: itemId,
         height: height,
         backdrop: backdropFor(colour),
         orElse: _placeholder(theme, height),
@@ -539,9 +546,14 @@ class MockupWaiting extends StatefulWidget {
     required this.orElse,
     this.height = 300,
     this.backdrop,
+    this.itemId,
   });
 
   final DateTime addedAt;
+
+  /// The cart item: its design-page snapshot shows, dimmed, while waiting
+  /// (M268). Without one, a small spinner and one line.
+  final String? itemId;
   final Widget orElse;
   final double height;
   final Color? backdrop;
@@ -586,48 +598,138 @@ class _MockupWaitingState extends State<MockupWaiting> {
     final light = (widget.backdrop ?? TeeBackdrop.light) == TeeBackdrop.light;
     final ink = light ? const Color(0xFF1D2326) : Colors.white;
     final text = Theme.of(context).textTheme;
+    // M268 (owner's pick): the shirt they made, dimmed, with a small note;
+    // the official mockup replaces it when it comes.
+    final simple = Center(
+      key: const Key('cart-mockup-waiting-simple'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: ink),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Preparing your preview…',
+            style: text.bodyMedium?.copyWith(color: ink),
+          ),
+        ],
+      ),
+    );
+    final id = widget.itemId;
     return Container(
       key: const Key('cart-mockup-waiting'),
       height: widget.height,
       width: double.infinity,
       color: widget.backdrop ?? TeeBackdrop.light,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Semantics(
         liveRegion: true,
-        label: 'Waiting for the official Printful mockup',
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const QuokkaAnimation(anim: QuokkaAnim.think, size: 130),
-            const SizedBox(height: 8),
-            Text(
-              'Waiting for the official Printful mockup',
-              textAlign: TextAlign.center,
-              style: text.titleSmall?.copyWith(
-                color: ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'It only takes a few seconds.',
-              textAlign: TextAlign.center,
-              style: text.bodySmall?.copyWith(
-                color: ink.withValues(alpha: 0.75),
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: 140,
-              child: LinearProgressIndicator(
-                minHeight: 3,
-                color: ink,
-                backgroundColor: ink.withValues(alpha: 0.15),
-              ),
-            ),
-          ],
-        ),
+        label: 'Your design. The official Printful preview is on its way.',
+        child:
+            id == null
+                ? simple
+                : _DesignWhileWaiting(
+                  cartItemId: id,
+                  ink: ink,
+                  light: light,
+                  orElse: simple,
+                ),
       ),
+    );
+  }
+}
+
+/// The design-page snapshot of [cartItemId], dimmed, with "Official preview
+/// on its way" at the bottom (M268); [orElse] when there's no snapshot.
+class _DesignWhileWaiting extends StatefulWidget {
+  const _DesignWhileWaiting({
+    required this.cartItemId,
+    required this.ink,
+    required this.light,
+    required this.orElse,
+  });
+
+  final String cartItemId;
+  final Color ink;
+  final bool light;
+  final Widget orElse;
+
+  @override
+  State<_DesignWhileWaiting> createState() => _DesignWhileWaitingState();
+}
+
+class _DesignWhileWaitingState extends State<_DesignWhileWaiting> {
+  Uint8List? _saved;
+
+  @override
+  void initState() {
+    super.initState();
+    if (CartPreviews.image(widget.cartItemId) == null) {
+      CartPreviews.load(widget.cartItemId).then((b) {
+        if (b != null && mounted) setState(() => _saved = b);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = CartPreviews.image(widget.cartItemId);
+    final saved = _saved;
+    final Widget? shirt =
+        image != null
+            ? RawImage(image: image, fit: BoxFit.contain)
+            : saved != null
+            ? Image.memory(saved, fit: BoxFit.contain, gaplessPlayback: true)
+            : null;
+    if (shirt == null) return widget.orElse;
+    final ink = widget.ink;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Opacity(
+          key: const Key('cart-preview-image'),
+          opacity: 0.55,
+          child: shirt,
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 12,
+          child: Center(
+            child: Container(
+              key: const Key('cart-mockup-pill'),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: (widget.light ? Colors.white : const Color(0xFF1D2326))
+                    .withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.8,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Official preview on its way',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium?.copyWith(color: ink),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

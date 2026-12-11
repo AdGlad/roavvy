@@ -8,6 +8,8 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_service.dart'
+    show StudioV2PurchaseOptions;
 
 import 'tee_layout_helpers.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
@@ -357,6 +359,32 @@ void main() {
       expect(r.designRef!['frontPackId'], 'passport_stamp');
       expect(hero(r), isNot(front(r)));
     });
+  });
+
+  testWidgets('M268: the shirt as shown goes to the cart with the tee', (
+    tester,
+  ) async {
+    await _tall(tester);
+    StudioV2PurchaseOptions? got;
+    await tester.pumpWidget(
+      _app(
+        _overrides(),
+        SignatureTeeScreen(
+          countryCode: 'JP',
+          packId: 'torn_flag',
+          onAddToCart: (context, req, o) async {
+            got = o;
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, 'tee-size-M');
+    await tap(tester, 'tee-add-to-cart');
+    expect(got, isNotNull);
+    expect(got!.preview, isNotNull);
+    expect(got!.preview!.width, greaterThan(0));
   });
 
   group('M266: nothing lost in the simpler page', () {

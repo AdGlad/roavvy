@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:design_studio/design_studio.dart'
     show GarmentKind, PrintLayout, PrintSide;
 import 'package:design_studio/garment_mockup.dart'
@@ -179,6 +182,22 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   ];
   late String? _size = widget.reorder?.sizeToOffer;
   bool _adding = false;
+
+  /// The shirt preview, snapshotted for the cart (M268).
+  final _previewKey = GlobalKey();
+
+  /// The shirt as shown, front and back side by side; null if it can't be
+  /// taken (not yet laid out).
+  ui.Image? _snapshot() {
+    try {
+      final b = _previewKey.currentContext?.findRenderObject();
+      if (b is! RenderRepaintBoundary || !b.hasSize) return null;
+      return b.toImageSync(pixelRatio: 2);
+    } catch (e) {
+      debugPrint('[MERCH] TeePreviewSnapshotFailed $e');
+      return null;
+    }
+  }
 
   /// Buy again: whether the order's design has been looked for among this
   /// country's designs yet (they load asynchronously), and whether it was
@@ -517,7 +536,7 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
       final added = await widget.onAddToCart(
         context,
         request,
-        StudioV2PurchaseOptions(size: size),
+        StudioV2PurchaseOptions(size: size, preview: _snapshot()),
       );
       if (added && mounted) {
         setState(() => _adding = false);
@@ -747,7 +766,12 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                   children: [
                                     // M266: pinch or double-tap to zoom.
                                     Positioned.fill(
-                                      child: TeeZoomable(child: preview()),
+                                      child: TeeZoomable(
+                                        child: RepaintBoundary(
+                                          key: _previewKey,
+                                          child: preview(),
+                                        ),
+                                      ),
                                     ),
                                     Positioned(
                                       top: 4,
