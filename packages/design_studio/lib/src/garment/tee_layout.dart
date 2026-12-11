@@ -18,10 +18,10 @@ enum TeeView {
   final String label;
 
   PrintSide? get side => switch (this) {
-    TeeView.front => PrintSide.front,
-    TeeView.back => PrintSide.back,
-    TeeView.both => null,
-  };
+        TeeView.front => PrintSide.front,
+        TeeView.back => PrintSide.back,
+        TeeView.both => null,
+      };
 
   static TeeView of(PrintSide side) =>
       side == PrintSide.front ? TeeView.front : TeeView.back;
@@ -29,12 +29,12 @@ enum TeeView {
   /// The views a garment with [faces] offers (M259): a face it lacks, and
   /// "Both" unless it has both, are not offered.
   static List<TeeView> offered(Set<PrintSide> faces) => [
-    for (final v in values)
-      if (v.side == null
-          ? faces.length == PrintSide.values.length
-          : faces.contains(v.side))
-        v,
-  ];
+        for (final v in values)
+          if (v.side == null
+              ? faces.length == PrintSide.values.length
+              : faces.contains(v.side))
+            v,
+      ];
 
   /// The view that shows what [layout] actually prints: the back when it
   /// prints there (the primary design), else the front.
@@ -149,15 +149,14 @@ class TeeSidesPreview extends StatelessWidget {
       garmentColour: garmentColour,
       placeholder: placeholder,
     );
-    final guide =
-        showGuides && zone != null
-            ? layout.withScale(side, 1).mockupRectFor(side, kind)
-            : null;
+    final guide = showGuides && zone != null
+        ? layout.withScale(side, 1).mockupRectFor(side, kind)
+        : null;
     final mark = !front && layout.printsMark;
     if (guide == null && !mark) return preview;
     final shirt =
         (shirtHex == null ? null : StudioGarments.parseHex(shirtHex)) ??
-        const Color(0xFF0E0E0E);
+            const Color(0xFF0E0E0E);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -165,7 +164,9 @@ class TeeSidesPreview extends StatelessWidget {
         IgnorePointer(
           child: CustomPaint(
             key: Key(
-              guide != null ? 'tee-guide-${side.name}' : 'tee-overlay-${side.name}',
+              guide != null
+                  ? 'tee-guide-${side.name}'
+                  : 'tee-overlay-${side.name}',
             ),
             painter: _FaceOverlayPainter(
               guide: guide,
@@ -210,11 +211,11 @@ class _FaceOverlayPainter extends CustomPainter {
     final w = photo.width * s, h = photo.height * s;
     final g = Rect.fromLTWH((size.width - w) / 2, (size.height - h) / 2, w, h);
     Rect onPhoto(Rect n) => Rect.fromLTWH(
-      g.left + n.left * g.width,
-      g.top + n.top * g.height,
-      n.width * g.width,
-      n.height * g.height,
-    );
+          g.left + n.left * g.width,
+          g.top + n.top * g.height,
+          n.width * g.width,
+          n.height * g.height,
+        );
     if (mark != null) BrandMark.paint(canvas, onPhoto(mark!), markInk);
     if (guide == null) return;
     final r = onPhoto(guide!);
@@ -299,7 +300,8 @@ class TeeViewSwitcher extends StatelessWidget {
         for (final v in views)
           ButtonSegment(
             value: v,
-            label: KeyedSubtree(key: Key('tee-view-${v.name}'), child: label(v)),
+            label:
+                KeyedSubtree(key: Key('tee-view-${v.name}'), child: label(v)),
           ),
       ],
       selected: {views.contains(view) ? view : views.first},
@@ -328,7 +330,16 @@ class PrintLayoutControls extends StatelessWidget {
     this.markRemovable = true,
     this.kind = GarmentKind.tee,
     this.placements,
+    this.showPresets = true,
+    this.showMark = true,
   });
+
+  /// Whether the one-tap presets show (M266: the app shows them as picture
+  /// tiles of its own and opens these controls only for a custom layout).
+  final bool showPresets;
+
+  /// Whether the Roavvy mark switch shows (M266: the app has its own row).
+  final bool showMark;
 
   /// The garment being ordered.
   final GarmentKind kind;
@@ -385,23 +396,23 @@ class PrintLayoutControls extends StatelessWidget {
     final can = placements ?? kind.placements;
 
     Widget section(String title, {String? trailing}) => Padding(
-      padding: EdgeInsets.only(top: gap, bottom: 4),
-      child: Row(
-        children: [
-          Text(title, style: text.labelLarge),
-          if (trailing != null) ...[
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                trailing,
-                style: text.labelMedium?.copyWith(color: muted),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
+          padding: EdgeInsets.only(top: gap, bottom: 4),
+          child: Row(
+            children: [
+              Text(title, style: text.labelLarge),
+              if (trailing != null) ...[
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    trailing,
+                    style: text.labelMedium?.copyWith(color: muted),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
 
     Widget sideControls(PrintSide side) {
       final zp = layout.on(side);
@@ -429,10 +440,9 @@ class PrintLayoutControls extends StatelessWidget {
                 label: const Text('None'),
                 selected: zp == null,
                 // The last printed face can't be cleared.
-                onSelected:
-                    other == null
-                        ? null
-                        : (_) => _set(layout.withZone(side, null), side),
+                onSelected: other == null
+                    ? null
+                    : (_) => _set(layout.withZone(side, null), side),
               ),
             ],
           ),
@@ -440,8 +450,8 @@ class PrintLayoutControls extends StatelessWidget {
             Row(
               children: [
                 SizedBox(
-                  width: dense ? 36 : 40,
-                  child: Text('Size', style: text.labelMedium),
+                  width: dense ? 60 : 68,
+                  child: Text('Print size', style: text.labelMedium),
                 ),
                 Expanded(
                   child: Slider(
@@ -473,65 +483,67 @@ class PrintLayoutControls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        section('Print layout', trailing: preset == null ? 'Custom' : null),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final p in can.presets)
-              ChoiceChip(
-                key: Key('layout-preset-${p.name}'),
-                visualDensity: density,
-                label: Text(p.label),
-                selected: preset == p,
-                onSelected:
-                    (_) => _set(
-                      p.applyTo(layout),
-                      p.backZone != null ? PrintSide.back : PrintSide.front,
-                    ),
-              ),
-          ],
-        ),
-        if (can.has(PrintSide.front)) sideControls(PrintSide.front),
-        if (can.has(PrintSide.back)) sideControls(PrintSide.back),
-        Padding(
-          padding: EdgeInsets.only(top: gap / 2),
-          child: Row(
+        if (showPresets) ...[
+          section('Print layout', trailing: preset == null ? 'Custom' : null),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      markFreePrice == null
-                          ? 'Remove Roavvy mark'
-                          : 'Remove Roavvy mark ($markFreePrice)',
-                      key: const Key('layout-remove-mark-title'),
-                      style: text.labelLarge,
-                    ),
-                    Text(
-                      _markNote(layout),
-                      key: const Key('layout-mark-note'),
-                      style: text.bodySmall?.copyWith(color: muted),
-                    ),
-                  ],
+              for (final p in can.presets)
+                ChoiceChip(
+                  key: Key('layout-preset-${p.name}'),
+                  visualDensity: density,
+                  label: Text(p.label),
+                  selected: preset == p,
+                  onSelected: (_) => _set(
+                    p.applyTo(layout),
+                    p.backZone != null ? PrintSide.back : PrintSide.front,
+                  ),
                 ),
-              ),
-              Switch(
-                key: const Key('layout-remove-mark'),
-                // On = mark removed (the paid option); off = mark prints.
-                value: !layout.brandMark,
-                onChanged:
-                    !layout.markPossible || (!markRemovable && layout.brandMark)
-                        ? null
-                        : (remove) => _set(
-                          layout.withBrandMark(!remove),
-                          PrintSide.back,
-                        ),
-              ),
             ],
           ),
-        ),
+        ],
+        if (can.has(PrintSide.front)) sideControls(PrintSide.front),
+        if (can.has(PrintSide.back)) sideControls(PrintSide.back),
+        if (showMark)
+          Padding(
+            padding: EdgeInsets.only(top: gap / 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        markFreePrice == null
+                            ? 'Remove Roavvy mark'
+                            : 'Remove Roavvy mark ($markFreePrice)',
+                        key: const Key('layout-remove-mark-title'),
+                        style: text.labelLarge,
+                      ),
+                      Text(
+                        _markNote(layout),
+                        key: const Key('layout-mark-note'),
+                        style: text.bodySmall?.copyWith(color: muted),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  key: const Key('layout-remove-mark'),
+                  // On = mark removed (the paid option); off = mark prints.
+                  value: !layout.brandMark,
+                  onChanged: !layout.markPossible ||
+                          (!markRemovable && layout.brandMark)
+                      ? null
+                      : (remove) => _set(
+                            layout.withBrandMark(!remove),
+                            PrintSide.back,
+                          ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -570,14 +582,14 @@ class TeeBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    key: const Key('tee-backdrop'),
-    duration: const Duration(milliseconds: 250),
-    curve: Curves.easeOut,
-    padding: padding,
-    decoration: BoxDecoration(
-      color: teeBackdropFor(garmentColour),
-      borderRadius: borderRadius,
-    ),
-    child: child,
-  );
+        key: const Key('tee-backdrop'),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: teeBackdropFor(garmentColour),
+          borderRadius: borderRadius,
+        ),
+        child: child,
+      );
 }

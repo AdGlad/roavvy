@@ -48,6 +48,7 @@ import {
   printfulOrderItems,
 } from './printfulOrder';
 import { sanitizeTeeDesign } from './teeDesign';
+import { QuoteDeps, ShippingQuote, shippabilityError, shippingQuote } from './shippingQuote';
 export { scheduleDailyChallenge, getDailyChallenge } from './dailyChallenge';
 export { critiqueDesigns } from './aiCritic';
 
@@ -190,6 +191,42 @@ export function normalizeBuyerCountry(raw: string | undefined, fallback = 'AU'):
   const upper = (raw ?? '').toUpperCase();
   return /^[A-Z]{2}$/.test(upper) ? upper : fallback;
 }
+
+// ── getShippingQuote (M270) ───────────────────────────────────────────────────
+
+function quoteDeps(): QuoteDeps {
+  const storefrontToken = shopifyStorefrontToken.value();
+  const storeDomain = allowedShopifyStoreDomain();
+  if (!storefrontToken || !storeDomain) {
+    throw new HttpsError('internal', 'Storefront configuration missing.');
+  }
+  return {
+    fetch: (url, init) => fetch(url, init as RequestInit),
+    storeDomain,
+    storefrontToken,
+    printfulKey: printfulApiKeySecret.value(),
+  };
+}
+
+/**
+ * Where a shirt can go, what shipping costs and how long it takes, for the
+ * buyer's ship-to country: the store's countries (Shopify Markets) and
+ * Printful's quote per garment.
+ */
+export const getShippingQuote = onCall<{ countryCode?: string }, Promise<ShippingQuote>>(
+  { secrets: [...STOREFRONT_SECRETS, printfulApiKeySecret] },
+  async (request) => {
+    await assertCommerceAllowed(request.auth?.uid);
+    const country = normalizeBuyerCountry(request.data?.countryCode);
+    try {
+      return await shippingQuote(quoteDeps(), country);
+    } catch (e) {
+      if (e instanceof HttpsError) throw e;
+      console.error(`[shipping] quote failed for ${country}: ${e}`);
+      throw new HttpsError('unavailable', 'Shipping quote unavailable.');
+    }
+  },
+);
 
 // ── getMerchPrices ────────────────────────────────────────────────────────────
 
@@ -387,6 +424,8 @@ export const createMerchCart = onCall<
     // (not the store default GBP). Distinct from selectedCountryCodes, which are
     // the design's travel countries and must NOT drive currency.
     const effectiveBuyerCountry = normalizeBuyerCountry(buyerCountry);
+    // M271: the flag's country list (a listed account may buy anywhere).
+    await assertCommerceAllowed(uid, effectiveBuyerCountry);
     // 'left_chest' | 'center' | 'right_chest' | 'none' — defaults to 'center'
     const effectiveFrontPosition: string = (typeof frontPosition === 'string' && frontPosition.length > 0) ? frontPosition : 'center';
     // 'center' | 'none' — defaults to 'center'
@@ -423,6 +462,21 @@ export const createMerchCart = onCall<
     });
     if (facesProblem) {
       throw new HttpsError('invalid-argument', facesProblem);
+    }
+
+    // M270: refuse a country the store doesn't sell to, or a garment Printful
+    // can't ship there (e.g. the racerback tank to Ukraine), before anything
+    // is written or charged. A lookup failure doesn't block the order.
+    try {
+      const quote = await shippingQuote(quoteDeps(), effectiveBuyerCountry);
+      const problem = shippabilityError(quote, garmentOf(variantId));
+      if (problem) {
+        console.log(`[cart] ${fnElapsed()} not shippable: ${problem}`);
+        throw new HttpsError('failed-precondition', problem);
+      }
+    } catch (e) {
+      if (e instanceof HttpsError) throw e;
+      console.warn(`[cart] shipping check skipped: ${e}`);
     }
 
     // Look up print dimensions for this variant

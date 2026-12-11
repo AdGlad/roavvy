@@ -23,26 +23,40 @@ export function assertCommerceEnabled(): void {
 }
 
 /**
- * Who may buy (M247, ADR-189): the Firestore flag `feature_flags/commerce`,
- * the same document the app reads. `enabled` opens purchasing to everyone;
- * otherwise only `allowedUids`. A missing or unreadable flag allows no one.
+ * Who may buy (M247, ADR-189; countries M271): the Firestore flag
+ * `feature_flags/commerce`, the same document the app reads.
+ *
+ * ```json
+ * { "enabled": true,                         // master switch for everyone
+ *   "allowedCountries": ["AU", "GB", "NZ"],  // when enabled: only these
+ *   "allowedUids": ["<uid>"] }               // always, any country, even off
+ * ```
+ *
+ * A listed uid may always buy. Otherwise `enabled` must be true and, when
+ * [country] is given and `allowedCountries` is a non-empty list, the country
+ * must be in it. A missing or unreadable flag allows no one.
  */
 export function isCommerceAllowed(
   flag: { [key: string]: unknown } | undefined,
   uid: string | undefined,
+  country?: string,
 ): boolean {
   if (!flag) return false;
-  if (flag['enabled'] === true) return true;
   const uids = flag['allowedUids'];
-  return uid !== undefined && Array.isArray(uids) && uids.includes(uid);
+  if (uid !== undefined && Array.isArray(uids) && uids.includes(uid)) return true;
+  if (flag['enabled'] !== true) return false;
+  if (country === undefined) return true;
+  const countries = flag['allowedCountries'];
+  if (!Array.isArray(countries) || countries.length === 0) return true;
+  return countries.map((c) => String(c).toUpperCase()).includes(country.toUpperCase());
 }
 
 /**
  * Throws unless commerce is enabled on this deployment AND the flag lets
- * [uid] buy: `failed-precondition` when off, `permission-denied` when the
- * account isn't let in yet.
+ * [uid] buy (shipping to [country], when given): `failed-precondition` when
+ * off, `permission-denied` when the account or country isn't let in.
  */
-export async function assertCommerceAllowed(uid: string | undefined): Promise<void> {
+export async function assertCommerceAllowed(uid: string | undefined, country?: string): Promise<void> {
   assertCommerceEnabled();
   let flag: { [key: string]: unknown } | undefined;
   try {
@@ -52,7 +66,12 @@ export async function assertCommerceAllowed(uid: string | undefined): Promise<vo
     console.error('[commerce] feature flag unreadable', e);
     flag = undefined;
   }
-  if (!isCommerceAllowed(flag, uid)) {
-    throw new HttpsError('permission-denied', 'Purchasing is not available.');
+  if (!isCommerceAllowed(flag, uid, country)) {
+    throw new HttpsError(
+      'permission-denied',
+      country !== undefined && isCommerceAllowed(flag, uid)
+        ? `Purchasing isn't available in ${country} yet.`
+        : 'Purchasing is not available.',
+    );
   }
 }

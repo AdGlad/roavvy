@@ -49,7 +49,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final out = Platform.environment['M252_OUT'];
 
-  test('the tank back spec is the 10"×12" file, the tee zone scaled 0.75', () {
+  test('the tank back spec is the 10"×12" file at the tank\'s own spots', () {
     final layout = PrintLayoutPreset.back.layout.withBrandMark(false);
     final spec =
         tshirtPrintSpec(
@@ -60,9 +60,11 @@ void main() {
         )!;
     expect(spec.canvasWidthPx, 1500);
     expect(spec.canvasHeightPx, 1800);
-    expect(spec.artworkArea, const ui.Rect.fromLTWH(75, 0, 1350, 1800));
+    // M267: Main fills the whole 10"×12" area.
+    expect(spec.artworkArea, const ui.Rect.fromLTWH(0, 0, 1500, 1800));
     expect(spec.productKey, 'tank');
-    // The front file is the tee's, unchanged.
+    // The front file is the tee's size; the crest sits at the tank's own
+    // chest spot (M267): 3" at (7.6, 2.75), not the tee's 3.5" at (8.25, 3).
     final crest = PrintLayoutPreset.crest.layout;
     final tee =
         tshirtPrintSpec(
@@ -78,7 +80,7 @@ void main() {
           kind: GarmentKind.tank,
         )!;
     expect(tank.canvasWidthPx, tee.canvasWidthPx);
-    expect(tank.artworkArea, tee.artworkArea);
+    expect(tank.artworkArea, const ui.Rect.fromLTWH(1140, 412.5, 450, 450));
   });
 
   test('the tank price comes from the store, absent where it has none', () {

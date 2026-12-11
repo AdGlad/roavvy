@@ -193,7 +193,14 @@ ProductionRenderSpec? tshirtPrintSpec(
     canvasHeightPx:
         scaled ? (faceInches.height * dims.dpi).round() : dims.heightPx,
     dpi: dims.dpi,
-    artworkArea: scaled ? onFile(pxToInches(teeArea)) : teeArea,
+    // M267: a laid-out face on another garment prints at that garment's
+    // own standard spot for the zone, not the tee's spot scaled.
+    artworkArea:
+        kind != GarmentKind.tee && layout?.fileInches(side, kind) != null
+            ? TshirtPrintProfile.inchesToCanvas(layout!.fileInches(side, kind)!)
+            : scaled
+            ? onFile(pxToInches(teeArea))
+            : teeArea,
     marks: [
       if (mark)
         PrintMark(

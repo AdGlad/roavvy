@@ -37,7 +37,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final out = Platform.environment['M253_OUT'];
 
-  test('both faces are 7"×8" files; zones scale ×0.5, centred', () {
+  test('both faces are 7"×8" files at the rib tank\'s own spots (M267)', () {
     final layout = PrintLayoutPreset.crestAndBack.layout.withBrandMark(false);
     final back =
         tshirtPrintSpec(
@@ -47,8 +47,8 @@ void main() {
           kind: GarmentKind.rib,
         )!;
     expect((back.canvasWidthPx, back.canvasHeightPx), (1050, 1200));
-    // 12"×16" → 6"×8", centred on 7": 0.5" in.
-    expect(back.artworkArea, const ui.Rect.fromLTWH(75, 0, 900, 1200));
+    // M267: Main fills the whole 7"×8" area.
+    expect(back.artworkArea, const ui.Rect.fromLTWH(0, 0, 1050, 1200));
     final crest =
         tshirtPrintSpec(
           PrintPlacement.frontLeftChest,
@@ -57,10 +57,10 @@ void main() {
           kind: GarmentKind.rib,
         )!;
     expect((crest.canvasWidthPx, crest.canvasHeightPx), (1050, 1200));
-    // The 3.5" chest box at (8.25, 3) → 1.75" at (4.625, 1.5).
+    // M267: a 2.25" crest at (4.475, 1): 2.1" right of centre, 1" down.
     expect(
       crest.artworkArea,
-      const ui.Rect.fromLTWH(693.75, 225, 262.5, 262.5),
+      const ui.Rect.fromLTWH(671.25, 150, 337.5, 337.5),
     );
     expect(crest.productKey, 'rib_tank');
   });

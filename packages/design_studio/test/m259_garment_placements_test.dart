@@ -15,13 +15,11 @@ void main() {
   );
 
   group('the enum matches the shared fixture', () {
-    final fixture =
-        jsonDecode(
-              File(
-                '../../apps/functions/src/assets/garment_placements.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+    final fixture = jsonDecode(
+      File(
+        '../../apps/functions/src/assets/garment_placements.json',
+      ).readAsStringSync(),
+    ) as Map<String, dynamic>;
     final garments = fixture['garments'] as Map<String, dynamic>;
 
     test('every garment is in the fixture, and only those', () {
@@ -61,12 +59,27 @@ void main() {
     }
   });
 
-  test('every garment offers every zone and preset today', () {
+  test('every garment offers every zone it can print (M267)', () {
     for (final kind in GarmentKind.values) {
       final p = kind.placements;
-      expect(p.presets, PrintLayoutPreset.values, reason: kind.name);
+      // M267: the racerback's back print area starts ~9" below the collar,
+      // so it has no collar (back neck) print.
+      final noNeck = kind == GarmentKind.tank;
+      expect(
+          p.presets,
+          [
+            for (final pr in PrintLayoutPreset.values)
+              if (!noNeck || pr.backZone != PrintZone.backNeck) pr,
+          ],
+          reason: kind.name);
       for (final side in PrintSide.values) {
-        expect(p.zonesOn(side), PrintZone.on(side), reason: kind.name);
+        expect(
+            p.zonesOn(side),
+            [
+              for (final z in PrintZone.on(side))
+                if (!noNeck || z != PrintZone.backNeck) z,
+            ],
+            reason: kind.name);
       }
     }
   });
@@ -94,13 +107,14 @@ void main() {
     expect(small.zonesOn(PrintSide.front), [PrintZone.rightChest]);
   });
 
-  test('switching to a garment without the face falls back to the nearest '
+  test(
+      'switching to a garment without the face falls back to the nearest '
       'preset, keeping the mark choice', () {
     final crestBack = PrintLayoutPreset.crestAndBack.layout.withBrandMark(
       false,
     );
-    expect(frontOnly.fallback(crestBack), PrintLayoutPreset.crest.layout
-        .withBrandMark(false));
+    expect(frontOnly.fallback(crestBack),
+        PrintLayoutPreset.crest.layout.withBrandMark(false));
     expect(frontOnly.fallback(PrintLayoutPreset.frontAndBack.layout),
         PrintLayoutPreset.front.layout);
     expect(frontOnly.fallback(PrintLayout.standard),
@@ -124,20 +138,21 @@ void main() {
       PrintLayout layout = const PrintLayout(
         front: ZonePrint(PrintZone.fullFront),
       ),
-    }) => t.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: PrintLayoutControls(
-              layout: layout,
-              onChanged: (_) {},
-              kind: kind,
-              placements: placements,
+    }) =>
+        t.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: PrintLayoutControls(
+                  layout: layout,
+                  onChanged: (_) {},
+                  kind: kind,
+                  placements: placements,
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        );
 
     testWidgets('controls hide back presets and zones on a front-only garment',
         (t) async {
@@ -159,28 +174,34 @@ void main() {
       );
     });
 
-    testWidgets('the tank keeps every preset and zone', (t) async {
+    testWidgets('the tank keeps every preset and zone but the collar', (
+      t,
+    ) async {
       await pumpControls(t, kind: GarmentKind.tank);
       for (final p in PrintLayoutPreset.values) {
-        expect(find.byKey(Key('layout-preset-${p.name}')), findsOneWidget);
+        expect(
+          find.byKey(Key('layout-preset-${p.name}')),
+          p == PrintLayoutPreset.frontAndNeck ? findsNothing : findsOneWidget,
+        );
       }
-      expect(find.byKey(const Key('layout-zone-back-fullBack')), findsOneWidget);
+      expect(
+          find.byKey(const Key('layout-zone-back-fullBack')), findsOneWidget);
     });
 
     testWidgets('the preview switch hides Back on a front-only garment',
         (t) async {
       Future<void> pump(GarmentPlacements? p) => t.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: TeeViewSwitcher(
-              view: TeeView.front,
-              layout: PrintLayoutPreset.crest.layout,
-              onChanged: (_) {},
-              placements: p,
+            MaterialApp(
+              home: Scaffold(
+                body: TeeViewSwitcher(
+                  view: TeeView.front,
+                  layout: PrintLayoutPreset.crest.layout,
+                  onChanged: (_) {},
+                  placements: p,
+                ),
+              ),
             ),
-          ),
-        ),
-      );
+          );
       await pump(frontOnly);
       expect(find.byKey(const Key('tee-view-front')), findsOneWidget);
       expect(find.byKey(const Key('tee-view-back')), findsNothing);

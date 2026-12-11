@@ -94,15 +94,17 @@ enum GarmentKind {
   /// What this garment can print (M259): its faces, their areas and its
   /// mark label — the purchase flow offers only these.
   GarmentPlacements get placements => GarmentPlacements(
-    areas: {
-      for (final f in faces)
-        f: f == PrintSide.front ? frontFileInches : backFileInches,
-    },
-    scales: {
-      for (final f in faces) f: f == PrintSide.front ? frontScale : backScale,
-    },
-    label: markLabel,
-  );
+        zones: _zoneTable[this] ?? const {},
+        areas: {
+          for (final f in faces)
+            f: f == PrintSide.front ? frontFileInches : backFileInches,
+        },
+        scales: {
+          for (final f in faces)
+            f: f == PrintSide.front ? frontScale : backScale,
+        },
+        label: markLabel,
+      );
 
   /// [side]'s print area in inches; null when the garment can't print there.
   Size? printArea(PrintSide side) =>
@@ -134,51 +136,68 @@ enum GarmentKind {
     );
   }
 
+  /// Where [zone] prints at full size on this garment's print file, in its
+  /// own inches (M267): the standard spot for this garment, measured on
+  /// Printful's templates — not the tee's spot scaled. Zones without a
+  /// table entry scale from the tee ([fileRect]).
+  Rect zoneInches(PrintZone zone) =>
+      _zoneTable[this]?[zone] ??
+      fileRect(zone.inches, front: zone.side == PrintSide.front);
+
+  /// [zoneInches] at [scale] (clamped to the zone's range), shrunk about
+  /// its top centre — a smaller print hangs from the same line.
+  Rect zoneAreaInches(PrintZone zone, double scale) {
+    final r = zoneInches(zone);
+    final s = zone.clampScale(scale);
+    final w = r.width * s, h = r.height * s;
+    return Rect.fromLTWH(r.center.dx - w / 2, r.top, w, h);
+  }
+
   /// The back file's rect for tee back inches (M252 name).
   Rect backFileRect(Rect teeInches) => fileRect(teeInches, front: false);
 
   /// This garment's photographs and their print areas (the whole file).
   String photo({required bool front}) => switch (this) {
-    tee => front ? BundledGarments.tintBaseFront : BundledGarments.tintBaseBack,
-    tank =>
-      front
-          ? BundledGarments.tankTintBaseFront
-          : BundledGarments.tankTintBaseBack,
-    rib =>
-      front
-          ? BundledGarments.ribTintBaseFront
-          : BundledGarments.ribTintBaseBack,
-  };
+        tee =>
+          front ? BundledGarments.tintBaseFront : BundledGarments.tintBaseBack,
+        tank => front
+            ? BundledGarments.tankTintBaseFront
+            : BundledGarments.tankTintBaseBack,
+        rib => front
+            ? BundledGarments.ribTintBaseFront
+            : BundledGarments.ribTintBaseBack,
+      };
 
   Size photoSize({required bool front}) => switch (this) {
-    tee =>
-      front
-          ? BundledGarments.tintBaseFrontSize
-          : BundledGarments.tintBaseBackSize,
-    tank || rib => BundledGarments.tankPhotoSize,
-  };
+        tee => front
+            ? BundledGarments.tintBaseFrontSize
+            : BundledGarments.tintBaseBackSize,
+        tank || rib => BundledGarments.tankPhotoSize,
+      };
 
   Rect _photoArea({required bool front}) => switch (this) {
-    tee =>
-      front ? BundledGarments.frontCenterArea : BundledGarments.backPrintArea,
-    tank =>
-      front
-          ? BundledGarments.tankFrontPrintArea
-          : BundledGarments.tankBackPrintArea,
-    rib =>
-      front
-          ? BundledGarments.ribFrontPrintArea
-          : BundledGarments.ribBackPrintArea,
-  };
+        tee => front
+            ? BundledGarments.frontCenterArea
+            : BundledGarments.backPrintArea,
+        tank => front
+            ? BundledGarments.tankFrontPrintArea
+            : BundledGarments.tankBackPrintArea,
+        rib => front
+            ? BundledGarments.ribFrontPrintArea
+            : BundledGarments.ribBackPrintArea,
+      };
 
   /// A rect in tee inches on [front] or back, on this garment's photo.
   /// Not for the [tee]: its zones have hand-calibrated photo rects
   /// ([PrintZone.mockupRect]).
-  Rect inchesToMockup(Rect teeInches, {required bool front}) {
+  Rect inchesToMockup(Rect teeInches, {required bool front}) =>
+      fileInchesToMockup(fileRect(teeInches, front: front), front: front);
+
+  /// A rect in this garment's own file inches, on its photo (M267).
+  Rect fileInchesToMockup(Rect r, {required bool front}) {
     assert(this != tee, 'the tee uses its calibrated zone rects');
     final area = _photoArea(front: front);
     final file = fileInches(front: front);
-    final r = fileRect(teeInches, front: front);
     final sx = area.width / file.width, sy = area.height / file.height;
     return Rect.fromLTWH(
       area.left + r.left * sx,
@@ -189,6 +208,37 @@ enum GarmentKind {
   }
 }
 
+/// M267: each garment's standard print spots, in its own print-file inches,
+/// measured on Printful's mockup templates (2026-12-11, products 857 and
+/// 780). Null: the spot isn't offered on that garment. The tee keeps its
+/// own zones ([PrintZone.inches]).
+///
+/// - Racerback (857): the 12"x16" front starts just below the neckline and
+///   spans nearly the whole body, so the chest crest is 3" and sits 3.1"
+///   either side of centre (not the tee's 4", which lands in the armhole),
+///   2.75" down. The 10"x12" back starts ~9" below the collar, under the
+///   racerback: no collar print is possible.
+/// - Micro-rib (780): the 7"x8" areas start ~1" (front) and ~2" (back)
+///   below the necklines. Main uses the whole area; the crest is 2.25",
+///   2.1" either side of centre, 1" down (~2" below the neckline).
+const Map<GarmentKind, Map<PrintZone, Rect?>> _zoneTable = {
+  GarmentKind.tank: {
+    PrintZone.fullFront: Rect.fromLTWH(0, 0, 12, 16),
+    PrintZone.leftChest: Rect.fromLTWH(7.6, 2.75, 3, 3),
+    PrintZone.rightChest: Rect.fromLTWH(1.4, 2.75, 3, 3),
+    PrintZone.fullBack: Rect.fromLTWH(0, 0, 10, 12),
+    PrintZone.upperBack: Rect.fromLTWH(0.75, 0.4, 8.5, 4.25),
+    PrintZone.backNeck: null,
+  },
+  GarmentKind.rib: {
+    PrintZone.fullFront: Rect.fromLTWH(0, 0, 7, 8),
+    PrintZone.leftChest: Rect.fromLTWH(4.475, 1, 2.25, 2.25),
+    PrintZone.rightChest: Rect.fromLTWH(0.275, 1, 2.25, 2.25),
+    PrintZone.fullBack: Rect.fromLTWH(0, 0, 7, 8),
+    PrintZone.upperBack: Rect.fromLTWH(0.5, 0.35, 6, 3),
+    PrintZone.backNeck: Rect.fromLTWH(2.5, 0.35, 2, 2),
+  },
+};
 
 /// The Printful label a garment's Roavvy mark prints as, when no back prints
 /// (M234, M252): `label_outside` (3"×3") or `label_inside` (2"×0.75").
@@ -214,7 +264,13 @@ class GarmentPlacements {
     required this.areas,
     required this.scales,
     this.label = GarmentLabel.outside,
+    this.zones = const {},
   });
+
+  /// M267: the garment's own spot per zone, in its file inches; a null
+  /// entry is a zone the garment doesn't offer. Zones not listed scale
+  /// from the tee ([fileRect]).
+  final Map<PrintZone, Rect?> zones;
 
   /// Each printable face's print area, in inches. A face not here doesn't
   /// print.
@@ -249,7 +305,9 @@ class GarmentPlacements {
   /// inside that face's area.
   bool allowsZone(PrintZone zone) {
     final area = areas[zone.side];
-    final r = fileRect(zone.inches, zone.side);
+    final r = zones.containsKey(zone)
+        ? zones[zone]
+        : fileRect(zone.inches, zone.side);
     if (area == null || r == null) return false;
     const e = 1e-6;
     return r.left >= -e &&
@@ -259,16 +317,20 @@ class GarmentPlacements {
   }
 
   /// The zones offered on [side].
-  List<PrintZone> zonesOn(PrintSide side) =>
-      [for (final z in PrintZone.on(side)) if (allowsZone(z)) z];
+  List<PrintZone> zonesOn(PrintSide side) => [
+        for (final z in PrintZone.on(side))
+          if (allowsZone(z)) z
+      ];
 
   bool allowsPreset(PrintLayoutPreset p) =>
       (p.frontZone == null || allowsZone(p.frontZone!)) &&
       (p.backZone == null || allowsZone(p.backZone!));
 
   /// The presets offered.
-  List<PrintLayoutPreset> get presets =>
-      [for (final p in PrintLayoutPreset.values) if (allowsPreset(p)) p];
+  List<PrintLayoutPreset> get presets => [
+        for (final p in PrintLayoutPreset.values)
+          if (allowsPreset(p)) p
+      ];
 
   bool allowsLayout(PrintLayout l) =>
       (l.front == null || allowsZone(l.front!.zone)) &&

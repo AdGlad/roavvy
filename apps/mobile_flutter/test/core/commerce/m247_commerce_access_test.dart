@@ -187,4 +187,55 @@ void main() {
       );
     });
   });
+
+  group('M271: the country list', () {
+    const flag = {
+      'enabled': true,
+      'allowedCountries': ['AU', 'GB', 'NZ'],
+      'allowedUids': ['owner'],
+    };
+
+    test('on: tees show where the phone is in the list', () {
+      expect(CommerceAccess.from(flag, 'u1', region: 'GB').open, isTrue);
+      expect(CommerceAccess.from(flag, 'u1', region: 'nz').open, isTrue);
+      expect(CommerceAccess.from(flag, 'u1', region: 'US').open, isFalse);
+    });
+
+    test('and can only be bought for a listed ship-to country', () {
+      final a = CommerceAccess.from(flag, 'u1', region: 'AU');
+      expect(a.canShipTo('GB'), isTrue);
+      expect(a.canShipTo('US'), isFalse);
+    });
+
+    test('the listed account: everywhere, any ship-to, even when off', () {
+      for (final f in [
+        flag,
+        {...flag, 'enabled': false},
+      ]) {
+        final a = CommerceAccess.from(f, 'owner', region: 'US');
+        expect(a.open, isTrue);
+        expect(a.canShipTo('US'), isTrue);
+      }
+    });
+
+    test('off: closed for everyone else, whatever the country', () {
+      final a = CommerceAccess.from(
+        {...flag, 'enabled': false},
+        'u1',
+        region: 'AU',
+      );
+      expect(a.open, isFalse);
+    });
+
+    test('no list, or an empty one: every country', () {
+      for (final f in [
+        {'enabled': true},
+        {'enabled': true, 'allowedCountries': <String>[]},
+      ]) {
+        final a = CommerceAccess.from(f, 'u1', region: 'US');
+        expect(a.open, isTrue);
+        expect(a.canShipTo('US'), isTrue);
+      }
+    });
+  });
 }

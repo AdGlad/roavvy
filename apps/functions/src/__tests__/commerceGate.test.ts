@@ -220,3 +220,41 @@ describe('M247 feature_flags/commerce', () => {
     mockCollection.mockReset();
   });
 });
+
+describe("M271 the flag's country list", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env['COMMERCE_ENABLED'] = 'true';
+  });
+
+  const flag = { enabled: true, allowedCountries: ['AU', 'GB', 'NZ'], allowedUids: ['owner'] };
+
+  test('on: only the listed countries', () => {
+    expect(isCommerceAllowed(flag, 'u1', 'GB')).toBe(true);
+    expect(isCommerceAllowed(flag, 'u1', 'nz')).toBe(true);
+    expect(isCommerceAllowed(flag, 'u1', 'US')).toBe(false);
+    // Without a country (prices, quotes) the switch alone decides.
+    expect(isCommerceAllowed(flag, 'u1')).toBe(true);
+  });
+
+  test('the listed account buys anywhere, even when off', () => {
+    expect(isCommerceAllowed(flag, 'owner', 'US')).toBe(true);
+    expect(isCommerceAllowed({ ...flag, enabled: false }, 'owner', 'US')).toBe(true);
+    expect(isCommerceAllowed({ ...flag, enabled: false }, 'u1', 'GB')).toBe(false);
+  });
+
+  test('no list, or an empty one: every country', () => {
+    expect(isCommerceAllowed({ enabled: true }, 'u1', 'US')).toBe(true);
+    expect(isCommerceAllowed({ enabled: true, allowedCountries: [] }, 'u1', 'US')).toBe(true);
+  });
+
+  test('a country outside the list is refused, with a clear message', async () => {
+    flagDoc(flag);
+    await expect(assertCommerceAllowed('u1', 'US')).rejects.toMatchObject({
+      code: 'permission-denied',
+      message: "Purchasing isn't available in US yet.",
+    });
+    await expect(assertCommerceAllowed('u1', 'AU')).resolves.toBeUndefined();
+    await expect(assertCommerceAllowed('owner', 'US')).resolves.toBeUndefined();
+  });
+});

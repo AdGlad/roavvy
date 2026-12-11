@@ -8,6 +8,10 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_service.dart'
+    show StudioV2PurchaseOptions;
+
+import 'tee_layout_helpers.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/features/merch/shopify_pricing_repository.dart';
@@ -159,10 +163,8 @@ void main() {
     return sent;
   }
 
-  Future<void> preset(WidgetTester tester, PrintLayoutPreset p) async {
-    await _tapKey(tester, 'layout-preset-${p.name}');
-    await tester.pumpAndSettle();
-  }
+  Future<void> preset(WidgetTester tester, PrintLayoutPreset p) =>
+      setTeeLayout(tester, p);
 
   Future<void> tap(WidgetTester tester, String key) async {
     await _tapKey(tester, key);
@@ -201,12 +203,18 @@ void main() {
 
   final both = '${_torn.title} + ${_stamp.title}';
 
-  testWidgets('one face printing: one design, no front/back choice', (
+  testWidgets('one face printing: one design, the other side not printed', (
     tester,
   ) async {
     final sent = await open(tester);
     await preset(tester, PrintLayoutPreset.back);
-    expect(find.byKey(const Key('tee-design-side')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('tee-design-side-front')),
+        matching: find.text('Not printed'),
+      ),
+      findsOneWidget,
+    );
     final r = await addToCart(tester, sent);
     expect(r.designRef!.containsKey('frontPackId'), isFalse);
     expect(r.title, 'Japan · ${_torn.title}');
@@ -274,7 +282,13 @@ void main() {
     await tap(tester, 'tee-design-side-front');
     await tap(tester, 'tee-design-passport_stamp');
     await preset(tester, PrintLayoutPreset.crest);
-    expect(find.byKey(const Key('tee-design-side')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('tee-design-side-back')),
+        matching: find.text('Not printed'),
+      ),
+      findsOneWidget,
+    );
     final r = await addToCart(tester, sent);
     expect(r.designRef!['packId'], 'passport_stamp');
     expect(r.designRef!.containsKey('frontPackId'), isFalse);
@@ -344,6 +358,152 @@ void main() {
       final r = sent.single;
       expect(r.designRef!['frontPackId'], 'passport_stamp');
       expect(hero(r), isNot(front(r)));
+    });
+  });
+
+  testWidgets('M268: the shirt as shown goes to the cart with the tee', (
+    tester,
+  ) async {
+    await _tall(tester);
+    StudioV2PurchaseOptions? got;
+    await tester.pumpWidget(
+      _app(
+        _overrides(),
+        SignatureTeeScreen(
+          countryCode: 'JP',
+          packId: 'torn_flag',
+          onAddToCart: (context, req, o) async {
+            got = o;
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, 'tee-size-M');
+    await tap(tester, 'tee-add-to-cart');
+    expect(got, isNotNull);
+    expect(got!.preview, isNotNull);
+    expect(got!.preview!.width, greaterThan(0));
+  });
+
+  group('M266: nothing lost in the simpler page', () {
+    testWidgets('each side names its design; picking a side turns the shirt', (
+      tester,
+    ) async {
+      await open(tester);
+      await preset(tester, PrintLayoutPreset.frontAndBack);
+      expect(find.text('Front design'), findsOneWidget);
+      expect(find.text('Back design'), findsOneWidget);
+      await tap(tester, 'tee-design-side-front');
+      expect(find.byKey(const Key('tee-face-front')), findsOneWidget);
+      await tap(tester, 'tee-design-passport_stamp');
+      // The front segment now names the front's design.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('tee-design-side-front')),
+          matching: find.text(_stamp.title),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('tee-design-side-back')),
+          matching: find.text(_torn.title),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('front and back always show together; zoom opens', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.byKey(const Key('tee-face-front')), findsOneWidget);
+      expect(find.byKey(const Key('tee-face-back')), findsOneWidget);
+      // No front-only or back-only view.
+      expect(find.byKey(const Key('tee-view')), findsNothing);
+      await tap(tester, 'tee-zoom-open');
+      expect(find.byKey(const Key('tee-zoom')), findsOneWidget);
+      expect(find.byType(InteractiveViewer), findsWidgets);
+    });
+
+    testWidgets('tapping a shirt designs that side, shown larger', (
+      tester,
+    ) async {
+      await open(tester);
+      double width(String side) =>
+          tester.getSize(find.byKey(Key('tee-pick-$side'))).width;
+      expect(width('back'), greaterThan(width('front')));
+      await tap(tester, 'tee-pick-front');
+      expect(
+        find.text('Where the front design prints', findRichText: true),
+        findsOneWidget,
+      );
+      expect(width('front'), greaterThan(width('back')));
+    });
+
+    testWidgets('where it prints follows the chosen side', (tester) async {
+      await open(tester);
+      // Opens on the back's design: the back's spots, collar included.
+      for (final z in ['fullBack', 'upperBack', 'backNeck', 'none']) {
+        expect(find.byKey(Key('layout-zone-back-$z')), findsOneWidget);
+      }
+      expect(
+        find.byKey(const Key('layout-zone-front-leftChest')),
+        findsNothing,
+      );
+      await chooseTeeSide(tester, PrintSide.front);
+      for (final z in ['fullFront', 'leftChest', 'rightChest', 'none']) {
+        expect(find.byKey(Key('layout-zone-front-$z')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('layout-zone-back-backNeck')), findsNothing);
+      // The back still prints, so the front can be blank; then the back
+      // can't be cleared too.
+      await tap(tester, 'layout-zone-front-none');
+      await chooseTeeSide(tester, PrintSide.back);
+      final none = tester.widget<InkWell>(
+        find.descendant(
+          of: find.byKey(const Key('layout-zone-back-none')),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(none.onTap, isNull);
+    });
+
+    testWidgets('a design for a blank side turns that side on', (tester) async {
+      final sent = await open(tester);
+      // Back only; then choose a front design.
+      await setTeeLayout(tester, PrintLayoutPreset.back);
+      await chooseTeeSide(tester, PrintSide.front);
+      await tap(tester, 'tee-design-passport_stamp');
+      final r = await addToCart(tester, sent);
+      expect(r.layout!.front!.zone, PrintZone.fullFront);
+      expect(r.layout!.back!.zone, PrintZone.fullBack);
+      expect(r.designRef!['frontPackId'], 'passport_stamp');
+      expect(r.designRef!['packId'], 'torn_flag');
+    });
+
+    testWidgets('each side\'s spot and print size reach the cart', (
+      tester,
+    ) async {
+      final sent = await open(tester);
+      await chooseTeeSide(tester, PrintSide.front);
+      await tap(tester, 'layout-zone-front-leftChest');
+      expect(find.byKey(const Key('layout-size-front')), findsOneWidget);
+      await chooseTeeSide(tester, PrintSide.back);
+      await tap(tester, 'layout-zone-back-upperBack');
+      // The print-size slider scales the design at that spot.
+      final slider = find.byKey(const Key('layout-size-back'));
+      expect(slider, findsOneWidget);
+      await tester.ensureVisible(slider);
+      await tester.pumpAndSettle();
+      await tester.drag(slider, const Offset(-120, 0));
+      await tester.pumpAndSettle();
+      final r = await addToCart(tester, sent);
+      expect(r.layout!.front!.zone, PrintZone.leftChest);
+      expect(r.layout!.back!.zone, PrintZone.upperBack);
+      expect(r.layout!.back!.scale, lessThan(1));
     });
   });
 }

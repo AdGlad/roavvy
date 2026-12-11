@@ -1,3 +1,4 @@
+import '../merch/cart_previews.dart';
 import 'package:design_forge/design_forge.dart' show Trip;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -147,7 +148,7 @@ class StudioV2CartAdapter {
         request: r,
         options: chosen,
         uid: uid,
-        buyerCountry: buyerCountryCode(),
+        buyerCountry: options?.shipTo ?? buyerCountryCode(),
         // Fail-CLOSED until M26.1's placement is measured on a real garment.
         fulfilmentEnabled: container.read(studioV2FulfilmentEnabledProvider),
       );
@@ -155,6 +156,11 @@ class StudioV2CartAdapter {
       _busy = false;
     }
     messenger.hideCurrentSnackBar();
+    // M268: the design-page snapshot, for the cart while Printful works.
+    final preview = options?.preview;
+    if (outcome is StudioV2CartAdded && preview != null) {
+      CartPreviews.put(outcome.cartItemId, preview);
+    }
     if (!context.mounted) return outcome is StudioV2CartAdded;
 
     switch (outcome) {
