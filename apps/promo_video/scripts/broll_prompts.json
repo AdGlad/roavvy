@@ -1,0 +1,10 @@
+{
+  "_note": "No readable phone screens, text or logos: AI invents fake UI. App footage comes from the real app.",
+  "style": "Cinematic, shot on a full-frame camera, natural warm colour grade, shallow depth of field, gentle handheld motion, vertical 9:16 framing, no text, no logos, no watermarks.",
+  "clips": [
+    {"id": "01_terrace", "prompt": "A young woman on a whitewashed Greek island terrace at golden hour lifts her phone to photograph the blue sea below; we see the back of the phone, not the screen. Warm wind moves her hair."},
+    {"id": "02_market", "prompt": "Two friends laughing as they walk through a busy lantern-lit night food market in Southeast Asia, one holding up a phone to take a photo of the stalls, phone screen not visible, steam and bokeh lights."},
+    {"id": "03_window", "prompt": "View through an aeroplane window over a turquoise coastline and white clouds, a traveller's hand rests on the window frame, soft morning light."},
+    {"id": "04_summit", "prompt": "A backpacker reaches a mountain viewpoint at sunrise above a sea of clouds and raises both arms in celebration, seen from behind, wide shot, epic but calm."}
+  ]
+}

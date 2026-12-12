@@ -1,0 +1,13 @@
+{
+  "voice": "en-AU-Chirp3-HD-Aoede",
+  "lang": "en-AU",
+  "lines": [
+    {"id": "vo1", "text": "You've been to some amazing places. And your camera roll remembers every single one."},
+    {"id": "vo2", "text": "Roavvy turns those photos into your travel story."},
+    {"id": "vo3", "text": "It scans your library privately, right on your phone. Your photos never leave it."},
+    {"id": "vo4", "text": "Then every country you've been to lights up on your map."},
+    {"id": "vo5", "text": "Relive every trip, unlock achievements, and level up as your world grows."},
+    {"id": "vo6", "text": "And turn your travels into a one-of-a-kind tee."},
+    {"id": "vo7", "text": "Roavvy. Your travels, discovered. Free on the App Store."}
+  ]
+}
