@@ -1,0 +1,19 @@
+{
+  "name": "roavvy-promo-video",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render Promo out/roavvy_promo_9x16.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "7.0.2"
+  }
+}

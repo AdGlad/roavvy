@@ -13,10 +13,13 @@ class EnvBanner extends StatelessWidget {
   /// Defaults to [AppEnv.current]; injectable for tests.
   final AppEnv? env;
 
+  /// Marketing captures of the dev build (apps/promo_video) hide the ribbon.
+  static const _hide = bool.fromEnvironment('ROAVVY_HIDE_ENV_BANNER');
+
   @override
   Widget build(BuildContext context) {
     final e = env ?? AppEnv.current;
-    if (e.isProd) return child;
+    if (e.isProd || _hide) return child;
     return Banner(
       message: 'DEV',
       location: BannerLocation.topStart,
