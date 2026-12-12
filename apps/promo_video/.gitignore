@@ -1,0 +1,10 @@
+node_modules/
+out/
+# Generated media: regenerate with scripts/ (gen_broll, gen_voiceover, gen_music,
+# record_autopilot + cut_app). Only the hand-made brand stills are tracked.
+assets/broll/
+assets/audio/
+assets/app/*.mp4
+assets/app/*.json
+assets/app/*.log
+assets/app/takes/
