@@ -1,10 +1,12 @@
 import AppStoreCta from '../components/AppStoreCta'
 import { Link } from 'react-router-dom'
+import { PROMO_POSTER, PROMO_VIDEO_URL } from '../media'
 
 export default function Home() {
   return (
     <>
       <HeroSection />
+      <PromoVideoSection />
       <SocialProofSection />
       <ProblemSection />
       <ScreenshotsSection />
@@ -156,6 +158,38 @@ function ProblemSection() {
               <p className="text-slate-500 text-sm leading-relaxed">{body}</p>
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ── Promo video ───────────────────────────────────────────────────────────────
+
+function PromoVideoSection() {
+  return (
+    <section id="watch" className="bg-navy-950 py-20 border-b border-slate-800/60">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center gap-10 md:gap-16">
+        <div className="text-center md:text-left md:flex-1">
+          <span className="section-label">Watch</span>
+          <h2 className="section-heading">See Roavvy in 44 seconds</h2>
+          <p className="section-subheading">
+            Scan your photos, watch your countries light up, relive your journeys, and design a T-shirt from the places you have been.
+          </p>
+        </div>
+        <div className="w-full max-w-[300px] shrink-0">
+          <div className="rounded-[2.5rem] border-[6px] border-slate-700 bg-black overflow-hidden shadow-2xl shadow-navy-900/80">
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster={PROMO_POSTER}
+              className="w-full aspect-[9/16] block bg-navy-800"
+              aria-label="Roavvy promo video"
+            >
+              <source src={PROMO_VIDEO_URL} type="video/mp4" />
+            </video>
+          </div>
         </div>
       </div>
     </section>

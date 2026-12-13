@@ -28,3 +28,17 @@ Use an **iOS 17.5** simulator. Avoid these:
 - Keep the Simulator window visible, or rendering stalls.
 
 Generated media is gitignored.
+
+## Published copy
+
+The current cut is committed at `release/roavvy_promo_9x16.mp4` and is served to
+www.roavvy.com from Firebase Storage (roavvy-prod) at `marketing/roavvy_promo_9x16.mp4`,
+readable only through its download-token URL (`apps/web_marketing/src/media.ts`).
+To publish a new cut, copy it to `release/`, then:
+
+    TOKEN=$(uuidgen | tr A-Z a-z)
+    gsutil -h "Content-Type:video/mp4" -h "Cache-Control:public, max-age=86400" \
+      -h "x-goog-meta-firebaseStorageDownloadTokens:$TOKEN" \
+      cp release/roavvy_promo_9x16.mp4 gs://roavvy-prod.firebasestorage.app/marketing/roavvy_promo_9x16.mp4
+
+and put the new token in `media.ts` (the old URL stops working at once).
