@@ -147,7 +147,9 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           const MerchOrdersScreen(),
-          overrides: [merchOrdersProvider.overrideWith((_) async => [o])],
+          overrides: [
+            merchOrdersProvider.overrideWith((_) async => [o]),
+          ],
         ),
       );
       await tester.pumpAndSettle();
