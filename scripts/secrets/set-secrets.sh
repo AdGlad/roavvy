@@ -23,6 +23,7 @@ SECRETS=(
   SHOPIFY_STOREFRONT_TOKEN   # Storefront API token (getMerchPrices, createMerchCart)
   SHOPIFY_CLIENT_SECRET      # Shopify app client secret (orders/create webhook HMAC)
   PRINTFUL_API_KEY           # Printful token (mockups + orders)
+  PRINTFUL_WEBHOOK_TOKEN     # M273: random token in the Printful order-webhook URL (openssl rand -hex 24)
 )
 
 for name in "${SECRETS[@]}"; do

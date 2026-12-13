@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/providers.dart';
 import '../commerce_entry/commerce_entry.dart';
@@ -24,7 +25,29 @@ class MerchOrderSummary {
     this.selectedCountryCodes = const [],
     this.thumbnailUrl,
     this.reorder,
+    this.fulfilmentStatus,
+    this.carrier,
+    this.trackingNumber,
+    this.trackingUrl,
   });
+
+  /// M273: where the parcel is, written by the server from Printful's events:
+  /// in_production, shipped, delivered, returned, failed, on_hold, canceled.
+  /// Null until Printful reports anything.
+  final String? fulfilmentStatus;
+
+  /// M273: the shipment's carrier and tracking, once shipped.
+  final String? carrier;
+  final String? trackingNumber;
+  final String? trackingUrl;
+
+  /// M273: Printful reported a problem the traveller can't fix themselves.
+  bool get hasProblem => const {
+    'failed',
+    'on_hold',
+    'canceled',
+    'returned',
+  }.contains(fulfilmentStatus);
 
   /// "Buy again" (M235): the Signature tee this order was, ready to reopen.
   /// Null for an order that isn't one (legacy V1 merch).
@@ -81,6 +104,10 @@ class MerchOrderSummary {
       selectedCountryCodes: codes,
       thumbnailUrl: data['frontMockupUrl'] as String?,
       reorder: reorder,
+      fulfilmentStatus: data['fulfilmentStatus'] as String?,
+      carrier: data['carrier'] as String?,
+      trackingNumber: data['trackingNumber'] as String?,
+      trackingUrl: data['trackingUrl'] as String?,
     );
   }
 }
@@ -294,7 +321,10 @@ class _OrderCard extends ConsumerWidget {
                       spacing: 8,
                       runSpacing: 4,
                       children: [
-                        _StatusBadge(status: order.status),
+                        _StatusBadge(
+                          status: order.status,
+                          fulfilment: order.fulfilmentStatus,
+                        ),
                         if (reorder != null)
                           TextButton.icon(
                             key: Key('order-buy-again-${order.configId}'),
@@ -422,8 +452,21 @@ class _OrderDetailScreen extends ConsumerWidget {
                           const SizedBox(height: 12),
                           _DetailRow(
                             label: 'Status',
-                            trailing: _StatusBadge(status: order.status),
+                            trailing: _StatusBadge(
+                              status: order.status,
+                              fulfilment: order.fulfilmentStatus,
+                            ),
                           ),
+                          if (order.trackingNumber != null) ...[
+                            const SizedBox(height: 8),
+                            _DetailRow(
+                              label: 'Tracking',
+                              value: [
+                                if (order.carrier != null) order.carrier!,
+                                order.trackingNumber!,
+                              ].join(' · '),
+                            ),
+                          ],
                           const SizedBox(height: 8),
                           _DetailRow(
                             label: 'Ordered',
@@ -435,6 +478,34 @@ class _OrderDetailScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (order.trackingUrl != null &&
+                      const {
+                        'shipped',
+                        'delivered',
+                      }.contains(order.fulfilmentStatus)) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      key: const Key('order-track-parcel'),
+                      onPressed:
+                          () => launchUrl(
+                            Uri.parse(order.trackingUrl!),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                      icon: const Icon(Icons.local_shipping_outlined),
+                      label: const Text('Track parcel'),
+                    ),
+                  ],
+                  if (order.hasProblem) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'There’s a problem with this order — we’re on it and '
+                      'will email you. Questions: support@roavvy.com',
+                      key: const Key('order-problem'),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -618,13 +689,16 @@ class _OrderThumbnail extends StatelessWidget {
 }
 
 class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status});
+  const _StatusBadge({required this.status, this.fulfilment});
 
   final String status;
 
+  /// M273: the parcel's state, which wins over the order status once known.
+  final String? fulfilment;
+
   @override
   Widget build(BuildContext context) {
-    final (label, color) = _resolve(status);
+    final (label, color) = _resolveFulfilment(fulfilment) ?? _resolve(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -642,6 +716,16 @@ class _StatusBadge extends StatelessWidget {
       ),
     );
   }
+
+  static (String, Color)? _resolveFulfilment(String? fulfilment) =>
+      switch (fulfilment) {
+        'in_production' => ('Being made', const Color(0xFFFFB300)),
+        'shipped' => ('Shipped', Colors.blue),
+        'delivered' => ('Delivered', Colors.green),
+        'canceled' => ('Cancelled', Colors.red),
+        'failed' || 'on_hold' || 'returned' => ('Problem', Colors.red),
+        _ => null,
+      };
 
   static (String, Color) _resolve(String status) {
     if (status.endsWith('_error')) return ('Error', Colors.red);
