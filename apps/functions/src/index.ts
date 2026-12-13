@@ -46,6 +46,7 @@ import {
   cancelShopifySyncDuplicate,
   printfulOrderFiles,
   printfulOrderItems,
+  packingSlipOrderId,
 } from './printfulOrder';
 import { sanitizeTeeDesign } from './teeDesign';
 import { QuoteDeps, ShippingQuote, shippabilityError, shippingQuote } from './shippingQuote';
@@ -1221,7 +1222,7 @@ export const shopifyOrderCreated = onRequest(
               'Thank you for your Roavvy order! Made with your travel memories. 🌍',
             email: 'support@roavvy.com',
             store_name: 'Roavvy',
-            custom_order_id: `ROAVVY-${shopifyOrderId}`,
+            custom_order_id: packingSlipOrderId(payload.order_number, shopifyOrderId),
           },
           // M81: forward gift message to Printful when the user marked it as a gift.
           ...(config.giftSubject || config.giftMessage

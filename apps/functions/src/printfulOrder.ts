@@ -37,6 +37,24 @@ export function printfulOrderItems(
   return [{ variant_id: printfulVariantId, quantity, files }];
 }
 
+/** Printful refuses a packing-slip `custom_order_id` longer than this. */
+export const PACKING_SLIP_ID_MAX = 20;
+
+/**
+ * The order id printed on the packing slip. The Shopify order number (#1007)
+ * is what the traveller sees in their receipt and is short; the Shopify order
+ * id is the fallback. Prod Shopify order ids are 14 digits, so
+ * `ROAVVY-<id>` was 21 characters and Printful rejected every prod order.
+ */
+export function packingSlipOrderId(
+  orderNumber: number | undefined,
+  shopifyOrderId: string,
+): string {
+  const ref = orderNumber !== undefined ? String(orderNumber) : shopifyOrderId;
+  const id = `ROAVVY-${ref}`;
+  return id.length <= PACKING_SLIP_ID_MAX ? id : ref.slice(-PACKING_SLIP_ID_MAX);
+}
+
 // ── Shopify-sync duplicate (M250) ─────────────────────────────────────────────
 //
 // The prod Printful store is connected to Shopify, so Printful's own Shopify
