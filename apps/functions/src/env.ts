@@ -22,6 +22,8 @@ import {
 export const shopifyStorefrontToken = defineSecret('SHOPIFY_STOREFRONT_TOKEN');
 export const shopifyClientSecret = defineSecret('SHOPIFY_CLIENT_SECRET');
 export const printfulApiKey = defineSecret('PRINTFUL_API_KEY');
+/** M273: the token in the Printful order-webhook URL (`?t=`). */
+export const printfulWebhookToken = defineSecret('PRINTFUL_WEBHOOK_TOKEN');
 
 /** Secrets used by the cart / price callables. */
 export const STOREFRONT_SECRETS = [shopifyStorefrontToken];
@@ -30,6 +32,12 @@ export const STOREFRONT_SECRETS = [shopifyStorefrontToken];
 export const shopifyStoreDomain = defineString('SHOPIFY_STORE_DOMAIN', {
   default: '',
   description: 'Shopify store domain for this environment (dev store on roavvy-dev).',
+});
+
+/** M273: this environment's Shopify app client id (Admin API, client credentials). */
+export const shopifyClientId = defineString('SHOPIFY_CLIENT_ID', {
+  default: '',
+  description: "The Dev Dashboard app's client id (Roavvy Dev / Roavvy Firebase).",
 });
 
 export const roavvyEnv = defineString('ROAVVY_ENV', {

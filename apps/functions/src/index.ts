@@ -19,9 +19,13 @@ import {
   printfulApiKey as printfulApiKeySecret,
   printfulOrderUrl,
   roavvyLogoUrl,
+  printfulWebhookToken,
+  shopifyClientId,
   shopifyClientSecret,
   shopifyStorefrontToken,
 } from './env';
+import { handlePrintfulOrderEvent, PrintfulOrder } from './fulfilment';
+import { adminAccessToken, adminGraphql } from './shopifyAdmin';
 import { PRINT_DIMENSIONS, PRINTFUL_VARIANT_IDS } from './printDimensions';
 import { randomUUID } from 'crypto';
 import { composeFrontBack, frontAndBack, printedSides, TaskMockup } from './mockupCollage';
@@ -1378,6 +1382,107 @@ async function _refreshSignedUrl(
   // Note: Firestore update is skipped here for simplicity as we have two separate paths now.
   return signedUrl;
 }
+
+// ── printfulOrderWebhook (M273) ───────────────────────────────────────────────
+
+/**
+ * Receives Printful order events: shipment sent / delivered / returned, order
+ * failed / canceled / on hold / hold removed (registered per event with
+ * scripts/printful/register-order-webhooks.sh, alongside the mockup webhook).
+ *
+ * Security: Printful webhooks are unsigned. The URL carries a secret token
+ * (`?t=`), and the order is always re-read from the Printful API with our
+ * store's key; the payload itself is never trusted (fulfilment.ts).
+ *
+ * A shipment fulfils the Shopify order with tracking (Shopify emails the
+ * customer) and records the state on the MerchConfig and its cart item for
+ * the app. Problems are recorded and logged with [M273_ALERT]; nothing is
+ * cancelled or refunded automatically.
+ *
+ * Returns 200 for anything handled or ignored, 500 on a failure worth a
+ * Printful retry (Shopify or Firestore unavailable).
+ */
+export const printfulOrderWebhook = onRequest(
+  { invoker: 'public', secrets: [printfulApiKeySecret, printfulWebhookToken, shopifyClientSecret] },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).send('Method Not Allowed');
+      return;
+    }
+    const expected = printfulWebhookToken.value();
+    const given = typeof req.query.t === 'string' ? req.query.t : '';
+    if (
+      !expected ||
+      given.length !== expected.length ||
+      !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))
+    ) {
+      res.status(401).send('Unauthorized');
+      return;
+    }
+
+    const printfulKey = printfulApiKeySecret.value();
+    const findConfig = async (shopifyOrderId: string) => {
+      const snap = await db
+        .collectionGroup('merch_configs')
+        .where('shopifyOrderId', '==', shopifyOrderId)
+        .limit(1)
+        .get();
+      return snap.empty ? null : snap.docs[0];
+    };
+
+    try {
+      const outcome = await handlePrintfulOrderEvent(
+        {
+          getPrintfulOrder: async (id) => {
+            const r = await fetch(`https://api.printful.com/orders/${id}`, {
+              headers: { Authorization: `Bearer ${printfulKey}` },
+            });
+            if (r.status === 404) return null;
+            if (!r.ok) throw new Error(`Printful GET /orders/${id}: HTTP ${r.status}`);
+            const body = (await r.json()) as { result?: PrintfulOrder };
+            return body.result ?? null;
+          },
+          findOrder: async (shopifyOrderId) => {
+            const doc = await findConfig(shopifyOrderId);
+            if (!doc) return null;
+            const d = doc.data();
+            return {
+              fulfilmentStatus: (d.fulfilmentStatus as string | undefined) ?? null,
+              trackingNumber: (d.trackingNumber as string | undefined) ?? null,
+            };
+          },
+          updateOrder: async (shopifyOrderId, fields) => {
+            const doc = await findConfig(shopifyOrderId);
+            if (!doc) return;
+            await doc.ref.update(fields);
+            const user = doc.ref.parent.parent;
+            const configId = doc.data().configId as string | undefined;
+            if (user && configId) {
+              const items = await user.collection('cartItems').where('merchConfigId', '==', configId).get();
+              await Promise.all(items.docs.map((i) => i.ref.update(fields)));
+            }
+          },
+          shopify: async () => {
+            const domain = allowedShopifyStoreDomain();
+            const clientId = shopifyClientId.value();
+            if (!domain || !clientId) throw new Error('Shopify Admin access is not configured');
+            const token = await adminAccessToken(fetch, domain, clientId, shopifyClientSecret.value());
+            return adminGraphql(fetch, domain, token);
+          },
+          now: () => Timestamp.now(),
+          log: (msg) => console.log(msg),
+          alert: (msg) => console.error(`[M273_ALERT] ${msg}`),
+        },
+        req.body,
+      );
+      console.log(`[printfulOrderWebhook] ${(req.body as { type?: string })?.type}: ${outcome}`);
+      res.status(200).send('ok');
+    } catch (err) {
+      console.error(`[M273_ALERT] printfulOrderWebhook failed (Printful will retry): ${err}`);
+      res.status(500).send('retry');
+    }
+  }
+);
 
 // ── printfulMockupWebhook ─────────────────────────────────────────────────────
 

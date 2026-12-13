@@ -122,4 +122,113 @@ void main() {
       expect(find.text('Error'), findsOneWidget);
     });
   });
+
+  // M273: the parcel's state from Printful, written by the server.
+  group('M273 shipping status', () {
+    MerchOrderSummary order({
+      String? fulfilment,
+      String? trackingUrl,
+      String? trackingNumber,
+    }) => MerchOrderSummary(
+      configId: 'cfg-ship',
+      productName: 'Roavvy Rib Tank',
+      countryCount: 4,
+      createdAt: DateTime(2026, 12, 13),
+      status: 'ordered',
+      fulfilmentStatus: fulfilment,
+      carrier: trackingNumber == null ? null : 'LPS',
+      trackingNumber: trackingNumber,
+      trackingUrl: trackingUrl,
+    );
+
+    Future<void> pump(WidgetTester tester, MerchOrderSummary o) async {
+      // A fresh scope each time: a reused one keeps its first override.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _wrap(
+          const MerchOrdersScreen(),
+          overrides: [
+            merchOrdersProvider.overrideWith((_) async => [o]),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    test('fromDoc reads the fulfilment fields', () {
+      final s = MerchOrderSummary.fromDoc('id', {
+        'status': 'ordered',
+        'fulfilmentStatus': 'shipped',
+        'carrier': 'LPS',
+        'trackingNumber': 'LV1',
+        'trackingUrl': 'https://myorders.co/tracking/1/',
+      });
+      expect(s.fulfilmentStatus, 'shipped');
+      expect(s.carrier, 'LPS');
+      expect(s.trackingNumber, 'LV1');
+      expect(s.trackingUrl, 'https://myorders.co/tracking/1/');
+      expect(s.hasProblem, isFalse);
+    });
+
+    test('problem states', () {
+      for (final f in ['failed', 'on_hold', 'canceled', 'returned']) {
+        expect(order(fulfilment: f).hasProblem, isTrue, reason: f);
+      }
+      for (final f in [null, 'in_production', 'shipped', 'delivered']) {
+        expect(order(fulfilment: f).hasProblem, isFalse, reason: f);
+      }
+    });
+
+    testWidgets('no fulfilment yet keeps the order status', (tester) async {
+      await pump(tester, order());
+      expect(find.text('Processing'), findsOneWidget);
+    });
+
+    testWidgets('badges follow the parcel', (tester) async {
+      const labels = {
+        'in_production': 'Being made',
+        'shipped': 'Shipped',
+        'delivered': 'Delivered',
+        'canceled': 'Cancelled',
+        'failed': 'Problem',
+      };
+      for (final e in labels.entries) {
+        await pump(tester, order(fulfilment: e.key));
+        expect(find.text(e.value), findsOneWidget, reason: e.key);
+      }
+    });
+
+    testWidgets('shipped: detail shows tracking and Track parcel', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        order(
+          fulfilment: 'shipped',
+          trackingNumber: 'LV123',
+          trackingUrl: 'https://myorders.co/tracking/1/',
+        ),
+      );
+      await tester.tap(find.text('Roavvy Rib Tank'));
+      await tester.pumpAndSettle();
+      expect(find.text('LPS · LV123'), findsOneWidget);
+      expect(find.byKey(const Key('order-track-parcel')), findsOneWidget);
+      expect(find.byKey(const Key('order-problem')), findsNothing);
+    });
+
+    testWidgets('not shipped: no Track parcel', (tester) async {
+      await pump(tester, order(fulfilment: 'in_production'));
+      await tester.tap(find.text('Roavvy Rib Tank'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('order-track-parcel')), findsNothing);
+    });
+
+    testWidgets('a problem says so', (tester) async {
+      await pump(tester, order(fulfilment: 'failed'));
+      await tester.tap(find.text('Roavvy Rib Tank'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('order-problem')), findsOneWidget);
+      expect(find.byKey(const Key('order-track-parcel')), findsNothing);
+    });
+  });
 }
