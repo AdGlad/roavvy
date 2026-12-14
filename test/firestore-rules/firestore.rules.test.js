@@ -298,3 +298,80 @@ describe('T6.5 — inferred_visits field guard (ADR-002)', () => {
     );
   });
 });
+
+// ── M274–M276 — Checkout sessions and merch orders (ADR-190) ─────────────────
+//
+// Both are written only by the Cloud Functions (Admin SDK). A user may read
+// their own checkout sessions, and the merch_orders docs whose uid is theirs.
+
+describe('M274–M276 — checkoutSessions and merch_orders', () => {
+  async function seed() {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc('users/user-a/checkoutSessions/s1').set({ status: 'open' });
+      await db.doc('merch_orders/1001').set({ uid: 'user-a', createdAt: 1, status: 'ordered' });
+      await db.doc('merch_orders/1002').set({ uid: 'user-b', createdAt: 2, status: 'ordered' });
+    });
+  }
+
+  test('owner can read their checkout session', async () => {
+    await seed();
+    const db = testEnv.authenticatedContext('user-a').firestore();
+    await assertSucceeds(db.doc('users/user-a/checkoutSessions/s1').get());
+  });
+
+  test("user B cannot read user A's checkout session", async () => {
+    await seed();
+    const db = testEnv.authenticatedContext('user-b').firestore();
+    await assertFails(db.doc('users/user-a/checkoutSessions/s1').get());
+  });
+
+  test('owner cannot write their checkout session', async () => {
+    const db = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(db.doc('users/user-a/checkoutSessions/s2').set({ status: 'paid' }));
+  });
+
+  test('owner can read their merch order', async () => {
+    await seed();
+    const db = testEnv.authenticatedContext('user-a').firestore();
+    await assertSucceeds(db.doc('merch_orders/1001').get());
+  });
+
+  test("user A cannot read user B's merch order", async () => {
+    await seed();
+    const db = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(db.doc('merch_orders/1002').get());
+  });
+
+  test('signed-in user can listen to a merch order that does not exist yet', async () => {
+    const db = testEnv.authenticatedContext('user-a').firestore();
+    await assertSucceeds(db.doc('merch_orders/9999').get());
+  });
+
+  test('unauthenticated user cannot read a merch order', async () => {
+    await seed();
+    const db = testEnv.unauthenticatedContext().firestore();
+    await assertFails(db.doc('merch_orders/1001').get());
+  });
+
+  test('owner can query their own merch orders by uid', async () => {
+    await seed();
+    const db = testEnv.authenticatedContext('user-a').firestore();
+    await assertSucceeds(
+      db.collection('merch_orders').where('uid', '==', 'user-a').orderBy('createdAt', 'desc').get()
+    );
+  });
+
+  test('a query for every merch order is refused', async () => {
+    await seed();
+    const db = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(db.collection('merch_orders').get());
+  });
+
+  test('users cannot write merch orders, even their own', async () => {
+    const db = testEnv.authenticatedContext('user-a').firestore();
+    await assertFails(db.doc('merch_orders/1003').set({ uid: 'user-a', status: 'submitted' }));
+    await seed();
+    await assertFails(db.doc('merch_orders/1001').update({ status: 'submitted' }));
+  });
+});

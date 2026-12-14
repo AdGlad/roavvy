@@ -46,15 +46,27 @@ import {
   storeVariantGid,
 } from './catalogue';
 import { buildCartLines, CartLineError } from './cartLines';
-import {
-  cancelShopifySyncDuplicate,
-  printfulOrderFiles,
-  printfulOrderItems,
-  packingSlipOrderId,
-} from './printfulOrder';
+import { cancelShopifySyncDuplicate } from './printfulOrder';
 import { sanitizeTeeDesign } from './teeDesign';
 import { QuoteDeps, ShippingQuote, shippabilityError, shippingQuote } from './shippingQuote';
 import { storefrontHeaders } from './storefrontHeaders';
+import {
+  CartCheckoutResult,
+  CheckoutConfig,
+  CheckoutError,
+  parseCartCreateResponse,
+  parseCheckoutItems,
+  preparedTotal,
+  runCartCheckout,
+} from './cartCheckout';
+import {
+  FoundConfig,
+  handleShopifyOrder,
+  PrintFiles,
+  PrintfulCreateResponse,
+  ShopifyOrderPayload,
+} from './orderPipeline';
+import { MerchOrderDoc, planFulfilmentWrites } from './orderFulfilment';
 export { scheduleDailyChallenge, getDailyChallenge } from './dailyChallenge';
 export { critiqueDesigns } from './aiCritic';
 
@@ -831,6 +843,26 @@ export const createMerchCart = onCall<
       );
     }
 
+    // M274: a new app only prepares the design here (config, print files,
+    // mockup). Its cart is checked out as a whole by createCartCheckout, so
+    // no Shopify cart is made per design.
+    if (request.data.prepareOnly === true) {
+      const markFreeGid = markFreeVariantGid();
+      await submitMockup(configRef, variantId, frontMockupFileSignedUrl, backPrintFileSignedUrl,
+        effectiveFrontPosition, frontMockupIsFullPrintArea, labelOutsideSignedUrl, fnElapsed);
+      const totalPrice = await preparedPrice(cartVariantGid, markFree ? markFreeGid : null,
+        markFree, quantity, effectiveBuyerCountry, request.rawRequest?.ip);
+      console.log(`[cart] ${fnElapsed()} prepareOnly — returning to client`);
+      return {
+        checkoutUrl: null,
+        cartId: null,
+        merchConfigId: configId,
+        totalPrice,
+        frontMockupUrl: null,
+        backMockupUrl: null,
+      };
+    }
+
     // ── Step 4: Create Shopify cart ────────────────────────────────────────
     console.log(`[cart] ${fnElapsed()} step4 start — Shopify cart`);
     const storefrontToken = shopifyStorefrontToken.value();
@@ -888,27 +920,8 @@ export const createMerchCart = onCall<
     console.log(`[cart] ${fnElapsed()} step4 done — cart created cartId=${cart.id}`);
 
     // ── Step 5: Submit Printful mockup task (M157 — webhook delivers result) ─
-    // Skipped for poster variants (printfulVariantId === 0 = not configured).
-    // The printfulMockupWebhook function writes frontMockupUrl when Printful calls back.
-    const printfulVariantId = PRINTFUL_VARIANT_IDS[variantId] ?? 0;
-    if (printfulVariantId !== 0) {
-      const { taskId } = await submitPrintfulMockupTask(
-        printfulVariantId,
-        frontMockupFileSignedUrl,
-        backPrintFileSignedUrl,
-        effectiveFrontPosition,
-        frontMockupIsFullPrintArea,
-        labelOutsideSignedUrl,
-        garmentOf(variantId),
-      );
-      // Write generating + taskId atomically so the webhook lookup works immediately.
-      await configRef.update({
-        mockupStatus: 'generating',
-        printfulMockupTaskId: taskId,
-        updatedAt: Timestamp.now(),
-      });
-      console.log(`[cart] ${fnElapsed()} step5 done — mockupStatus=generating taskId=${taskId ?? 'null'}`);
-    }
+    await submitMockup(configRef, variantId, frontMockupFileSignedUrl, backPrintFileSignedUrl,
+      effectiveFrontPosition, frontMockupIsFullPrintArea, labelOutsideSignedUrl, fnElapsed);
 
     // Return immediately — frontMockupUrl will appear in Firestore via webhook.
     console.log(`[cart] ${fnElapsed()} returning to client`);
@@ -923,6 +936,159 @@ export const createMerchCart = onCall<
       backMockupUrl: null,
     };
   }
+);
+
+/**
+ * Step 5 of createMerchCart: submits the Printful mockup task (M157; the
+ * webhook delivers the result). Skipped for poster variants (printfulVariantId
+ * === 0 = not configured). printfulMockupWebhook writes frontMockupUrl when
+ * Printful calls back.
+ */
+async function submitMockup(
+  configRef: FirebaseFirestore.DocumentReference,
+  variantId: string,
+  frontMockupFileSignedUrl: string | null,
+  backPrintFileSignedUrl: string | null,
+  effectiveFrontPosition: string,
+  frontMockupIsFullPrintArea: boolean,
+  labelOutsideSignedUrl: string | null,
+  fnElapsed: () => string,
+): Promise<void> {
+  const printfulVariantId = PRINTFUL_VARIANT_IDS[variantId] ?? 0;
+  if (printfulVariantId !== 0) {
+    const { taskId } = await submitPrintfulMockupTask(
+      printfulVariantId,
+      frontMockupFileSignedUrl,
+      backPrintFileSignedUrl,
+      effectiveFrontPosition,
+      frontMockupIsFullPrintArea,
+      labelOutsideSignedUrl,
+      garmentOf(variantId),
+    );
+    // Write generating + taskId atomically so the webhook lookup works immediately.
+    await configRef.update({
+      mockupStatus: 'generating',
+      printfulMockupTaskId: taskId,
+      updatedAt: Timestamp.now(),
+    });
+    console.log(`[cart] ${fnElapsed()} step5 done — mockupStatus=generating taskId=${taskId ?? 'null'}`);
+  }
+}
+
+const VARIANT_PRICE_QUERY = `
+  query VariantPrices($ids: [ID!]!, $country: CountryCode) @inContext(country: $country) {
+    nodes(ids: $ids) { ... on ProductVariant { id price { amount currencyCode } } }
+  }
+`;
+
+/**
+ * M274: the price of a prepared design (createMerchCart with prepareOnly),
+ * which has no Shopify cart to read a total from: the variant's price, plus
+ * the mark-free add-on's, times the quantity, in the buyer's currency. Null
+ * when Shopify can't be asked; the app then shows the price from
+ * getMerchPrices and the checkout shows the real total.
+ */
+async function preparedPrice(
+  variantGid: string,
+  addOnGid: string | null,
+  markFree: boolean,
+  quantity: number,
+  country: string,
+  buyerIp: string | undefined,
+): Promise<{ amount: string; currencyCode: string } | null> {
+  try {
+    const token = shopifyStorefrontToken.value();
+    const domain = allowedShopifyStoreDomain();
+    if (!token || !domain) return null;
+    const ids = addOnGid ? [variantGid, addOnGid] : [variantGid];
+    const r = await fetch(`https://${domain}/api/2025-01/graphql.json`, {
+      method: 'POST',
+      headers: storefrontHeaders(token, buyerIp),
+      body: JSON.stringify({ query: VARIANT_PRICE_QUERY, variables: { ids, country } }),
+    });
+    if (!r.ok) return null;
+    const body = (await r.json()) as {
+      data?: { nodes?: Array<{ id?: string; price?: { amount: string; currencyCode: string } } | null> };
+    };
+    const nodes = body.data?.nodes ?? [];
+    const priceOf = (gid: string | null) => (gid ? nodes.find((n) => n?.id === gid)?.price : undefined);
+    return preparedTotal(priceOf(variantGid), priceOf(addOnGid), markFree, quantity);
+  } catch (e) {
+    console.warn(`[cart] prepared price unavailable: ${e}`);
+    return null;
+  }
+}
+
+// ── createCartCheckout (M274) ─────────────────────────────────────────────────
+
+/**
+ * One Shopify checkout for the buyer's whole cart (ADR-190): many prepared
+ * designs, each with a quantity, become one Shopify cart. See cartCheckout.ts.
+ *
+ * Input `{ items: [{configId, quantity 1..5}] (1..10, unique), buyerCountry? }`.
+ * Returns `{ checkoutUrl, sessionId, subtotal, notReady }`; when `notReady`
+ * lists any design, nothing is created and the other fields are null.
+ */
+export const createCartCheckout = onCall<
+  { items?: unknown; buyerCountry?: string },
+  Promise<CartCheckoutResult>
+>(
+  { secrets: [...STOREFRONT_SECRETS, printfulApiKeySecret] },
+  async (request) => {
+    assertCommerceEnabled();
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'Authentication required.');
+    }
+    const uid = request.auth.uid;
+    try {
+      const items = parseCheckoutItems(request.data?.items);
+      const country = normalizeBuyerCountry(request.data?.buyerCountry);
+      // ADR-189 + M271: the account, and the country it ships to.
+      await assertCommerceAllowed(uid, country);
+
+      const storefrontToken = shopifyStorefrontToken.value();
+      const storeDomain = allowedShopifyStoreDomain();
+      if (!storefrontToken || !storeDomain) {
+        throw new HttpsError('internal', 'Storefront configuration missing.');
+      }
+      const configs = db.collection('users').doc(uid).collection('merch_configs');
+      return await runCartCheckout(
+        {
+          loadConfig: async (_uid, configId) => {
+            const snap = await configs.doc(configId).get();
+            return snap.exists ? (snap.data() as CheckoutConfig) : null;
+          },
+          quote: (c) => shippingQuote(quoteDeps(), c),
+          garmentOf: (v) => garmentOf(canonicalVariantGid(v)),
+          storeVariantGid: (v) => storeVariantGid(canonicalVariantGid(v)),
+          markFreeGid: markFreeVariantGid(),
+          createCart: async (variables) => {
+            const r = await fetch(`https://${storeDomain}/api/2025-01/graphql.json`, {
+              method: 'POST',
+              headers: storefrontHeaders(storefrontToken, request.rawRequest?.ip),
+              body: JSON.stringify({ query: CART_CREATE_MUTATION, variables }),
+            });
+            return parseCartCreateResponse(r.ok, r.status, r.ok ? await r.json() : null);
+          },
+          newSessionId: () => db.collection('users').doc(uid).collection('checkoutSessions').doc().id,
+          writeSession: async (u, sessionId, doc) => {
+            await db.collection('users').doc(u).collection('checkoutSessions').doc(sessionId).set(doc);
+          },
+          updateConfig: async (_u, configId, fields) => {
+            await configs.doc(configId).update(fields);
+          },
+          now: () => Timestamp.now(),
+          log: (msg) => console.log(msg),
+        },
+        uid,
+        items,
+        country,
+      );
+    } catch (e) {
+      if (e instanceof CheckoutError) throw new HttpsError(e.code, e.message);
+      throw e;
+    }
+  },
 );
 
 // ── shopifyOrderCreated ───────────────────────────────────────────────────────
@@ -984,322 +1150,167 @@ export const shopifyOrderCreated = onRequest(
       res.setHeader('X-Debug-Hmac-Computed', expectedHmac);
     }
 
-    // Parse Shopify order payload
-    const payload = req.body as {
-      id?: number;
-      order_number?: number;
-      test?: boolean;
-      note_attributes?: Array<{ name: string; value: string }>;
-      shipping_address?: {
-        name?: string;
-        address1?: string;
-        address2?: string;
-        city?: string;
-        province_code?: string;
-        zip?: string;
-        country_code?: string;
-        phone?: string;
-      };
-    };
-
-    // Shopify test orders (Bogus Gateway) are sent to Printful as unconfirmed
-    // drafts so print files can be inspected without triggering production.
-    const isTestOrder = payload.test === true;
-
-    const shopifyOrderId = payload.id?.toString() ?? null;
+    const payload = req.body as ShopifyOrderPayload;
+    const shopifyOrderId = payload?.id?.toString() ?? null;
     if (!shopifyOrderId) {
       res.status(200).send('ok');
       return;
     }
-
-    const noteAttrs = payload.note_attributes ?? [];
     // Log note_attributes so the first test order makes the payload visible in Cloud Logging.
     console.error(
       `[shopifyOrderCreated] order ${shopifyOrderId} note_attributes:`,
-      JSON.stringify(noteAttrs)
+      JSON.stringify(payload.note_attributes ?? [])
     );
-    const configAttr = noteAttrs.find((a) => a.name === 'merchConfigId');
-    if (!configAttr?.value) {
-      // Non-Roavvy order — acknowledge and ignore
-      res.status(200).send('ok');
-      return;
-    }
 
-    const merchConfigId = configAttr.value;
-
-    // Look up MerchConfig
-    const snap = await db
-      .collectionGroup('merch_configs')
-      .where('configId', '==', merchConfigId)
-      .limit(1)
-      .get();
-
-    if (snap.empty) {
-      console.warn(`[shopifyOrderCreated] No MerchConfig found for ${merchConfigId}`);
-      res.status(200).send('ok');
-      return;
-    }
-
-    const docRef = snap.docs[0].ref;
-    const config = snap.docs[0].data() as MerchConfig;
-
-    // Idempotency guard: Shopify sometimes delivers the same webhook twice.
-    // If a Printful order was already created, acknowledge and stop.
-    if (config.printfulOrderId) {
-      console.log(
-        `[shopifyOrderCreated] already processed — printfulOrderId=${config.printfulOrderId}`
-      );
-      res.status(200).send('ok');
-      return;
-    }
-
-    // Update order status
-    await docRef.update({ shopifyOrderId, status: 'ordered' });
-
-    // The in-app cart item made from this config is now bought: the cart hides
-    // it and the checkout screen shows its thank-you (users/{uid}/cartItems).
-    const cartItemsPurchased = await markCartItemsPurchased(
-      docRef.parent.parent as unknown as CartItemsSource | null,
-      config.configId,
-      String(shopifyOrderId),
-      Timestamp.now(),
-    );
-    console.log(`[shopifyOrderCreated] configId=${config.configId} cartItemsPurchased=${cartItemsPurchased}`);
-
-    // ── Link purchase to ArtworkConfirmation (M48, ADR-100) ────────────────
-    // Non-blocking: failure here must not prevent the Printful order path.
-    if (config.artworkConfirmationId) {
-      try {
-        const confirmationSnap = await db
-          .collectionGroup('artwork_confirmations')
-          .where('confirmationId', '==', config.artworkConfirmationId)
-          .limit(1)
-          .get();
-
-        if (!confirmationSnap.empty) {
-          await confirmationSnap.docs[0].ref.update({
-            status: 'purchase_linked',
-            orderId: shopifyOrderId,
-          });
-        } else {
-          console.warn(
-            `[shopifyOrderCreated] ArtworkConfirmation not found: ${config.artworkConfirmationId}`
-          );
-        }
-      } catch (err) {
-        console.error(
-          `[shopifyOrderCreated] Failed to link ArtworkConfirmation ${config.artworkConfirmationId}:`,
-          err
-        );
-      }
-    }
-
-    // ── Validate / refresh print file ──────────────────────────────────────
-    // Always regenerate fresh signed URLs — stored signatures can become invalid
-    // after the compute service account key rotates, even if the expiry timestamp
-    // hasn't passed. Regenerating here guarantees Printful gets a working URL.
-    let frontPrintFileSignedUrl: string | null = null;
-    let backPrintFileSignedUrl: string | null = null;
-    let labelOutsideSignedUrl: string | null = null;
-
-    if (
-      config.designStatus === 'generation_error' ||
-      (!config.frontPrintFileStoragePath && !config.backPrintFileStoragePath)
-    ) {
-      // Attempt regeneration (fallback generates back card only)
-      const regenerated = await _regeneratePrintFile(
-        docRef,
-        config,
-        shopifyOrderId
-      );
-      if (!regenerated) {
-        res.status(200).send('ok');
-        return;
-      }
-      backPrintFileSignedUrl = regenerated.backPrintFileSignedUrl;
-    } else {
-      // Always generate fresh signed URLs regardless of stored values.
-      if (config.frontPrintFileStoragePath) {
-        frontPrintFileSignedUrl = await _refreshSignedUrl(
-          docRef,
-          config.frontPrintFileStoragePath
-        );
-      }
-      if (config.backPrintFileStoragePath) {
-        backPrintFileSignedUrl = await _refreshSignedUrl(
-          docRef,
-          config.backPrintFileStoragePath
-        );
-      }
-      // M234: the Roavvy mark's outside label (front-only tees).
-      if (config.labelOutsidePrintFileStoragePath && !config.backPrintFileStoragePath) {
-        labelOutsideSignedUrl = await _refreshSignedUrl(
-          docRef,
-          config.labelOutsidePrintFileStoragePath
-        );
-      }
-      if (!frontPrintFileSignedUrl && !backPrintFileSignedUrl) {
-        console.error(
-          `[shopifyOrderCreated] Failed to generate signed URLs for config ${config.configId}`
-        );
-        await docRef.update({ designStatus: 'print_file_error' });
-        res.status(200).send('ok');
-        return;
-      }
-    }
-
-    // ── Create Printful order ──────────────────────────────────────────────
+    // M275: one Printful order for every design in the Shopify order (one
+    // design for 1.1.x apps' orders, exactly as before). See orderPipeline.ts.
     const printfulApiKey = printfulApiKeySecret.value();
-    if (!printfulApiKey) {
-      console.error('[shopifyOrderCreated] PRINTFUL_API_KEY not set');
-      await docRef.update({ designStatus: 'print_file_error' });
-      res.status(200).send('ok');
-      return;
-    }
-
-    const printfulVariantId = PRINTFUL_VARIANT_IDS[canonicalVariantGid(config.variantId)];
-    if (!printfulVariantId) {
-      console.error(
-        `[shopifyOrderCreated] No Printful variant ID for Shopify GID: ${config.variantId}`
-      );
-      await docRef.update({ designStatus: 'print_file_error' });
-      res.status(200).send('ok');
-      return;
-    }
-
-    const shippingAddr = payload.shipping_address;
-    const recipient = shippingAddr
-      ? {
-          name: shippingAddr.name ?? '',
-          address1: shippingAddr.address1 ?? '',
-          address2: shippingAddr.address2 ?? '',
-          city: shippingAddr.city ?? '',
-          state_code: shippingAddr.province_code ?? '',
-          zip: shippingAddr.zip ?? '',
-          country_code: shippingAddr.country_code ?? '',
-          phone: shippingAddr.phone ?? '',
-        }
-      : {};
-
-    // Printful v1 Orders API — uses `files` array inside items.
-    // The v2 API silently discards `placements` in order creation (confirmed
-    // 2026-06-24: v2 order-items always return placements:[] regardless of input).
-    // Chest positioning (left_chest / right_chest) is baked into the print file
-    // pixel coordinates, so type:"front" covers all front designs.
-    // M234: label_outside only without a back file (printfulOrder.ts).
-    const files = printfulOrderFiles(
-      frontPrintFileSignedUrl,
-      backPrintFileSignedUrl,
-      labelOutsideSignedUrl,
-      // M259: the garment's table says which label carries the mark.
-      GARMENT_PLACEMENTS[garmentOf(canonicalVariantGid(config.variantId))].label,
-    );
-
-    try {
-      // Test orders, and every order outside prod, are unconfirmed drafts so
-      // print files can be reviewed without triggering production (M229).
-      const orderUrl = printfulOrderUrl(isTestOrder);
-      console.log(`[shopifyOrderCreated] Printful order URL: ${orderUrl} (isTest=${isTestOrder})`);
-      const printfulRes = await fetch(orderUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${printfulApiKey}`,
+    const userRef = (f: FoundConfig) => db.collection('users').doc(f.uid);
+    const refOf = (f: FoundConfig) => f.handle as FirebaseFirestore.DocumentReference;
+    const outcome = await handleShopifyOrder(
+      {
+        markFreeVariantGid: markFreeVariantGid(),
+        findConfig: async (configId) => {
+          const snap = await db
+            .collectionGroup('merch_configs')
+            .where('configId', '==', configId)
+            .limit(1)
+            .get();
+          if (snap.empty) return null;
+          const doc = snap.docs[0];
+          const uid = doc.ref.parent.parent?.id;
+          if (!uid) return null;
+          return { uid, config: doc.data() as MerchConfig, handle: doc.ref };
         },
-        body: JSON.stringify({
-          external_id: shopifyOrderId,
-          recipient,
-          // One item — the tee — from the MerchConfig, never from the Shopify
-          // line items, so the mark-free add-on line never reaches Printful.
-          items: printfulOrderItems(printfulVariantId, config.quantity, files),
-          // M79: Roavvy-branded packing slip on every order.
-          packing_slip: {
-            ...(roavvyLogoUrl.value()
-              ? { logo_url: roavvyLogoUrl.value() }
-              : {}),
-            message:
-              'Thank you for your Roavvy order! Made with your travel memories. 🌍',
-            email: 'support@roavvy.com',
-            store_name: 'Roavvy',
-            custom_order_id: packingSlipOrderId(payload.order_number, shopifyOrderId),
-          },
-          // M81: forward gift message to Printful when the user marked it as a gift.
-          ...(config.giftSubject || config.giftMessage
-            ? {
-                gift: {
-                  subject: (config.giftSubject ?? '').slice(0, 200),
-                  message: (config.giftMessage ?? '').slice(0, 200),
-                },
-              }
-            : {}),
-        }),
-      });
-
-      const printfulData = (await printfulRes.json()) as {
-        code?: number;
-        result?: { id?: number; status?: string };
-        error?: { reason?: string; message?: string };
-      };
-
-      // Log Printful response status and body for sandbox debugging (Task 117).
-      console.error(
-        `[shopifyOrderCreated] Printful API response for order ${shopifyOrderId}:`,
-        `status=${printfulRes.status}`,
-        JSON.stringify(printfulData)
-      );
-
-      // OR-13 = order already exists for this external_id (duplicate webhook delivery
-      // that slipped past the idempotency guard above). Treat as success.
-      const isAlreadyExists =
-        (printfulData as { error?: { api_error_code?: string } }).error
-          ?.api_error_code === 'OR-13';
-
-      if (!isAlreadyExists && (!printfulRes.ok || printfulData.error || printfulData.code !== 200)) {
-        console.error(
-          `[shopifyOrderCreated] Printful API error for order ${shopifyOrderId}:`,
-          printfulData
-        );
-        await docRef.update({ designStatus: 'print_file_error' });
-      } else {
-        const printfulOrderId = isAlreadyExists
-          ? (config.printfulOrderId ?? 'unknown')
-          : String(printfulData.result?.id);
-        await docRef.update({
-          printfulOrderId,
-          designStatus: 'print_file_submitted',
-        });
-        // M250: cancel Printful's Shopify-sync copy of this order, if one was
-        // imported (it carries the product's static art, not this design).
-        if (payload.order_number !== undefined) {
-          const outcome = await cancelShopifySyncDuplicate(
-            fetch,
-            printfulApiKey,
-            String(payload.order_number),
-            Number(printfulOrderId) || null,
-          );
-          console.log(
-            `[shopifyOrderCreated] Shopify-sync duplicate for #${payload.order_number}: ${outcome}`,
-          );
-        }
-        // Note: do NOT delete print files from GCS here.
-        // Printful queues downloads asynchronously — status is "waiting" at this
-        // point. Deleting now causes 404s when Printful tries to fetch them.
-        // GCS lifecycle rules (7-day TTL on front_print_files/ back_print_files/)
-        // handle cleanup automatically.
-      }
-    } catch (err) {
-      console.error(
-        `[shopifyOrderCreated] Printful request threw for order ${shopifyOrderId}:`,
-        err
-      );
-      await docRef.update({ designStatus: 'print_file_error' });
-    }
-
+        sessionExists: async (uid, sessionId) =>
+          (await db.collection('users').doc(uid).collection('checkoutSessions').doc(sessionId).get()).exists,
+        updateSession: async (uid, sessionId, fields) => {
+          await db.collection('users').doc(uid).collection('checkoutSessions').doc(sessionId)
+            .set(fields, { merge: true });
+        },
+        getOrder: async (id) => {
+          const snap = await db.collection('merch_orders').doc(id).get();
+          return snap.exists ? (snap.data() ?? null) : null;
+        },
+        writeOrder: async (id, fields) => {
+          await db.collection('merch_orders').doc(id).set(fields, { merge: true });
+        },
+        updateConfig: async (f, fields) => {
+          await refOf(f).update(fields);
+        },
+        markCartItemsPurchased: (f, orderId) =>
+          markCartItemsPurchased(
+            userRef(f) as unknown as CartItemsSource,
+            f.config.configId,
+            orderId,
+            Timestamp.now(),
+          ),
+        linkArtwork: (f, orderId) => _linkArtworkConfirmation(f.config as MerchConfig, orderId),
+        printFiles: (f, orderId) => _printFiles(refOf(f), f.config as MerchConfig, orderId),
+        printfulVariantId: (v) => PRINTFUL_VARIANT_IDS[canonicalVariantGid(v)] ?? null,
+        // M259: the garment's table says which label carries the mark.
+        labelType: (v) => GARMENT_PLACEMENTS[garmentOf(canonicalVariantGid(v))].label,
+        printfulApiKey,
+        logoUrl: roavvyLogoUrl.value(),
+        submitPrintfulOrder: async (isTest, body) => {
+          // Printful v1 Orders API — uses `files` array inside items.
+          // The v2 API silently discards `placements` in order creation
+          // (confirmed 2026-06-24). Test orders, and every order outside prod,
+          // are unconfirmed drafts so print files can be reviewed (M229).
+          const orderUrl = printfulOrderUrl(isTest);
+          console.log(`[shopifyOrderCreated] Printful order URL: ${orderUrl} (isTest=${isTest})`);
+          const r = await fetch(orderUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${printfulApiKey}`,
+            },
+            body: JSON.stringify(body),
+          });
+          return { ok: r.ok, status: r.status, data: (await r.json()) as PrintfulCreateResponse };
+        },
+        cancelDuplicate: (orderNumber, printfulOrderId) =>
+          cancelShopifySyncDuplicate(fetch, printfulApiKey, orderNumber, printfulOrderId),
+        now: () => Timestamp.now(),
+        log: (msg) => console.log(msg),
+        alert: (msg) => console.error(`[M273_ALERT] ${msg}`),
+      },
+      payload,
+    );
+    console.log(`[shopifyOrderCreated] order ${shopifyOrderId}: ${outcome}`);
+    // Note: do NOT delete print files from GCS here. Printful queues downloads
+    // asynchronously; GCS lifecycle rules (7-day TTL) handle cleanup.
     res.status(200).send('ok');
   }
 );
 
 // ── Private helpers ───────────────────────────────────────────────────────────
+
+/**
+ * Links a purchase to its ArtworkConfirmation (M48, ADR-100). Never throws:
+ * a failure here must not prevent the Printful order.
+ */
+async function _linkArtworkConfirmation(config: MerchConfig, shopifyOrderId: string): Promise<void> {
+  if (!config.artworkConfirmationId) return;
+  try {
+    const confirmationSnap = await db
+      .collectionGroup('artwork_confirmations')
+      .where('confirmationId', '==', config.artworkConfirmationId)
+      .limit(1)
+      .get();
+
+    if (!confirmationSnap.empty) {
+      await confirmationSnap.docs[0].ref.update({
+        status: 'purchase_linked',
+        orderId: shopifyOrderId,
+      });
+    } else {
+      console.warn(
+        `[shopifyOrderCreated] ArtworkConfirmation not found: ${config.artworkConfirmationId}`
+      );
+    }
+  } catch (err) {
+    console.error(
+      `[shopifyOrderCreated] Failed to link ArtworkConfirmation ${config.artworkConfirmationId}:`,
+      err
+    );
+  }
+}
+
+/**
+ * Fresh signed URLs for a design's print files. Always regenerated: stored
+ * signatures can become invalid after the compute service account key
+ * rotates, even before they expire. A design whose generation failed, or that
+ * has no file, gets its flag-grid back file regenerated. Null when there is no
+ * usable file.
+ */
+async function _printFiles(
+  docRef: FirebaseFirestore.DocumentReference,
+  config: MerchConfig,
+  shopifyOrderId: string,
+): Promise<PrintFiles | null> {
+  if (
+    config.designStatus === 'generation_error' ||
+    (!config.frontPrintFileStoragePath && !config.backPrintFileStoragePath)
+  ) {
+    // Attempt regeneration (fallback generates back card only)
+    const regenerated = await _regeneratePrintFile(docRef, config, shopifyOrderId);
+    if (!regenerated) return null;
+    return { front: null, back: regenerated.backPrintFileSignedUrl, label: null };
+  }
+  const front = config.frontPrintFileStoragePath
+    ? await _refreshSignedUrl(docRef, config.frontPrintFileStoragePath)
+    : null;
+  const back = config.backPrintFileStoragePath
+    ? await _refreshSignedUrl(docRef, config.backPrintFileStoragePath)
+    : null;
+  // M234: the Roavvy mark's outside label (front-only tees).
+  const label =
+    config.labelOutsidePrintFileStoragePath && !config.backPrintFileStoragePath
+      ? await _refreshSignedUrl(docRef, config.labelOutsidePrintFileStoragePath)
+      : null;
+  return { front, back, label };
+}
 
 /**
  * Attempt to regenerate the print file for a MerchConfig whose generation
@@ -1425,6 +1436,25 @@ export const printfulOrderWebhook = onRequest(
       return snap.empty ? null : snap.docs[0];
     };
 
+    const findMerchOrder = async (shopifyOrderId: string) => {
+      const snap = await db.collection('merch_orders').doc(shopifyOrderId).get();
+      const data = snap.data() as MerchOrderDoc | undefined;
+      if (!snap.exists || !data?.uid || !Array.isArray(data.configIds) || data.configIds.length === 0) {
+        return null;
+      }
+      return { ref: snap.ref, data };
+    };
+    const updateConfigAndCartItems = async (
+      user: FirebaseFirestore.DocumentReference,
+      configId: string,
+      fields: Record<string, unknown>,
+    ) => {
+      const configRef = user.collection('merch_configs').doc(configId);
+      if ((await configRef.get()).exists) await configRef.update(fields);
+      const items = await user.collection('cartItems').where('merchConfigId', '==', configId).get();
+      await Promise.all(items.docs.map((i) => i.ref.update(fields)));
+    };
+
     try {
       const outcome = await handlePrintfulOrderEvent(
         {
@@ -1438,15 +1468,39 @@ export const printfulOrderWebhook = onRequest(
             return body.result ?? null;
           },
           findOrder: async (shopifyOrderId) => {
-            const doc = await findConfig(shopifyOrderId);
-            if (!doc) return null;
-            const d = doc.data();
+            // M276: an order with a merch_orders doc (every order since M275)
+            // is tracked there; older ones on their single MerchConfig.
+            const order = await findMerchOrder(shopifyOrderId);
+            const d: Record<string, unknown> | undefined = order
+              ? (order.data as unknown as Record<string, unknown>)
+              : (await findConfig(shopifyOrderId))?.data();
+            if (!d) return null;
             return {
               fulfilmentStatus: (d.fulfilmentStatus as string | undefined) ?? null,
               trackingNumber: (d.trackingNumber as string | undefined) ?? null,
             };
           },
-          updateOrder: async (shopifyOrderId, fields) => {
+          updateOrder: async (shopifyOrderId, fields, printfulOrder) => {
+            const order = await findMerchOrder(shopifyOrderId);
+            if (order) {
+              // M276: the order doc, every design in it (or, for a parcel,
+              // the designs in that parcel) and their cart items.
+              const writes = planFulfilmentWrites(
+                order.data,
+                fields,
+                printfulOrder,
+                (ms) => Timestamp.fromMillis(ms),
+                Timestamp.now(),
+              );
+              await order.ref.update(writes.orderFields);
+              const user = db.collection('users').doc(order.data.uid);
+              await Promise.all(
+                Object.entries(writes.configFields).map(([configId, configFields]) =>
+                  updateConfigAndCartItems(user, configId, configFields),
+                ),
+              );
+              return;
+            }
             const doc = await findConfig(shopifyOrderId);
             if (!doc) return;
             await doc.ref.update(fields);

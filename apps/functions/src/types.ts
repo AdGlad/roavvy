@@ -223,13 +223,22 @@ export interface CreateMerchCartRequest {
    * again". Optional; ignored when malformed (see sanitizeTeeDesign).
    */
   teeDesign?: unknown;
+  /**
+   * M274 (ADR-190): write the config, print files and mockup, but create no
+   * Shopify cart. New apps check the whole cart out with createCartCheckout.
+   * Missing or false: exactly the 1.1.x behaviour.
+   */
+  prepareOnly?: boolean;
 }
 
 /** Response payload from createMerchCart */
 export interface CreateMerchCartResponse {
-  checkoutUrl: string;
-  cartId: string;
+  /** Null when the request had `prepareOnly` (M274): no Shopify cart. */
+  checkoutUrl: string | null;
+  cartId: string | null;
   merchConfigId: string;
+  /** The cart total, or for `prepareOnly` the design's price; null when unknown. */
+  totalPrice?: { amount: string; currencyCode: string } | null;
   /**
    * Photorealistic front t-shirt mockup URL from Printful Mockup API (ADR-120).
    * Null for poster products or if mockup generation timed out / errored.
