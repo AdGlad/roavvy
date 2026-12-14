@@ -1106,6 +1106,12 @@ export const createCartCheckout = onCall<
  *
  * Always returns 200 — Shopify retries on non-200 (ADR-064).
  */
+/**
+ * How long one webhook delivery holds an order before another may retry it.
+ * Covers concurrent duplicate deliveries; a crashed attempt frees up after it.
+ */
+const ORDER_CLAIM_MS = 2 * 60 * 1000;
+
 export const shopifyOrderCreated = onRequest(
   { invoker: 'public', secrets: [shopifyClientSecret, printfulApiKeySecret] },
   async (req, res) => {
@@ -1194,6 +1200,24 @@ export const shopifyOrderCreated = onRequest(
         },
         writeOrder: async (id, fields) => {
           await db.collection('merch_orders').doc(id).set(fields, { merge: true });
+        },
+        claimOrder: (id) =>
+          db.runTransaction(async (tx) => {
+            const ref = db.collection('merch_orders').doc(id);
+            const snap = await tx.get(ref);
+            const d = snap.data() ?? {};
+            const claimedAt = (d.claimedAt as Timestamp | undefined)?.toMillis?.() ?? 0;
+            if (d.printfulOrderId || Date.now() - claimedAt < ORDER_CLAIM_MS) return false;
+            tx.set(ref, { claimedAt: Timestamp.now() }, { merge: true });
+            return true;
+          }),
+        findPrintfulOrderId: async (externalId) => {
+          const r = await fetch(`https://api.printful.com/orders/@${encodeURIComponent(externalId)}`, {
+            headers: { Authorization: `Bearer ${printfulApiKey}` },
+          });
+          if (!r.ok) return null;
+          const id = ((await r.json()) as { result?: { id?: number } }).result?.id;
+          return typeof id === 'number' ? String(id) : null;
         },
         updateConfig: async (f, fields) => {
           await refOf(f).update(fields);

@@ -118,6 +118,10 @@ type World = {
   files?: Record<string, PrintFiles | null>;
   printful?: { ok: boolean; status: number; data: PrintfulCreateResponse } | Error;
   apiKey?: string;
+  /** Another delivery already holds the order (claimOrder answers false). */
+  claimedElsewhere?: boolean;
+  /** What GET /orders/@{externalId} answers. */
+  printfulLookup?: string | null;
 };
 
 function harness(w: World) {
@@ -137,6 +141,8 @@ function harness(w: World) {
       sessionWrites.push([uid, sid, fields]);
     },
     getOrder: async () => orderDoc,
+    claimOrder: async () => !w.claimedElsewhere,
+    findPrintfulOrderId: async () => w.printfulLookup ?? null,
     writeOrder: async (_id, fields) => {
       orderWrites.push(fields);
       orderDoc = { ...(orderDoc ?? {}), ...fields };
@@ -558,13 +564,34 @@ describe('handleShopifyOrder — legacy (1.1.x) single-design orders', () => {
     expect(h.configWrites).toContainEqual(['legacy-1', { designStatus: 'print_file_error' }]);
   });
 
-  it('OR-13 (already exists at Printful) counts as success', async () => {
+  it('OR-13 (already exists at Printful) counts as success and stores Printful\'s real id', async () => {
     const h = harness({
       configs: { 'legacy-1': found(legacyConfig) },
       printful: { ok: false, status: 400, data: { code: 400, error: { api_error_code: 'OR-13' } } },
+      printfulLookup: '195623980',
     });
     expect(await handleShopifyOrder(h.deps, legacyOrder)).toBe('submitted');
-    expect(h.configWrites).toContainEqual(['legacy-1', { printfulOrderId: 'unknown', designStatus: 'print_file_submitted' }]);
+    expect(h.configWrites).toContainEqual(['legacy-1', { printfulOrderId: '195623980', designStatus: 'print_file_submitted' }]);
+  });
+
+  it('OR-13 with no id from Printful never stores a placeholder id', async () => {
+    const h = harness({
+      configs: { 'legacy-1': found(legacyConfig) },
+      printful: { ok: false, status: 400, data: { code: 400, error: { api_error_code: 'OR-13' } } },
+      printfulLookup: null,
+    });
+    expect(await handleShopifyOrder(h.deps, legacyOrder)).toBe('submitted');
+    expect(h.configWrites).toContainEqual(['legacy-1', { designStatus: 'print_file_submitted' }]);
+    expect(JSON.stringify(h.configWrites)).not.toContain('unknown');
+    expect(h.alerts.some((a) => a.includes('could not be found'))).toBe(true);
+  });
+
+  it('a duplicate delivery that loses the claim sends nothing (Shopify order #1007, 2026-12-14)', async () => {
+    const h = harness({ configs: { 'legacy-1': found(legacyConfig) }, claimedElsewhere: true });
+    expect(await handleShopifyOrder(h.deps, legacyOrder)).toBe('already');
+    expect(h.bodies).toHaveLength(0);
+    expect(h.configWrites).toHaveLength(0);
+    expect(h.orderWrites).toHaveLength(0);
   });
 });
 

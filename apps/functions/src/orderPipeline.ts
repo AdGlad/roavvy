@@ -100,6 +100,14 @@ export type OrderPipelineDeps = {
   getOrder(shopifyOrderId: string): Promise<Record<string, unknown> | null>;
   /** Merges [fields] into merch_orders/{shopifyOrderId}. */
   writeOrder(shopifyOrderId: string, fields: Record<string, unknown>): Promise<void>;
+  /**
+   * Claims the order for this webhook delivery, atomically. False when the
+   * order already went to Printful, or another delivery claimed it recently
+   * (Shopify can deliver the same webhook twice at the same moment).
+   */
+  claimOrder(shopifyOrderId: string): Promise<boolean>;
+  /** Printful's id for the order with this external id, or null. */
+  findPrintfulOrderId(externalId: string): Promise<string | null>;
   updateConfig(found: FoundConfig, fields: Record<string, unknown>): Promise<void>;
   /** Marks the config's cart items purchased; never throws. */
   markCartItemsPurchased(found: FoundConfig, shopifyOrderId: string): Promise<number>;
@@ -235,6 +243,11 @@ export async function handleShopifyOrder(
   const existing = await deps.getOrder(shopifyOrderId);
   if (existing?.printfulOrderId) {
     deps.log(`[shopifyOrderCreated] already processed — printfulOrderId=${existing.printfulOrderId}`);
+    return 'already';
+  }
+
+  if (!(await deps.claimOrder(shopifyOrderId))) {
+    deps.log(`[shopifyOrderCreated] order ${shopifyOrderId}: another delivery is handling it`);
     return 'already';
   }
 
@@ -400,7 +413,7 @@ export async function handleShopifyOrder(
   });
   const sentIds = ready.map((r) => r.job.found.config.configId);
 
-  let printfulOrderId: string;
+  let printfulOrderId: string | null;
   let printfulItems: Array<{ itemId: number; configId: string }> = [];
   try {
     const { ok, status, data } = await deps.submitPrintfulOrder(payload.test === true, body);
@@ -413,9 +426,14 @@ export async function handleShopifyOrder(
     if (!isAlreadyExists && (!ok || data?.error || data?.code !== 200)) {
       return failAll(sentIds, `Printful refused the order`);
     }
+    // On "already exists", ask Printful for the real id; never store a
+    // placeholder (tracking webhooks look the order up by this id).
     printfulOrderId = isAlreadyExists
-      ? String(existing?.printfulOrderId ?? 'unknown')
+      ? ((existing?.printfulOrderId as string | undefined) ?? (await deps.findPrintfulOrderId(shopifyOrderId)))
       : String(data.result?.id);
+    if (isAlreadyExists && !printfulOrderId) {
+      deps.alert(`Shopify order ${shopifyOrderId}: Printful says it exists but its id could not be found`);
+    }
     if (!isAlreadyExists) {
       // printfulOrderItems gives one item per design, in the order sent.
       const resultItems = data.result?.items ?? [];
@@ -430,11 +448,14 @@ export async function handleShopifyOrder(
   }
 
   for (const r of ready) {
-    await deps.updateConfig(r.job.found, { printfulOrderId, designStatus: 'print_file_submitted' });
+    await deps.updateConfig(r.job.found, {
+      ...(printfulOrderId ? { printfulOrderId } : {}),
+      designStatus: 'print_file_submitted',
+    });
   }
   const outcome: OrderOutcome = failed.length > 0 ? 'partial' : 'submitted';
   await deps.writeOrder(shopifyOrderId, {
-    printfulOrderId,
+    ...(printfulOrderId ? { printfulOrderId } : {}),
     printfulItems,
     status: outcome,
     failedConfigIds: failed,
