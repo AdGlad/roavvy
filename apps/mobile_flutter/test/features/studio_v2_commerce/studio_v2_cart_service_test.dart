@@ -8,6 +8,8 @@ import 'package:design_forge_render/design_forge_render.dart';
 import 'package:design_studio/design_studio.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/features/merch/merch_cart_item.dart'
+    show kMaxCartItems;
 import 'package:mobile_flutter/features/merch/merch_storage_uploader.dart';
 import 'package:mobile_flutter/features/studio_v2/commerce/garment_cart_request.dart';
 import 'package:mobile_flutter/features/studio_v2/studio_v2_app.dart';
@@ -412,8 +414,10 @@ void main() {
           createMerchCart: (payload) async {
             calls.add(payload);
             if (orderFails) throw StateError('functions unreachable');
+            // M279: a prepare-only call makes no Shopify cart.
             return {
-              'checkoutUrl': 'https://shop.example/checkout/1',
+              'checkoutUrl': null,
+              'cartId': null,
               'merchConfigId': 'cfg-1',
               'totalPrice': {'amount': '49.00', 'currencyCode': 'AUD'},
             };
@@ -640,7 +644,9 @@ void main() {
       final out = await order(tester, c);
       expect(out, isA<StudioV2CartAdded>());
       final added = out as StudioV2CartAdded;
-      expect(added.checkoutUrl, 'https://shop.example/checkout/1');
+      // M279: no per-item checkout; the cart checks out as a whole.
+      expect(added.checkoutUrl, isNull);
+      expect(added.totalPrice, 'AU\$49.00');
 
       final docs = await cart();
       expect(docs, hasLength(1));
@@ -651,6 +657,10 @@ void main() {
       expect(data['size'], 'L');
       expect(data['frontPosition'], 'right_chest');
       expect(data['backPosition'], 'center');
+      // M278: the cart line's quantity, and ready for the whole-cart checkout.
+      expect(data['quantity'], 2);
+      expect(data['status'], 'mockupReady');
+      expect(data.containsKey('checkoutUrl'), isFalse);
       // …carrying the design it came from.
       final v2 = data['studioV2'] as Map<String, dynamic>;
       expect(v2['garmentId'], c.garment.garmentId);
@@ -671,6 +681,8 @@ void main() {
       expect(payload['frontPosition'], 'front');
       expect(payload['quantity'], 2);
       expect(payload['buyerCountry'], 'AU');
+      // M279: prepare the design and mockup only, no Shopify cart.
+      expect(payload['prepareOnly'], isTrue);
       expect(payload['backPrintStoragePath'], startsWith('back_print_files/'));
       expect(
         payload['frontPrintStoragePath'],
@@ -688,6 +700,55 @@ void main() {
       expect(calls.single.containsKey('frontPrintStoragePath'), isFalse);
       expect(calls.single.containsKey('frontPosition'), isFalse);
       expect((await cart()).single.data()['frontPosition'], 'none');
+    });
+
+    testWidgets('M278: a full cart takes no more, before any work', (
+      tester,
+    ) async {
+      final items = firestore
+          .collection('users')
+          .doc('uid-alice')
+          .collection('cartItems');
+      for (var i = 0; i < kMaxCartItems; i++) {
+        await items.doc('x$i').set({
+          'status': 'mockupReady',
+          'updatedAt': Timestamp.now(),
+        });
+      }
+      final c = studio();
+      addTearDown(c.dispose);
+
+      final out = await order(tester, c);
+      expect((out as StudioV2CartFailed).stage, StudioV2CartStage.cartFull);
+      expect(out.message, kCartFullMessage);
+      expect(calls, isEmpty);
+      expect(uploader.uploaded, isEmpty);
+      expect(await cart(), hasLength(kMaxCartItems));
+    });
+
+    testWidgets('M278: failed and purchased items leave room', (tester) async {
+      final items = firestore
+          .collection('users')
+          .doc('uid-alice')
+          .collection('cartItems');
+      for (var i = 0; i < kMaxCartItems - 1; i++) {
+        await items.doc('x$i').set({
+          'status': 'mockupReady',
+          'updatedAt': Timestamp.now(),
+        });
+      }
+      await items.doc('f').set({
+        'status': 'failed',
+        'updatedAt': Timestamp.now(),
+      });
+      await items.doc('p').set({
+        'status': 'purchased',
+        'updatedAt': Timestamp.now(),
+      });
+      final c = studio();
+      addTearDown(c.dispose);
+
+      expect(await order(tester, c), isA<StudioV2CartAdded>());
     });
 
     testWidgets('an order that fails writes no cart item', (tester) async {

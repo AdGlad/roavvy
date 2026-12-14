@@ -2,7 +2,25 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'merch_orders_screen.dart';
 import 'merch_variant_lookup.dart';
+
+/// One design in a whole-cart order (M279), for the thank-you screen.
+class PurchasedLine {
+  const PurchasedLine({
+    required this.title,
+    required this.detail,
+    this.quantity = 1,
+    this.frontMockupUrl,
+  });
+
+  final String title;
+
+  /// e.g. `T-shirt · Black · L`.
+  final String detail;
+  final int quantity;
+  final String? frontMockupUrl;
+}
 
 /// Post-purchase celebration screen shown after the user returns from Shopify
 /// checkout (ADR-074).
@@ -17,6 +35,10 @@ class MerchPostPurchaseScreen extends StatefulWidget {
     required this.countryCount,
     this.frontMockupUrl,
     this.designTitle,
+    this.items = const [],
+    this.orderName,
+    this.note,
+    this.onTrackOrders,
   });
 
   final MerchProduct product;
@@ -29,6 +51,20 @@ class MerchPostPurchaseScreen extends StatefulWidget {
   /// MerchStory-generated design title (e.g. "The Grand Tour"). Shown below
   /// the mockup image when non-null.
   final String? designTitle;
+
+  /// Every design in the order (M279). When not empty, the screen lists them
+  /// all instead of the single mockup, and offers "Track in My Orders".
+  final List<PurchasedLine> items;
+
+  /// The order number, e.g. `#1042`, when known.
+  final String? orderName;
+
+  /// A line about the order that the buyer must read, e.g. a partial print
+  /// failure (M279).
+  final String? note;
+
+  /// Opens My Orders; null pushes [MerchOrdersScreen].
+  final VoidCallback? onTrackOrders;
 
   @override
   State<MerchPostPurchaseScreen> createState() =>
@@ -156,6 +192,10 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
                       ],
                       const SizedBox(height: 24),
                     ],
+                    if (widget.items.isNotEmpty) ...[
+                      _OrderLines(items: widget.items),
+                      const SizedBox(height: 24),
+                    ],
                     const Text('🎉', style: TextStyle(fontSize: 72)),
                     const SizedBox(height: 24),
                     Text(
@@ -166,16 +206,62 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
+                    if (widget.orderName != null) ...[
+                      Text(
+                        'Order ${widget.orderName}',
+                        key: const Key('post-purchase-order-name'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     Text(
-                      "You'll receive a confirmation email shortly.\n"
-                      'Your ${widget.product.name} is being made with '
-                      'your $n $noun.',
+                      widget.items.isNotEmpty
+                          ? "You'll receive a confirmation email shortly.\n"
+                              '${_itemsSentence(widget.items)} being made.'
+                          : "You'll receive a confirmation email shortly.\n"
+                              'Your ${widget.product.name} is being made with '
+                              'your $n $noun.',
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                       textAlign: TextAlign.center,
                     ),
+                    if (widget.note != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        key: const Key('post-purchase-note'),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          widget.note!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onErrorContainer,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 40),
+                    if (widget.items.isNotEmpty) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          key: const Key('post-purchase-track'),
+                          onPressed:
+                              widget.onTrackOrders ??
+                              () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const MerchOrdersScreen(),
+                                ),
+                              ),
+                          child: const Text('Track in My Orders'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
@@ -204,6 +290,78 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Your 3 items are" / "Your shirt is".
+String _itemsSentence(List<PurchasedLine> items) {
+  final units = items.fold<int>(0, (a, i) => a + i.quantity);
+  return units == 1 ? 'Your shirt is' : 'Your $units items are';
+}
+
+/// Every design in the order, with its quantity (M279).
+class _OrderLines extends StatelessWidget {
+  const _OrderLines({required this.items});
+
+  final List<PurchasedLine> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      key: const Key('post-purchase-items'),
+      children: [
+        for (final i in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    child:
+                        i.frontMockupUrl == null
+                            ? ColoredBox(
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              child: const Icon(Icons.dry_cleaning_outlined),
+                            )
+                            : Image.network(
+                              i.frontMockupUrl!,
+                              fit: BoxFit.contain,
+                              errorBuilder:
+                                  (_, __, ___) =>
+                                      const Icon(Icons.dry_cleaning_outlined),
+                            ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        i.title,
+                        style: theme.textTheme.titleSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        i.detail,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text('×${i.quantity}', style: theme.textTheme.titleSmall),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

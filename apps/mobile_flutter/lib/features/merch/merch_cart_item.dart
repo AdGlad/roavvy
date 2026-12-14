@@ -28,6 +28,12 @@ enum MerchCartItemStatus {
   String get value => name;
 }
 
+/// Most of one design a cart line can hold (M278; owner decision 3).
+const int kMaxCartQuantity = 5;
+
+/// Most designs one cart can hold (M278): Add to cart refuses an 11th.
+const int kMaxCartItems = 10;
+
 /// Client-side record of a merch design saved at "Approve & Preview" time.
 ///
 /// Stored at `users/{uid}/cartItems/{id}`.
@@ -56,6 +62,8 @@ class MerchCartItem {
     this.checkoutUrl,
     this.merchConfigId,
     this.failureReason,
+    this.quantity = 1,
+    this.markFree = false,
   });
 
   final String id;
@@ -112,7 +120,22 @@ class MerchCartItem {
   /// Human-readable failure reason stored for debugging.
   final String? failureReason;
 
+  /// How many of this design (M278): 1–[kMaxCartQuantity], 1 when missing.
+  /// Only the app writes it; the server reads it at checkout (M274).
+  final int quantity;
+
+  /// The Roavvy mark was removed (M234), so the line carries the mark-free
+  /// add-on: counted in the cart's subtotal. App-only; the server reads the
+  /// merch config for the real charge.
+  final bool markFree;
+
   bool get isTshirt => productType == 'tshirt';
+
+  /// Clamps any stored value to 1–[kMaxCartQuantity].
+  static int parseQuantity(Object? v) {
+    final n = v is num ? v.toInt() : 1;
+    return n.clamp(1, kMaxCartQuantity);
+  }
 
   factory MerchCartItem.fromDoc(String id, Map<String, dynamic> data) {
     List<String> parseCodes(dynamic v) {
@@ -150,6 +173,8 @@ class MerchCartItem {
       checkoutUrl: data['checkoutUrl'] as String?,
       merchConfigId: data['merchConfigId'] as String?,
       failureReason: data['failureReason'] as String?,
+      quantity: parseQuantity(data['quantity']),
+      markFree: data['markFree'] == true,
     );
   }
 
@@ -176,6 +201,8 @@ class MerchCartItem {
     if (checkoutUrl != null) 'checkoutUrl': checkoutUrl,
     if (merchConfigId != null) 'merchConfigId': merchConfigId,
     if (failureReason != null) 'failureReason': failureReason,
+    'quantity': quantity,
+    if (markFree) 'markFree': true,
   };
 
   MerchCartItem copyWith({
@@ -187,6 +214,7 @@ class MerchCartItem {
     String? merchConfigId,
     String? failureReason,
     DateTime? updatedAt,
+    int? quantity,
   }) {
     return MerchCartItem(
       id: id,
@@ -211,6 +239,8 @@ class MerchCartItem {
       checkoutUrl: checkoutUrl ?? this.checkoutUrl,
       merchConfigId: merchConfigId ?? this.merchConfigId,
       failureReason: failureReason ?? this.failureReason,
+      quantity: quantity ?? this.quantity,
+      markFree: markFree,
     );
   }
 }

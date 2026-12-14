@@ -145,9 +145,27 @@ abstract final class CommerceEntry {
   static Future<void> openOrders(BuildContext context) =>
       _push(context, (_) => const MerchOrdersScreen());
 
-  /// The cart: where Signature tees wait for checkout.
-  static Future<void> openCart(BuildContext context) =>
-      _push(context, (_) => const MerchCartScreen());
+  /// The cart: where Signature tees wait for checkout. "Continue shopping"
+  /// goes to the tees (M278).
+  static Future<void> openCart(BuildContext context) => _push(
+    context,
+    (_) => const MerchCartScreen(onContinueShopping: _continueShopping),
+  );
+
+  /// From the cart to "My tees", in the cart's place (M278).
+  static void _continueShopping(BuildContext context) {
+    if (!_on(context)) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => const MyTeesScreen(
+              onOpenTee: openSignatureTee,
+              onOpenPairs: openPairTees,
+              onOpenCart: openCart,
+            ),
+      ),
+    );
+  }
 
   /// The signature tee product page for [countryCode] (M200), opened on
   /// design [packId] (null: the country's default design).

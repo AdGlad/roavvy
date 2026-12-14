@@ -348,7 +348,6 @@ class TeeBuyBar extends StatelessWidget {
     this.onChangeSize,
     this.shipTo,
     this.onShipTo,
-    this.shipping,
     this.delivery,
     this.problem,
     this.dutiesMayApply = false,
@@ -363,9 +362,6 @@ class TeeBuyBar extends StatelessWidget {
   /// M270: the ship-to country's name, tappable to change it.
   final String? shipTo;
   final VoidCallback? onShipTo;
-
-  /// e.g. "A$7.69"; null while unknown.
-  final String? shipping;
 
   /// e.g. "3–6 days".
   final String? delivery;
@@ -404,10 +400,13 @@ class TeeBuyBar extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (shipping != null && problem == null)
+                        // M280: one shipping charge per order, worked out
+                        // for the whole cart at checkout, so no per-shirt
+                        // amount here.
+                        if (problem == null)
                           Flexible(
                             child: Text(
-                              ' + $shipping shipping',
+                              ' · Shipping calculated at checkout',
                               key: const Key('tee-shipping'),
                               overflow: TextOverflow.ellipsis,
                               style: text.bodySmall?.copyWith(

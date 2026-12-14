@@ -1,4 +1,5 @@
-// T4 — MerchCartItemCard + MerchCartStatusBadge widget tests (M141)
+// T4 — MerchCartItemCard + MerchCartStatusBadge widget tests (M141; the
+// cart line since M278)
 
 import 'dart:io';
 
@@ -69,19 +70,15 @@ void main() {
         () => createTestImage(width: 40, height: 30),
       );
       CartPreviews.put('item-9', image!);
-      await tester.pumpWidget(_wrap(MerchCartItemCard(item: item(), uid: 'u')));
+      await tester.pumpWidget(_wrap(MerchCartItemCard(item: item())));
       await tester.pump();
       expect(find.byKey(const Key('cart-preview-image')), findsOneWidget);
-      expect(find.text('Official preview on its way'), findsOneWidget);
-      expect(find.text('Preparing your preview…'), findsNothing);
+      // M278: a thumbnail carries no note; the line says it instead.
+      expect(find.text('Official preview on its way'), findsNothing);
+      expect(find.byKey(const Key('cart-item-preparing')), findsOneWidget);
       // The official mockup replaces it.
       await tester.pumpWidget(
-        _wrap(
-          MerchCartItemCard(
-            item: item(url: 'https://example.com/m.png'),
-            uid: 'u',
-          ),
-        ),
+        _wrap(MerchCartItemCard(item: item(url: 'https://example.com/m.png'))),
       );
       await tester.pump();
       expect(find.byKey(const Key('cart-preview-image')), findsNothing);
@@ -125,27 +122,25 @@ void main() {
           updatedAt: DateTime.now(),
           frontMockupUrl: url,
         );
-        await tester.pumpWidget(
-          _wrap(MerchCartItemCard(item: recent(), uid: 'uid-1')),
-        );
+        await tester.pumpWidget(_wrap(MerchCartItemCard(item: recent())));
         await tester.pump();
         expect(find.byKey(const Key('cart-mockup-waiting')), findsOneWidget);
-        // M268: no design-page snapshot here, so the simple spinner.
+        // M268: no design-page snapshot here, so the simple spinner; M278:
+        // the line says it's being prepared.
+        expect(
+          find.byKey(const Key('cart-mockup-waiting-simple')),
+          findsOneWidget,
+        );
         expect(find.text('Preparing your preview…'), findsOneWidget);
-        expect(find.text('Generating…'), findsOneWidget);
-        expect(find.text('Ready to checkout'), findsNothing);
 
         await tester.pumpWidget(
           _wrap(
-            MerchCartItemCard(
-              item: recent(url: 'https://example.com/m.png'),
-              uid: 'uid-1',
-            ),
+            MerchCartItemCard(item: recent(url: 'https://example.com/m.png')),
           ),
         );
         await tester.pump();
         expect(find.byKey(const Key('cart-mockup-waiting')), findsNothing);
-        expect(find.text('Ready to checkout'), findsOneWidget);
+        expect(find.text('Preparing your preview…'), findsNothing);
       },
     );
 
@@ -169,9 +164,7 @@ void main() {
     testWidgets('renders fallback title when item.title is null', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _wrap(MerchCartItemCard(item: _item(), uid: 'uid-1')),
-      );
+      await tester.pumpWidget(_wrap(MerchCartItemCard(item: _item())));
       // Default title: "T-shirt · 2 countries" — appears in info area + placeholder
       expect(find.textContaining('T-shirt'), findsAtLeastNWidgets(1));
       expect(find.textContaining('2 countries'), findsAtLeastNWidgets(1));
@@ -179,38 +172,68 @@ void main() {
 
     testWidgets('renders custom title when set', (tester) async {
       await tester.pumpWidget(
-        _wrap(
-          MerchCartItemCard(item: _item(title: 'My Europe Tour'), uid: 'uid-1'),
-        ),
+        _wrap(MerchCartItemCard(item: _item(title: 'My Europe Tour'))),
       );
       expect(find.text('My Europe Tour'), findsAtLeastNWidgets(1));
     });
 
-    testWidgets('shows Checkout button when status is mockupReady', (
-      tester,
-    ) async {
-      bool tapped = false;
+    testWidgets('M278: the stepper reports the new quantity', (tester) async {
+      final got = <int>[];
       await tester.pumpWidget(
         _wrap(
           MerchCartItemCard(
             item: _item(status: MerchCartItemStatus.mockupReady),
-            uid: 'uid-1',
-            onCheckout: () => tapped = true,
+            onQuantityChanged: got.add,
           ),
         ),
       );
-      expect(find.text('Checkout →'), findsOneWidget);
-      await tester.tap(find.text('Checkout →'));
-      expect(tapped, isTrue);
+      expect(find.byKey(const Key('qty-value')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('qty-plus')));
+      // At 1, minus means "remove": it reports 0.
+      await tester.tap(find.byKey(const Key('qty-minus')));
+      expect(got, [2, 0]);
     });
 
-    testWidgets('hides Checkout button when status is mockupGenerating', (
-      tester,
-    ) async {
+    testWidgets('M278: Remove is the trash icon, or a swipe', (tester) async {
+      var removed = 0;
       await tester.pumpWidget(
-        _wrap(MerchCartItemCard(item: _item(), uid: 'uid-1')),
+        _wrap(
+          MerchCartItemCard(
+            item: _item(status: MerchCartItemStatus.mockupReady),
+            onRemove: () => removed++,
+          ),
+        ),
       );
-      expect(find.text('Checkout →'), findsNothing);
+      await tester.tap(find.byKey(const Key('cart-remove-item-1')));
+      await tester.drag(find.byType(Dismissible), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(removed, 2);
+      // The cart decides: the row stays until the item really goes.
+      expect(find.byType(MerchCartItemCard), findsOneWidget);
+    });
+
+    testWidgets('M279: a not-ready item is highlighted', (tester) async {
+      await tester.pumpWidget(
+        _wrap(MerchCartItemCard(item: _item(), highlighted: true)),
+      );
+      expect(find.byKey(const Key('cart-item-not-ready')), findsOneWidget);
+    });
+
+    test('cartItemPreparing follows the mockup (M269)', () {
+      expect(cartItemPreparing(_item()), isTrue);
+      expect(
+        cartItemPreparing(_item(status: MerchCartItemStatus.mockupReady)),
+        isTrue,
+      );
+      expect(
+        cartItemPreparing(
+          _item(
+            status: MerchCartItemStatus.mockupReady,
+            frontMockupUrl: 'https://x/m.png',
+          ),
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -251,7 +274,6 @@ void main() {
                   colour: colour,
                   frontMockupUrl: 'https://example.com/m.png',
                 ),
-                uid: 'uid-1',
               ),
             ),
           ),
@@ -262,7 +284,7 @@ void main() {
   });
 
   group('tap the mockup to look closer', () {
-    Future<void> pumpCard(WidgetTester tester, {VoidCallback? onCheckout}) =>
+    Future<void> pumpCard(WidgetTester tester, {VoidCallback? onRemove}) =>
         tester.pumpWidget(
           _wrap(
             SingleChildScrollView(
@@ -272,18 +294,15 @@ void main() {
                   status: MerchCartItemStatus.mockupReady,
                   frontMockupUrl: 'https://example.com/m.png',
                 ),
-                uid: 'uid-1',
-                onCheckout: onCheckout,
+                onRemove: onRemove,
               ),
             ),
           ),
         );
 
-    testWidgets('opens a full-screen zoomable viewer, not checkout', (
-      tester,
-    ) async {
-      var checkouts = 0;
-      await pumpCard(tester, onCheckout: () => checkouts++);
+    testWidgets('opens a full-screen zoomable viewer', (tester) async {
+      var removed = 0;
+      await pumpCard(tester, onRemove: () => removed++);
       expect(find.byIcon(Icons.zoom_in), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('cart-mockup-tap')));
@@ -295,7 +314,7 @@ void main() {
       );
       expect(zoom.maxScale, 5);
       expect(zoom.minScale, 1);
-      expect(checkouts, 0);
+      expect(removed, 0);
       // On the same contrasting backdrop as the card.
       expect(
         tester
@@ -316,9 +335,7 @@ void main() {
     });
 
     testWidgets('no mockup yet: nothing to open', (tester) async {
-      await tester.pumpWidget(
-        _wrap(MerchCartItemCard(item: _item(), uid: 'uid-1')),
-      );
+      await tester.pumpWidget(_wrap(MerchCartItemCard(item: _item())));
       expect(find.byKey(const Key('cart-mockup-tap')), findsNothing);
     });
   });

@@ -54,3 +54,29 @@ side that uses it.
 
 ## Indexes
 - `merch_orders`: `uid` ASC + `createdAt` DESC.
+
+## Implementation notes (server, M274–M276)
+
+Added by the server build. Everything above is implemented as written; these
+are details the contract leaves open.
+
+- `createCartCheckout` does **not** enforce a total-quantity cap (the M274
+  spec mentioned 20). The limits are the contract's: 1–10 designs, 1–5 each.
+- `notReady` also lists a design with no variant or no print file (a failed
+  generation), as well as the contract's cases (no mockup, not the buyer's,
+  missing, already ordered).
+- `createMerchCart({prepareOnly: true})` returns `totalPrice` as the variant's
+  Shopify price, plus the mark-free add-on's when the mark was removed, times
+  the quantity, in the buyer's currency. It is `null` when Shopify can't be
+  asked; it never fails the call.
+- `merch_orders` reads: a signed-in user may also read a doc that **doesn't
+  exist yet**, so the app can listen before the order webhook writes it.
+- Extra fields the app may ignore: `merch_orders` also holds `printfulItems`
+  (Printful item id → configId, for split parcels), `failedConfigIds`,
+  `checkoutSessionId`, and the latest `carrier`, `trackingNumber`,
+  `trackingUrl`, `printfulOrderStatus`, `fulfilmentReason`. The checkout
+  session also holds `sessionId` and `uid`.
+- A split Printful shipment records tracking only on the designs in that
+  parcel. Shopify is fulfilled once, with the first parcel's tracking (M273's
+  `fulfillmentCreate` covers every line); a later parcel's tracking is kept
+  in `merch_orders.shipments` but not sent to Shopify.

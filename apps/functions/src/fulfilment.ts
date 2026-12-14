@@ -32,7 +32,10 @@ export type FulfilmentStatus =
   | 'returned'
   | 'failed'
   | 'on_hold'
-  | 'canceled';
+  | 'canceled'
+  // M276: some items of a multi-design order have shipped, not all yet
+  // (only ever on the merch_orders doc, never on one design).
+  | 'partly_shipped';
 
 /** A Printful v1 order as re-read from `GET /orders/{id}` (fields used here). */
 export type PrintfulOrder = {
@@ -48,6 +51,8 @@ export type PrintfulOrder = {
     status?: string | null;
     shipped_at?: number | string | null;
     delivered_at?: number | string | null;
+    /** M276: the order items in this parcel (`item_id` = an order item's id). */
+    items?: Array<{ item_id?: number; quantity?: number }> | null;
   }>;
 };
 
@@ -64,8 +69,12 @@ export type FulfilmentDeps = {
   getPrintfulOrder(printfulOrderId: number): Promise<PrintfulOrder | null>;
   /** The MerchConfig for a Shopify order id; null for a non-Roavvy order. */
   findOrder(shopifyOrderId: string): Promise<OrderRecord | null>;
-  /** Writes fields to the MerchConfig and its cart items. */
-  updateOrder(shopifyOrderId: string, fields: Record<string, unknown>): Promise<void>;
+  /**
+   * Writes fields to the order: its merch_orders doc, every MerchConfig and
+   * their cart items (M276). [order] is the re-read Printful order, so a
+   * shipment's tracking is recorded only on the designs in that parcel.
+   */
+  updateOrder(shopifyOrderId: string, fields: Record<string, unknown>, order: PrintfulOrder): Promise<void>;
   /** Shopify Admin GraphQL; created lazily (only shipments need it). */
   shopify(): Promise<AdminGraphql>;
   now(): unknown;
@@ -247,12 +256,14 @@ export async function handlePrintfulOrderEvent(
     };
 
     if (event.type === 'shipment_delivered') {
-      await deps.updateOrder(shopifyOrderId, { ...base, ...trackingFields, deliveredAt: deps.now() });
+      await deps.updateOrder(shopifyOrderId, { ...base, ...trackingFields, deliveredAt: deps.now() }, order);
       return 'recorded';
     }
 
     const alreadyShipped =
-      (record.fulfilmentStatus === 'shipped' || record.fulfilmentStatus === 'delivered') &&
+      (record.fulfilmentStatus === 'shipped' ||
+        record.fulfilmentStatus === 'partly_shipped' ||
+        record.fulfilmentStatus === 'delivered') &&
       record.trackingNumber === tracking.number;
     if (alreadyShipped) return 'already';
 
@@ -261,7 +272,7 @@ export async function handlePrintfulOrderEvent(
     if (outcome === 'not_found') {
       deps.alert(`Shopify order ${shopifyOrderId} not found while fulfilling Printful ${order.id}`);
     }
-    await deps.updateOrder(shopifyOrderId, { ...base, ...trackingFields, shippedAt: deps.now() });
+    await deps.updateOrder(shopifyOrderId, { ...base, ...trackingFields, shippedAt: deps.now() }, order);
     deps.log(
       `[printfulOrderWebhook] Shopify ${shopifyOrderId} ${outcome} with ${tracking.company ?? '?'} ${tracking.number}`,
     );
@@ -269,7 +280,7 @@ export async function handlePrintfulOrderEvent(
   }
 
   // Order-level problems and hold changes: record, alert, never act on money.
-  await deps.updateOrder(shopifyOrderId, { ...base, fulfilmentReason: event.reason });
+  await deps.updateOrder(shopifyOrderId, { ...base, fulfilmentReason: event.reason }, order);
   if (status !== 'in_production') {
     deps.alert(
       `Printful ${order.id} (Shopify ${shopifyOrderId}) is ${status}${event.reason ? `: ${event.reason}` : ''}`,
