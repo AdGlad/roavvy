@@ -71,7 +71,23 @@ service cloud.firestore {
       allow read, write: if isOwnUser(userId);
     }
 
+    // checkoutSessions: one per whole-cart checkout (M274, ADR-190). Written
+    // only by createCartCheckout and shopifyOrderCreated; the owner may read
+    // (the app watches it after opening the checkout).
+    match /users/{userId}/checkoutSessions/{sessionId} {
+      allow read: if isOwnUser(userId);
+    }
+
     // ── Top-level collections ─────────────────────────────────────────────────
+
+    // Merch orders (M275, ADR-190): one per Shopify order, grouping its
+    // designs. Written only by the Cloud Functions; a signed-in user may read
+    // their own (uid field). A missing doc reads as empty, so the app can
+    // listen before the order webhook has written it.
+    match /merch_orders/{orderId} {
+      allow read: if request.auth != null
+          && (resource == null || resource.data.uid == request.auth.uid);
+    }
 
     // Feature flags (M247, ADR-189), e.g. feature_flags/commerce: who sees
     // tees. Written only by the Admin SDK / console; any signed-in user may

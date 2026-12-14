@@ -2031,3 +2031,57 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 - To open tees to everyone, set `enabled: true`. No release is needed. Approve designs in the Lab first, or everyone sees only the approved ones.
 - Remote Config `studio_v2_fulfilment_enabled` must be true in prod for checkout. It is safe to turn on because it is ANDed behind this flag.
 - Dev also needs the document (`enabled: true`) for the dev app to keep showing tees.
+
+## ADR-190 — One cart, one checkout, one Printful order
+
+**Status:** Proposed (2026-12-14, M274–M282 plan)
+
+**Context:**
+- Every cart item is its own Shopify cart and checkout today.
+- `shopifyOrderCreated` maps one order to one merch_config and creates a
+  one-item Printful order.
+- Printful bills first item + each extra item for items in one order
+  (2026-12-14: AU A$10.89 + A$1.90, GB £3.53 + £1.01, NZ NZ$13.19 + NZ$2.30).
+  So separate orders throw the saving away.
+- Shopify splits apparel across two shipping profiles, so mixed carts pay
+  twice. The Basic plan has no live carrier rates.
+- The owner wants a standard cart: many items, edit and remove, Checkout or
+  Continue shopping, and shipping calculated at checkout.
+
+**Decision:**
+1. **Adding to the cart prepares the design only.**
+   `createMerchCart({prepareOnly: true})` writes the merch_config and the
+   mockup, with no Shopify cart. The old behaviour stays for released apps.
+2. **Checkout builds one fresh Shopify cart from the whole app cart.**
+   - The callable is `createCartCheckout({items:[{configId, quantity}]})`.
+   - One line per design carries the line attribute `_merchConfigId`, plus a
+     mark-free add-on line when needed.
+   - A `users/{uid}/checkoutSessions/{id}` doc is the app's watch handle.
+   - It's rebuilt on every Checkout tap.
+3. **One Shopify order becomes one Printful order with N items.**
+   - Designs are read from line properties, with the legacy cart attribute
+     still supported.
+   - The new `merch_orders/{shopifyOrderId}` doc groups configs. Fulfilment
+     updates fan out to every config.
+   - Partial print-file failure sends the valid items and raises an alert;
+     nothing is refunded automatically.
+4. **Shipping is calculated at checkout by Shopify.**
+   - Apparel goes into one profile.
+   - Each sold country gets weight-tier rates that mirror Printful's
+     first-plus-additional pricing (each apparel variant weighs 200 g as an
+     item counter).
+   - The rates come from Printful quotes in AUD, by
+     `scripts/shopify/shipping-tiers.mjs`.
+   - The app no longer shows a shipping price before checkout. It keeps
+     ship-to, availability and the delivery estimate.
+5. **Limits:** quantity 1–5 per design, 10 designs per cart.
+
+**Consequences:**
+- Multi-item buyers pay Printful's real combined shipping: cheaper for them,
+  and no longer a loss for Roavvy on flat rates.
+- The server must accept both order shapes until 1.1.x is retired, with a
+  separate clean-up milestone later.
+- Tier rates must be recomputed when Printful changes prices; the script
+  reports the drift.
+- Carrier-calculated rates (an Advanced plan or the add-on) stay an
+  alternative if exact per-item weights matter later.
