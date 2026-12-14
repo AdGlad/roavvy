@@ -399,15 +399,23 @@ void main() {
       await _tapKey(tester, 'tee-add-to-cart');
       await tester.pumpAndSettle();
       expect(find.text('Added to your cart'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('tee-added-view-cart')));
+      // M280: the cart count, and the together-ships-cheaper nudge at 2+.
+      expect(find.text('2 items in your cart'), findsOneWidget);
+      expect(
+        find.text('Extra items cost less to ship when you check out together.'),
+        findsOneWidget,
+      );
+      expect(find.text('Checkout'), findsOneWidget);
+      expect(find.text('Continue shopping'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tee-added-checkout')));
       await tester.pumpAndSettle();
       expect(opened, 2);
       expect(find.text('Added to your cart'), findsNothing);
 
-      // Keep designing stays on the page.
+      // Continue shopping stays on the page.
       await _tapKey(tester, 'tee-add-to-cart');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('tee-added-keep')));
+      await tester.tap(find.byKey(const Key('tee-added-continue')));
       await tester.pumpAndSettle();
       expect(opened, 2);
       expect(find.byKey(const Key('tee-add-to-cart')), findsOneWidget);
