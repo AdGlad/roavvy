@@ -315,20 +315,24 @@ void main() {
       return sent;
     }
 
-    testWidgets('shows the shipping, the delivery time and the country', (
-      tester,
-    ) async {
-      final sent = await openIn(tester, 'DE', (cc) => quote(cc));
-      expect(find.text(r' + A$7.69 shipping'), findsOneWidget);
-      expect(find.text('Arrives in about 3–6 days'), findsOneWidget);
-      expect(find.text('Ship to Germany ▾'), findsOneWidget);
-      await _tapKey(tester, 'tee-size-M');
-      await tester.pump();
-      await _tapKey(tester, 'tee-add-to-cart');
-      await tester.pumpAndSettle();
-      // The order goes to the chosen country.
-      expect(sent.single.shipTo, 'DE');
-    });
+    testWidgets(
+      'M280: shipping at checkout, the delivery time and the country',
+      (tester) async {
+        final sent = await openIn(tester, 'DE', (cc) => quote(cc));
+        // M280: no per-shirt shipping amount; it is worked out at checkout.
+        expect(find.text(' · Shipping calculated at checkout'), findsOneWidget);
+        expect(find.textContaining('7.69'), findsNothing);
+        expect(find.byKey(const Key('tee-ship-to')), findsOneWidget);
+        expect(find.text('Arrives in about 3–6 days'), findsOneWidget);
+        expect(find.text('Ship to Germany ▾'), findsOneWidget);
+        await _tapKey(tester, 'tee-size-M');
+        await tester.pump();
+        await _tapKey(tester, 'tee-add-to-cart');
+        await tester.pumpAndSettle();
+        // The order goes to the chosen country.
+        expect(sent.single.shipTo, 'DE');
+      },
+    );
 
     testWidgets('a country the store does not ship to: no Add to cart', (
       tester,

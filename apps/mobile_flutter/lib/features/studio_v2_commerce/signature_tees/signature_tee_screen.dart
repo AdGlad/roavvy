@@ -15,6 +15,7 @@ import '../../merch/shopify_pricing_repository.dart'
     show MerchPrices, shopifyPricingProvider;
 import '../../studio_v2/commerce/garment_cart_request.dart';
 import '../../merch/cart_button.dart';
+import '../../merch/merch_cart_screen.dart' show merchCartCountProvider;
 import '../studio_v2_cart_adapter.dart';
 import '../studio_v2_cart_service.dart' show StudioV2PurchaseOptions;
 import 'signature_tee_widgets.dart';
@@ -554,17 +555,23 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
   }
 
   /// M265: once the tee is in the cart, ask where to go next rather than
-  /// putting the same Add to cart button back.
+  /// putting the same Add to cart button back. M280: Checkout opens the cart
+  /// (which checks out the whole cart); Continue shopping stays here.
   Future<void> _offerCart() async {
     final openCart = widget.onOpenCart;
     if (openCart == null) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    final goToCart = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => const TeeAddedSheet(),
-    );
-    if (goToCart == true && mounted) openCart(context);
+    final preview = _snapshot();
+    try {
+      final checkout = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => TeeAddedSheet(preview: preview),
+      );
+      if (checkout == true && mounted) openCart(context);
+    } finally {
+      preview?.dispose();
+    }
   }
 
   @override
@@ -737,10 +744,10 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                 size: _size,
                 adding: _adding,
                 onAdd: service == null ? null : () => _buy(kind),
-                // M270: where it ships, what it costs, and when.
+                // M270: where it ships and when; M280: the cost is shown at
+                // checkout, for the whole cart.
                 shipTo: kCountryNames[shipTo] ?? shipTo,
                 onShipTo: () => _pickShipTo(shipTo, quote),
-                shipping: shipping?.rateLabel,
                 delivery: shipping?.daysLabel,
                 problem: _shipProblem(shipTo, quote, kind),
                 dutiesMayApply: quote?.dutiesMayApply ?? false,
@@ -1252,15 +1259,20 @@ class TeeYearsNote extends ConsumerWidget {
   }
 }
 
-/// M265: shown when a tee has been added to the cart. Pops true for View cart,
-/// false for Keep designing.
-class TeeAddedSheet extends StatelessWidget {
-  const TeeAddedSheet({super.key});
+/// M265/M280: shown when a tee has been added to the cart. Pops true for
+/// Checkout (open the cart), false for Continue shopping.
+class TeeAddedSheet extends ConsumerWidget {
+  const TeeAddedSheet({super.key, this.preview});
+
+  /// The shirt as it was on the page; the tick shows without it.
+  final ui.Image? preview;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    // Live, so the count catches up once the new item reaches the cart.
+    final count = ref.watch(merchCartCountProvider);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
@@ -1268,13 +1280,32 @@ class TeeAddedSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.check_circle_rounded, size: 48, color: cs.primary),
+            if (preview case final image?)
+              SizedBox(
+                height: 120,
+                child: RawImage(
+                  key: const Key('tee-added-preview'),
+                  image: image,
+                  fit: BoxFit.contain,
+                ),
+              )
+            else
+              Icon(Icons.check_circle_rounded, size: 48, color: cs.primary),
             const SizedBox(height: 12),
             Text(
               'Added to your cart',
               textAlign: TextAlign.center,
               style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
+            if (count > 0) ...[
+              const SizedBox(height: 4),
+              Text(
+                '$count ${count == 1 ? 'item' : 'items'} in your cart',
+                key: const Key('tee-added-count'),
+                textAlign: TextAlign.center,
+                style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
             const SizedBox(height: 6),
             Text(
               'Printful is making the official preview of your shirt. It '
@@ -1282,17 +1313,26 @@ class TeeAddedSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: text.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
             ),
+            if (count >= 2) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Extra items cost less to ship when you check out together.',
+                key: const Key('tee-added-together'),
+                textAlign: TextAlign.center,
+                style: text.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
             const SizedBox(height: 20),
             FilledButton(
-              key: const Key('tee-added-view-cart'),
+              key: const Key('tee-added-checkout'),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('View cart'),
+              child: const Text('Checkout'),
             ),
             const SizedBox(height: 8),
             TextButton(
-              key: const Key('tee-added-keep'),
+              key: const Key('tee-added-continue'),
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Keep designing'),
+              child: const Text('Continue shopping'),
             ),
           ],
         ),
