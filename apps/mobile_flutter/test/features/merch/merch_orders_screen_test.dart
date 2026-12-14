@@ -212,7 +212,7 @@ void main() {
       await tester.tap(find.text('Roavvy Rib Tank'));
       await tester.pumpAndSettle();
       expect(find.text('LPS · LV123'), findsOneWidget);
-      expect(find.byKey(const Key('order-track-parcel')), findsOneWidget);
+      expect(find.byKey(const Key('order-track-parcel-0')), findsOneWidget);
       expect(find.byKey(const Key('order-problem')), findsNothing);
     });
 
@@ -220,7 +220,7 @@ void main() {
       await pump(tester, order(fulfilment: 'in_production'));
       await tester.tap(find.text('Roavvy Rib Tank'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('order-track-parcel')), findsNothing);
+      expect(find.byKey(const Key('order-track-parcel-0')), findsNothing);
     });
 
     testWidgets('a problem says so', (tester) async {
@@ -228,7 +228,7 @@ void main() {
       await tester.tap(find.text('Roavvy Rib Tank'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('order-problem')), findsOneWidget);
-      expect(find.byKey(const Key('order-track-parcel')), findsNothing);
+      expect(find.byKey(const Key('order-track-parcel-0')), findsNothing);
     });
   });
 }

@@ -5,163 +5,39 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/providers.dart';
 import '../commerce_entry/commerce_entry.dart';
-import '../studio_v2_commerce/signature_tees/tee_reorder.dart';
 import 'local_mockup_preview_screen.dart';
+import 'merch_order_group.dart';
 import 'merch_preset.dart';
 import 'merch_template_ranker.dart';
 
-// ── Data model ─────────────────────────────────────────────────────────────────
+export 'merch_order_group.dart';
 
-/// Summary of a single merch order read from Firestore (ADR-075).
-///
-/// Only app-layer fields — not shared across packages.
-class MerchOrderSummary {
-  const MerchOrderSummary({
-    required this.configId,
-    required this.productName,
-    required this.countryCount,
-    required this.createdAt,
-    required this.status,
-    this.selectedCountryCodes = const [],
-    this.thumbnailUrl,
-    this.reorder,
-    this.fulfilmentStatus,
-    this.carrier,
-    this.trackingNumber,
-    this.trackingUrl,
-  });
+// ── Providers ──────────────────────────────────────────────────────────────────
 
-  /// M273: where the parcel is, written by the server from Printful's events:
-  /// in_production, shipped, delivered, returned, failed, on_hold, canceled.
-  /// Null until Printful reports anything.
-  final String? fulfilmentStatus;
+/// Where My orders reads from (M281). Overridden in tests with a fake.
+final merchOrdersSourceProvider = Provider<MerchOrdersSource>(
+  (ref) => FirestoreMerchOrdersSource(FirebaseFirestore.instance),
+);
 
-  /// M273: the shipment's carrier and tracking, once shipped.
-  final String? carrier;
-  final String? trackingNumber;
-  final String? trackingUrl;
-
-  /// M273: Printful reported a problem the traveller can't fix themselves.
-  bool get hasProblem => const {
-    'failed',
-    'on_hold',
-    'canceled',
-    'returned',
-  }.contains(fulfilmentStatus);
-
-  /// "Buy again" (M235): the Signature tee this order was, ready to reopen.
-  /// Null for an order that isn't one (legacy V1 merch).
-  final TeeReorder? reorder;
-
-  final String configId;
-  final String productName;
-  final int countryCount;
-  final DateTime createdAt;
-
-  /// Raw status string from Firestore (e.g. 'cart_created', 'ordered').
-  final String status;
-
-  /// Country codes from the original order — used for "Design again" (M120).
-  final List<String> selectedCountryCodes;
-
-  /// Front mockup URL — shown as thumbnail in the collection card (M141).
-  final String? thumbnailUrl;
-
-  /// [cartItem] is the order's cart item (`cartItems/{id}`), when it still
-  /// exists: older orders keep their Signature tee details only there.
-  factory MerchOrderSummary.fromDoc(
-    String id,
-    Map<String, dynamic> data, {
-    Map<String, dynamic>? cartItem,
-  }) {
-    final reorder = TeeReorder.fromSaved(config: data, cartItem: cartItem);
-    // Use stored design title if available; fall back to product type name.
-    final variantId = data['variantId'] as String? ?? '';
-    final productName =
-        reorder?.title ??
-        data['title'] as String? ??
-        data['designTitle'] as String? ??
-        (variantId.contains('Poster') ? 'Travel Poster' : 'Travel T-shirt');
-
-    final codesRaw = data['selectedCountryCodes'];
-    final codes = codesRaw is List ? codesRaw.cast<String>() : <String>[];
-    final countryCount = codes.length;
-
-    DateTime createdAt;
-    final ts = data['createdAt'];
-    if (ts is Timestamp) {
-      createdAt = ts.toDate();
-    } else {
-      createdAt = DateTime(2025);
-    }
-
-    return MerchOrderSummary(
-      configId: id,
-      productName: productName,
-      countryCount: countryCount,
-      createdAt: createdAt,
-      status: data['status'] as String? ?? 'pending',
-      selectedCountryCodes: codes,
-      thumbnailUrl: data['frontMockupUrl'] as String?,
-      reorder: reorder,
-      fulfilmentStatus: data['fulfilmentStatus'] as String?,
-      carrier: data['carrier'] as String?,
-      trackingNumber: data['trackingNumber'] as String?,
-      trackingUrl: data['trackingUrl'] as String?,
-    );
-  }
-}
-
-// ── Provider ───────────────────────────────────────────────────────────────────
-
-/// Reads up to 20 merch configs for the current user from Firestore (ADR-075).
-///
-/// Returns an empty list for anonymous or unauthenticated users.
+/// The paid items of the current user's recent orders (ADR-075, M281): each
+/// item of a `merch_orders` order, plus legacy single orders. Unpaid configs
+/// are never listed. Empty for a signed-out user.
 ///
 /// Auto-disposed, so it reloads every time My orders opens: a plain provider
 /// kept the first result for the whole app session, so an order placed after
 /// the list was first opened never appeared.
 final merchOrdersProvider = FutureProvider.autoDispose<List<MerchOrderSummary>>(
   (ref) async {
-    final userAsync = ref.watch(authStateProvider);
-    final user = userAsync.valueOrNull;
+    final user = ref.watch(authStateProvider).valueOrNull;
     if (user == null) return const [];
-
-    final userDoc = FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid);
-    final snapshot =
-        await userDoc
-            .collection('merch_configs')
-            .orderBy('createdAt', descending: true)
-            .limit(20)
-            .get();
-
-    // M235: an order's cart item shares its id. Orders from before M235 keep
-    // their Signature tee details (design, shirt, size) only there, so Buy
-    // again reads them from it. Best-effort: without them an order simply has
-    // no Buy again.
-    final cartItems = <String, Map<String, dynamic>>{};
-    try {
-      final cart = await userDoc.collection('cartItems').limit(100).get();
-      for (final d in cart.docs) {
-        cartItems[d.id] = d.data();
-      }
-    } catch (e) {
-      debugPrint('[MERCH] orders: cart items unavailable: $e');
-    }
-
-    return snapshot.docs
-        .map(
-          (doc) => MerchOrderSummary.fromDoc(
-            doc.id,
-            doc.data(),
-            cartItem: cartItems[doc.id],
-          ),
-        )
-        .toList();
+    return ref.watch(merchOrdersSourceProvider).loadItems(user.uid);
   },
 );
+
+/// M281: one card per order, newest first.
+final merchOrderGroupsProvider = FutureProvider.autoDispose<
+  List<MerchOrderGroup>
+>((ref) async => groupMerchOrders(await ref.watch(merchOrdersProvider.future)));
 
 // ── Screen ─────────────────────────────────────────────────────────────────────
 
@@ -219,7 +95,7 @@ class MerchOrdersBody extends ConsumerWidget {
       );
     }
 
-    final ordersAsync = ref.watch(merchOrdersProvider);
+    final ordersAsync = ref.watch(merchOrderGroupsProvider);
 
     return ordersAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -240,120 +116,195 @@ class MerchOrdersBody extends ConsumerWidget {
         return ListView.builder(
           padding: const EdgeInsets.only(bottom: 16),
           itemCount: orders.length,
-          itemBuilder: (context, i) => _OrderCard(order: orders[i]),
+          itemBuilder: (context, i) => _OrderCard(group: orders[i]),
         );
       },
     );
   }
 }
 
+String _formatDate(DateTime dt) {
+  const months = [
+    '',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${dt.day} ${months[dt.month]} ${dt.year}';
+}
+
+String _itemsLabel(int n) => n == 1 ? '1 item' : '$n items';
+
+String _countriesLabel(int n) => '$n ${n == 1 ? 'country' : 'countries'}';
+
+/// "T-shirt · Black · L · Qty 2" — whatever is known.
+String _itemDetails(MerchOrderSummary item) => [
+  if (item.garment != null) item.garment!,
+  if (item.colour != null) item.colour!,
+  if (item.size != null) item.size!,
+  'Qty ${item.quantity}',
+].join(' · ');
+
 class _OrderCard extends ConsumerWidget {
-  const _OrderCard({required this.order});
+  const _OrderCard({required this.group});
 
-  final MerchOrderSummary order;
+  final MerchOrderGroup group;
 
-  static String _fmt(DateTime dt) {
-    const months = [
-      '',
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${dt.day} ${months[dt.month]} ${dt.year}';
-  }
+  void _open(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => _OrderDetailScreen(group: group)),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final date = _fmt(order.createdAt);
-    final n = order.countryCount;
-    final noun = n == 1 ? 'country' : 'countries';
-    // M235: a Signature tee can be bought again while commerce is on.
-    final reorder = CommerceEntry.isAvailable(ref) ? order.reorder : null;
+    final single = group.items.length == 1;
+    final first = group.first;
+    // M235: a Signature tee can be bought again while commerce is on. A
+    // multi-item order offers it per item, on the order's page.
+    final reorder =
+        single && CommerceEntry.isAvailable(ref) ? first.reorder : null;
+    final subtitle = [
+      if (group.orderName != null) group.orderName!,
+      if (single && first.countryCount > 0) _countriesLabel(first.countryCount),
+      _formatDate(group.createdAt),
+      if (!single || group.itemCount > 1) _itemsLabel(group.itemCount),
+    ].join(' · ');
+
+    final footer = Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        _StatusBadge(status: group.status, fulfilment: group.fulfilmentStatus),
+        if (group.totalPrice != null)
+          Text(
+            group.totalPrice!.label,
+            key: Key('order-total-${group.id}'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        if (reorder != null)
+          TextButton.icon(
+            key: Key('order-buy-again-${first.configId}'),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            onPressed: () => CommerceEntry.openTeeReorder(context, reorder),
+            icon: const Icon(Icons.replay, size: 18),
+            label: const Text('Buy again'),
+          ),
+      ],
+    );
+
+    final title = Text(
+      single
+          ? first.productName
+          : (group.orderName != null
+              ? 'Order ${group.orderName}'
+              : 'Your order'),
+      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final sub = Text(
+      subtitle,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
 
     return Card(
+      key: Key('order-card-${group.id}'),
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap:
-            () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => _OrderDetailScreen(order: order),
-              ),
-            ),
-        child: Row(
-          children: [
-            _OrderThumbnail(url: order.thumbnailUrl),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        onTap: () => _open(context),
+        child:
+            single
+                ? Row(
                   children: [
-                    Text(
-                      order.productName,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    _OrderThumbnail(
+                      key: Key('order-thumb-${first.configId}'),
+                      url: first.thumbnailUrl,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$n $noun · $date',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        _StatusBadge(
-                          status: order.status,
-                          fulfilment: order.fulfilmentStatus,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            title,
+                            const SizedBox(height: 2),
+                            sub,
+                            const SizedBox(height: 8),
+                            footer,
+                          ],
                         ),
-                        if (reorder != null)
-                          TextButton.icon(
-                            key: Key('order-buy-again-${order.configId}'),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                            ),
-                            onPressed:
-                                () => CommerceEntry.openTeeReorder(
-                                  context,
-                                  reorder,
-                                ),
-                            icon: const Icon(Icons.replay, size: 18),
-                            label: const Text('Buy again'),
-                          ),
-                      ],
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(right: 12),
+                      child: Icon(Icons.chevron_right),
                     ),
                   ],
+                )
+                : Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            title,
+                            const SizedBox(height: 2),
+                            sub,
+                            const SizedBox(height: 8),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final item in group.items)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: _OrderThumbnail(
+                                          key: Key(
+                                            'order-thumb-${item.configId}',
+                                          ),
+                                          url: item.thumbnailUrl,
+                                          size: 56,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            footer,
+                          ],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(right: 8),
+                        child: Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: Icon(Icons.chevron_right),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -362,26 +313,101 @@ class _OrderCard extends ConsumerWidget {
 // ── Order detail screen ────────────────────────────────────────────────────────
 
 class _OrderDetailScreen extends ConsumerWidget {
-  const _OrderDetailScreen({required this.order});
+  const _OrderDetailScreen({required this.group});
 
-  final MerchOrderSummary order;
+  final MerchOrderGroup group;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final n = order.countryCount;
-    final noun = n == 1 ? 'country' : 'countries';
+    final single = group.items.length == 1;
+    final order = group.first;
+    final commerce = CommerceEntry.isAvailable(ref);
     // M235: a Signature tee is bought again as it was; only a legacy (V1)
     // order offers the legacy "Design again", and only while legacy merch is
-    // on (M216).
-    final reorder = CommerceEntry.isAvailable(ref) ? order.reorder : null;
+    // on (M216). A multi-item order offers Buy again on each item.
+    final reorder = single && commerce ? order.reorder : null;
     final canDesignAgain =
+        single &&
         order.reorder == null &&
         order.selectedCountryCodes.isNotEmpty &&
         CommerceEntry.isLegacyAvailable(ref);
+    final shipments = group.shipments;
+
+    final details = Card.outlined(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Order Details', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            _DetailRow(
+              label: 'Status',
+              trailing: _StatusBadge(
+                status: group.status,
+                fulfilment: group.fulfilmentStatus,
+              ),
+            ),
+            if (group.orderName != null) ...[
+              const SizedBox(height: 8),
+              _DetailRow(label: 'Order', value: group.orderName),
+            ],
+            const SizedBox(height: 8),
+            _DetailRow(label: 'Ordered', value: _formatDate(group.createdAt)),
+            if (single) ...[
+              const SizedBox(height: 8),
+              _DetailRow(
+                label: 'Countries',
+                value: _countriesLabel(order.countryCount),
+              ),
+              if (order.garment != null) ...[
+                const SizedBox(height: 8),
+                _DetailRow(label: 'Garment', value: order.garment),
+              ],
+              if (order.colour != null) ...[
+                const SizedBox(height: 8),
+                _DetailRow(label: 'Colour', value: order.colour),
+              ],
+              if (order.size != null) ...[
+                const SizedBox(height: 8),
+                _DetailRow(label: 'Size', value: order.size),
+              ],
+              if (order.quantity > 1) ...[
+                const SizedBox(height: 8),
+                _DetailRow(label: 'Quantity', value: '${order.quantity}'),
+              ],
+            ] else ...[
+              const SizedBox(height: 8),
+              _DetailRow(label: 'Items', value: _itemsLabel(group.itemCount)),
+            ],
+            if (group.totalPrice != null) ...[
+              const SizedBox(height: 8),
+              _DetailRow(label: 'Total', value: group.totalPrice!.label),
+            ],
+            for (final (i, s) in shipments.indexed)
+              if (s.trackingLabel != null) ...[
+                const SizedBox(height: 8),
+                _DetailRow(
+                  label: shipments.length > 1 ? 'Parcel ${i + 1}' : 'Tracking',
+                  value: s.trackingLabel,
+                ),
+              ],
+          ],
+        ),
+      ),
+    );
 
     return Scaffold(
-      appBar: AppBar(title: Text(order.productName)),
+      appBar: AppBar(
+        title: Text(
+          single
+              ? order.productName
+              : (group.orderName != null
+                  ? 'Order ${group.orderName}'
+                  : 'Your order'),
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -390,112 +416,32 @@ class _OrderDetailScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Full-size mockup with pinch-to-zoom
-                  if (order.thumbnailUrl != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: AspectRatio(
-                        aspectRatio: 3 / 4,
-                        child: InteractiveViewer(
-                          panEnabled: false,
-                          minScale: 1.0,
-                          maxScale: 4.0,
-                          child: Image.network(
-                            order.thumbnailUrl!,
-                            fit: BoxFit.contain,
-                            loadingBuilder:
-                                (_, child, p) =>
-                                    p == null
-                                        ? child
-                                        : const Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
-                            errorBuilder:
-                                (_, __, ___) => Container(
-                                  color:
-                                      theme.colorScheme.surfaceContainerHighest,
-                                  child: Icon(
-                                    Icons.dry_cleaning_outlined,
-                                    size: 80,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                          ),
+                  if (single) ...[
+                    _LargeMockup(url: order.thumbnailUrl),
+                    const SizedBox(height: 20),
+                  ],
+                  details,
+                  // One Track parcel per parcel (M281): a split shipment
+                  // has two.
+                  for (final (i, s) in shipments.indexed)
+                    if (s.trackingUrl != null) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: Key('order-track-parcel-$i'),
+                        onPressed:
+                            () => launchUrl(
+                              Uri.parse(s.trackingUrl!),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                        icon: const Icon(Icons.local_shipping_outlined),
+                        label: Text(
+                          shipments.length > 1
+                              ? 'Track parcel ${i + 1}'
+                              : 'Track parcel',
                         ),
                       ),
-                    )
-                  else
-                    Container(
-                      height: 200,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.dry_cleaning_outlined,
-                        size: 64,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  const SizedBox(height: 20),
-                  // Order details
-                  Card.outlined(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Order Details',
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 12),
-                          _DetailRow(
-                            label: 'Status',
-                            trailing: _StatusBadge(
-                              status: order.status,
-                              fulfilment: order.fulfilmentStatus,
-                            ),
-                          ),
-                          if (order.trackingNumber != null) ...[
-                            const SizedBox(height: 8),
-                            _DetailRow(
-                              label: 'Tracking',
-                              value: [
-                                if (order.carrier != null) order.carrier!,
-                                order.trackingNumber!,
-                              ].join(' · '),
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                          _DetailRow(
-                            label: 'Ordered',
-                            value: _formatDate(order.createdAt),
-                          ),
-                          const SizedBox(height: 8),
-                          _DetailRow(label: 'Countries', value: '$n $noun'),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (order.trackingUrl != null &&
-                      const {
-                        'shipped',
-                        'delivered',
-                      }.contains(order.fulfilmentStatus)) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      key: const Key('order-track-parcel'),
-                      onPressed:
-                          () => launchUrl(
-                            Uri.parse(order.trackingUrl!),
-                            mode: LaunchMode.externalApplication,
-                          ),
-                      icon: const Icon(Icons.local_shipping_outlined),
-                      label: const Text('Track parcel'),
-                    ),
-                  ],
-                  if (order.hasProblem) ...[
+                    ],
+                  if (group.hasProblem) ...[
                     const SizedBox(height: 12),
                     Text(
                       'There’s a problem with this order — we’re on it and '
@@ -505,6 +451,18 @@ class _OrderDetailScreen extends ConsumerWidget {
                         color: theme.colorScheme.error,
                       ),
                     ),
+                  ],
+                  if (!single) ...[
+                    const SizedBox(height: 20),
+                    Text('Items', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    for (final item in group.items)
+                      _ItemTile(
+                        item: item,
+                        fulfilment: group.itemFulfilment(item),
+                        status: group.status,
+                        canBuyAgain: commerce,
+                      ),
                   ],
                 ],
               ),
@@ -560,7 +518,7 @@ class _OrderDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _designAgain(BuildContext context, WidgetRef ref) async {
-    final selectedCodes = order.selectedCountryCodes;
+    final selectedCodes = group.first.selectedCountryCodes;
     if (selectedCodes.isEmpty) return;
 
     final visits = await ref.read(effectiveVisitsProvider.future);
@@ -596,24 +554,148 @@ class _OrderDetailScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  String _formatDate(DateTime dt) {
-    const months = [
-      '',
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${dt.day} ${months[dt.month]} ${dt.year}';
+/// The full-size mockup with pinch-to-zoom, for a single-item order.
+class _LargeMockup extends StatelessWidget {
+  const _LargeMockup({this.url});
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final u = url;
+    if (u == null) {
+      return Container(
+        height: 200,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          Icons.dry_cleaning_outlined,
+          size: 64,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: AspectRatio(
+        aspectRatio: 3 / 4,
+        child: InteractiveViewer(
+          panEnabled: false,
+          minScale: 1.0,
+          maxScale: 4.0,
+          child: Image.network(
+            u,
+            fit: BoxFit.contain,
+            loadingBuilder:
+                (_, child, p) =>
+                    p == null
+                        ? child
+                        : const Center(child: CircularProgressIndicator()),
+            errorBuilder:
+                (_, __, ___) => Container(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  child: Icon(
+                    Icons.dry_cleaning_outlined,
+                    size: 80,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One item of a multi-item order: its mockup, garment, colour, size,
+/// quantity and own status, and Buy again (M235).
+class _ItemTile extends StatelessWidget {
+  const _ItemTile({
+    required this.item,
+    required this.fulfilment,
+    required this.status,
+    required this.canBuyAgain,
+  });
+
+  final MerchOrderSummary item;
+  final String? fulfilment;
+  final String status;
+  final bool canBuyAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final reorder = canBuyAgain ? item.reorder : null;
+    return Card.outlined(
+      key: Key('order-item-${item.configId}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _OrderThumbnail(url: item.thumbnailUrl, size: 96),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.productName,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _itemDetails(item),
+                    key: Key('order-item-details-${item.configId}'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      _StatusBadge(
+                        key: Key('order-item-status-${item.configId}'),
+                        status: status,
+                        fulfilment: fulfilment,
+                      ),
+                      if (reorder != null)
+                        TextButton.icon(
+                          key: Key('order-buy-again-${item.configId}'),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          onPressed:
+                              () => CommerceEntry.openTeeReorder(
+                                context,
+                                reorder,
+                              ),
+                          icon: const Icon(Icons.replay, size: 18),
+                          label: const Text('Buy again'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -639,10 +721,12 @@ class _DetailRow extends StatelessWidget {
           ),
         ),
         trailing ??
-            Text(
-              value ?? '',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                value ?? '',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
       ],
@@ -651,13 +735,13 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _OrderThumbnail extends StatelessWidget {
-  const _OrderThumbnail({this.url});
+  const _OrderThumbnail({super.key, this.url, this.size = 80});
 
   final String? url;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    const size = 80.0;
     final theme = Theme.of(context);
     final u = url;
     if (u != null && u.isNotEmpty) {
@@ -669,27 +753,27 @@ class _OrderThumbnail extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _placeholder(theme, size),
+          errorBuilder: (_, __, ___) => _placeholder(theme),
         ),
       );
     }
-    return _placeholder(theme, size);
+    return _placeholder(theme);
   }
 
-  Widget _placeholder(ThemeData theme, double size) => Container(
+  Widget _placeholder(ThemeData theme) => Container(
     width: size,
     height: size,
     color: theme.colorScheme.surfaceContainerHighest,
     child: Icon(
       Icons.dry_cleaning_outlined,
       color: theme.colorScheme.onSurfaceVariant,
-      size: 28,
+      size: size * 0.35,
     ),
   );
 }
 
 class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status, this.fulfilment});
+  const _StatusBadge({super.key, required this.status, this.fulfilment});
 
   final String status;
 
@@ -720,6 +804,7 @@ class _StatusBadge extends StatelessWidget {
   static (String, Color)? _resolveFulfilment(String? fulfilment) =>
       switch (fulfilment) {
         'in_production' => ('Being made', const Color(0xFFFFB300)),
+        'partly_shipped' => ('Partly shipped', Colors.blue),
         'shipped' => ('Shipped', Colors.blue),
         'delivered' => ('Delivered', Colors.green),
         'canceled' => ('Cancelled', Colors.red),
@@ -729,7 +814,15 @@ class _StatusBadge extends StatelessWidget {
 
   static (String, Color) _resolve(String status) {
     if (status.endsWith('_error')) return ('Error', Colors.red);
-    if (status == 'ordered' || status == 'print_file_submitted') {
+    // M281: an order (merch_orders) whose print files failed.
+    if (status == 'partial' || status == 'failed') {
+      return ('Problem', Colors.red);
+    }
+    if (const {
+      'ordered',
+      'submitted',
+      'print_file_submitted',
+    }.contains(status)) {
       return ('Processing', const Color(0xFFFFB300));
     }
     return ('In progress', Colors.grey);
