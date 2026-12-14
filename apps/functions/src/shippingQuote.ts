@@ -14,6 +14,7 @@ import {
   ribKey,
   tankKey,
 } from './garments';
+import { storefrontHeaders } from './storefrontHeaders';
 
 export type GarmentQuote = {
   ships: boolean;
@@ -124,10 +125,7 @@ export async function storeCountries(d: QuoteDeps): Promise<StoreCountry[]> {
   if (countriesCache && now - countriesCache.at < COUNTRIES_TTL) return countriesCache.list;
   const res = await d.fetch(`https://${d.storeDomain}/api/2025-01/graphql.json`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Shopify-Storefront-Access-Token': d.storefrontToken,
-    },
+    headers: storefrontHeaders(d.storefrontToken),
     body: JSON.stringify({
       query: '{ localization { availableCountries { isoCode currency { isoCode } } } }',
     }),

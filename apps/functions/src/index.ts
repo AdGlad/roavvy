@@ -54,6 +54,7 @@ import {
 } from './printfulOrder';
 import { sanitizeTeeDesign } from './teeDesign';
 import { QuoteDeps, ShippingQuote, shippabilityError, shippingQuote } from './shippingQuote';
+import { storefrontHeaders } from './storefrontHeaders';
 export { scheduleDailyChallenge, getDailyChallenge } from './dailyChallenge';
 export { critiqueDesigns } from './aiCritic';
 
@@ -313,10 +314,7 @@ export const getMerchPrices = onCall<
     `https://${storeDomain}/api/2025-01/graphql.json`,
     {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Shopify-Storefront-Access-Token': storefrontToken,
-      },
+      headers: storefrontHeaders(storefrontToken, request.rawRequest?.ip),
       body: JSON.stringify({
         query: MERCH_PRICES_QUERY,
         variables: {
@@ -853,10 +851,7 @@ export const createMerchCart = onCall<
       `https://${storeDomain}/api/2025-01/graphql.json`,
       {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Shopify-Storefront-Access-Token': storefrontToken,
-        },
+        headers: storefrontHeaders(storefrontToken, request.rawRequest?.ip),
         body: JSON.stringify({ query: CART_CREATE_MUTATION, variables }),
       }
     );
