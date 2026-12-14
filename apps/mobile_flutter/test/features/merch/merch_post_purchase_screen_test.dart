@@ -87,4 +87,58 @@ void main() {
       expect(find.byType(BackButton), findsNothing);
     });
   });
+
+  group('M279: a whole-cart order', () {
+    testWidgets('lists every item, the order number and Track', (tester) async {
+      var tracked = 0;
+      await tester.pumpWidget(
+        _wrap(
+          MerchPostPurchaseScreen(
+            product: MerchProduct.tshirt,
+            countryCount: 3,
+            orderName: '#1042',
+            onTrackOrders: () => tracked++,
+            items: const [
+              PurchasedLine(title: 'Japan', detail: 'T-shirt · Black · L'),
+              PurchasedLine(
+                title: 'Peru',
+                detail: 'Racerback tank · White · S',
+                quantity: 2,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Japan'), findsOneWidget);
+      expect(find.text('Peru'), findsOneWidget);
+      expect(find.text('×2'), findsOneWidget);
+      expect(find.text('Order #1042'), findsOneWidget);
+      expect(
+        find.textContaining('Your 3 items are being made'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Track in My Orders'));
+      await tester.tap(find.text('Track in My Orders'));
+      expect(tracked, 1);
+    });
+
+    testWidgets('a note the buyer must read is shown', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const MerchPostPurchaseScreen(
+            product: MerchProduct.tshirt,
+            countryCount: 1,
+            note: "We're printing 1 of 2; we'll contact you about Peru.",
+            items: [PurchasedLine(title: 'Japan', detail: 'T-shirt')],
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.text("We're printing 1 of 2; we'll contact you about Peru."),
+        findsOneWidget,
+      );
+    });
+  });
 }

@@ -87,6 +87,44 @@ class MerchCartRepository {
   Future<void> markCheckoutAbandoned(String uid, String itemId) =>
       update(uid, itemId, {'status': MerchCartItemStatus.mockupReady.value});
 
+  /// Sets how many of [itemId] the buyer wants (M278), clamped to
+  /// 1–[kMaxCartQuantity]. Only the cart item changes; the server reads it at
+  /// checkout.
+  Future<void> setQuantity(String uid, String itemId, int quantity) =>
+      update(uid, itemId, {'quantity': quantity.clamp(1, kMaxCartQuantity)});
+
+  /// Marks every one of [itemIds] [MerchCartItemStatus.checkoutStarted] (M279).
+  Future<void> markAllCheckoutStarted(String uid, Iterable<String> itemIds) =>
+      _setStatusAll(uid, itemIds, MerchCartItemStatus.checkoutStarted);
+
+  /// Puts every one of [itemIds] back to ready after an abandoned whole-cart
+  /// checkout (M279). An item the order webhook already marked purchased is
+  /// left alone.
+  Future<void> markAllCheckoutAbandoned(String uid, Iterable<String> itemIds) =>
+      _setStatusAll(
+        uid,
+        itemIds,
+        MerchCartItemStatus.mockupReady,
+        onlyFrom: MerchCartItemStatus.checkoutStarted,
+      );
+
+  Future<void> _setStatusAll(
+    String uid,
+    Iterable<String> itemIds,
+    MerchCartItemStatus status, {
+    MerchCartItemStatus? onlyFrom,
+  }) async {
+    final now = Timestamp.fromDate(DateTime.now().toUtc());
+    for (final id in itemIds) {
+      final ref = _col(uid).doc(id);
+      if (onlyFrom != null) {
+        final snap = await ref.get();
+        if (snap.data()?['status'] != onlyFrom.value) continue;
+      }
+      await ref.update({'status': status.value, 'updatedAt': now});
+    }
+  }
+
   // ── Read ────────────────────────────────────────────────────────────────────
 
   /// Returns all active cart items ordered newest-first.
@@ -121,5 +159,31 @@ class MerchCartRepository {
 
   Future<void> delete(String uid, String itemId) async {
     await _col(uid).doc(itemId).delete();
+  }
+
+  /// Deletes [itemId] and returns the whole document as it was (M278), so
+  /// [restore] can put it back exactly — the Studio metadata and reorder
+  /// fields included. Null when it was already gone.
+  Future<Map<String, dynamic>?> remove(String uid, String itemId) async {
+    final ref = _col(uid).doc(itemId);
+    final data = (await ref.get()).data();
+    await ref.delete();
+    return data;
+  }
+
+  /// Undo for [remove]: writes [data] back under the same id.
+  Future<void> restore(
+    String uid,
+    String itemId,
+    Map<String, dynamic> data,
+  ) async {
+    await _col(uid).doc(itemId).set(data);
+  }
+
+  /// How many designs are in the cart now (M278's limit): everything not yet
+  /// purchased and not failed.
+  Future<int> countOpen(String uid) async {
+    final items = await loadActive(uid);
+    return items.where((i) => i.status != MerchCartItemStatus.failed).length;
   }
 }

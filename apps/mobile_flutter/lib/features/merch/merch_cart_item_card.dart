@@ -1,110 +1,120 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:design_studio/garment_mockup.dart' show TeeBackdrop;
 import 'package:flutter/material.dart';
 
 import 'cart_previews.dart';
 import 'merch_cart_item.dart';
-import 'merch_cart_repository.dart';
 
-// ── Shared cart item card ──────────────────────────────────────────────────────
+// ── Cart line (M278) ───────────────────────────────────────────────────────────
 
-/// Visual gallery card for a saved merch design (M141).
+/// The store's name for a cart item's garment.
+String cartGarmentLabel(String productType) => switch (productType) {
+  'tshirt' => 'T-shirt',
+  'tank' => 'Racerback tank',
+  'rib_tank' => 'Micro-rib tank',
+  'poster' => 'Poster',
+  _ => 'T-shirt',
+};
+
+/// Whether [item] is still waiting for Printful's official mockup (M269):
+/// it can't be checked out until it arrives.
+bool cartItemPreparing(MerchCartItem item) =>
+    item.status == MerchCartItemStatus.mockupGenerating ||
+    ((item.status == MerchCartItemStatus.mockupReady ||
+            item.status == MerchCartItemStatus.checkoutStarted) &&
+        !(item.frontMockupUrl?.isNotEmpty ?? false));
+
+/// One line of the cart (M278): the mockup thumbnail (or the dimmed design
+/// while Printful works, M268), the design title, garment · colour · size,
+/// the line price, a quantity stepper and Remove.
 ///
-/// Used by both [MerchShopScreen] (Cart tab) and [MerchCartScreen] (standalone).
-/// Shows the front mockup image (200px), design title, options, status badge,
-/// delete icon, and a "Checkout →" button when ready.
-///
-/// [onCheckout] is called when the user taps the card or the checkout button.
-/// Pass `null` to disable checkout (e.g. while still generating).
-/// [onDeleted] is called after a successful delete.
+/// The card writes nothing itself: [onQuantityChanged] gets the new quantity
+/// (0 means the buyer stepped below 1, so the cart asks to remove it) and
+/// [onRemove] removes it. Tapping the picture opens the full-screen preview.
 class MerchCartItemCard extends StatelessWidget {
   const MerchCartItemCard({
     super.key,
     required this.item,
-    required this.uid,
-    this.onCheckout,
-    this.onDeleted,
+    this.linePrice,
+    this.onQuantityChanged,
+    this.onRemove,
+    this.highlighted = false,
   });
 
   final MerchCartItem item;
-  final String uid;
-  final VoidCallback? onCheckout;
-  final VoidCallback? onDeleted;
+
+  /// Unit price × quantity, formatted; null when the price isn't known.
+  final String? linePrice;
+  final ValueChanged<int>? onQuantityChanged;
+  final VoidCallback? onRemove;
+
+  /// The server said this item isn't ready for checkout (M279 `notReady`).
+  final bool highlighted;
 
   String _defaultTitle() {
     final n = item.selectedCountryCodes.length;
-    return '${item.isTshirt ? 'T-shirt' : 'Poster'} · $n ${n == 1 ? 'country' : 'countries'}';
+    return '${item.isTshirt ? 'T-shirt' : cartGarmentLabel(item.productType)} · '
+        '$n ${n == 1 ? 'country' : 'countries'}';
   }
 
   String _optionsLabel() {
-    if (item.isTshirt) return '${item.colour} · ${item.size}';
-    return item.size;
-  }
-
-  Future<void> _confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text('Remove design?'),
-            content: const Text(
-              'This will remove the saved design from your cart. '
-              'You can always create a new one from the Shop.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Remove'),
-              ),
-            ],
-          ),
-    );
-    if (confirmed != true) return;
-    await MerchCartRepository(FirebaseFirestore.instance).delete(uid, item.id);
-    onDeleted?.call();
+    final garment = cartGarmentLabel(item.productType);
+    if (item.productType == 'poster') return '$garment · ${item.size}';
+    return '$garment · ${item.colour} · ${item.size}';
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final title = item.title ?? _defaultTitle();
+    final preparing = cartItemPreparing(item);
+    final failed = item.status == MerchCartItemStatus.failed;
 
     final card = Card(
+      key: Key('cart-item-${item.id}'),
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onCheckout,
-        child: Column(
+      shape:
+          highlighted
+              ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: theme.colorScheme.error, width: 2),
+              )
+              : null,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Full-width mockup image
-            _MockupImage(
-              url: item.frontMockupUrl,
-              title: title,
-              colour: item.colour,
-              addedAt: item.createdAt,
-              itemId: item.id,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: 96,
+                height: 120,
+                child: _MockupImage(
+                  url: item.frontMockupUrl,
+                  title: title,
+                  colour: item.colour,
+                  addedAt: item.createdAt,
+                  itemId: item.id,
+                  height: 120,
+                  compact: true,
+                ),
+              ),
             ),
-
-            // Info area
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: theme.textTheme.titleMedium?.copyWith(
+                    style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
@@ -114,60 +124,76 @@ class MerchCartItemCard extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  if (preparing && !failed) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Preparing your preview…',
+                      key: const Key('cart-item-preparing'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                  if (failed) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      "Couldn't prepare this design",
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  if (highlighted) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Not ready for checkout yet: remove it or try again '
+                      'shortly.',
+                      key: const Key('cart-item-not-ready'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      // M265: not "Ready to checkout" while the mockup is
-                      // still on its way.
-                      MerchCartStatusBadge(
-                        status:
-                            item.status == MerchCartItemStatus.mockupReady &&
-                                    MockupWaiting.isWaiting(
-                                      item.frontMockupUrl,
-                                      item.createdAt,
-                                    )
-                                ? MerchCartItemStatus.mockupGenerating
-                                : item.status,
-                      ),
+                      if (!failed && onQuantityChanged != null)
+                        QuantityStepper(
+                          key: Key('cart-qty-${item.id}'),
+                          value: item.quantity,
+                          onChanged: onQuantityChanged!,
+                        ),
                       const Spacer(),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        tooltip: 'Remove',
-                        onPressed: () => _confirmDelete(context),
-                        iconSize: 20,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                      if (onCheckout != null) ...[
-                        const SizedBox(width: 12),
-                        FilledButton.tonal(
-                          onPressed: onCheckout,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            'Checkout →',
-                            style: TextStyle(fontSize: 12),
+                      if (!failed && linePrice != null)
+                        Text(
+                          linePrice!,
+                          key: Key('cart-line-price-${item.id}'),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ],
               ),
+            ),
+            IconButton(
+              key: Key('cart-remove-${item.id}'),
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Remove',
+              onPressed: onRemove,
+              iconSize: 20,
+              visualDensity: VisualDensity.compact,
             ),
           ],
         ),
       ),
     );
 
+    if (onRemove == null) return card;
     return Dismissible(
-      key: Key(item.id),
+      key: Key('dismiss-${item.id}'),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
@@ -175,14 +201,76 @@ class MerchCartItemCard extends StatelessWidget {
         color: Colors.red,
         child: const Icon(Icons.delete_outline, color: Colors.white),
       ),
-      // Dismissible calls confirmDismiss; we handle delete ourselves and return
-      // false so Dismissible never actually removes the item from the tree (the
-      // stream-driven list will update automatically after Firestore deletes).
+      // The cart removes it (with Undo); the stream-driven list then drops the
+      // row, so Dismissible never removes it from the tree itself.
       confirmDismiss: (_) async {
-        await _confirmDelete(context);
+        onRemove?.call();
         return false;
       },
       child: card,
+    );
+  }
+}
+
+/// − n + for a cart line (M278): 1–[kMaxCartQuantity]. Stepping below 1
+/// reports 0, which the cart turns into "Remove this item?".
+class QuantityStepper extends StatelessWidget {
+  const QuantityStepper({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget button(IconData icon, String tip, VoidCallback? onTap, Key key) =>
+        IconButton(
+          key: key,
+          icon: Icon(icon, size: 18),
+          tooltip: tip,
+          onPressed: onTap,
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          padding: EdgeInsets.zero,
+        );
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(
+            value <= 1 ? Icons.delete_outline : Icons.remove,
+            value <= 1 ? 'Remove' : 'Fewer',
+            () => onChanged(value - 1),
+            const Key('qty-minus'),
+          ),
+          Semantics(
+            label: 'Quantity $value',
+            child: SizedBox(
+              width: 24,
+              child: Text(
+                '$value',
+                key: const Key('qty-value'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+          ),
+          button(
+            Icons.add,
+            'More',
+            value >= kMaxCartQuantity ? null : () => onChanged(value + 1),
+            const Key('qty-plus'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -196,10 +284,16 @@ class _MockupImage extends StatelessWidget {
     this.colour,
     this.addedAt,
     this.itemId,
+    this.height = 300,
+    this.compact = false,
   });
 
   final String? url;
   final String title;
+  final double height;
+
+  /// A small thumbnail: no notes over the picture (they're in the row).
+  final bool compact;
 
   /// The cart item, for its design-page snapshot (M268).
   final String? itemId;
@@ -226,7 +320,8 @@ class _MockupImage extends StatelessWidget {
     // Printful's mockup is a square front-and-back collage. Show all of it:
     // cropping to a short strip (BoxFit.cover) cut the back print off at the
     // collar and made a correct placement look wrong.
-    const height = 300.0;
+    final height = this.height;
+    final pad = compact ? 4.0 : 8.0;
     final theme = Theme.of(context);
     final u = url;
     if (u != null && u.isNotEmpty) {
@@ -250,14 +345,14 @@ class _MockupImage extends StatelessWidget {
         child: Container(
           key: const Key('cart-mockup-backdrop'),
           color: backdrop,
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.all(pad),
           child: Stack(
             children: [
               Hero(
                 tag: 'cart-mockup-$u',
                 child: Image.network(
                   u,
-                  height: height - 16,
+                  height: height - 2 * pad,
                   width: double.infinity,
                   fit: BoxFit.contain,
                   loadingBuilder:
@@ -265,13 +360,13 @@ class _MockupImage extends StatelessWidget {
                           progress == null
                               ? child
                               : SizedBox(
-                                height: height - 16,
+                                height: height - 2 * pad,
                                 child: const Center(
                                   child: CircularProgressIndicator(),
                                 ),
                               ),
                   errorBuilder:
-                      (_, __, ___) => _placeholder(theme, height - 16),
+                      (_, __, ___) => _placeholder(theme, height - 2 * pad),
                 ),
               ),
               Positioned(
@@ -282,9 +377,13 @@ class _MockupImage extends StatelessWidget {
                     color: Colors.black.withValues(alpha: 0.45),
                     shape: BoxShape.circle,
                   ),
-                  child: const Padding(
-                    padding: EdgeInsets.all(6),
-                    child: Icon(Icons.zoom_in, size: 20, color: Colors.white),
+                  child: Padding(
+                    padding: EdgeInsets.all(compact ? 3 : 6),
+                    child: Icon(
+                      Icons.zoom_in,
+                      size: compact ? 14 : 20,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
@@ -299,6 +398,7 @@ class _MockupImage extends StatelessWidget {
         itemId: itemId,
         height: height,
         backdrop: backdropFor(colour),
+        compact: compact,
         orElse: _placeholder(theme, height),
       );
     }
@@ -318,19 +418,21 @@ class _MockupImage extends StatelessWidget {
             size: 48,
             color: theme.colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              title,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+          if (!compact) ...[
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                title,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -551,9 +653,13 @@ class MockupWaiting extends StatefulWidget {
     this.height = 300,
     this.backdrop,
     this.itemId,
+    this.compact = false,
   });
 
   final DateTime addedAt;
+
+  /// A thumbnail: just the dimmed design (or a small spinner), no notes.
+  final bool compact;
 
   /// The cart item: its design-page snapshot shows, dimmed, while waiting
   /// (M268). Without one, a small spinner and one line.
@@ -614,11 +720,13 @@ class _MockupWaitingState extends State<MockupWaiting> {
             height: 24,
             child: CircularProgressIndicator(strokeWidth: 2.5, color: ink),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Preparing your preview…',
-            style: text.bodyMedium?.copyWith(color: ink),
-          ),
+          if (!widget.compact) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Preparing your preview…',
+              style: text.bodyMedium?.copyWith(color: ink),
+            ),
+          ],
         ],
       ),
     );
@@ -638,6 +746,7 @@ class _MockupWaitingState extends State<MockupWaiting> {
                   cartItemId: id,
                   ink: ink,
                   light: light,
+                  compact: widget.compact,
                   orElse: simple,
                 ),
       ),
@@ -653,8 +762,10 @@ class _DesignWhileWaiting extends StatefulWidget {
     required this.ink,
     required this.light,
     required this.orElse,
+    this.compact = false,
   });
 
+  final bool compact;
   final String cartItemId;
   final Color ink;
   final bool light;
@@ -697,42 +808,46 @@ class _DesignWhileWaitingState extends State<_DesignWhileWaiting> {
           opacity: 0.55,
           child: shirt,
         ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 12,
-          child: Center(
-            child: Container(
-              key: const Key('cart-mockup-pill'),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: (widget.light ? Colors.white : const Color(0xFF1D2326))
-                    .withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 12,
-                    height: 12,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.8,
-                      color: ink,
+        if (!widget.compact)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 12,
+            child: Center(
+              child: Container(
+                key: const Key('cart-mockup-pill'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: (widget.light ? Colors.white : const Color(0xFF1D2326))
+                      .withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.8,
+                        color: ink,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Official preview on its way',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelMedium?.copyWith(color: ink),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Text(
+                      'Official preview on its way',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelMedium?.copyWith(color: ink),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

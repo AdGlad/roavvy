@@ -46,14 +46,29 @@ class StudioV2PurchaseOptions {
 
 /// Where an attempt stopped. Carried on a failure so the customer sees one
 /// sentence and the log sees the truth.
-enum StudioV2CartStage { colour, variant, options, render, upload, order }
+enum StudioV2CartStage {
+  colour,
+  variant,
+  options,
+
+  /// The cart already holds [kMaxCartItems] designs (M278).
+  cartFull,
+  render,
+  upload,
+  order,
+}
+
+/// What the buyer sees when the cart is full (M278).
+const String kCartFullMessage =
+    'Your cart is full. Check out or remove a design to add another.';
 
 /// The result of trying to put a Studio design in the cart.
 sealed class StudioV2CartOutcome {
   const StudioV2CartOutcome();
 }
 
-/// It is in the cart, and there is a checkout waiting.
+/// It is in the cart. Since M279 there is no per-item checkout: the cart
+/// checks out as a whole, so [checkoutUrl] is null from current servers.
 class StudioV2CartAdded extends StudioV2CartOutcome {
   const StudioV2CartAdded({
     required this.cartItemId,
@@ -331,6 +346,24 @@ class StudioV2CartService {
       );
     }
 
+    // ── Room in the cart (M278) ──────────────────────────────────────────
+    // Checked before anything is rendered or uploaded. Only when ordering is
+    // open: a prepared-only run adds nothing to the cart.
+    if (fulfilmentEnabled) {
+      int inCart = 0;
+      try {
+        inCart = await MerchCartRepository(_db).countOpen(uid);
+      } catch (_) {
+        // Unknown: the cart screen still caps checkout at kMaxCartItems.
+      }
+      if (inCart >= kMaxCartItems) {
+        return const StudioV2CartFailed(
+          StudioV2CartStage.cartFull,
+          kCartFullMessage,
+        );
+      }
+    }
+
     // ── The artwork the customer approved ────────────────────────────────
     final List<ProductionArtwork> files;
     try {
@@ -431,6 +464,9 @@ class StudioV2CartService {
               title: request.title,
             );
 
+    // M278: a cart line holds 1–kMaxCartQuantity of a design.
+    final quantity = options.quantity.clamp(1, kMaxCartQuantity);
+
     final metadata = StudioV2CartMetadata(
       garmentId: request.garment.garmentId,
       variantId: variantId,
@@ -451,10 +487,14 @@ class StudioV2CartService {
     final Map<String, dynamic> result;
     try {
       result = await _createMerchCart({
+        // M279: prepare the design and its mockup only. The whole cart gets
+        // one Shopify checkout later (createCartCheckout), so no per-item
+        // Shopify cart is made.
+        'prepareOnly': true,
         'variantId': variantId,
         'selectedCountryCodes': request.selectedCountryCodes,
         'buyerCountry': buyerCountry,
-        'quantity': options.quantity,
+        'quantity': quantity,
         'clientConfigId': configId,
         // Placement travels as Printful's own name, derived from the
         // explicit model. A face that prints nothing sends no path and no
@@ -486,6 +526,8 @@ class StudioV2CartService {
     }
 
     // ── Only now does a cart item exist ──────────────────────────────────
+    // M279: no checkoutUrl from a prepare-only call; the item is ready for
+    // the whole-cart checkout once Printful's mockup arrives (M269).
     final item = MerchCartItem(
       id: configId,
       status: MerchCartItemStatus.mockupReady,
@@ -509,6 +551,9 @@ class StudioV2CartService {
       checkoutUrl: result['checkoutUrl'] as String?,
       frontMockupUrl: result['frontMockupUrl'] as String?,
       backMockupUrl: result['backMockupUrl'] as String?,
+      // M278: the cart's own quantity (1–5); changed in the cart.
+      quantity: quantity,
+      markFree: request.layout?.chargesMarkFree ?? false,
     );
     final repo = MerchCartRepository(_db);
     await repo.create(uid, item);
