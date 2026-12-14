@@ -24,6 +24,9 @@ import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/core/theme/roavvy_theme.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_item.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_screen.dart';
+import 'package:mobile_flutter/features/merch/merch_post_purchase_screen.dart';
+import 'package:mobile_flutter/features/merch/merch_variant_lookup.dart'
+    show MerchProduct;
 import 'package:mobile_flutter/features/merch/shipping_quote.dart';
 import 'package:mobile_flutter/features/merch/shopify_pricing_repository.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tee_screen.dart';
@@ -251,8 +254,27 @@ void main() {
     await shot(tester, '13_cart');
   });
 
+  // M279: the per-item checkout screen is gone (the cart checks out as a
+  // whole); the shot shows the order's thank-you instead.
   testWidgets('checkout', (tester) async {
-    await tester.pumpWidget(_app(CartItemCheckoutScreen(item: _cart.first)));
+    await tester.pumpWidget(
+      _app(
+        MerchPostPurchaseScreen(
+          product: MerchProduct.tshirt,
+          countryCount: 2,
+          orderName: '#1042',
+          items: [
+            for (final i in _cart)
+              PurchasedLine(
+                title: i.title ?? 'T-shirt',
+                detail: 'T-shirt · ${i.colour} · ${i.size}',
+                quantity: i.quantity,
+                frontMockupUrl: i.frontMockupUrl,
+              ),
+          ],
+        ),
+      ),
+    );
     await settle(tester, 8);
     await shot(tester, '14_checkout');
   });

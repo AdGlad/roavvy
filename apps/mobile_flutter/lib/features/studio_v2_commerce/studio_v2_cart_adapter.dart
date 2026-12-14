@@ -7,6 +7,8 @@ import 'package:shared_models/shared_models.dart'
     show CardTemplateType, TripRecord;
 
 import '../../core/providers.dart';
+import '../merch/merch_cart_item.dart' show kMaxCartItems;
+import '../merch/merch_cart_screen.dart' show merchCartCountProvider;
 import '../merch/merch_variant_lookup.dart' show tshirtColors;
 import '../merch/shopify_pricing_repository.dart'
     show buyerCountryCode, shopifyPricingProvider;
@@ -111,6 +113,16 @@ class StudioV2CartAdapter {
       return false;
     }
 
+    // M278: a full cart takes no more, before any work is done. (The service
+    // checks Firestore too, for a cart this session hasn't loaded yet.)
+    if (container.read(studioV2FulfilmentEnabledProvider) &&
+        container.read(merchCartCountProvider) >= kMaxCartItems) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(key: Key('cart-full'), content: Text(kCartFullMessage)),
+      );
+      return false;
+    }
+
     // Size and quantity are commerce's questions, asked once, here — never
     // added to the Studio's creative controls.
     final chosen =
@@ -188,6 +200,14 @@ class StudioV2CartAdapter {
               'switched off until the print placement is checked on a real '
               'shirt.',
             ),
+          ),
+        );
+      case StudioV2CartFailed(stage: StudioV2CartStage.cartFull):
+        // Nothing to retry: the cart has to make room first.
+        messenger.showSnackBar(
+          const SnackBar(
+            key: Key('cart-full'),
+            content: Text(kCartFullMessage),
           ),
         );
       case StudioV2CartFailed(:final message):

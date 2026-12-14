@@ -335,4 +335,106 @@ void main() {
       expect(doc.data()!.containsKey('updatedAt'), isTrue);
     });
   });
+
+  // ── M278 / M279 ────────────────────────────────────────────────────────────
+
+  group('M278: quantity', () {
+    test('defaults to 1, written and read back', () async {
+      final fs = FakeFirebaseFirestore();
+      final repo = MerchCartRepository(fs);
+      await repo.create(_uid, _item());
+      final raw =
+          await fs
+              .collection('users')
+              .doc(_uid)
+              .collection('cartItems')
+              .doc('cart-item-1')
+              .get();
+      expect(raw.data()!['quantity'], 1);
+      expect((await repo.loadActive(_uid)).single.quantity, 1);
+    });
+
+    test('a missing or odd stored value reads as 1–5', () {
+      expect(MerchCartItem.parseQuantity(null), 1);
+      expect(MerchCartItem.parseQuantity(0), 1);
+      expect(MerchCartItem.parseQuantity(3), 3);
+      expect(MerchCartItem.parseQuantity(9), kMaxCartQuantity);
+    });
+
+    test('setQuantity writes it, clamped', () async {
+      final fs = FakeFirebaseFirestore();
+      final repo = MerchCartRepository(fs);
+      await repo.create(_uid, _item());
+      await repo.setQuantity(_uid, 'cart-item-1', 4);
+      expect((await repo.loadActive(_uid)).single.quantity, 4);
+      await repo.setQuantity(_uid, 'cart-item-1', 12);
+      expect((await repo.loadActive(_uid)).single.quantity, kMaxCartQuantity);
+    });
+  });
+
+  group('M278: remove and restore (Undo)', () {
+    test('restore puts back the whole document', () async {
+      final fs = FakeFirebaseFirestore();
+      final repo = MerchCartRepository(fs);
+      await repo.create(_uid, _item());
+      await repo.update(_uid, 'cart-item-1', {
+        'studioV2': {'configId': 'x'},
+      });
+      final data = await repo.remove(_uid, 'cart-item-1');
+      expect(await repo.loadActive(_uid), isEmpty);
+      await repo.restore(_uid, 'cart-item-1', data!);
+      final raw =
+          await fs
+              .collection('users')
+              .doc(_uid)
+              .collection('cartItems')
+              .doc('cart-item-1')
+              .get();
+      expect(raw.data()!['studioV2'], {'configId': 'x'});
+      expect(await repo.loadActive(_uid), hasLength(1));
+    });
+
+    test('countOpen skips failed items', () async {
+      final fs = FakeFirebaseFirestore();
+      final repo = MerchCartRepository(fs);
+      await repo.create(_uid, _item(id: 'a'));
+      await repo.create(
+        _uid,
+        _item(id: 'b', status: MerchCartItemStatus.failed),
+      );
+      expect(await repo.countOpen(_uid), 1);
+    });
+  });
+
+  group('M279: whole-cart status', () {
+    test(
+      'started, then abandoned: ready again, purchased left alone',
+      () async {
+        final fs = FakeFirebaseFirestore();
+        final repo = MerchCartRepository(fs);
+        for (final id in ['a', 'b']) {
+          await repo.create(
+            _uid,
+            _item(id: id, status: MerchCartItemStatus.mockupReady),
+          );
+        }
+        await repo.markAllCheckoutStarted(_uid, ['a', 'b']);
+        Future<String?> status(String id) async =>
+            (await fs
+                        .collection('users')
+                        .doc(_uid)
+                        .collection('cartItems')
+                        .doc(id)
+                        .get())
+                    .data()!['status']
+                as String?;
+        expect(await status('a'), 'checkoutStarted');
+        // The webhook marks b purchased just before the abandon.
+        await repo.update(_uid, 'b', {'status': 'purchased'});
+        await repo.markAllCheckoutAbandoned(_uid, ['a', 'b']);
+        expect(await status('a'), 'mockupReady');
+        expect(await status('b'), 'purchased');
+      },
+    );
+  });
 }
