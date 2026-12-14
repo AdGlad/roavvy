@@ -6,6 +6,7 @@
 //
 //   tier i (i = 1..9) covers (200*(i-1), 200*i] g  -> Printful's i-item rate
 //   tier 10           covers  > 1800 g             -> Printful's 10-item rate
+//                     (or the highest of the ten quotes, if that is higher)
 //
 // Shopify weight conditions are inclusive (>= and <=), so each tier from the
 // second on starts 1 g above the previous tier's maximum. Grams are used so
@@ -42,25 +43,42 @@ export function rateName(minDays, maxDays) {
   return `${RATE_PREFIX} (${Math.min(lo, hi)}–${Math.max(lo, hi)} business days)`;
 }
 
-/** Throws unless [rates] is MAX_ITEMS positive, non-decreasing amounts. */
+/** Throws unless [rates] is MAX_ITEMS positive amounts. */
 export function checkRates(rates, label = 'rates') {
   if (!Array.isArray(rates) || rates.length !== MAX_ITEMS) {
     throw new Error(`${label}: expected ${MAX_ITEMS} rates (1..${MAX_ITEMS} items), got ${rates?.length}`);
   }
   rates.forEach((r, i) => {
     if (!Number.isFinite(r) || r <= 0) throw new Error(`${label}: rate for ${i + 1} item(s) is ${r}`);
-    if (i > 0 && r < rates[i - 1]) {
-      throw new Error(`${label}: rate for ${i + 1} items (${r}) is below ${i} items (${rates[i - 1]})`);
-    }
   });
 }
 
 /**
+ * Item counts whose Printful rate is LOWER than the count before it (Printful
+ * repacks large orders, e.g. AU 2026-12-14: 9 items A$26.09, 10 items A$24.39).
+ * Not an error: each tier charges exactly Printful's rate for its count. It is
+ * reported so the owner can see it.
+ */
+export function rateDips(rates) {
+  const dips = [];
+  for (let i = 1; i < rates.length; i++) {
+    if (rates[i] < rates[i - 1]) dips.push({ items: i + 1, amount: rates[i], previous: rates[i - 1] });
+  }
+  return dips;
+}
+
+/**
  * The weight tiers for one zone: [{items, minGrams, maxGrams|null, amount}].
- * `items` is the item count the tier stands for (the last one is "10+").
+ * `items` is the item count the tier stands for; the last one is "10+".
+ *
+ * Tiers 1..9 charge Printful's rate for exactly that count. The open-ended
+ * last tier also covers 11+ items, whose Printful rate we don't know, so it
+ * charges the highest of the ten quotes: Printful's 10-item rate whenever the
+ * rates rise with the count, and never below any quoted count otherwise.
  */
 export function buildTiers(rates) {
   checkRates(rates);
+  const cap = Math.max(...rates);
   return rates.map((amount, idx) => {
     const items = idx + 1;
     const last = items === MAX_ITEMS;
@@ -68,7 +86,7 @@ export function buildTiers(rates) {
       items,
       minGrams: idx === 0 ? 0 : ITEM_GRAMS * idx + 1,
       maxGrams: last ? null : ITEM_GRAMS * items,
-      amount: round2(amount),
+      amount: round2(last ? cap : amount),
       openEnded: last,
     };
   });

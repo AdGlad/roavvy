@@ -15,6 +15,7 @@ import {
   mergeZoneQuotes,
   methodMatchesWeight,
   parseStandardRate,
+  rateDips,
   rateName,
   toGrams,
   zoneCountries,
@@ -84,7 +85,7 @@ test('rateName shows the delivery window', () => {
 test('checkRates rejects bad input', () => {
   assert.throws(() => checkRates(AU.slice(0, 9)), /expected 10/);
   assert.throws(() => checkRates([0, ...AU.slice(1)]), /rate for 1 item/);
-  assert.throws(() => checkRates([...AU.slice(0, 9), 1]), /below/);
+  assert.doesNotThrow(() => checkRates([...AU.slice(0, 9), 1]));
   assert.doesNotThrow(() => checkRates(AU));
 });
 
@@ -169,4 +170,15 @@ test('product classification', () => {
   assert.equal(isApparelTitle('World Map Poster'), false);
   assert.equal(isApparelTitle('Mark-free upgrade'), false);
   assert.equal(isMarkFreeTitle('Mark-free upgrade'), true);
+});
+
+test('a rate that dips (AU 10 items cheaper than 9) is kept per tier; the open tier takes the highest', () => {
+  // Printful AU 2026-12-14: 9 items A$26.09, 10 items A$24.39.
+  const dip = [...AU.slice(0, 9), 24.39];
+  assert.deepEqual(rateDips(dip), [{ items: 10, amount: 24.39, previous: 26.09 }]);
+  assert.deepEqual(rateDips(AU), []);
+  const tiers = buildTiers(dip);
+  assert.equal(tiers[8].amount, 26.09);
+  assert.equal(tiers[9].amount, 26.09);
+  assert.equal(tiers[9].openEnded, true);
 });

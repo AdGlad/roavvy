@@ -2,10 +2,13 @@
 // M277: shipping tiers in Shopify that mirror Printful's multi-item rates.
 //
 //   node scripts/shopify/shipping-tiers.mjs <dev|prod>            # dry run
+//   node scripts/shopify/shipping-tiers.mjs prod --countries=AU,GB,NZ
 //   node scripts/shopify/shipping-tiers.mjs <dev|prod> --apply    # change the store
 //
 // Dry run (the default) only reads: Printful `POST /shipping/rates` for 1..10
 // tees per sold country, and Shopify Admin queries through the Shopify CLI.
+// Sold countries = the Storefront's Markets countries (as getShippingQuote
+// reads them) that sit in a "Roavvy apparel" zone; --countries overrides.
 // It prints the current rate vs. the proposed tier for every item count.
 //
 // --apply (owner-approved only) then, in this order:
@@ -32,6 +35,7 @@ import {
   isApparelTitle,
   isMarkFreeTitle,
   mergeZoneQuotes,
+  rateDips,
   parseStandardRate,
   zoneCountries,
 } from './shippingTiers.mjs';
@@ -47,8 +51,12 @@ const SCOPES = 'read_shipping,write_shipping,read_products,write_products,read_i
 const args = process.argv.slice(2);
 const env = args.find((a) => !a.startsWith('--'));
 const apply = args.includes('--apply');
-if (!STORES[env] || args.some((a) => a.startsWith('--') && a !== '--apply')) {
-  console.error('Usage: node scripts/shopify/shipping-tiers.mjs <dev|prod> [--apply]');
+const countriesArg = args.find((a) => a.startsWith('--countries='));
+const onlyCountries = countriesArg
+  ? countriesArg.slice('--countries='.length).split(',').map((c) => c.trim().toUpperCase()).filter(Boolean)
+  : null;
+if (!STORES[env] || args.some((a) => a.startsWith('--') && a !== '--apply' && a !== countriesArg)) {
+  console.error('Usage: node scripts/shopify/shipping-tiers.mjs <dev|prod> [--countries=AU,GB,NZ] [--apply]');
   process.exit(2);
 }
 const store = STORES[env];
@@ -192,13 +200,43 @@ const VARIANTS_UPDATE = `mutation ShippingTiersVariantsUpdate($productId: ID!, $
 
 // ── Printful ────────────────────────────────────────────────────────────────
 
-function printfulKey() {
-  if (process.env.PRINTFUL_API_KEY) return process.env.PRINTFUL_API_KEY.trim();
+function secret(name) {
   return execFileSync(
     'gcloud',
-    ['secrets', 'versions', 'access', 'latest', '--secret', 'PRINTFUL_API_KEY', '--project', `roavvy-${env}`],
+    ['secrets', 'versions', 'access', 'latest', '--secret', name, '--project', `roavvy-${env}`],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
   ).trim();
+}
+
+/**
+ * The countries the store sells to (Shopify Markets), from the Storefront
+ * API's `localization.availableCountries`, as getShippingQuote reads them.
+ * Null when the Storefront token isn't readable.
+ */
+async function storefrontCountries() {
+  let token;
+  try {
+    token = process.env.SHOPIFY_STOREFRONT_TOKEN?.trim() || secret('SHOPIFY_STOREFRONT_TOKEN');
+  } catch {
+    return null;
+  }
+  const headers = { 'Content-Type': 'application/json' };
+  if (token.startsWith('shpat_')) headers['Shopify-Storefront-Private-Token'] = token;
+  else headers['X-Shopify-Storefront-Access-Token'] = token;
+  const res = await fetch(`https://${store}/api/2025-01/graphql.json`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ query: '{ localization { availableCountries { isoCode } } }' }),
+  });
+  if (!res.ok) return null;
+  const j = await res.json().catch(() => null);
+  const list = j?.data?.localization?.availableCountries;
+  return Array.isArray(list) ? list.map((c) => c.isoCode) : null;
+}
+
+function printfulKey() {
+  if (process.env.PRINTFUL_API_KEY) return process.env.PRINTFUL_API_KEY.trim();
+  return secret('PRINTFUL_API_KEY');
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -296,9 +334,24 @@ async function main() {
       methods: z.methodDefinitions.nodes,
     })),
   );
-  const sold = [...new Set(zones.flatMap((z) => z.countries))].sort();
-  if (sold.length === 0) throw new Error(`"${APPAREL_PROFILE}" has no country zones`);
-  console.log(`\nSold countries (zones of "${APPAREL_PROFILE}"): ${sold.join(', ')}`);
+  const zoneSet = new Set(zones.flatMap((z) => z.countries));
+  if (zoneSet.size === 0) throw new Error(`"${APPAREL_PROFILE}" has no country zones`);
+  // Sold = the store's Markets countries (or --countries) that the profile ships to.
+  let source;
+  let wanted;
+  if (onlyCountries) {
+    wanted = onlyCountries;
+    source = '--countries';
+  } else {
+    wanted = await storefrontCountries();
+    source = wanted ? 'Storefront localization (Markets)' : `all zones of "${APPAREL_PROFILE}" (Storefront token unavailable)`;
+    wanted ??= [...zoneSet];
+  }
+  const sold = wanted.filter((c) => zoneSet.has(c)).sort();
+  const missing = wanted.filter((c) => !zoneSet.has(c));
+  if (sold.length === 0) throw new Error(`None of ${wanted.join(', ')} is in a "${APPAREL_PROFILE}" zone`);
+  console.log(`\nSold countries, from ${source}: ${sold.join(', ')}`);
+  if (missing.length) console.log(`  WARNING: sold but in no "${APPAREL_PROFILE}" zone (apparel can't ship there): ${missing.join(', ')}`);
 
   // The other profiles' current rate (e.g. the tee in "Printful: Tshirts").
   const others = [];
@@ -324,25 +377,33 @@ async function main() {
   // 3. Per zone: plan and table.
   const plan = [];
   for (const z of zones) {
-    if (z.countries.length === 0) {
-      console.log(`\nZone "${z.zone.name}": no countries (rest of world?) — left unchanged.`);
+    const zoneSold = z.countries.filter((cc) => quotes[cc]);
+    if (zoneSold.length === 0) {
+      console.log(`\nZone "${z.zone.name}" (${z.countries.length} countries): none sold — left unchanged.`);
       continue;
     }
-    const merged = mergeZoneQuotes(Object.fromEntries(z.countries.map((cc) => [cc, quotes[cc]])));
+    const merged = mergeZoneQuotes(Object.fromEntries(zoneSold.map((cc) => [cc, quotes[cc]])));
     const methods = buildMethodDefinitions(merged, currency);
     plan.push({ ...z, merged, newMethods: methods });
 
-    console.log(`\nZone "${z.zone.name}" (${z.countries.join(', ')}) → "${methods[0].name}"`);
+    const unsold = z.countries.filter((cc) => !quotes[cc]);
+    console.log(`\nZone "${z.zone.name}" (sold: ${zoneSold.join(', ')}) → "${methods[0].name}"`);
+    if (unsold.length) console.log(`  Also in this zone, not sold (get the same tiers): ${unsold.join(', ')}`);
     if (merged.mixed) {
-      console.log('  NOTE: countries in this zone have different Printful rates; the highest is used.');
+      console.log('  NOTE: sold countries in this zone have different Printful rates; the highest is used.');
+    }
+    for (const cc of zoneSold) {
+      for (const d of rateDips(quotes[cc].rates)) {
+        console.log(`  NOTE: Printful ${cc} charges less for ${d.items} items (${d.amount.toFixed(2)}) than for ${d.items - 1} (${d.previous.toFixed(2)}).`);
+      }
     }
     const header = ['Items', 'Weight', `Now: ${APPAREL_PROFILE}`, ...others.map((o) => `Now: ${o.name}`), 'Proposed'];
-    for (const cc of z.countries) header.push(`Printful ${cc}`);
+    for (const cc of zoneSold) header.push(`Printful ${cc}`);
     const rows = [header];
     for (let n = 1; n <= MAX_ITEMS; n++) {
       const grams = n * ITEM_GRAMS;
       const otherCols = others.map((o) => {
-        const oz = o.zones.find((x) => x.countries.includes(z.countries[0]));
+        const oz = o.zones.find((x) => x.countries.includes(zoneSold[0]));
         return oz ? formatRate(currentRateFor(oz.methods, grams)) : '—';
       });
       rows.push([
@@ -351,7 +412,7 @@ async function main() {
         formatRate(currentRateFor(z.methods, grams)),
         ...otherCols,
         `${currency} ${methods[n - 1].rateDefinition.price.amount}`,
-        ...z.countries.map((cc) => quotes[cc].rates[n - 1].toFixed(2)),
+        ...zoneSold.map((cc) => quotes[cc].rates[n - 1].toFixed(2)),
       ]);
     }
     console.log(table(rows));
