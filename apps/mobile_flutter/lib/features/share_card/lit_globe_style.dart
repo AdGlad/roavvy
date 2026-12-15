@@ -33,8 +33,7 @@ const String kShareDisplayFont = 'ArchivoBlack';
 /// The Lit Globe card (M304): visited countries glow gold, new-this-scan
 /// countries glow green, with the big count and the headline stats.
 class LitGlobeStyle extends ShareCardStyle {
-  LitGlobeStyle(List<CountryPolygon> polygons)
-    : _byCode = _group(polygons);
+  LitGlobeStyle(List<CountryPolygon> polygons) : _byCode = _group(polygons);
 
   final Map<String, List<List<(double, double, double)>>> _byCode;
 
@@ -50,9 +49,9 @@ class LitGlobeStyle extends ShareCardStyle {
     final out = <String, List<List<(double, double, double)>>>{};
     for (final p in polygons) {
       if (p.vertices.length < 3 || p.isoCode == 'AQ') continue;
-      out
-          .putIfAbsent(p.isoCode, () => [])
-          .add([for (final v in p.vertices) GlobeProjection.unitVector(v.$1, v.$2)]);
+      out.putIfAbsent(p.isoCode, () => []).add([
+        for (final v in p.vertices) GlobeProjection.unitVector(v.$1, v.$2),
+      ]);
     }
     return out;
   }
@@ -109,7 +108,11 @@ class LitGlobeStyle extends ShareCardStyle {
         ..shader = ui.Gradient.radial(
           Offset(size.width / 2, l.globeCentre.dy - l.globeRadius * 0.2),
           size.height * 0.75,
-          const [ShareCardColors.nightLift, ShareCardColors.night, ShareCardColors.nightDeep],
+          const [
+            ShareCardColors.nightLift,
+            ShareCardColors.night,
+            ShareCardColors.nightDeep,
+          ],
           const [0.0, 0.5, 1.0],
         ),
     );
@@ -206,9 +209,10 @@ class LitGlobeStyle extends ShareCardStyle {
     canvas.clipPath(Path()..addOval(Offset.zero & globeSize));
 
     // When each country lights up: in first-visit order between t 0.08–0.68.
-    final order = data.firstVisitOrder.isEmpty
-        ? data.visitedCodes.toList()
-        : data.firstVisitOrder;
+    final order =
+        data.firstVisitOrder.isEmpty
+            ? data.visitedCodes.toList()
+            : data.firstVisitOrder;
     final lightAt = <String, double>{};
     for (var i = 0; i < order.length; i++) {
       lightAt[order[i]] =
@@ -230,12 +234,13 @@ class LitGlobeStyle extends ShareCardStyle {
       final visited = data.visitedCodes.contains(code);
       final level = visited ? litFor(code) : 0.0;
       final bucket = (level * 4).ceil();
-      final target = bucket == 0
-          ? unvisited
-          : (data.newCodes.contains(code) ? litNew : lit).putIfAbsent(
-              bucket,
-              Path.new,
-            );
+      final target =
+          bucket == 0
+              ? unvisited
+              : (data.newCodes.contains(code) ? litNew : lit).putIfAbsent(
+                bucket,
+                Path.new,
+              );
       var minX = double.infinity, minY = double.infinity;
       var maxX = -double.infinity, maxY = -double.infinity;
       var any = false;
@@ -269,7 +274,9 @@ class LitGlobeStyle extends ShareCardStyle {
         if (extent < r * 0.03) {
           dots.add((
             Offset((minX + maxX) / 2, (minY + maxY) / 2),
-            data.newCodes.contains(code) ? ShareCardColors.fresh : ShareCardColors.gold,
+            data.newCodes.contains(code)
+                ? ShareCardColors.fresh
+                : ShareCardColors.gold,
             bucket / 4,
           ));
         }
@@ -286,7 +293,9 @@ class LitGlobeStyle extends ShareCardStyle {
       if (level <= 0) continue;
       dots.add((
         p,
-        data.newCodes.contains(code) ? ShareCardColors.fresh : ShareCardColors.gold,
+        data.newCodes.contains(code)
+            ? ShareCardColors.fresh
+            : ShareCardColors.gold,
         level,
       ));
     }
@@ -358,8 +367,13 @@ class LitGlobeStyle extends ShareCardStyle {
     final rnd = math.Random(7);
     final p = Paint();
     for (var i = 0; i < 90; i++) {
-      final o = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
-      p.color = ShareCardColors.white.withValues(alpha: 0.08 + rnd.nextDouble() * 0.25);
+      final o = Offset(
+        rnd.nextDouble() * size.width,
+        rnd.nextDouble() * size.height,
+      );
+      p.color = ShareCardColors.white.withValues(
+        alpha: 0.08 + rnd.nextDouble() * 0.25,
+      );
       canvas.drawCircle(o, 0.8 + rnd.nextDouble() * 1.8, p);
     }
   }
@@ -370,7 +384,8 @@ class LitGlobeStyle extends ShareCardStyle {
 
   void _paintTopLine(Canvas canvas, ShareCardData data, _Layout l, Size size) {
     final name = data.displayName?.trim();
-    final who = (name == null || name.isEmpty) ? 'MY WORLD' : name.toUpperCase();
+    final who =
+        (name == null || name.isEmpty) ? 'MY WORLD' : name.toUpperCase();
     final years = data.yearsLabel;
     _text(
       canvas,
@@ -406,7 +421,8 @@ class LitGlobeStyle extends ShareCardStyle {
     double t,
   ) {
     final count = data.countryCount;
-    final shown = t >= 1 ? count : (count * _ease(_phase(t, 0.1, 0.75))).round();
+    final shown =
+        t >= 1 ? count : (count * _ease(_phase(t, 0.1, 0.75))).round();
     final heroStyle = TextStyle(
       fontFamily: kShareDisplayFont,
       color: ShareCardColors.gold,
@@ -414,7 +430,12 @@ class LitGlobeStyle extends ShareCardStyle {
       height: 1.0,
       letterSpacing: -l.heroSize * 0.03,
     );
-    final hero = _text(canvas, '$shown', Offset(_margin - 6, l.heroTop), heroStyle);
+    final hero = _text(
+      canvas,
+      '$shown',
+      Offset(_margin - 6, l.heroTop),
+      heroStyle,
+    );
 
     final reveal = t >= 1 ? 1.0 : _phase(t, 0.7, 0.85);
     if (reveal <= 0) return;
@@ -489,14 +510,16 @@ class LitGlobeStyle extends ShareCardStyle {
 
     // Stats strip.
     final tiles = <(String, String)>[
-      if (data.tripCount > 0) ('${data.tripCount}', data.tripCount == 1 ? 'trip' : 'trips'),
+      if (data.tripCount > 0)
+        ('${data.tripCount}', data.tripCount == 1 ? 'trip' : 'trips'),
       if (data.mostVisitedName != null)
         ('${data.mostVisitedName} ×${data.mostVisitedTrips}', 'most visited'),
       if (data.firstYear != null) ('${data.firstYear}', 'travelling since'),
     ];
     if (tiles.isEmpty) return;
     const gap = 16.0;
-    final tileW = (size.width - _margin * 2 - gap * (tiles.length - 1)) / tiles.length;
+    final tileW =
+        (size.width - _margin * 2 - gap * (tiles.length - 1)) / tiles.length;
     for (var i = 0; i < tiles.length; i++) {
       final left = _margin + i * (tileW + gap);
       canvas.drawRRect(

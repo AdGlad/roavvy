@@ -27,7 +27,8 @@ Future<void> _shareWithSheet(String path, String text, Rect? origin) =>
     );
 
 /// The share text that travels with the image.
-const String kShareCardText = 'My travels so far, mapped by Roavvy · roavvy.com';
+const String kShareCardText =
+    'My travels so far, mapped by Roavvy · roavvy.com';
 
 /// The styles offered, in swipe order (M304; M306 adds two more).
 final shareCardStylesProvider = Provider<List<ShareCardStyle>>((ref) {
@@ -192,7 +193,11 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
 
   ui.Image? _preview(ShareCardStyle style, ShareCardData data) {
     final key = '${style.id}/${_format.name}/$_showLevel/$_showName';
-    return _previews[key] ??= ShareCardRenderer.renderImage(style, data, _format);
+    return _previews[key] ??= ShareCardRenderer.renderImage(
+      style,
+      data,
+      _format,
+    );
   }
 
   Future<void> _share(ShareCardStyle style, ShareCardData data) async {
@@ -258,7 +263,9 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(16),
                                 child: RawImage(
-                                  key: Key('share-card-preview-${styles[i].id}'),
+                                  key: Key(
+                                    'share-card-preview-${styles[i].id}',
+                                  ),
                                   image: _preview(styles[i], data),
                                   fit: BoxFit.cover,
                                 ),

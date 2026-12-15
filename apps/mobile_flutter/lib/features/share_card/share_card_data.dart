@@ -115,9 +115,8 @@ class ShareCardData {
     String? levelLabel,
     String? displayName,
   }) {
-    final visited = <String>{
-      ...(codes ?? visits.map((v) => v.countryCode)),
-    }..remove('');
+    final visited = <String>{...(codes ?? visits.map((v) => v.countryCode))}
+      ..remove('');
     final fresh = {...newCodes}.intersection(visited);
 
     final continents = <String>{

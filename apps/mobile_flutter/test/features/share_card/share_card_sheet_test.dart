@@ -83,11 +83,16 @@ void main() {
           ),
         ),
       );
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pump();
 
       expect(find.text('Share your travels'), findsOneWidget);
-      expect(find.byKey(const Key('share-card-preview-lit_globe')), findsOneWidget);
+      expect(
+        find.byKey(const Key('share-card-preview-lit_globe')),
+        findsOneWidget,
+      );
       // Level on by default; no name toggle without a name.
       final level = tester.widget<SwitchListTile>(
         find.byKey(const Key('share-card-show-level')),

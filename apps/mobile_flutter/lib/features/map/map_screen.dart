@@ -590,26 +590,27 @@ class MapScreen extends ConsumerWidget {
                       showShareCardSheet(
                         context,
                         onShared: () {
-                      ref
-                          .read(rovyMessageProvider.notifier)
-                          .state = const RovyMessage(
-                        text: 'Love it! Thanks for sharing your adventures!',
-                        trigger: RovyTrigger.postShare,
-                        emoji: '🙌',
-                      );
-                      final now = DateTime.now().toUtc();
-                      unawaited(
-                        ref
-                            .read(xpNotifierProvider.notifier)
-                            .award(
-                              XpEvent(
-                                id: '${now.microsecondsSinceEpoch}-share',
-                                reason: XpReason.share,
-                                amount: 30,
-                                awardedAt: now,
-                              ),
-                            ),
-                      );
+                          ref
+                              .read(rovyMessageProvider.notifier)
+                              .state = const RovyMessage(
+                            text:
+                                'Love it! Thanks for sharing your adventures!',
+                            trigger: RovyTrigger.postShare,
+                            emoji: '🙌',
+                          );
+                          final now = DateTime.now().toUtc();
+                          unawaited(
+                            ref
+                                .read(xpNotifierProvider.notifier)
+                                .award(
+                                  XpEvent(
+                                    id: '${now.microsecondsSinceEpoch}-share',
+                                    reason: XpReason.share,
+                                    amount: 30,
+                                    awardedAt: now,
+                                  ),
+                                ),
+                          );
                         },
                       );
                     } else if (action == _MapMenuAction.createCard) {

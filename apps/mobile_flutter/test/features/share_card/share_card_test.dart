@@ -10,13 +10,16 @@ import 'package:mobile_flutter/features/share_card/share_card_renderer.dart';
 import 'package:mobile_flutter/features/share_card/share_card_style.dart';
 import 'package:shared_models/shared_models.dart';
 
-EffectiveVisitedCountry _visit(String code, {DateTime? first, DateTime? last}) =>
-    EffectiveVisitedCountry(
-      countryCode: code,
-      hasPhotoEvidence: first != null,
-      firstSeen: first,
-      lastSeen: last ?? first,
-    );
+EffectiveVisitedCountry _visit(
+  String code, {
+  DateTime? first,
+  DateTime? last,
+}) => EffectiveVisitedCountry(
+  countryCode: code,
+  hasPhotoEvidence: first != null,
+  firstSeen: first,
+  lastSeen: last ?? first,
+);
 
 TripRecord _trip(String code, int year, {int month = 3}) => TripRecord(
   id: '$code-$year-$month',
@@ -57,7 +60,11 @@ void main() {
       final d = ShareCardData.build(
         visits: [
           _visit('FR', first: DateTime.utc(2014, 6, 1)),
-          _visit('JP', first: DateTime.utc(2016, 4, 1), last: DateTime.utc(2026, 1, 5)),
+          _visit(
+            'JP',
+            first: DateTime.utc(2016, 4, 1),
+            last: DateTime.utc(2026, 1, 5),
+          ),
           _visit('PE', first: DateTime.utc(2026, 2, 1)),
           _visit('AU'),
         ],
@@ -83,7 +90,11 @@ void main() {
 
     test('codes override the visit list; % caps at 100', () {
       final many = [for (var i = 0; i < 230; i++) 'C$i'];
-      final d = ShareCardData.build(visits: const [], trips: const [], codes: many);
+      final d = ShareCardData.build(
+        visits: const [],
+        trips: const [],
+        codes: many,
+      );
       expect(d.countryCount, 230);
       expect(d.worldPercent, 100);
       expect(d.worldPercentLabel, '100%');
@@ -114,7 +125,23 @@ void main() {
 
     final data = ShareCardData.build(
       visits: [
-        for (final c in ['FR', 'IT', 'ES', 'GB', 'JP', 'TH', 'VN', 'AU', 'NZ', 'US', 'CA', 'MX', 'PE', 'SG', 'MT'])
+        for (final c in [
+          'FR',
+          'IT',
+          'ES',
+          'GB',
+          'JP',
+          'TH',
+          'VN',
+          'AU',
+          'NZ',
+          'US',
+          'CA',
+          'MX',
+          'PE',
+          'SG',
+          'MT',
+        ])
           _visit(c, first: DateTime.utc(2014 + c.codeUnitAt(0) % 12, 3, 1)),
       ],
       trips: [
@@ -133,7 +160,9 @@ void main() {
           () => ShareCardRenderer.renderPng(style, data, format),
         );
         expect(png, isNotNull);
-        final codec = await tester.runAsync(() => ui.instantiateImageCodec(png!));
+        final codec = await tester.runAsync(
+          () => ui.instantiateImageCodec(png!),
+        );
         final frame = await tester.runAsync(() => codec!.getNextFrame());
         expect(frame!.image.width, format.width);
         expect(frame.image.height, format.height);
