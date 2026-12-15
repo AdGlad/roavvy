@@ -3,6 +3,13 @@
 Part of [M295–M301](m295-m301-plan.md). ADR-192. Area: `apps/functions/src/pricing/`,
 `scripts/shopify/`.
 
+**Status: built (2026-12-15), PR pending review.** `pricing.json`, `pricing.ts`
+(+ `src/__tests__/pricing.test.ts`), `scripts/pricing/check-margins.mjs` and
+`pricingRules.mjs` (+ node tests). Live check passes. Notes: margins are rounded
+down to the cent (the plan's table rounds, so a few cells read 1¢ lower);
+Heather Grey tees are in Printful's cheaper tier (A$14.75 / A$17.75), so the
+colour-tier check fails only on a colour that turns *dearer*, and notes cheaper ones.
+
 ## Goal
 One file says what every option costs the buyer. A check proves each price
 covers Printful's live cost with the agreed margin.
