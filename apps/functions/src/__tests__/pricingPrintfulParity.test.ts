@@ -41,6 +41,8 @@ const FILES: Record<string, PrintFiles> = {
 async function printfulBody(configs: Record<string, OrderConfig>, lineVariant: number) {
   const bodies: Array<Record<string, unknown>> = [];
   const deps: OrderPipelineDeps = {
+    // M219: the v1 payload is the one this parity test pins.
+    printfulApi: 'v1',
     markFreeVariantGid: null,
     findConfig: async (id) => (configs[id] ? ({ uid: 'u1', config: configs[id] } as FoundConfig) : null),
     sessionExists: async () => true,

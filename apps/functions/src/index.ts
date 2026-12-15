@@ -19,6 +19,8 @@ import {
   isProdEnvironment,
   printfulApiKey as printfulApiKeySecret,
   printfulOrderUrl,
+  printfulOrdersApi,
+  printfulShouldConfirm,
   roavvyLogoUrl,
   printfulWebhookToken,
   shopifyClientId,
@@ -58,6 +60,7 @@ import {
   VariantMap,
 } from './pricedVariant';
 import { cancelShopifySyncDuplicate } from './printfulOrder';
+import { submitPrintfulOrderV2 } from './printfulV2';
 import { sanitizeTeeDesign } from './teeDesign';
 import { QuoteDeps, ShippingQuote, shippabilityError, shippingQuote } from './shippingQuote';
 import { storefrontHeaders } from './storefrontHeaders';
@@ -1342,11 +1345,24 @@ export const shopifyOrderCreated = onRequest(
         labelType: (v) => GARMENT_PLACEMENTS[garmentOf(canonicalVariantGid(v))].label,
         printfulApiKey,
         logoUrl: roavvyLogoUrl.value(),
-        submitPrintfulOrder: async (isTest, body) => {
+        // M219: v1 unless PRINTFUL_ORDERS_V2 is on for this project.
+        printfulApi: printfulOrdersApi(),
+        submitPrintfulOrder: async (isTest, body, api) => {
+          if (api === 'v2') {
+            // Printful v2 Orders API (M219): always created as a draft, then
+            // confirmed only where v1 would confirm (printfulShouldConfirm).
+            // The M215 probe showed v2 keeps every placement; the 2026-06-24
+            // "v2 discards placements" note was the order read back before
+            // Printful had processed it (placements fill in a few seconds later).
+            const confirm = printfulShouldConfirm(isTest);
+            console.log(`[shopifyOrderCreated] Printful v2 order (confirm=${confirm}, isTest=${isTest})`);
+            return submitPrintfulOrderV2(fetch, printfulApiKey, body, confirm, {
+              log: (m) => console.log(m),
+            });
+          }
           // Printful v1 Orders API — uses `files` array inside items.
-          // The v2 API silently discards `placements` in order creation
-          // (confirmed 2026-06-24). Test orders, and every order outside prod,
-          // are unconfirmed drafts so print files can be reviewed (M229).
+          // Test orders, and every order outside prod, are unconfirmed
+          // drafts so print files can be reviewed (M229).
           const orderUrl = printfulOrderUrl(isTest);
           console.log(`[shopifyOrderCreated] Printful order URL: ${orderUrl} (isTest=${isTest})`);
           const r = await fetch(orderUrl, {

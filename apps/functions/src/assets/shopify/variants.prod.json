@@ -1,0 +1,461 @@
+{
+  "_about": "M296/M297 (ADR-192): the priced Shopify variant per garment, colour, size and printed sides. Written by scripts/shopify/apply-pricing.mjs; read by apps/functions/src/pricedVariant.ts. Do not edit by hand.",
+  "store": "z8utts-zq.myshopify.com",
+  "generatedAt": "2026-12-15T11:24:55.666Z",
+  "garments": {
+    "tee": {
+      "Black": {
+        "S": {
+          "both": "gid://shopify/ProductVariant/47577103466683",
+          "one": "gid://shopify/ProductVariant/68782192591035"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/47577103499451",
+          "one": "gid://shopify/ProductVariant/68782192623803"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/47577103532219",
+          "one": "gid://shopify/ProductVariant/68782192656571"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/47577103564987",
+          "one": "gid://shopify/ProductVariant/68782192689339"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/47577103597755",
+          "one": "gid://shopify/ProductVariant/68782192722107"
+        }
+      },
+      "White": {
+        "S": {
+          "both": "gid://shopify/ProductVariant/47577103630523",
+          "one": "gid://shopify/ProductVariant/68782192754875"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/47577103663291",
+          "one": "gid://shopify/ProductVariant/68782192787643"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/47577103696059",
+          "one": "gid://shopify/ProductVariant/68782192820411"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/47577103728827",
+          "one": "gid://shopify/ProductVariant/68782192853179"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/47577103761595",
+          "one": "gid://shopify/ProductVariant/68782192885947"
+        }
+      },
+      "Navy": {
+        "S": {
+          "both": "gid://shopify/ProductVariant/47577103794363",
+          "one": "gid://shopify/ProductVariant/68782192918715"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/47577103827131",
+          "one": "gid://shopify/ProductVariant/68782192951483"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/47577103859899",
+          "one": "gid://shopify/ProductVariant/68782192984251"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/47577103892667",
+          "one": "gid://shopify/ProductVariant/68782193017019"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/47577103925435",
+          "one": "gid://shopify/ProductVariant/68782193049787"
+        }
+      },
+      "Heather Grey": {
+        "S": {
+          "both": "gid://shopify/ProductVariant/47577103958203",
+          "one": "gid://shopify/ProductVariant/68782193082555"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/47577103990971",
+          "one": "gid://shopify/ProductVariant/68782193115323"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/47577104023739",
+          "one": "gid://shopify/ProductVariant/68782193148091"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/47577104056507",
+          "one": "gid://shopify/ProductVariant/68782193180859"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/47577104089275",
+          "one": "gid://shopify/ProductVariant/68782193213627"
+        }
+      },
+      "Red": {
+        "S": {
+          "both": "gid://shopify/ProductVariant/47577104122043",
+          "one": "gid://shopify/ProductVariant/68782193246395"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/47577104154811",
+          "one": "gid://shopify/ProductVariant/68782193279163"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/47577104187579",
+          "one": "gid://shopify/ProductVariant/68782193311931"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/47577104220347",
+          "one": "gid://shopify/ProductVariant/68782193344699"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/47577104253115",
+          "one": "gid://shopify/ProductVariant/68782193377467"
+        }
+      }
+    },
+    "tank": {
+      "Black": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68586358309051",
+          "one": "gid://shopify/ProductVariant/68782195114171"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68586358341819",
+          "one": "gid://shopify/ProductVariant/68782195146939"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68586358374587",
+          "one": "gid://shopify/ProductVariant/68782195179707"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68586358407355",
+          "one": "gid://shopify/ProductVariant/68782195212475"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68586358440123",
+          "one": "gid://shopify/ProductVariant/68782195245243"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68586358472891",
+          "one": "gid://shopify/ProductVariant/68782195278011"
+        }
+      },
+      "White": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68586358505659",
+          "one": "gid://shopify/ProductVariant/68782195310779"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68586358538427",
+          "one": "gid://shopify/ProductVariant/68782195343547"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68586358571195",
+          "one": "gid://shopify/ProductVariant/68782195376315"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68586358603963",
+          "one": "gid://shopify/ProductVariant/68782195409083"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68586358636731",
+          "one": "gid://shopify/ProductVariant/68782195441851"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68586358669499",
+          "one": "gid://shopify/ProductVariant/68782195474619"
+        }
+      },
+      "Heather Gray": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68586358702267",
+          "one": "gid://shopify/ProductVariant/68782195507387"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68586358735035",
+          "one": "gid://shopify/ProductVariant/68782195540155"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68586358767803",
+          "one": "gid://shopify/ProductVariant/68782195572923"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68586358800571",
+          "one": "gid://shopify/ProductVariant/68782195605691"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68586358833339",
+          "one": "gid://shopify/ProductVariant/68782195638459"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68586358866107",
+          "one": "gid://shopify/ProductVariant/68782195671227"
+        }
+      },
+      "Hot Pink": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68586358898875",
+          "one": "gid://shopify/ProductVariant/68782195703995"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68586358931643",
+          "one": "gid://shopify/ProductVariant/68782195736763"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68586358964411",
+          "one": "gid://shopify/ProductVariant/68782195769531"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68586358997179",
+          "one": "gid://shopify/ProductVariant/68782195802299"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68586359029947",
+          "one": "gid://shopify/ProductVariant/68782195835067"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68586359062715",
+          "one": "gid://shopify/ProductVariant/68782195867835"
+        }
+      },
+      "Tahiti Blue": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68586359095483",
+          "one": "gid://shopify/ProductVariant/68782195900603"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68586359128251",
+          "one": "gid://shopify/ProductVariant/68782195933371"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68586359161019",
+          "one": "gid://shopify/ProductVariant/68782195966139"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68586359193787",
+          "one": "gid://shopify/ProductVariant/68782195998907"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68586359226555",
+          "one": "gid://shopify/ProductVariant/68782196031675"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68586359259323",
+          "one": "gid://shopify/ProductVariant/68782196064443"
+        }
+      },
+      "Cancun": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68586359292091",
+          "one": "gid://shopify/ProductVariant/68782196097211"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68586359324859",
+          "one": "gid://shopify/ProductVariant/68782196129979"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68586359357627",
+          "one": "gid://shopify/ProductVariant/68782196162747"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68586359390395",
+          "one": "gid://shopify/ProductVariant/68782196195515"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68586359423163",
+          "one": "gid://shopify/ProductVariant/68782196228283"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68586359455931",
+          "one": "gid://shopify/ProductVariant/68782196261051"
+        }
+      },
+      "Light Orange": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68586359488699",
+          "one": "gid://shopify/ProductVariant/68782196293819"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68586359521467",
+          "one": "gid://shopify/ProductVariant/68782196326587"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68586359554235",
+          "one": "gid://shopify/ProductVariant/68782196359355"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68586359587003",
+          "one": "gid://shopify/ProductVariant/68782196392123"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68586359619771",
+          "one": "gid://shopify/ProductVariant/68782196424891"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68586359652539",
+          "one": "gid://shopify/ProductVariant/68782196457659"
+        }
+      }
+    },
+    "rib": {
+      "Black": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68607122374843",
+          "one": "gid://shopify/ProductVariant/68782200783035"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68607122407611",
+          "one": "gid://shopify/ProductVariant/68782200815803"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68607122440379",
+          "one": "gid://shopify/ProductVariant/68782200848571"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68607122473147",
+          "one": "gid://shopify/ProductVariant/68782200881339"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68607122505915",
+          "one": "gid://shopify/ProductVariant/68782200914107"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68607122538683",
+          "one": "gid://shopify/ProductVariant/68782200946875"
+        }
+      },
+      "White": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68607122571451",
+          "one": "gid://shopify/ProductVariant/68782200979643"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68607122604219",
+          "one": "gid://shopify/ProductVariant/68782201012411"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68607122636987",
+          "one": "gid://shopify/ProductVariant/68782201045179"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68607122669755",
+          "one": "gid://shopify/ProductVariant/68782201077947"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68607122702523",
+          "one": "gid://shopify/ProductVariant/68782201110715"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68607122735291",
+          "one": "gid://shopify/ProductVariant/68782201143483"
+        }
+      },
+      "Navy": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68607122768059",
+          "one": "gid://shopify/ProductVariant/68782201176251"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68607122800827",
+          "one": "gid://shopify/ProductVariant/68782201209019"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68607122833595",
+          "one": "gid://shopify/ProductVariant/68782201241787"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68607122866363",
+          "one": "gid://shopify/ProductVariant/68782201274555"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68607122899131",
+          "one": "gid://shopify/ProductVariant/68782201307323"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68607122931899",
+          "one": "gid://shopify/ProductVariant/68782201340091"
+        }
+      },
+      "Baby Blue": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68607122964667",
+          "one": "gid://shopify/ProductVariant/68782201372859"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68607122997435",
+          "one": "gid://shopify/ProductVariant/68782201405627"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68607123030203",
+          "one": "gid://shopify/ProductVariant/68782201438395"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68607123062971",
+          "one": "gid://shopify/ProductVariant/68782201471163"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68607123095739",
+          "one": "gid://shopify/ProductVariant/68782201503931"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68607123128507",
+          "one": "gid://shopify/ProductVariant/68782201536699"
+        }
+      },
+      "Pink": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68607123161275",
+          "one": "gid://shopify/ProductVariant/68782201569467"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68607123194043",
+          "one": "gid://shopify/ProductVariant/68782201602235"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68607123226811",
+          "one": "gid://shopify/ProductVariant/68782201635003"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68607123259579",
+          "one": "gid://shopify/ProductVariant/68782201667771"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68607123292347",
+          "one": "gid://shopify/ProductVariant/68782201700539"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68607123325115",
+          "one": "gid://shopify/ProductVariant/68782201733307"
+        }
+      },
+      "Athletic Heather": {
+        "XS": {
+          "both": "gid://shopify/ProductVariant/68607123357883",
+          "one": "gid://shopify/ProductVariant/68782201766075"
+        },
+        "S": {
+          "both": "gid://shopify/ProductVariant/68607123390651",
+          "one": "gid://shopify/ProductVariant/68782201798843"
+        },
+        "M": {
+          "both": "gid://shopify/ProductVariant/68607123423419",
+          "one": "gid://shopify/ProductVariant/68782201831611"
+        },
+        "L": {
+          "both": "gid://shopify/ProductVariant/68607123456187",
+          "one": "gid://shopify/ProductVariant/68782201864379"
+        },
+        "XL": {
+          "both": "gid://shopify/ProductVariant/68607123488955",
+          "one": "gid://shopify/ProductVariant/68782201897147"
+        },
+        "2XL": {
+          "both": "gid://shopify/ProductVariant/68607123521723",
+          "one": "gid://shopify/ProductVariant/68782201929915"
+        }
+      }
+    }
+  }
+}

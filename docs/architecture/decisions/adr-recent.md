@@ -1956,6 +1956,26 @@ The Printful integration is split:
 - Two-placement pricing needs a Shopify catalog change.
 - The garment choice (Gildan 64000 vs Bella+Canvas 3001) is open until M215.
 
+**Update 2026-12-15 (M215 probe → GO for v2 orders; M219 built):**
+- The dev draft-order probe (`scripts/printful/v2-probe.mjs`, matrix in
+  `docs/dev/printful-compatibility.md`) shows v2 keeps every placement and
+  file, for tee (64000), tank (857) and micro-rib (780), front+back,
+  front+mark label, mark-free and multi-item, at the same cost as v1 where v1
+  accepts the order. The 2026-06-24 "v2 discards placements" result was a
+  read made before Printful had processed the order (v2 is asynchronous).
+- v1 **refuses** `label_inside` on both the tee and the tank ("Unsupported
+  file type"); v2 accepts it (tee front + label_inside A$20.84). So every
+  one-side tank order fails on v1 today; v2 fixes that.
+- Decision 4 is a **go**: M219 adds v2 order creation behind the server flag
+  `PRINTFUL_ORDERS_V2` (default off; v1 stays the default and the fallback).
+  The v2 body is built from the same file list as v1 (same files, same
+  placements, same label rule); v2 orders are always created as drafts and
+  confirmed (`POST /v2/orders/{id}/confirmation`) only where v1 would
+  confirm. Dev runs v2; prod stays on v1 until the owner turns it on.
+- The price rule for two placements is unchanged by the API choice: Printful
+  charges the same on v1 and v2 (tee back +A$8.85).
+- Still open: the garment choice (the probe used the current Gildan 64000).
+
 ## ADR-187 — Dev and prod environments with approved promotion
 
 **Status:** Proposed (2026-11-29, M227–M233)
