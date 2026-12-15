@@ -1,0 +1,27 @@
+{
+  "_about": "M295 / ADR-192: what the buyer pays (AUD, before shipping). The single source for apply-pricing.mjs (Shopify variant prices), check-margins.mjs (live Printful margin check) and the functions. Prices are written out so a price changes only by a reviewed commit. Rule: minimum = tidyUp(max((cost x gst + cardFee.fixed + floorMargin) / (1 - cardFee.percent), (cost x gst + cardFee.fixed) / (1 - cardFee.percent - floorPercent))), tidy = ...4.99 / ...9.99. Cost = Printful's AUD price for the garment, size and print areas, plus the label the Roavvy mark needs on a one-side design.",
+  "decisions": [
+    "2026-12-15 owner: margin-based minimum (A$15 and 30% after GST and card fees), rounded up to the next tidy price, simple ladder above it (+A$10 second side, +A$5 2XL, +A$5 no mark).",
+    "One side is one price, front or back; the mark's label doesn't count as a side.",
+    "Micro-rib sits A$10 above the tee (Printful charges A$6.65 more for the garment).",
+    "Removing the Roavvy mark stays +A$5 (markFree).",
+    "Phase-1 exception: the one-side tee keeps its A$5 outside-label mark and earns about A$13.39 at A$39.99 until M302 moves the mark to the inside label.",
+    "No 3XL for now."
+  ],
+  "version": 1,
+  "currency": "AUD",
+  "rule": {
+    "gst": 1.10,
+    "tidy": [4.99, 9.99],
+    "floorMargin": 15.00,
+    "floorPercent": 0.30,
+    "exceptions": { "tee.one": "13.00 until M302" },
+    "cardFee": { "percent": 0.029, "fixed": 0.30 }
+  },
+  "markFree": "5.00",
+  "garments": {
+    "tee":  { "printful": 12,  "sizes": { "S-XL":  { "one": "39.99", "both": "49.99" }, "2XL": { "one": "44.99", "both": "54.99" } } },
+    "tank": { "printful": 857, "sizes": { "XS-XL": { "one": "39.99", "both": "49.99" }, "2XL": { "one": "44.99", "both": "54.99" } } },
+    "rib":  { "printful": 780, "sizes": { "XS-XL": { "one": "49.99", "both": "59.99" }, "2XL": { "one": "54.99", "both": "64.99" } } }
+  }
+}

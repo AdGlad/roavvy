@@ -15,6 +15,7 @@
 
 import { buildCartLines, CartLine, CartLineError } from './cartLines';
 import type { Garment } from './garments';
+import { Sides, sidesOf } from './pricing/pricing';
 import type { ShippingQuote } from './shippingQuote';
 
 // ── Limits (ADR-190) ──────────────────────────────────────────────────────────
@@ -248,6 +249,11 @@ export type CartCheckoutDeps = {
   garmentOf(variantId: string): Garment;
   /** The variant GID in this environment's store, or null when it has none. */
   storeVariantGid(variantId: string): string | null;
+  /**
+   * M297: the priced variant for a design printing [sides] (falling back to
+   * the existing variant itself). When absent, storeVariantGid is used.
+   */
+  pricedVariantGid?(variantId: string, sides: Sides): string | null;
   markFreeGid: string | null;
   /** Runs Shopify's cartCreate; throws CheckoutError on a refusal. */
   createCart(variables: {
@@ -313,7 +319,12 @@ export async function runCartCheckout(
   }
 
   const designs: LineDesign[] = items.map((item, i) => {
-    const gid = deps.storeVariantGid(ready[i].variantId as string);
+    // M297: the variant priced for what the design prints, from its stored
+    // print files (never from the request).
+    const variantId = ready[i].variantId as string;
+    const gid = deps.pricedVariantGid
+      ? deps.pricedVariantGid(variantId, sidesOf(ready[i]))
+      : deps.storeVariantGid(variantId);
     if (!gid) {
       throw new CheckoutError('failed-precondition', 'This product is not available in this environment.');
     }

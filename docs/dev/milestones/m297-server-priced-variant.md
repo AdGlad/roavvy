@@ -4,6 +4,14 @@ Part of [M295–M301](m295-m301-plan.md). ADR-192. Area: `apps/functions/src/`
 (`garments.ts`, `cartCheckout.ts`, `index.ts` `createMerchCart` /
 `getMerchPrices`, new `pricedVariant.ts`).
 
+**Status: built and deployed to dev (createCartCheckout, createMerchCart,
+getMerchPrices), 2026-12-15; PR pending review.** Change from the design above,
+agreed for rollout safety: where the env has no `variants.<env>.json` (prod until
+M296 is applied there) or the map lacks a combination (logged), the cart uses the
+existing variant, exactly as before; only a design with no variant at all is
+refused. `getMerchPrices` adds top-level `currency`, `garments` and `markFree`
+(no `tshirtFromPrice`; the app formats it in M298).
+
 ## Goal
 Every checkout charges the schedule price for what is actually printed,
 whatever app version made the design.

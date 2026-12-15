@@ -80,6 +80,15 @@ jest.mock('../env', () => {
   };
 });
 
+// M297: a controlled variants map (the cache in index.ts keeps this object;
+// tests change its garments). Empty = no priced variant: the app's variant
+// is used, as before M297.
+const mockVariantMap: { garments: Record<string, unknown> } = { garments: {} };
+jest.mock('../pricedVariant', () => {
+  const actual = jest.requireActual('../pricedVariant');
+  return { ...actual, loadVariantMap: () => mockVariantMap };
+});
+
 const mockFetch = jest.fn();
 global.fetch = mockFetch as unknown as typeof fetch;
 
@@ -156,6 +165,7 @@ const call = (req: unknown) => (createMerchCart as any)(req);
 
 beforeEach(() => {
   mockWrites.length = 0;
+  mockVariantMap.garments = {};
   stubNetwork();
 });
 
@@ -235,5 +245,82 @@ describe('createMerchCart with prepareOnly (M274)', () => {
     const res = await call(request({ prepareOnly: true }));
     expect(res.totalPrice).toBeNull();
     expect(res.checkoutUrl).toBeNull();
+  });
+});
+
+// ── M297: the priced variant, from the stored print files ────────────────────
+
+describe('createMerchCart charges for what the design prints (M297)', () => {
+  const ONE = 'gid://shopify/ProductVariant/ONE-SIDE';
+  const BOTH = 'gid://shopify/ProductVariant/FRONT-AND-BACK';
+
+  beforeEach(() => {
+    // VARIANT is a prod tee GID (Black / S).
+    mockVariantMap.garments = { tee: { Black: { S: { one: ONE, both: BOTH } } } };
+    mockFetch.mockImplementation(async (url: string, init: { body?: string }) => {
+      const body = init?.body ? JSON.parse(init.body) : {};
+      requests.push({ url, body });
+      if (url.includes('myshopify.com')) {
+        if (String(body.query).includes('cartCreate')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: { cartCreate: { cart: { id: 'c', checkoutUrl: 'https://co', cost: { totalAmount: { amount: '1', currencyCode: 'AUD' } } }, userErrors: [] } },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              nodes: [
+                { id: ONE, price: { amount: '39.99', currencyCode: 'AUD' } },
+                { id: BOTH, price: { amount: '49.99', currencyCode: 'AUD' } },
+                { id: VARIANT, price: { amount: '29.99', currencyCode: 'AUD' } },
+                { id: 'gid://shopify/ProductVariant/ADDON', price: { amount: '5.00', currencyCode: 'AUD' } },
+              ],
+            },
+          }),
+        };
+      }
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ id: 777 }] }) };
+    });
+  });
+
+  const cartLines = () => requests.find((r) => String(r.body.query).includes('cartCreate'))!.body.variables as {
+    lines: Array<{ merchandiseId: string; quantity: number }>;
+  };
+
+  it('legacy (1.1.x): a front-only design goes in the cart as the One side variant', async () => {
+    await call(request({ markFree: false }));
+    expect(cartLines().lines).toEqual([{ merchandiseId: ONE, quantity: 1 }]);
+  });
+
+  it('legacy: front and back print files → the Front & back variant, with the add-on', async () => {
+    await call(request({ backPrintStoragePath: 'back_print_files/cfg-1.png' }));
+    expect(cartLines().lines).toEqual([
+      { merchandiseId: BOTH, quantity: 1 },
+      { merchandiseId: 'gid://shopify/ProductVariant/ADDON', quantity: 1 },
+    ]);
+  });
+
+  it('a label file never counts as a side', async () => {
+    await call(request({ markFree: false, labelOutsideStoragePath: 'label_files/cfg-1.png' }));
+    expect(cartLines().lines).toEqual([{ merchandiseId: ONE, quantity: 1 }]);
+  });
+
+  it('prepareOnly: the total is the priced variant × quantity, plus mark-free', async () => {
+    const one = await call(request({ prepareOnly: true, quantity: 2, markFree: false }));
+    expect(one.totalPrice).toEqual({ amount: '79.98', currencyCode: 'AUD' });
+    const both = await call(request({ prepareOnly: true, quantity: 1, backPrintStoragePath: 'back_print_files/cfg-1.png' }));
+    expect(both.totalPrice).toEqual({ amount: '54.99', currencyCode: 'AUD' });
+  });
+
+  it('a combination the map lacks falls back to the app\'s variant (as before)', async () => {
+    mockVariantMap.garments = { tee: {} };
+    await call(request({ markFree: false }));
+    expect(cartLines().lines).toEqual([{ merchandiseId: VARIANT, quantity: 1 }]);
   });
 });

@@ -3,6 +3,14 @@
 Part of [M295–M301](m295-m301-plan.md). ADR-192. Area: `scripts/shopify/apply-pricing.mjs`,
 the Shopify dev and prod stores.
 
+**Status: dev applied (2026-12-15): tee 50, tank 84, rib 72 variants, all priced;
+Storefront carts verified for every garment × (M/XS, 2XL) × sides; re-run is a
+no-op; `variants.dev.json` committed. The 103 new variants were moved into
+"Roavvy apparel" by the script. Prod: dry run only — awaiting owner approval (M301).**
+Implementation note: the option is created with `LEAVE_AS_IS` and "Front & back",
+then the One side variants are made with `productVariantsBulkCreate` so they copy
+their sibling's settings (rather than `variantStrategy: CREATE`).
+
 ## Goal
 Shopify can charge exactly the schedule's price for any garment, size and
 number of printed sides.

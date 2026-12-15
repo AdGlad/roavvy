@@ -114,17 +114,22 @@ describe('COMMERCE_ENABLED on', () => {
       }),
     });
     try {
-      const res = await call(getMerchPrices, { countryCode: 'GB' });
-      expect(res).toEqual({
+      const res = (await call(getMerchPrices, { countryCode: 'GB' })) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+      expect(res).toMatchObject({
         tshirtPrice: money,
         posterPrice: null,
         markFreePrice: addonMoney,
         tankPrice: money,
         ribPrice: null,
       });
+      // M297: plus the price table (no variant map readable here, so both
+      // sides read the existing variants: what the store charges today).
+      expect(res.currency).toBe('GBP');
+      expect(res.markFree).toBe('5.0');
+      expect(res.garments.tee).toEqual({ one: { S: '29.99' }, both: { S: '29.99' } });
       const [url, init] = mockFetch.mock.calls[0];
       expect(url).toContain('roavvy-dev.myshopify.com');
-      expect(JSON.parse(init.body).variables.ids).toEqual([devTee, devAddon, devTank, 'gid://shopify/ProductVariant/48187743830105']);
+      expect(JSON.parse(init.body).variables.ids.slice(0, 4)).toEqual([devTee, devAddon, devTank, 'gid://shopify/ProductVariant/48187743830105']);
     } finally {
       for (const k of ['GCLOUD_PROJECT', 'ROAVVY_ENV', 'SHOPIFY_STOREFRONT_TOKEN', 'SHOPIFY_STORE_DOMAIN']) {
         delete process.env[k];
@@ -154,17 +159,18 @@ describe('COMMERCE_ENABLED on', () => {
       }),
     });
     try {
-      const res = await call(getMerchPrices, { countryCode: 'GB' });
-      expect(res).toEqual({
+      const res = (await call(getMerchPrices, { countryCode: 'GB' })) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+      expect(res).toMatchObject({
         tshirtPrice: money,
         posterPrice: null,
         markFreePrice: null, // prod sells no mark-free add-on yet
         tankPrice: money,
         ribPrice: null,
       });
+      expect(res.markFree).toBeNull();
       const [url, init] = mockFetch.mock.calls[0];
       expect(url).toContain('z8utts-zq.myshopify.com');
-      expect(JSON.parse(init.body).variables.ids).toEqual([devTee, prodPoster, devTank, 'gid://shopify/ProductVariant/68607122440379']);
+      expect(JSON.parse(init.body).variables.ids.slice(0, 4)).toEqual([devTee, prodPoster, devTank, 'gid://shopify/ProductVariant/68607122440379']);
     } finally {
       for (const k of ['GCLOUD_PROJECT', 'ROAVVY_ENV', 'SHOPIFY_STOREFRONT_TOKEN', 'SHOPIFY_STORE_DOMAIN']) {
         delete process.env[k];

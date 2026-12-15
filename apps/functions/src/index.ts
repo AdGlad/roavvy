@@ -16,6 +16,7 @@ import { assertCommerceAllowed, assertCommerceEnabled } from './commerceGate';
 import {
   STOREFRONT_SECRETS,
   allowedShopifyStoreDomain,
+  isProdEnvironment,
   printfulApiKey as printfulApiKeySecret,
   printfulOrderUrl,
   printfulOrdersApi,
@@ -48,6 +49,16 @@ import {
   storeVariantGid,
 } from './catalogue';
 import { buildCartLines, CartLineError } from './cartLines';
+import { Sides, sidesOf } from './pricing/pricing';
+import {
+  buildPriceTable,
+  loadVariantMap,
+  lowestBothPrice,
+  priceProbes,
+  PriceTable,
+  resolveCartVariant,
+  VariantMap,
+} from './pricedVariant';
 import { cancelShopifySyncDuplicate } from './printfulOrder';
 import { submitPrintfulOrderV2 } from './printfulV2';
 import { sanitizeTeeDesign } from './teeDesign';
@@ -238,6 +249,26 @@ export function normalizeBuyerCountry(raw: string | undefined, fallback = 'AU'):
   return /^[A-Z]{2}$/.test(upper) ? upper : fallback;
 }
 
+// ── Priced variants (M297, ADR-192) ───────────────────────────────────────────
+
+let variantMapCache: { env: 'dev' | 'prod'; map: VariantMap | null } | null = null;
+
+/** This environment's variants.<env>.json (M296), read once; null when absent. */
+function variantMap(): VariantMap | null {
+  const env = isProdEnvironment() ? 'prod' : 'dev';
+  if (variantMapCache?.env !== env) variantMapCache = { env, map: loadVariantMap(env) };
+  return variantMapCache.map;
+}
+
+/**
+ * The Shopify variant to charge for a design of [variantId] (canonical)
+ * printing [sides]: the priced variant, or the existing one when this store
+ * has no map or lacks the combination (as before M297).
+ */
+function pricedCartVariant(variantId: string, sides: Sides): string | null {
+  return resolveCartVariant(variantMap(), variantId, sides, storeVariantGid);
+}
+
 // ── getShippingQuote (M270) ───────────────────────────────────────────────────
 
 function quoteDeps(): QuoteDeps {
@@ -325,7 +356,7 @@ export const getMerchPrices = onCall<
     // M234: the mark-free add-on, or null where this store doesn't sell it
     // (the app then keeps the mark on and hides the paid option).
     markFreePrice: ShopifyMoneyV2 | null;
-  }>
+  } & PriceTable>
 >({ secrets: STOREFRONT_SECRETS }, async (request) => {
   // ADR-180 + M247: off, or not let in by feature_flags/commerce: refuse.
   await assertCommerceAllowed(request.auth?.uid);
@@ -349,6 +380,9 @@ export const getMerchPrices = onCall<
     ...(priceGids.tank ? [priceGids.tank] : []),
     ...(priceGids.rib ? [priceGids.rib] : []),
   ];
+  // M297: the full price table, garment → sides → size, in the same request.
+  const probes = priceProbes(variantMap(), storeVariantGid);
+  for (const p of probes) if (!queryIds.includes(p.gid)) queryIds.push(p.gid);
 
   const shopifyRes = await fetch(
     `https://${storeDomain}/api/2025-01/graphql.json`,
@@ -415,7 +449,21 @@ export const getMerchPrices = onCall<
   const ribPrice =
     ribNode?.product?.priceRange?.minVariantPrice ?? ribNode?.price ?? null;
 
-  return { tshirtPrice: tshirt, posterPrice: poster, markFreePrice, tankPrice, ribPrice };
+  // M297: the price table (ADR-192). The old "from" fields keep their shape
+  // for 1.1.x / 1.2.0 apps and carry the lowest front-and-back price, which
+  // is what those apps' designs mostly print.
+  const prices = new Map<string, ShopifyMoneyV2>();
+  for (const n of nodes) if (n?.id && n.price) prices.set(n.id, n.price);
+  const table = buildPriceTable(probes, prices, markFreePrice);
+
+  return {
+    tshirtPrice: lowestBothPrice(table, 'tee') ?? tshirt,
+    posterPrice: poster,
+    markFreePrice,
+    tankPrice: tankPrice ? lowestBothPrice(table, 'tank') ?? tankPrice : null,
+    ribPrice: ribPrice ? lowestBothPrice(table, 'rib') ?? ribPrice : null,
+    ...table,
+  };
 });
 
 /**
@@ -637,6 +685,11 @@ export const createMerchCart = onCall<
       console.warn(`[cart] ignoring labelOutsideStoragePath=${rawLabelPath} (back print present or bad path)`);
     }
     const usePhoneUploads = !!(frontPrintStoragePath || backPrintStoragePath || mockupStoragePath);
+    // M297: the print files as stored on the config; they decide the price.
+    let storedFiles: { frontPrintFileStoragePath: string | null; backPrintFileStoragePath: string | null } = {
+      frontPrintFileStoragePath: null,
+      backPrintFileStoragePath: null,
+    };
 
     try {
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -682,6 +735,10 @@ export const createMerchCart = onCall<
           labelOutsidePrintFileStoragePath: labelOutsideStoragePath,
           printFileExpiresAt: Timestamp.fromDate(expiresAt),
         });
+        storedFiles = {
+          frontPrintFileStoragePath: frontPrintStoragePath ?? null,
+          backPrintFileStoragePath: backPrintStoragePath ?? null,
+        };
       } else {
         // ── Server-side path: Sharp processing + upload (legacy / flag-grid) ─
         console.log(`[cart] ${fnElapsed()} step2 start — server-side image processing`);
@@ -861,6 +918,10 @@ export const createMerchCart = onCall<
           backPrintFileSignedUrl,
           printFileExpiresAt: Timestamp.fromDate(expiresAt),
         });
+        storedFiles = {
+          frontPrintFileStoragePath: frontPrintBuf ? frontPrintPath : null,
+          backPrintFileStoragePath: backPrintBuf ? backPrintPath : null,
+        };
       }
     } catch (err) {
       await configRef.update({ designStatus: 'generation_error' });
@@ -871,6 +932,16 @@ export const createMerchCart = onCall<
       );
     }
 
+    // M297: charge for what the design prints (its stored files, never the
+    // request): the priced variant, or the app's variant where this store has
+    // none. The mark-free add-on is decided as before.
+    const sides = sidesOf(storedFiles);
+    const pricedVariantGid = pricedCartVariant(variantId, sides) ?? cartVariantGid;
+    if (pricedVariantGid !== cartVariantGid) {
+      cartLines = buildCartLines(pricedVariantGid, quantity, request.data.markFree, markFreeVariantGid());
+    }
+    console.log(`[cart] ${fnElapsed()} sides=${sides} variant=${pricedVariantGid}`);
+
     // M274: a new app only prepares the design here (config, print files,
     // mockup). Its cart is checked out as a whole by createCartCheckout, so
     // no Shopify cart is made per design.
@@ -878,7 +949,7 @@ export const createMerchCart = onCall<
       const markFreeGid = markFreeVariantGid();
       await submitMockup(configRef, variantId, frontMockupFileSignedUrl, backPrintFileSignedUrl,
         effectiveFrontPosition, frontMockupIsFullPrintArea, labelOutsideSignedUrl, fnElapsed);
-      const totalPrice = await preparedPrice(cartVariantGid, markFree ? markFreeGid : null,
+      const totalPrice = await preparedPrice(pricedVariantGid, markFree ? markFreeGid : null,
         markFree, quantity, effectiveBuyerCountry, request.rawRequest?.ip);
       console.log(`[cart] ${fnElapsed()} prepareOnly — returning to client`);
       return {
@@ -1093,6 +1164,7 @@ export const createCartCheckout = onCall<
           quote: (c) => shippingQuote(quoteDeps(), c),
           garmentOf: (v) => garmentOf(canonicalVariantGid(v)),
           storeVariantGid: (v) => storeVariantGid(canonicalVariantGid(v)),
+          pricedVariantGid: (v, sides) => pricedCartVariant(canonicalVariantGid(v), sides),
           markFreeGid: markFreeVariantGid(),
           createCart: async (variables) => {
             const r = await fetch(`https://${storeDomain}/api/2025-01/graphql.json`, {
