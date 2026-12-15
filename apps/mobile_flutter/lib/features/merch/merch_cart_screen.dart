@@ -139,6 +139,8 @@ class MerchCartScreen extends ConsumerStatefulWidget {
     this.onContinueShopping,
     this.paymentWait = const Duration(minutes: 10),
     this.printWait = const Duration(seconds: 90),
+    this.browserOpen = isCheckoutBrowserOpen,
+    this.browserClosedGrace = const Duration(seconds: 20),
   });
 
   /// Defaults to [FirebaseFirestore.instance]; tests pass a fake.
@@ -155,6 +157,13 @@ class MerchCartScreen extends ConsumerStatefulWidget {
   /// How long to wait for the payment, then for Printful (M269).
   final Duration paymentWait;
   final Duration printWait;
+
+  /// M294: whether the checkout browser is still open (null: can't tell).
+  final CheckoutBrowserOpen browserOpen;
+
+  /// After the browser closes without an order, how long to wait for the
+  /// order confirmation before taking the traveller back to the cart.
+  final Duration browserClosedGrace;
 
   @override
   ConsumerState<MerchCartScreen> createState() => _MerchCartScreenState();
@@ -188,6 +197,12 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
   CheckoutProgress? _progress;
   StreamSubscription<CheckoutProgress>? _watch;
 
+  /// M294: polls whether the checkout browser is open while waiting to pay,
+  /// and the grace period once it has closed.
+  Timer? _browserPoll;
+  Timer? _closedGrace;
+  bool _browserClosed = false;
+
   FirebaseFirestore get _db => widget.firestore ?? FirebaseFirestore.instance;
   MerchCartRepository get _repo => MerchCartRepository(_db);
   CartCheckoutService get _service =>
@@ -195,6 +210,7 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
 
   @override
   void dispose() {
+    _stopBrowserWatch();
     _watch?.cancel();
     super.dispose();
   }
@@ -379,6 +395,48 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
       return;
     }
     await _follow(uid, session);
+    _watchBrowser();
+  }
+
+  // ── Browser closed without paying (M294) ───────────────────────────────────
+
+  void _stopBrowserWatch() {
+    _browserPoll?.cancel();
+    _browserPoll = null;
+    _closedGrace?.cancel();
+    _closedGrace = null;
+  }
+
+  /// While waiting for the payment, notice when Shopify's page is closed. If
+  /// no order arrives within [MerchCartScreen.browserClosedGrace], it was
+  /// closed without paying: back to the cart (`_abandon` re-checks the
+  /// session first, so a payment that did go through is never undone).
+  void _watchBrowser() {
+    _stopBrowserWatch();
+    _browserClosed = false;
+    var checking = false;
+    _browserPoll = Timer.periodic(const Duration(seconds: 1), (t) async {
+      if (!mounted || _progress?.stage != CheckoutStage.awaitingPayment) {
+        t.cancel();
+        return;
+      }
+      if (checking) return;
+      checking = true;
+      final open = await widget.browserOpen();
+      checking = false;
+      if (open == null) {
+        t.cancel(); // This platform can't tell; the payment wait still runs.
+        return;
+      }
+      if (open || !mounted) return;
+      t.cancel();
+      setState(() => _browserClosed = true);
+      _closedGrace = Timer(widget.browserClosedGrace, () {
+        if (mounted && _progress?.stage == CheckoutStage.awaitingPayment) {
+          _abandon();
+        }
+      });
+    });
   }
 
   Future<void> _follow(String uid, _Session session) async {
@@ -396,6 +454,8 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
     final session = _session;
     final uid = ref.read(currentUidProvider);
     if (session == null || uid == null) return;
+    _stopBrowserWatch();
+    setState(() => _browserClosed = false);
     final ok = await widget.launch(session.uri);
     if (!mounted) return;
     if (!ok) {
@@ -409,10 +469,12 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
       );
       await _follow(uid, session);
     }
+    _watchBrowser();
   }
 
   Future<void> _onProgress(CheckoutProgress p) async {
     if (!mounted) return;
+    if (p.stage != CheckoutStage.awaitingPayment) _stopBrowserWatch();
     setState(() => _progress = p);
     if (p.stage == CheckoutStage.sendingToPrint) {
       // Paid: bring the traveller back from Shopify's page into the app.
@@ -509,10 +571,12 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
     }
     final watch = _watch;
     _watch = null;
+    _stopBrowserWatch();
     if (!mounted) return;
     setState(() {
       _progress = null;
       _session = null;
+      _browserClosed = false;
     });
     unawaited(watch?.cancel());
     if (uid != null && session != null) {
@@ -594,10 +658,16 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
           child: _status(
             theme,
             icon: spinner,
-            title: 'Finish paying in the checkout',
+            title:
+                _browserClosed
+                    ? 'Checking for your order…'
+                    : 'Finish paying in the checkout',
             body:
-                "We'll confirm your order here as soon as the payment goes "
-                'through.',
+                _browserClosed
+                    ? "If you paid, we'll confirm it in a moment. If not, "
+                        "you'll be back in your cart."
+                    : "We'll confirm your order here as soon as the payment "
+                        'goes through.',
             actions: [
               FilledButton(
                 key: const Key('checkout-reopen'),

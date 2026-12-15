@@ -4,6 +4,7 @@ import CoreLocation
 import Firebase
 import Flutter
 import Photos
+import SafariServices
 import UIKit
 
 @main
@@ -15,6 +16,7 @@ import UIKit
     private var aiTitlePlugin: AnyObject? // holds AiTitlePlugin on iOS 26+
     private var landmarkImagePlugin: AnyObject? // holds LandmarkImagePlugin on iOS 18.1+
     private var heroAnalysisChannel: FlutterMethodChannel?
+    private var checkoutBrowserChannel: FlutterMethodChannel?
     private let heroAnalyzer = HeroImageAnalyzer()
     private let thumbnailPlugin = ThumbnailPlugin()
 
@@ -95,8 +97,16 @@ import UIKit
     private func cleanupStuckShareSheet() {
         guard let rootVC = window?.rootViewController else { return }
 
-        // Guard: only run cleanup if a VC is actually stuck in the hierarchy.
-        guard rootVC.presentedViewController != nil else { return }
+        // Guard: only a share sheet (UIActivityViewController, with whatever
+        // extension it presented) can get stuck this way. Anything else that
+        // is presented is working normally and must be left alone — above
+        // all the in-app checkout browser (SFSafariViewController): paying
+        // there takes the app inactive and active again (Face ID / Apple Pay,
+        // password autofill, a bank's 3-D Secure app, the "Open in Roavvy?"
+        // prompt). Running this cleanup then dismissed the checkout early and
+        // left its container with touches disabled, so every Roavvy screen
+        // afterwards ignored taps (M294).
+        guard rootVC.presentedViewController is UIActivityViewController else { return }
 
         // Step 1: Immediately restore touch delivery to Flutter.
         //
@@ -349,6 +359,31 @@ import UIKit
 
         // Thumbnail fetch channel (M90, ADR-135).
         thumbnailPlugin.register(with: messenger)
+
+        // M294: is the in-app checkout browser still on screen? The cart asks
+        // while it waits for a payment, so closing Shopify's page without
+        // paying returns the traveller to their cart instead of a spinner.
+        let browserChannel = FlutterMethodChannel(
+            name: "roavvy/checkout_browser",
+            binaryMessenger: messenger
+        )
+        browserChannel.setMethodCallHandler { [weak self] call, result in
+            guard call.method == "isOpen" else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            var vc = self?.window?.rootViewController?.presentedViewController
+            var open = false
+            while let presented = vc {
+                if presented is SFSafariViewController && !presented.isBeingDismissed {
+                    open = true
+                    break
+                }
+                vc = presented.presentedViewController
+            }
+            result(open)
+        }
+        checkoutBrowserChannel = browserChannel
     }
 
     // MARK: - Permission
