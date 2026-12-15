@@ -18,8 +18,16 @@ replaces the maker's tear-away tag with Roavvy's brand.
 - The tee's inside-label print area is 3"×3" at 150 dpi, the same file as
   today's outside label.
 
+## Depends on M215 and M219 (ADR-186 decision 4)
+ADR-186 already decided "Printful v2 everywhere, if proven". M215 (#162,
+the v2 probe) and M219 (#166, v2 orders behind `PRINTFUL_ORDERS_V2`, v1
+fallback) were never built. They're built first, as designed. M302 then
+only switches the one-side mark to `label_inside` once the v2 path is
+live. The v2 cost estimates of 2026-12-15 already show the tee accepts
+`front`, `back` and `label_inside` on v2.
+
 ## Scope
-- **Tee (and rib) orders through Printful v2.**
+- **Tee (and rib) orders through Printful v2** (delivered by M219).
   - `placements[]` per item: `front`, `back`, `label_inside`, technique
     `dtg`.
   - Same `external_id` and packing slip. Draft/confirm behaviour as today.
