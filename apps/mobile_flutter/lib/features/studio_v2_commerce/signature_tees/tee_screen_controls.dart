@@ -15,6 +15,8 @@ import 'package:design_studio/design_studio.dart'
     show GarmentKind, PrintLayout, PrintSide, PrintZone;
 import 'package:flutter/material.dart';
 
+import '../../merch/shopify_pricing_repository.dart';
+
 /// The tile name for a zone, in the context of its side (M266).
 String teeZoneLabel(PrintZone z) => switch (z) {
   PrintZone.fullFront || PrintZone.fullBack => 'Main',
@@ -35,6 +37,8 @@ class TeeZonePicker extends StatelessWidget {
     required this.kind,
     required this.onChanged,
     this.onFocus,
+    this.addSideDelta,
+    this.removeSideDelta,
   });
 
   final PrintSide side;
@@ -42,6 +46,14 @@ class TeeZonePicker extends StatelessWidget {
   final GarmentKind kind;
   final ValueChanged<PrintLayout> onChanged;
   final ValueChanged<PrintSide>? onFocus;
+
+  /// M298: what printing this side as well adds (e.g. "+AU$10.00"), shown on
+  /// its zones while it prints nothing; null hides it.
+  final String? addSideDelta;
+
+  /// M298: what clearing this side saves (e.g. "Save AU$10.00"), shown on
+  /// "None" while both sides print; null hides it.
+  final String? removeSideDelta;
 
   void _set(PrintLayout next) {
     if (next != layout) onChanged(next);
@@ -74,6 +86,7 @@ class TeeZonePicker extends StatelessWidget {
                     side: side,
                     zone: z,
                     selected: zp?.zone == z,
+                    delta: zp == null && other != null ? addSideDelta : null,
                     onTap: () => _set(layout.withZone(side, z)),
                   ),
                 ),
@@ -83,6 +96,7 @@ class TeeZonePicker extends StatelessWidget {
                 side: side,
                 zone: null,
                 selected: zp == null,
+                delta: zp != null && other != null ? removeSideDelta : null,
                 // The last printed side can't be cleared.
                 onTap:
                     other == null
@@ -133,6 +147,7 @@ class _ZoneTile extends StatelessWidget {
     required this.zone,
     required this.selected,
     required this.onTap,
+    this.delta,
   });
 
   final String label;
@@ -140,6 +155,9 @@ class _ZoneTile extends StatelessWidget {
   final PrintZone? zone;
   final bool selected;
   final VoidCallback? onTap;
+
+  /// M298: the price difference choosing this tile makes, e.g. "+AU$10.00".
+  final String? delta;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +168,7 @@ class _ZoneTile extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled,
-      label: label,
+      label: delta == null ? label : '$label, $delta',
       excludeSemantics: true,
       child: Opacity(
         opacity: enabled || selected ? 1 : 0.45,
@@ -194,6 +212,17 @@ class _ZoneTile extends StatelessWidget {
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
+                if (delta != null)
+                  Text(
+                    delta!,
+                    key: Key(
+                      'layout-zone-delta-${side.name}-${zone?.name ?? 'none'}',
+                    ),
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall?.copyWith(color: cs.primary),
+                  ),
               ],
             ),
           ),
@@ -351,7 +380,15 @@ class TeeBuyBar extends StatelessWidget {
     this.delivery,
     this.problem,
     this.dutiesMayApply = false,
+    this.sidesLabel,
+    this.onWhatsIncluded,
   });
+
+  /// M298: "Front & back" or "One side"; null hides it.
+  final String? sidesLabel;
+
+  /// M298: opens the itemised price; null hides "What's included".
+  final VoidCallback? onWhatsIncluded;
 
   final String? price;
   final String? size;
@@ -393,11 +430,16 @@ class TeeBuyBar extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
-                          price ?? 'Price at checkout',
-                          key: const Key('tee-price'),
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                        // M298: follows the options; announced when it
+                        // changes.
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            price ?? 'Price at checkout',
+                            key: const Key('tee-price'),
+                            style: text.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         // M280: one shipping charge per order, worked out
@@ -420,6 +462,14 @@ class TeeBuyBar extends StatelessWidget {
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        if (sidesLabel != null)
+                          Text(
+                            '$sidesLabel · ',
+                            key: const Key('tee-bar-sides'),
+                            style: text.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
                         Text(
                           size == null ? 'Shirt size not chosen' : 'Size $size',
                           key: const Key('tee-bar-size'),
@@ -439,6 +489,25 @@ class TeeBuyBar extends StatelessWidget {
                             onTap: onShipTo,
                             child: Text(
                               'Ship to $shipTo ▾',
+                              style: text.bodySmall?.copyWith(
+                                color: cs.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (onWhatsIncluded != null) ...[
+                          Text(
+                            ' · ',
+                            style: text.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          InkWell(
+                            key: const Key('tee-whats-included'),
+                            onTap: onWhatsIncluded,
+                            child: Text(
+                              "What's included ⓘ",
                               style: text.bodySmall?.copyWith(
                                 color: cs.primary,
                                 fontWeight: FontWeight.w600,
@@ -494,6 +563,92 @@ class TeeBuyBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// M298: "What's included" — the shirt's price line by line, adding up to
+/// the price in the buy bar.
+Future<void> showWhatsIncluded(
+  BuildContext context, {
+  required PriceBreakdown breakdown,
+  required String garmentLabel,
+}) {
+  final b = breakdown;
+  String money(double v) => MerchPrices.formatAmount(v, b.currency);
+  String plus(double v) => MerchPrices.formatDelta(v, b.currency);
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) {
+      final text = Theme.of(sheet).textTheme;
+      final muted = Theme.of(sheet).colorScheme.onSurfaceVariant;
+      Widget line(String label, String value, {Key? key, bool bold = false}) {
+        final style =
+            bold
+                ? text.titleMedium?.copyWith(fontWeight: FontWeight.w700)
+                : text.bodyLarge;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: style)),
+              Text(value, key: key, style: style),
+            ],
+          ),
+        );
+      }
+
+      return SafeArea(
+        child: Padding(
+          key: const Key('tee-included-sheet'),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text("What's included", style: text.titleLarge),
+              const SizedBox(height: 12),
+              line(
+                '$garmentLabel with one print',
+                money(b.base),
+                key: const Key('tee-included-base'),
+              ),
+              if (b.backPrint != null)
+                line(
+                  'Second print (front & back)',
+                  plus(b.backPrint!),
+                  key: const Key('tee-included-back'),
+                ),
+              if (b.sizeExtra > 0.005)
+                line(
+                  'Size ${b.size}',
+                  plus(b.sizeExtra),
+                  key: const Key('tee-included-size'),
+                ),
+              if (b.markFree != null)
+                line(
+                  'Remove Roavvy mark',
+                  plus(b.markFree!),
+                  key: const Key('tee-included-mark'),
+                ),
+              const Divider(height: 20),
+              line(
+                'Total',
+                money(b.total),
+                key: const Key('tee-included-total'),
+                bold: true,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Printed on demand by our print partner. Shipping calculated '
+                'at checkout.',
+                style: text.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// The shirt-size sheet: pops the chosen size, or null.

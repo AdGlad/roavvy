@@ -71,6 +71,7 @@ Widget _pump({
   bool loading = false,
   Object? error,
   void Function(BuildContext)? onContinueShopping,
+  MerchPrices prices = _prices,
 }) {
   final Stream<List<MerchCartItem>> cartStream;
   if (loading) {
@@ -86,7 +87,7 @@ Widget _pump({
     overrides: [
       currentUidProvider.overrideWithValue(uid),
       merchCartProvider.overrideWith((_) => cartStream),
-      shopifyPricingProvider.overrideWith((_) async => _prices),
+      shopifyPricingProvider.overrideWith((_) async => prices),
       shipToCountryProvider.overrideWith((_) => ShipToCountry(initial: 'AU')),
     ],
     child: MaterialApp(
@@ -182,7 +183,92 @@ FilledButton _checkoutButton(WidgetTester tester) =>
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
+/// M299: a current server's price table (pricing.json, AUD).
+MerchPrices _tablePrices() {
+  Map<String, String> band(List<String> sizes, String low, String high) => {
+    for (final s in sizes) s: s == '2XL' ? high : low,
+  };
+  const tee = ['S', 'M', 'L', 'XL', '2XL'];
+  const women = ['XS', 'S', 'M', 'L', 'XL', '2XL'];
+  return MerchPrices.fromJson({
+    'tshirtPrice': {'amount': '49.99', 'currencyCode': 'AUD'},
+    'markFreePrice': {'amount': '5.00', 'currencyCode': 'AUD'},
+    'ribPrice': {'amount': '59.99', 'currencyCode': 'AUD'},
+    'currency': 'AUD',
+    'garments': {
+      'tee': {
+        'one': band(tee, '39.99', '44.99'),
+        'both': band(tee, '49.99', '54.99'),
+      },
+      'rib': {
+        'one': band(women, '49.99', '54.99'),
+        'both': band(women, '59.99', '64.99'),
+      },
+    },
+    'markFree': '5.00',
+  });
+}
+
+MerchCartItem _priced(
+  String id, {
+  String productType = 'tshirt',
+  required String size,
+  required String front,
+  required String back,
+  bool markFree = false,
+}) => MerchCartItem(
+  id: id,
+  status: MerchCartItemStatus.mockupReady,
+  productType: productType,
+  variantId: 'gid://shopify/ProductVariant/1',
+  templateType: 'grid',
+  colour: 'Black',
+  size: size,
+  frontPosition: front,
+  backPosition: back,
+  selectedCountryCodes: const ['JP'],
+  createdAt: _now,
+  updatedAt: _now,
+  frontMockupUrl: 'https://example.com/mockup.png',
+  markFree: markFree,
+);
+
 void main() {
+  group('M299: each line priced for its options', () {
+    testWidgets('a mixed cart totals A\$159.97', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _pump(
+          uid: 'u1',
+          prices: _tablePrices(),
+          items: [
+            _priced('one', size: 'L', front: 'none', back: 'center'),
+            _priced(
+              'both2xl',
+              size: '2XL',
+              front: 'left_chest',
+              back: 'center',
+            ),
+            _priced(
+              'rib',
+              productType: 'rib_tank',
+              size: 'M',
+              front: 'center',
+              back: 'center',
+              markFree: true,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_text(tester, const Key('cart-line-price-one')), 'AU\$39.99');
+      expect(_text(tester, const Key('cart-line-price-both2xl')), 'AU\$54.99');
+      expect(_text(tester, const Key('cart-line-price-rib')), 'AU\$64.99');
+      expect(_text(tester, const Key('cart-subtotal')), 'AU\$159.97');
+    });
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('MerchCartScreen — signed-out state', () {

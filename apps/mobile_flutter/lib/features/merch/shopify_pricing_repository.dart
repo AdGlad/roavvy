@@ -5,6 +5,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/commerce/commerce_flag.dart';
+import 'print_sides.dart';
+
+export 'print_sides.dart' show PrintSides;
 
 /// Shown wherever a real Shopify price isn't available. We never invent or
 /// default an amount that could disagree with the Shopify checkout — the exact
@@ -20,7 +23,23 @@ class MerchPrices {
     this.markFreeMoney,
     this.tankMoney,
     this.ribMoney,
+    this.currency,
+    this.table = const {},
+    this.markFreeAmount,
   });
+
+  /// M297 / ADR-192: the buyer's currency for [table] and [markFreeAmount]
+  /// (e.g. `AUD`); null from an older server.
+  final String? currency;
+
+  /// M297: garment (`tee` | `tank` | `rib`) → sides → shirt size → price, in
+  /// [currency]. Empty from an older server, which has only the "from"
+  /// prices (then every price falls back to them).
+  final Map<String, Map<PrintSides, Map<String, double>>> table;
+
+  /// M297: the mark-free add-on in [currency], from the table; null when this
+  /// store doesn't sell it (or an older server).
+  final double? markFreeAmount;
 
   /// Live Shopify "from" price (buyer currency), e.g. "AU$29.99", or **null**
   /// when unknown — callers must show [kPriceConfirmedAtCheckout], never a
@@ -55,7 +74,11 @@ class MerchPrices {
   bool get markFreeAvailable => formatMoney(markFreeMoney) != null;
 
   /// What removing the mark adds, e.g. `+AU$5.00`; null when unavailable.
+  /// From the table when the server sent one (M297).
   String? get markFreeSurcharge {
+    if (currency != null && markFreeAmount != null) {
+      return formatDelta(markFreeAmount!, currency!);
+    }
     final m = formatMoney(markFreeMoney);
     return m == null ? null : '+$m';
   }
@@ -87,14 +110,182 @@ class MerchPrices {
   static Map<String, dynamic>? _money(Object? m) =>
       m is Map ? Map<String, dynamic>.from(m) : null;
 
-  static MerchPrices fromJson(Map<String, dynamic> data) => MerchPrices(
-    tshirtFromPrice: formatMoney(data['tshirtPrice']),
-    posterFromPrice: formatMoney(data['posterPrice']),
-    tshirtMoney: _money(data['tshirtPrice']),
-    markFreeMoney: _money(data['markFreePrice']),
-    tankMoney: _money(data['tankPrice']),
-    ribMoney: _money(data['ribPrice']),
-  );
+  static MerchPrices fromJson(Map<String, dynamic> data) {
+    final currency = data['currency'];
+    final table = <String, Map<PrintSides, Map<String, double>>>{};
+    final garments = data['garments'];
+    if (currency is String && garments is Map) {
+      for (final g in garments.entries) {
+        final bySides = g.value;
+        if (bySides is! Map) continue;
+        final row = <PrintSides, Map<String, double>>{};
+        for (final sides in PrintSides.values) {
+          final bySize = bySides[sides.name];
+          if (bySize is! Map) continue;
+          final cells = <String, double>{
+            for (final c in bySize.entries)
+              if (double.tryParse('${c.value}') case final v?) '${c.key}': v,
+          };
+          if (cells.isNotEmpty) row[sides] = cells;
+        }
+        if (row.isNotEmpty) table['${g.key}'] = row;
+      }
+    }
+    return MerchPrices(
+      tshirtFromPrice: formatMoney(data['tshirtPrice']),
+      posterFromPrice: formatMoney(data['posterPrice']),
+      tshirtMoney: _money(data['tshirtPrice']),
+      markFreeMoney: _money(data['markFreePrice']),
+      tankMoney: _money(data['tankPrice']),
+      ribMoney: _money(data['ribPrice']),
+      currency: table.isEmpty ? null : currency as String,
+      table: table,
+      markFreeAmount:
+          table.isEmpty ? null : double.tryParse('${data['markFree']}'),
+    );
+  }
+
+  // ── M298 / M299: the price of exactly this shirt ──────────────────────────
+
+  /// The table's garment key for a cart/GarmentKind `productType`.
+  static String garmentKeyOf(String productType) => switch (productType) {
+    'tshirt' => 'tee',
+    'rib_tank' => 'rib',
+    _ => productType,
+  };
+
+  /// Whether [productType] is priced from the table (a current server).
+  bool hasTableFor(String productType) =>
+      currency != null && table[garmentKeyOf(productType)] != null;
+
+  /// The garment's price for [sides] at [size]; with no size chosen yet, the
+  /// cheapest size (the "from" price). Null when unknown.
+  double? _cell(String productType, String? size, PrintSides sides) {
+    final bySize = table[garmentKeyOf(productType)]?[sides];
+    if (bySize == null || bySize.isEmpty) return null;
+    if (size != null) return bySize[size];
+    return bySize.values.reduce((a, b) => a < b ? a : b);
+  }
+
+  /// What one of [productType] costs with these options, in the buyer's
+  /// currency, or null when unknown (show [kPriceConfirmedAtCheckout]).
+  ///
+  /// From the table when the server sent one; otherwise (an older server)
+  /// the single "from" price plus the mark-free add-on, as before M298.
+  ({double amount, String currency})? unitPrice(
+    String productType, {
+    String? size,
+    PrintSides sides = PrintSides.one,
+    bool markFree = false,
+  }) {
+    if (hasTableFor(productType)) {
+      final base = _cell(productType, size, sides);
+      if (base == null) return null;
+      if (!markFree) return (amount: base, currency: currency!);
+      final extra = markFreeAmount;
+      if (extra == null) return null;
+      return (amount: base + extra, currency: currency!);
+    }
+    final base = switch (productType) {
+      'tank' => tankMoney,
+      'rib_tank' => ribMoney,
+      _ => tshirtMoney,
+    };
+    final amount = double.tryParse(base?['amount']?.toString() ?? '');
+    if (base == null || amount == null) return null;
+    final code = base['currencyCode']?.toString() ?? 'GBP';
+    if (!markFree) return (amount: amount, currency: code);
+    final b = markFreeMoney;
+    final extra = double.tryParse(b?['amount']?.toString() ?? '');
+    if (b == null || extra == null || b['currencyCode'] != code) return null;
+    return (amount: amount + extra, currency: code);
+  }
+
+  /// [unitPrice], formatted (e.g. "AU$49.99"); null when unknown.
+  String? priceFor(
+    String productType, {
+    String? size,
+    PrintSides sides = PrintSides.one,
+    bool markFree = false,
+  }) {
+    // An older server: exactly what the page showed before M298.
+    if (!hasTableFor(productType)) {
+      return teePrice(
+        markFree: markFree,
+        tank: productType == 'tank',
+        rib: productType == 'rib_tank',
+      );
+    }
+    final p = unitPrice(
+      productType,
+      size: size,
+      sides: sides,
+      markFree: markFree,
+    );
+    return p == null ? null : formatAmount(p.amount, p.currency);
+  }
+
+  /// What the second printed side adds at [size] (e.g. 10.0), or null when
+  /// unknown or nothing (an older server: no per-option prices).
+  double? backPrintDelta(String productType, {String? size}) {
+    if (!hasTableFor(productType)) return null;
+    final one = _cell(productType, size, PrintSides.one);
+    final both = _cell(productType, size, PrintSides.both);
+    if (one == null || both == null) return null;
+    final d = both - one;
+    return d.abs() < 0.005 ? null : d;
+  }
+
+  /// Each size priced above the cheapest one, with what it adds for [sides]
+  /// (e.g. `{'2XL': 5.0}`). Empty with an older server.
+  Map<String, double> sizeDeltas(
+    String productType, {
+    PrintSides sides = PrintSides.one,
+  }) {
+    if (!hasTableFor(productType)) return const {};
+    final cheapest = _cell(productType, null, sides);
+    final bySize = table[garmentKeyOf(productType)]?[sides];
+    if (cheapest == null || bySize == null) return const {};
+    return {
+      for (final e in bySize.entries)
+        if (e.value - cheapest > 0.005) e.key: e.value - cheapest,
+    };
+  }
+
+  /// The itemised price for the "What's included" sheet; null with an older
+  /// server or when any part is unknown. Its lines add up to [unitPrice].
+  PriceBreakdown? breakdownFor(
+    String productType, {
+    String? size,
+    PrintSides sides = PrintSides.one,
+    bool markFree = false,
+  }) {
+    if (!hasTableFor(productType)) return null;
+    final base = _cell(productType, null, PrintSides.one);
+    final cheapest = _cell(productType, null, sides);
+    final chosen = _cell(productType, size, sides);
+    if (base == null || cheapest == null || chosen == null) return null;
+    if (markFree && markFreeAmount == null) return null;
+    return PriceBreakdown(
+      currency: currency!,
+      base: base,
+      backPrint: sides == PrintSides.both ? cheapest - base : null,
+      size: size,
+      sizeExtra: chosen - cheapest,
+      markFree: markFree ? markFreeAmount : null,
+    );
+  }
+
+  /// "AU$10.00" from an amount in [currencyCode].
+  static String formatAmount(double amount, String currencyCode) =>
+      '${_symbol(currencyCode)}${amount.toStringAsFixed(2)}';
+
+  /// An option's price difference: "+AU$10.00", or "Save AU$10.00" when it
+  /// costs less.
+  static String formatDelta(double delta, String currencyCode) =>
+      delta < 0
+          ? 'Save ${formatAmount(-delta, currencyCode)}'
+          : '+${formatAmount(delta, currencyCode)}';
 
   /// Formats a Shopify Money map (`{amount, currencyCode}`) into a display
   /// string like "AU$29.99". Returns null when the map is missing/malformed.
@@ -119,6 +310,36 @@ class MerchPrices {
       _ => '$currencyCode ',
     };
   }
+}
+
+/// The price of one shirt, line by line (M298 "What's included"). Lines that
+/// add nothing are null (or zero for [sizeExtra]).
+class PriceBreakdown {
+  const PriceBreakdown({
+    required this.currency,
+    required this.base,
+    required this.backPrint,
+    required this.size,
+    required this.sizeExtra,
+    required this.markFree,
+  });
+
+  final String currency;
+
+  /// The garment with one print, at its cheapest size.
+  final double base;
+
+  /// The second printed side; null when only one side prints.
+  final double? backPrint;
+
+  /// The chosen size (null: not chosen yet) and what it adds.
+  final String? size;
+  final double sizeExtra;
+
+  /// The mark-free add-on; null when the mark stays.
+  final double? markFree;
+
+  double get total => base + (backPrint ?? 0) + sizeExtra + (markFree ?? 0);
 }
 
 /// The buyer's ISO 3166-1 alpha-2 country code from the device locale, used to

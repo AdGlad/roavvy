@@ -18,6 +18,7 @@ import 'merch_cart_repository.dart';
 import 'merch_order_confirmation_screen.dart' show MerchCustomProductWarning;
 import 'merch_post_purchase_screen.dart';
 import 'merch_variant_lookup.dart';
+import 'print_sides.dart';
 import 'shipping_quote.dart' show shipToCountryProvider;
 import 'shopify_pricing_repository.dart';
 
@@ -58,58 +59,42 @@ Future<bool> _openInApp(Uri uri) =>
 
 // ── Prices (M278) ─────────────────────────────────────────────────────────────
 
-/// One of [item], from `getMerchPrices`: the garment's price plus the
-/// mark-free add-on when the mark was removed. Null when unknown.
-Map<String, dynamic>? cartUnitMoney(MerchPrices prices, MerchCartItem item) {
-  final base = switch (item.productType) {
-    'tank' => prices.tankMoney,
-    'rib_tank' => prices.ribMoney,
-    _ => prices.tshirtMoney,
-  };
-  final amount = _amount(base);
-  if (base == null || amount == null) return null;
-  var total = amount;
-  if (item.markFree) {
-    final extra = _amount(prices.markFreeMoney);
-    if (extra == null ||
-        prices.markFreeMoney?['currencyCode'] != base['currencyCode']) {
-      return null;
-    }
-    total += extra;
-  }
-  return {'amount': total, 'currencyCode': base['currencyCode']};
-}
-
-double? _amount(Map<String, dynamic>? m) =>
-    double.tryParse(m?['amount']?.toString() ?? '');
+/// One of [item], from `getMerchPrices` (M299): its garment at its size,
+/// printing one side or both ([printSidesOfCartItem], the server's rule),
+/// plus the mark-free add-on when the mark was removed. With an older server
+/// (no price table), the garment's single price as before. Null when unknown.
+({double amount, String currency})? cartUnitPrice(
+  MerchPrices prices,
+  MerchCartItem item,
+) => prices.unitPrice(
+  item.productType,
+  size: item.size,
+  sides: printSidesOfCartItem(item),
+  markFree: item.markFree,
+);
 
 /// The line price, unit × quantity, formatted; null when unknown.
 String? cartLinePrice(MerchPrices prices, MerchCartItem item) {
-  final unit = cartUnitMoney(prices, item);
+  final unit = cartUnitPrice(prices, item);
   if (unit == null) return null;
-  return MerchPrices.formatMoney({
-    'amount': ((unit['amount'] as double) * item.quantity).toStringAsFixed(2),
-    'currencyCode': unit['currencyCode'],
-  });
+  return MerchPrices.formatAmount(unit.amount * item.quantity, unit.currency);
 }
 
 /// Σ unit × quantity over [items], formatted; null when any price is unknown
-/// or the currencies differ — never a guessed total.
+/// or the currencies differ — never a guessed total. A discount code's
+/// server-priced total (M293) is shown beside it and is the truth.
 String? cartSubtotal(MerchPrices prices, List<MerchCartItem> items) {
   if (items.isEmpty) return null;
   double sum = 0;
   String? currency;
   for (final i in items) {
-    final unit = cartUnitMoney(prices, i);
+    final unit = cartUnitPrice(prices, i);
     if (unit == null) return null;
-    currency ??= unit['currencyCode'] as String?;
-    if (unit['currencyCode'] != currency) return null;
-    sum += (unit['amount'] as double) * i.quantity;
+    currency ??= unit.currency;
+    if (unit.currency != currency) return null;
+    sum += unit.amount * i.quantity;
   }
-  return MerchPrices.formatMoney({
-    'amount': sum.toStringAsFixed(2),
-    'currencyCode': currency,
-  });
+  return MerchPrices.formatAmount(sum, currency!);
 }
 
 /// Units in [items] (quantities added up).

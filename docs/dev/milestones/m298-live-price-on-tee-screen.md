@@ -38,3 +38,19 @@ adds, before adding it to the cart.
 - Widget tests: toggling the back moves A$39.99 ↔ A$49.99; 2XL adds A$5;
   removing the mark adds A$5; the sheet totals match; old-server fallback.
 - Golden screenshots for 375 px and 430 px widths.
+
+## Status (2026-12-15) — built, PR open (branch `feat/m298-m299-app-prices`)
+- `MerchPrices` parses `currency`, `garments` and `markFree`; `priceFor` /
+  `unitPrice` / `backPrintDelta` / `sizeDeltas` / `breakdownFor`. With no
+  table (older server) the page shows exactly what it showed before.
+- `print_sides.dart`: the server's `sidesOf` rule for a layout and a cart
+  line (the mark never counts).
+- Buy bar: the price follows garment, size, sides and mark (Semantics live
+  region); "Front & back · Size L"; **What's included** sheet. Zone tiles
+  show "+AU$10.00" / "Save AU$10.00"; dearer size chips "+AU$5.00"; the mark
+  row's price comes from the table.
+- Tests: `test/features/merch/m298_price_table_test.dart`,
+  `test/features/studio_v2_commerce/m298_live_price_test.dart`.
+- Not done: the count-up animation, the back-print nudge line, `shownPrice`
+  on the cart item, golden screenshots. Prices use the app's existing
+  "AU$" formatting (not "A$").
