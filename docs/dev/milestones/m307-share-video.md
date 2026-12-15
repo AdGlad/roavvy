@@ -12,8 +12,10 @@ Part of [M303–M310](m303-m310-plan.md). ADR-193. Area: `apps/mobile_flutter`,
   8 seconds = 240 frames. The last second holds on the finished card, so
   apps that show the last frame as a thumbnail show the full card.
 - Frames are rendered and sent one at a time so memory stays flat.
-- **Sound:** silent by default (owner decision pending; the replay tones
-  could be added with `AVAssetWriterInput` audio later).
+- **Sound (owner decision 2026-12-16):** the scan-replay sounds. Build
+  the tones for each country lighting up with `replay_tone_generator.dart`
+  into one PCM track and write it with an `AVAssetWriterInput` audio input
+  (AAC).
 - **UX:** "Making your video… N%" with Cancel. On failure: "Couldn't make
   the video. Share the image instead?"
 - Android is out of scope (the app is iOS-first); the button is hidden

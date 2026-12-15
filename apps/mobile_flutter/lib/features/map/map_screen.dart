@@ -20,7 +20,7 @@ import '../xp/xp_event.dart';
 import '../auth/apple_sign_in.dart' as apple;
 import '../cards/card_type_picker_screen.dart';
 import '../settings/privacy_account_screen.dart';
-import '../sharing/travel_card_share.dart';
+import '../share_card/share_card_sheet.dart';
 import '../memory/memory_pulse_card.dart';
 import '../year_in_review/year_in_review_providers.dart';
 import '../year_in_review/year_in_review_screen.dart';
@@ -587,12 +587,9 @@ class MapScreen extends ConsumerWidget {
                     } else if (action == _MapMenuAction.deleteHistory) {
                       _onDeleteHistory(context, ref);
                     } else if (action == _MapMenuAction.shareMyMap) {
-                      final s =
-                          ref.read(travelSummaryProvider).valueOrNull ??
-                          TravelSummary.fromVisits(
-                            visitedByCode.values.toList(),
-                          );
-                      captureAndShare(context, s, 'My Roavvy travel map');
+                      showShareCardSheet(
+                        context,
+                        onShared: () {
                       ref
                           .read(rovyMessageProvider.notifier)
                           .state = const RovyMessage(
@@ -612,6 +609,8 @@ class MapScreen extends ConsumerWidget {
                                 awardedAt: now,
                               ),
                             ),
+                      );
+                        },
                       );
                     } else if (action == _MapMenuAction.createCard) {
                       Navigator.of(context).push(
