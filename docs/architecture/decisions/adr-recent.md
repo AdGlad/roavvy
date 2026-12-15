@@ -2150,3 +2150,54 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
   deploy can't replace the site.
 - Apple sign-in on the web needs the Firebase auth handler on the Services
   ID, which is an owner step.
+
+## ADR-192 — Option-based pricing from Printful costs
+
+**Status:** Proposed (2026-12-15, M295–M301 plan)
+
+**Context:**
+- Every garment sells for A$29.99, whatever is printed.
+- Printful charges a base that includes one print area, plus each extra
+  area (tee +A$8.85, tanks +A$9.25), plus a size premium from 2XL, plus 10%
+  GST that Roavvy can't reclaim.
+- A front-and-back tee costs A$29.37 including GST and loses about A$0.55
+  per sale after card fees. A front-and-back micro-rib loses about A$8.
+- Shopify is on Basic (no Plus price functions). The owner wants a
+  front-and-back tee at A$49.99, prices that follow the options, and tidy
+  .99 totals.
+
+**Decision:**
+1. **Rule:** retail = the next tidy price at or above (Printful cost × 1.10
+   × 1.70).
+   - Tidy prices are …4.99 and …9.99.
+   - Floor: A$15 and 30% after GST and card fees.
+   - The prices are written out in `pricing.json` and checked against live
+     Printful costs by `check-margins.mjs`.
+2. **Schedule (AUD):**
+   - tee and tank: A$39.99 one side, A$49.99 front and back;
+   - micro-rib: A$49.99 / A$59.99;
+   - 2XL: +A$5;
+   - removing the mark: +A$5 (unchanged).
+   - Front only and back only are one price.
+3. **Shopify variants carry the price.**
+   - Each garment product gets the option "Print: One side / Front & back",
+     set by `apply-pricing.mjs`.
+   - No add-on lines for print areas, and no Plus features.
+4. **The server picks the variant** from the stored print files (sides),
+   never from the request. So every app version is charged correctly.
+   `getMerchPrices` returns the full table in the buyer's currency.
+5. **The one-side tee's mark moves to the inside label** (A$2.99 instead of
+   A$5.00). The tanks already do this.
+6. **The app shows prices only from the table.**
+   - Live price on the tee screen, with option deltas (+A$10 back, +A$5
+     2XL, +A$5 no mark) and an itemised sheet.
+   - The cart shows per-line prices and a notice when a price changed.
+7. **GBP and NZD** are converted by Shopify Markets with .99 rounding.
+
+**Consequences:**
+- The variant count doubles (tee 50, tank 84, rib 72). Shipping weights and
+  inventory settings must be copied to the new variants (M277).
+- A Printful price change needs a schedule review. The weekly
+  `check-margins` job flags it.
+- Old apps show A$29.99 or the front-and-back price until updated, but are
+  charged the correct price at checkout.
