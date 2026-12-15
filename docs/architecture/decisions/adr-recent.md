@@ -2085,3 +2085,68 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
   reports the drift.
 - Carrier-calculated rates (an Advanced plan or the add-on) stay an
   alternative if exact per-item weights matter later.
+
+## ADR-191 — "My Roavvy" web stats on the marketing site
+
+**Status:** Proposed (2026-12-15, M283–M292 plan)
+
+**Context:**
+- The owner wants users to sign in on www.roavvy.com with their app login and
+  see their travel stats as dashboards: a global view plus personal stats.
+  No pictures.
+- www.roavvy.com is `apps/web_marketing`: React and Vite, prerendered, with
+  no Firebase. `apps/web_nextjs` has an old, unused email sign-in.
+- Only five collections reach Firestore:
+  - `inferred_visits`, `user_added`, `user_removed`;
+  - `trips` (no coordinates);
+  - `unlocked_achievements`.
+- XP and level, regions, heritage, the per-photo timeline and challenge stats
+  are on the phone only.
+- Stats rules (continents, rarity, the 54 achievements, XP levels) exist only
+  in Dart.
+
+**Decision:**
+1. **A private `/me` section on the existing marketing site,** not a new app
+   or `web_nextjs`.
+   - A prerendered `noindex` shell, plus a Hosting rewrite for `/me/**`.
+   - The Firebase JS SDK loads only there.
+2. **Same Firebase Auth project and uid as the app.**
+   - Apple, Google and email sign-in, with no sign-up on the web.
+   - A brand-new account with no data is explained and deleted at once.
+   - Anonymous app users are shown how to link an account in the app.
+3. **Read-only and client-side.**
+   - The browser reads the owner's collections under the existing owner-only
+     rules and computes stats in TypeScript.
+   - No new functions, and no web writes.
+4. **No hand-copied rules.**
+   - A Dart exporter generates JSON (continents, rarity, achievements, XP
+     levels) from `shared_models`.
+   - CI fails on stale JSON.
+   - A parity test checks the TS numbers against the Dart engine on shared
+     fixtures.
+5. **Phone-only stats sync as one summary doc,**
+   `users/{uid}/stats/summary`.
+   - Counts and ids only: no names, coordinates or photo data.
+   - The app writes it; the owner can read it.
+   - The web shows "Update the app" until it exists.
+6. **Community comparison is optional and aggregate-only.**
+   - A nightly function writes `public_stats/global`: a histogram,
+     percentiles and the top countries.
+   - Minimum 50 users, and 10 users per published share.
+7. **Dashboards are drawn from data.**
+   - Tiles, bars and SVG charts.
+   - An SVG world map from public-domain Natural Earth shapes, with no tiles
+     or images.
+   - Every chart has a table or text equivalent.
+
+**Consequences:**
+- The website stays static and fast for visitors. Only `/me` pays for
+  Firebase.
+- The web can't show regions, level or heritage until M290 ships in an app
+  release.
+- `shared_models` becomes the single source for web stats rules. Changing a
+  rule in Dart means re-running the exporter.
+- The stale root-level Hosting block must be removed or targeted, so a root
+  deploy can't replace the site.
+- Apple sign-in on the web needs the Firebase auth handler on the Services
+  ID, which is an owner step.
