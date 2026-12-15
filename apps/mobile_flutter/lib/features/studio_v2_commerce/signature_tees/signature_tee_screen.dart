@@ -13,6 +13,7 @@ import '../../../core/providers.dart';
 import '../../merch/merch_variant_lookup.dart' show ribGarments, tankGarments;
 import '../../merch/shopify_pricing_repository.dart'
     show MerchPrices, shopifyPricingProvider;
+import '../../merch/print_sides.dart';
 import '../../studio_v2/commerce/garment_cart_request.dart';
 import '../../merch/cart_button.dart';
 import '../../merch/merch_cart_screen.dart' show merchCartCountProvider;
@@ -591,16 +592,31 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
     final pair = _pair;
     final name = pair == null ? kCountryNames[_cc] ?? _cc : pairTitle(pair);
     final reorder = widget.reorder;
-    // With the mark removed, the shown price includes the mark-free add-on.
+    // M298: the price of exactly this shirt — garment, size, one side or
+    // both, and the mark-free add-on — from the server's price table (an
+    // older server: its single price, plus the add-on).
     final kind = _kindFor(prices);
+    final product = kind.productType;
+    final sides = layout == null ? PrintSides.one : printSidesOfLayout(layout);
+    final markFree = layout?.chargesMarkFree ?? false;
     final price =
         tee == null
             ? prices.tshirtFromPrice
-            : prices.teePrice(
-              markFree: _layoutFor(tee).chargesMarkFree,
-              tank: kind == GarmentKind.tank,
-              rib: kind == GarmentKind.rib,
+            : prices.priceFor(
+              product,
+              size: _size,
+              sides: sides,
+              markFree: markFree,
             );
+    final currency = prices.currency;
+    final backDelta = prices.backPrintDelta(product, size: _size);
+    final sizeDeltas = prices.sizeDeltas(product, sides: sides);
+    final breakdown = prices.breakdownFor(
+      product,
+      size: _size,
+      sides: sides,
+      markFree: markFree,
+    );
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final service = ref.watch(signatureTeeRenderServiceProvider);
@@ -751,6 +767,16 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                 delivery: shipping?.daysLabel,
                 problem: _shipProblem(shipTo, quote, kind),
                 dutiesMayApply: quote?.dutiesMayApply ?? false,
+                sidesLabel:
+                    kind.placements.faces.length > 1 ? sides.label : null,
+                onWhatsIncluded:
+                    breakdown == null
+                        ? null
+                        : () => showWhatsIncluded(
+                          context,
+                          breakdown: breakdown,
+                          garmentLabel: kind.label,
+                        ),
               ),
       body:
           tee == null
@@ -956,7 +982,28 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                                 for (final s in kind.sizes)
                                   ChoiceChip(
                                     key: Key('tee-size-$s'),
-                                    label: Text(s),
+                                    // M298: "+AU$5.00" on a dearer size.
+                                    label:
+                                        sizeDeltas[s] == null
+                                            ? Text(s)
+                                            : Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(s),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  MerchPrices.formatDelta(
+                                                    sizeDeltas[s]!,
+                                                    currency!,
+                                                  ),
+                                                  key: Key('tee-size-delta-$s'),
+                                                  style: text.labelSmall
+                                                      ?.copyWith(
+                                                        color: cs.primary,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
                                     selected: _size == s,
                                     onSelected:
                                         (_) => setState(() => _size = s),
@@ -977,6 +1024,21 @@ class _SignatureTeeScreenState extends ConsumerState<SignatureTeeScreen> {
                               kind: kind,
                               onChanged: (l) => _setLayout(tees, tee, l),
                               onFocus: _focus,
+                              // M298: what a second print adds or saves.
+                              addSideDelta:
+                                  backDelta == null
+                                      ? null
+                                      : MerchPrices.formatDelta(
+                                        backDelta,
+                                        currency!,
+                                      ),
+                              removeSideDelta:
+                                  backDelta == null
+                                      ? null
+                                      : MerchPrices.formatDelta(
+                                        -backDelta,
+                                        currency!,
+                                      ),
                             ),
                             const SizedBox(height: 12),
                             TeeMarkRow(
