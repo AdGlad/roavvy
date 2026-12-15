@@ -393,3 +393,47 @@ describe('runCartCheckout with a discount code (M293)', () => {
     expect(carts).toHaveLength(0);
   });
 });
+
+// ── M297: each line carries the variant priced for what it prints ────────────
+
+describe('runCartCheckout picks the priced variant from the stored print files (M297)', () => {
+  const priced = (v: string, sides: 'one' | 'both') => `${v}#${sides}`;
+
+  it('front only → one side; front and back → both; never from the request', async () => {
+    const { deps, carts } = fakeDeps(
+      {
+        a: config('a'),
+        b: config('b', { backPrintFileStoragePath: 'back_print_files/b.png' }),
+        c: config('c', { frontPrintFileStoragePath: null, backPrintFileStoragePath: 'back_print_files/c.png' }),
+      },
+      { pricedVariantGid: priced },
+    );
+    await runCartCheckout(deps, UID, [
+      { configId: 'a', quantity: 1 },
+      { configId: 'b', quantity: 2 },
+      { configId: 'c', quantity: 1 },
+    ], 'AU');
+    expect(carts[0].lines.map((l) => [l.merchandiseId, l.quantity])).toEqual([
+      ['gid://shopify/ProductVariant/a#one', 1],
+      ['gid://shopify/ProductVariant/b#both', 2],
+      ['gid://shopify/ProductVariant/c#one', 1],
+    ]);
+  });
+
+  it('a preview prices the same lines', async () => {
+    const { deps, carts } = fakeDeps(
+      { a: config('a', { backPrintFileStoragePath: 'back_print_files/a.png', markFree: true }) },
+      { pricedVariantGid: priced },
+    );
+    await runCartCheckout(deps, UID, [{ configId: 'a', quantity: 3 }], 'AU', { preview: true });
+    expect(carts[0].lines.map((l) => [l.merchandiseId, l.quantity])).toEqual([
+      ['gid://shopify/ProductVariant/a#both', 3],
+      [ADDON, 3],
+    ]);
+  });
+
+  it('no variant at all is refused, never charged at another price', async () => {
+    const { deps } = fakeDeps({ a: config('a') }, { pricedVariantGid: () => null });
+    expect(await code(runCartCheckout(deps, UID, [{ configId: 'a', quantity: 1 }], 'AU'))).toBe('failed-precondition');
+  });
+});
