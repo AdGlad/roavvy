@@ -13,8 +13,9 @@ covers Printful's live cost with the agreed margin.
   {
     "version": 1,
     "currency": "AUD",
-    "rule": { "gst": 1.10, "multiplier": 1.70, "tidy": [4.99, 9.99],
+    "rule": { "gst": 1.10, "tidy": [4.99, 9.99],
               "floorMargin": 15.00, "floorPercent": 0.30,
+              "exceptions": { "tee.one": "13.00 until M302" },
               "cardFee": { "percent": 0.029, "fixed": 0.30 } },
     "markFree": "5.00",
     "garments": {
@@ -27,10 +28,15 @@ covers Printful's live cost with the agreed margin.
   Prices are written out, not computed at run time, so a price changes only
   by a reviewed commit.
 - **`pricing.ts`:**
-  - Pure helpers: `tidyUp(amount)`, `ruleRetail(cost)`, `margin(retail,
-    cost)`, `priceFor(garment, size, sides)`.
-  - Tests cover the ladder: 33.38→34.99, 42.73→44.99, 49.93→49.99,
-    50.00→54.99.
+  - Pure helpers:
+    - `tidyUp(amount)`;
+    - `minimumPrice(cost)` = tidyUp(max((cost×1.10 + 0.30 + 15) / 0.971,
+      (cost×1.10 + 0.30) / 0.671));
+    - `margin(retail, cost)`;
+    - `priceFor(garment, size, sides)`.
+  - Tests cover the ladder (33.38→34.99, 42.73→44.99, 49.93→49.99,
+    50.00→54.99) and the minimums: front-and-back tee A$26.70 → A$49.99,
+    one-side tank A$18.45 → A$39.99.
 - **`scripts/pricing/check-margins.mjs`:**
   - Reads `pricing.json`.
   - Fetches Printful v2 catalog prices in AUD (variants, plus placement

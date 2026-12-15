@@ -2167,12 +2167,14 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
   .99 totals.
 
 **Decision:**
-1. **Rule:** retail = the next tidy price at or above (Printful cost × 1.10
-   × 1.70).
+1. **Rule:** work back from the margin. Minimum price = tidyUp(max((cost ×
+   1.10 + A$0.30 + A$15) ÷ 0.971, (cost × 1.10 + A$0.30) ÷ 0.671)).
    - Tidy prices are …4.99 and …9.99.
-   - Floor: A$15 and 30% after GST and card fees.
-   - The prices are written out in `pricing.json` and checked against live
-     Printful costs by `check-margins.mjs`.
+   - The schedule is a simple ladder at or above it, written out in
+     `pricing.json`.
+   - A weekly `check-margins.mjs` run against live Printful costs fails any
+     price below its minimum.
+   - Phase-1 exception: one-side tee A$39.99 earns A$13.39 until M302.
 2. **Schedule (AUD):**
    - tee and tank: A$39.99 one side, A$49.99 front and back;
    - micro-rib: A$49.99 / A$59.99;
@@ -2186,8 +2188,13 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 4. **The server picks the variant** from the stored print files (sides),
    never from the request. So every app version is charged correctly.
    `getMerchPrices` returns the full table in the buyer's currency.
-5. **The one-side tee's mark moves to the inside label** (A$2.99 instead of
-   A$5.00). The tanks already do this.
+5. **The mark and the artwork don't change in phase 1.**
+   - The front file never has the mark. The back file keeps it in its
+     reserved box. One-side designs keep their current label.
+   - Print-file parity (hash baselines) gates every pricing change.
+   - Phase 2 (M302) moves the tee and rib one-side mark to the inside label.
+     This needs Printful v2 orders (v1 rejects `label_inside` on Gildan
+     64000) and a physical sample. The label file is reused unchanged.
 6. **The app shows prices only from the table.**
    - Live price on the tee screen, with option deltas (+A$10 back, +A$5
      2XL, +A$5 no mark) and an itemised sheet.

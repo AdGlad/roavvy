@@ -24,9 +24,11 @@ whatever app version made the design.
     variant × quantity, plus mark-free.
 - **Printful item unchanged:** the Printful variant still comes from colour
   and size. The new Shopify variants map to the same Printful variant.
-- **The one-side tee's mark** uses `label_inside` (A$2.99), as the tanks
-  already do (plan decision 5). `printfulOrderFiles` gets the label type per
-  garment.
+- **The mark and the artwork are unchanged** (plan §The Roavvy mark and the
+  artwork). Pricing only picks the Shopify variant. `printfulOrderFiles`,
+  the print files and the mockup request are untouched. A test asserts the
+  Printful item's files are identical before and after. Moving the mark to
+  the inside label is phase 2 (M302).
 - **`getMerchPrices`** returns, from the Storefront API with
   `@inContext(country)`:
   ```json
