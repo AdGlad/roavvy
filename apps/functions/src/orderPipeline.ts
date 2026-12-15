@@ -24,9 +24,12 @@ import { parseOrderDesigns } from './orderDesigns';
 import {
   PrintfulFile,
   PrintfulItem,
+  PrintfulOrdersApi,
+  PrintfulV2Item,
   packingSlipOrderId,
   printfulOrderFiles,
   printfulOrderItems,
+  printfulV2OrderItems,
 } from './printfulOrder';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -124,11 +127,19 @@ export type OrderPipelineDeps = {
   labelType(variantId: string): 'label_outside' | 'label_inside';
   printfulApiKey: string;
   logoUrl: string;
-  /** POSTs the order to Printful (draft for test orders and outside prod). */
+  /** M219: which Printful Orders API creates the order (PRINTFUL_ORDERS_V2). */
+  printfulApi: PrintfulOrdersApi;
+  /**
+   * Sends the order to Printful with [api] (draft for test orders and outside
+   * prod). A v2 answer is normalised to the v1 shape (printfulV2.ts);
+   * `confirmError` is set when a v2 order that had to be confirmed was
+   * created but could not be confirmed.
+   */
   submitPrintfulOrder(
     isTest: boolean,
     body: Record<string, unknown>,
-  ): Promise<{ ok: boolean; status: number; data: PrintfulCreateResponse }>;
+    api: PrintfulOrdersApi,
+  ): Promise<{ ok: boolean; status: number; data: PrintfulCreateResponse; confirmError?: string }>;
   /** M250: cancels Printful's Shopify-sync copy of the order, if any. */
   cancelDuplicate(orderNumber: string, printfulOrderId: number | null): Promise<string>;
   now(): unknown;
@@ -204,6 +215,36 @@ export function buildPrintfulOrderBody(args: {
     },
     // M81: the gift message, when the traveller marked the order as a gift.
     ...(args.gift ? { gift: args.gift } : {}),
+  };
+}
+
+/**
+ * The Printful v2 order body (M219): the same order as buildPrintfulOrderBody
+ * — same external id, recipient, designs, files, packing slip and gift — in
+ * v2's shape. Each item's placements are made from the design's v1 file list
+ * (printfulV2Placements), so both APIs get identical files on identical
+ * placements. The packing slip and gift move under `customization`.
+ */
+export function buildPrintfulOrderBodyV2(args: {
+  shopifyOrderId: string;
+  orderNumber: number | undefined;
+  recipient: Record<string, string>;
+  designs: PrintfulDesign[];
+  logoUrl: string;
+  gift: { subject: string; message: string } | null;
+}): Record<string, unknown> {
+  const v1 = buildPrintfulOrderBody(args);
+  const orderItems: PrintfulV2Item[] = args.designs.flatMap((d) =>
+    printfulV2OrderItems(d.printfulVariantId, d.quantity, d.files),
+  );
+  return {
+    external_id: v1.external_id,
+    recipient: v1.recipient,
+    order_items: orderItems,
+    customization: {
+      packing_slip: v1.packing_slip,
+      ...(args.gift ? { gift: args.gift } : {}),
+    },
   };
 }
 
@@ -403,7 +444,9 @@ export async function handleShopifyOrder(
   if (ready.length === 0) return failAll(configIds, 'no valid print files');
 
   // ── One Printful order ────────────────────────────────────────────────────
-  const body = buildPrintfulOrderBody({
+  const api: PrintfulOrdersApi = deps.printfulApi === 'v2' ? 'v2' : 'v1';
+  const build = api === 'v2' ? buildPrintfulOrderBodyV2 : buildPrintfulOrderBody;
+  const body = build({
     shopifyOrderId,
     orderNumber: payload.order_number,
     recipient: printfulRecipient(payload.shipping_address),
@@ -415,10 +458,13 @@ export async function handleShopifyOrder(
 
   let printfulOrderId: string | null;
   let printfulItems: Array<{ itemId: number; configId: string }> = [];
+  let confirmError: string | undefined;
   try {
-    const { ok, status, data } = await deps.submitPrintfulOrder(payload.test === true, body);
+    const sent = await deps.submitPrintfulOrder(payload.test === true, body, api);
+    const { ok, status, data } = sent;
+    confirmError = sent.confirmError;
     deps.log(
-      `[shopifyOrderCreated] Printful API response for order ${shopifyOrderId}: status=${status} ${JSON.stringify(data)}`,
+      `[shopifyOrderCreated] Printful ${api} API response for order ${shopifyOrderId}: status=${status} ${JSON.stringify(data)}`,
     );
     // OR-13: an order already exists for this external_id (a repeat webhook
     // that slipped past the guards above). Treated as success.
@@ -459,8 +505,17 @@ export async function handleShopifyOrder(
     printfulItems,
     status: outcome,
     failedConfigIds: failed,
+    // M219: recorded only for v2, so v1 writes stay exactly as before.
+    ...(api === 'v2' ? { printfulApi: 'v2' } : {}),
+    ...(confirmError ? { printfulConfirmError: confirmError } : {}),
     updatedAt: deps.now(),
   });
+  if (confirmError) {
+    deps.alert(
+      `Shopify order ${shopifyOrderId}: Printful v2 order ${printfulOrderId ?? '?'} was created but NOT ` +
+        `confirmed (${confirmError}); confirm it in Printful by hand`,
+    );
+  }
   await updateSession({ status: outcome, failedConfigIds: failed });
   if (failed.length > 0) {
     deps.alert(

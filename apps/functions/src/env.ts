@@ -50,6 +50,16 @@ export const printfulConfirmOrders = defineBoolean('PRINTFUL_CONFIRM_ORDERS', {
   description: 'Send real Printful orders straight to production. Prod only; dev is always draft.',
 });
 
+/**
+ * M219 (ADR-186 decision 4): create Printful orders with the v2 Orders API
+ * (`POST /v2/orders`, draft → confirmation). Off by default: v1 is the
+ * default and the fallback. Turned on per project in `.env.<projectId>`.
+ */
+export const printfulOrdersV2 = defineBoolean('PRINTFUL_ORDERS_V2', {
+  default: false,
+  description: 'Create Printful orders with the v2 Orders API (v1 when off).',
+});
+
 export const roavvyLogoUrl = defineString('ROAVVY_LOGO_URL', {
   default: '',
   description: 'Logo URL for the Printful packing slip.',
@@ -86,15 +96,31 @@ export function isProdEnvironment(): boolean {
 }
 
 /**
- * The Printful v1 order URL (dev guard, M229).
+ * Whether a Printful order is confirmed (dev guard, M229).
  *
  * Confirmed orders (which print and ship) only happen in prod, for real
- * Shopify orders, with PRINTFUL_CONFIRM_ORDERS on. Everything else is a
- * `confirm=false` draft.
+ * Shopify orders, with PRINTFUL_CONFIRM_ORDERS on. Everything else stays a
+ * draft. The same rule for v1 and v2 orders (M219).
  */
+export function printfulShouldConfirm(isTestOrder: boolean): boolean {
+  return isProdEnvironment() && printfulConfirmOrders.value() && !isTestOrder;
+}
+
+/**
+ * Which Printful Orders API creates orders (M219). v1 unless
+ * PRINTFUL_ORDERS_V2 is on; a missing or unreadable param means v1.
+ */
+export function printfulOrdersApi(): 'v1' | 'v2' {
+  try {
+    return printfulOrdersV2.value() ? 'v2' : 'v1';
+  } catch {
+    return 'v1';
+  }
+}
+
+/** The Printful v1 order URL: `confirm=false` unless printfulShouldConfirm. */
 export function printfulOrderUrl(isTestOrder: boolean): string {
-  const confirm =
-    isProdEnvironment() && printfulConfirmOrders.value() && !isTestOrder;
+  const confirm = printfulShouldConfirm(isTestOrder);
   return confirm
     ? 'https://api.printful.com/orders'
     : 'https://api.printful.com/orders?confirm=false';

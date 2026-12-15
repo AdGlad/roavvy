@@ -3,7 +3,7 @@
 **Phase:** Roavvy Tee v3 (M215–M226, ADR-186, `docs/product/tee-workflow-v3.md`)
 **Depends on:** none
 **Parallel:** Wave 1 (parallel with M216, M217)
-**Status:** Todo
+**Status:** Done (2026-12-15) — GO for v2 orders
 **Size:** S–M
 
 ---
@@ -23,3 +23,20 @@ Prove what Printful accepts **before** changing the server.
 ## Definition of done
 
 - [ ] Matrix committed; probe script runs against dev; ADR-186 updated with the v2-orders decision and the price rule for 2 placements.
+
+## Status (2026-12-15)
+
+**Done — GO.** Built as `scripts/printful/v2-probe.mjs` (an `.mjs` beside the
+other Printful scripts, using the functions' own built payload code rather
+than a separate `printful_probe.ts`).
+
+- Matrix: `docs/dev/printful-compatibility.md`. v2 keeps every placement and
+  file for tee / tank / rib, front+back, front+mark label, mark-free and
+  multi-item, at the v1 cost. v1 refuses `label_inside` (tee and tank); v2
+  takes it (tee front + label_inside A$20.84).
+- v2 and v1 share order ids and item ids, so the v1 lookups
+  (`/orders/@{external_id}`, `/orders/{id}`) find v2 orders.
+- ADR-186 updated (dated note): decision 4 is a go.
+- Not covered here (left to their own milestones): mockup styles per
+  placement, the Gildan 64000 vs Bella+Canvas 3001 decision, the orderable
+  colour list.
