@@ -75,3 +75,24 @@ node --test scripts/shopify/__tests__/*.test.mjs
 
 The tier builder (`shippingTiers.mjs`) is pure and unit-tested; the I/O lives
 in `shipping-tiers.mjs`.
+
+## apply-pricing.mjs (M296, ADR-192)
+
+Adds the product option **Print** ("Front & back" for the existing variants,
+"One side" new) to the tee, tank and micro-rib, and prices every variant from
+`apps/functions/src/pricing/pricing.json`. New variants copy their sibling:
+200 g, not tracked, same locations, requiresShipping, taxable, inventory
+policy, SKU + `-1S`, and go into the "Roavvy apparel" delivery profile. It
+writes `apps/functions/src/assets/shopify/variants.<env>.json`, which the
+functions read to pick the priced variant (M297).
+
+```sh
+node scripts/shopify/apply-pricing.mjs dev            # dry run (read-only)
+node scripts/shopify/apply-pricing.mjs dev --apply    # type the store domain to confirm
+node scripts/pricing/check-margins.mjs                # schedule vs live Printful costs
+node --test scripts/shopify/__tests__/*.test.mjs scripts/pricing/__tests__/*.test.mjs
+```
+
+Re-running changes nothing. Scopes: `read_products,write_products,read_inventory,write_inventory,read_shipping,write_shipping`.
+Prod needs owner approval (M301); until then prod has no `variants.prod.json`
+and the functions keep using the existing variants.
