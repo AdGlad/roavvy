@@ -114,6 +114,9 @@ class _Live {
   Object? error;
   bool launchOk = true;
 
+  /// M294: what the checkout-browser check answers (null: can't tell).
+  bool? browserIsOpen;
+
   /// M293: answers per call (e.g. a preview vs the checkout) when set.
   Map<String, dynamic> Function(Map<String, dynamic> payload)? respond;
 
@@ -149,6 +152,8 @@ class _Live {
         onContinueShopping: onContinueShopping,
         paymentWait: paymentWait,
         printWait: printWait,
+        browserOpen: () async => browserIsOpen,
+        browserClosedGrace: const Duration(seconds: 5),
         launch: (uri) async {
           opened.add(uri);
           return launchOk;
@@ -689,6 +694,62 @@ void main() {
       expect((await live.session.get()).data()!['status'], 'open');
       await checkout(tester);
       expect(live.calls, hasLength(2));
+    });
+
+    testWidgets('M294: closing Shopify without paying returns to the cart', (
+      tester,
+    ) async {
+      final live = await threeItems();
+      live.browserIsOpen = true;
+      await tester.pumpWidget(live.app());
+      await tester.pumpAndSettle();
+      await checkout(tester);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('Finish paying in the checkout'), findsOneWidget);
+
+      // The traveller taps Done in Shopify's page.
+      live.browserIsOpen = false;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text('Checking for your order…'), findsOneWidget);
+
+      // No order within the grace period: back to the cart, items ready.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('checkout-abandoned')), findsOneWidget);
+      expect(find.byKey(const Key('cart-checkout')), findsOneWidget);
+      for (final id in ['a', 'b', 'c']) {
+        expect(
+          (await live.cart.doc(id).get()).data()!['status'],
+          'mockupReady',
+        );
+      }
+    });
+
+    testWidgets('M294: closing Shopify after paying still confirms the order', (
+      tester,
+    ) async {
+      final live = await threeItems();
+      live.browserIsOpen = true;
+      await tester.pumpWidget(live.app());
+      await tester.pumpAndSettle();
+      await checkout(tester);
+      live.browserIsOpen = false;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text('Checking for your order…'), findsOneWidget);
+
+      // The order webhook lands inside the grace period.
+      await live.session.update({'status': 'paid', 'shopifyOrderId': '777'});
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Payment received'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.byKey(const Key('checkout-abandoned')), findsNothing);
+      expect(
+        (await live.cart.doc('a').get()).data()!['status'],
+        'checkoutStarted',
+      );
     });
 
     testWidgets('"I didn\'t finish" after paying keeps the order', (
