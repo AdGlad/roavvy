@@ -2228,3 +2228,33 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
   `check-margins` job flags it.
 - Old apps show A$29.99 or the front-and-back price until updated, but are
   charged the correct price at checkout.
+
+## ADR-193 — Share cards rendered on device: images and video
+
+**Status:** Proposed (2026-12-16, M303–M310 plan)
+
+**Context:**
+- The after-scan share is a 4:5 flag grid at about 850 px wide, captured
+  from an off-screen widget. It shows a count and nothing else.
+- People post travel to Instagram Stories, Reels, TikTok and messaging
+  apps. Those play still images and MP4 video; most don't animate GIFs.
+- The app already has the globe painter, country polygons, flags, stamp
+  art and an XP level label, plus a Facebook App ID.
+
+**Decision:**
+- One `ShareCardStyle.paint(canvas, size, data, format, t)` per style,
+  drawn with `PictureRecorder` at full size (1080×1920 Story, 1080×1350
+  post). The same code makes the still image (`t = 1`) and every video
+  frame.
+- Video is encoded on the phone with `AVAssetWriter` (H.264 MP4) through a
+  method channel. No GIF, no ffmpeg, no server rendering.
+- All rendering is on device; nothing about the person's travels is
+  uploaded to share a card.
+- Instagram Stories uses its documented pasteboard + URL scheme with the
+  existing Facebook App ID; everything else goes through the share sheet.
+- % of world uses 195, as Stats does.
+
+**Consequences:**
+- One code path per style keeps the image and video identical.
+- iOS-only video for now; Android hides the button.
+- A bundled display font adds about 100 KB to the app.
