@@ -122,6 +122,10 @@ type World = {
   claimedElsewhere?: boolean;
   /** What GET /orders/@{externalId} answers. */
   printfulLookup?: string | null;
+  /** M219: the Printful Orders API (PRINTFUL_ORDERS_V2); v1 by default. */
+  api?: 'v1' | 'v2';
+  /** M219: a v2 order created but not confirmed. */
+  confirmError?: string;
 };
 
 function harness(w: World) {
@@ -129,7 +133,7 @@ function harness(w: World) {
   const orderWrites: Array<Record<string, unknown>> = [];
   const sessionWrites: Array<[string, string, Record<string, unknown>]> = [];
   const purchased: string[] = [];
-  const bodies: Array<{ isTest: boolean; body: Record<string, unknown> }> = [];
+  const bodies: Array<{ isTest: boolean; body: Record<string, unknown>; api: string }> = [];
   const alerts: string[] = [];
   const dupes: string[] = [];
   let orderDoc = w.order ?? null;
@@ -161,16 +165,18 @@ function harness(w: World) {
     labelType: (v) => (v.startsWith('gid://tank') ? 'label_inside' : 'label_outside'),
     printfulApiKey: w.apiKey ?? 'key',
     logoUrl: 'https://roavvy.example/logo.png',
-    submitPrintfulOrder: async (isTest, body) => {
-      bodies.push({ isTest, body });
+    printfulApi: w.api ?? 'v1',
+    submitPrintfulOrder: async (isTest, body, api) => {
+      bodies.push({ isTest, body, api });
       if (w.printful instanceof Error) throw w.printful;
-      return (
-        w.printful ?? {
+      return {
+        ...(w.printful ?? {
           ok: true,
           status: 200,
           data: { code: 200, result: { id: 555001, status: 'draft', items: [{ id: 91 }, { id: 92 }, { id: 93 }] } },
-        }
-      );
+        }),
+        ...(w.confirmError ? { confirmError: w.confirmError } : {}),
+      };
     },
     cancelDuplicate: async (n) => {
       dupes.push(n);
@@ -613,5 +619,91 @@ describe('buildPrintfulOrderBody', () => {
       { variant_id: 2, quantity: 1, files: [{ type: 'back', url: 'b2' }] },
     ]);
     expect(body).not.toHaveProperty('gift');
+  });
+});
+
+// ── M219: Printful v2 orders (PRINTFUL_ORDERS_V2) ─────────────────────────────
+
+describe('handleShopifyOrder — Printful v2 (M219)', () => {
+  const three = () => ({
+    a: found(cfg('a', { variantId: 'gid://tee/black-m', quantity: 1, giftSubject: 'For you', giftMessage: 'Enjoy' })),
+    b: found(cfg('b', { variantId: 'gid://tank/black-m', quantity: 4 })),
+    c: found(cfg('c', { variantId: 'gid://tee/white-l', quantity: 1 })),
+  });
+  const order = () => multiOrder([['a', 2], ['b', 1], ['c', 3]]);
+
+  it('v1 by default: the v1 body goes to the v1 API', async () => {
+    const h = harness({ configs: three(), sessions: { 'u1/s1': true } });
+    await handleShopifyOrder(h.deps, order());
+    expect(h.bodies[0].api).toBe('v1');
+    expect(h.bodies[0].body).toHaveProperty('items');
+    expect(h.orderDoc).not.toHaveProperty('printfulApi');
+  });
+
+  it('v2: the same files on the same placements as v1, and the same record writes', async () => {
+    const v1 = harness({ configs: three(), sessions: { 'u1/s1': true } });
+    const v2 = harness({ configs: three(), sessions: { 'u1/s1': true }, api: 'v2' });
+    expect(await handleShopifyOrder(v1.deps, order())).toBe('submitted');
+    expect(await handleShopifyOrder(v2.deps, order())).toBe('submitted');
+
+    expect(v2.bodies[0].api).toBe('v2');
+    const v1Items = (v1.bodies[0].body as { items: Array<{ variant_id: number; quantity: number; files: Array<{ type: string; url: string }> }> }).items;
+    const v2Body = v2.bodies[0].body as {
+      external_id: string;
+      order_items: Array<{ catalog_variant_id: number; quantity: number; placements: Array<{ placement: string; layers: Array<{ url: string }> }> }>;
+      customization: { packing_slip: unknown; gift: unknown };
+    };
+    expect(v2Body.external_id).toBe(String(ORDER_ID));
+    expect(
+      v2Body.order_items.map((i) => ({
+        variant_id: i.catalog_variant_id,
+        quantity: i.quantity,
+        files: i.placements.map((p) => ({ type: p.placement, url: p.layers[0].url })),
+      })),
+    ).toEqual(v1Items);
+    expect(v2Body.customization.packing_slip).toEqual((v1.bodies[0].body as { packing_slip: unknown }).packing_slip);
+    expect(v2Body.customization.gift).toEqual({ subject: 'For you', message: 'Enjoy' });
+
+    expect(v2.configWrites).toEqual(v1.configWrites);
+    expect(v2.orderDoc).toEqual({ ...v1.orderDoc, printfulApi: 'v2' });
+    expect(v2.dupes).toEqual(['1042']);
+    expect(v2.alerts).toEqual([]);
+  });
+
+  it('v2 partial failure behaves as v1', async () => {
+    const h = harness({ configs: three(), sessions: { 'u1/s1': true }, files: { b: null }, api: 'v2' });
+    expect(await handleShopifyOrder(h.deps, order())).toBe('partial');
+    const items = (h.bodies[0].body as { order_items: Array<{ catalog_variant_id: number }> }).order_items;
+    expect(items.map((i) => i.catalog_variant_id)).toEqual([4017, 4013]);
+    expect(h.orderDoc).toMatchObject({ status: 'partial', failedConfigIds: ['b'], printfulApi: 'v2' });
+  });
+
+  it('v2 duplicate external_id (normalised to OR-13) looks the order up and stores the real id', async () => {
+    const h = harness({
+      configs: three(),
+      sessions: { 'u1/s1': true },
+      api: 'v2',
+      printful: { ok: false, status: 400, data: { code: 400, error: { api_error_code: 'OR-13' } } },
+      printfulLookup: '195959746',
+    });
+    expect(await handleShopifyOrder(h.deps, order())).toBe('submitted');
+    expect(h.orderDoc).toMatchObject({ printfulOrderId: '195959746', status: 'submitted' });
+  });
+
+  it('v2 created but not confirmed: recorded and alerted, the order id is still stored', async () => {
+    const h = harness({ configs: three(), sessions: { 'u1/s1': true }, api: 'v2', confirmError: 'HTTP 400 nope' });
+    expect(await handleShopifyOrder(h.deps, order())).toBe('submitted');
+    expect(h.orderDoc).toMatchObject({ printfulOrderId: '555001', printfulConfirmError: 'HTTP 400 nope' });
+    expect(h.alerts.some((a) => a.includes('NOT confirmed'))).toBe(true);
+  });
+
+  it('v2 refusal fails every config, as v1', async () => {
+    const h = harness({
+      configs: three(),
+      api: 'v2',
+      printful: { ok: false, status: 400, data: { code: 400, error: { reason: 'BadRequest', message: 'x' } } },
+    });
+    expect(await handleShopifyOrder(h.deps, order())).toBe('failed');
+    for (const id of ['a', 'b', 'c']) expect(h.configWrites).toContainEqual([id, { designStatus: 'print_file_error' }]);
   });
 });

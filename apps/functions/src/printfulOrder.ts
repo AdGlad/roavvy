@@ -37,6 +37,59 @@ export function printfulOrderItems(
   return [{ variant_id: printfulVariantId, quantity, files }];
 }
 
+// ── Printful v2 orders (M219, ADR-186 decision 4) ───────────────────────────
+//
+// The v2 order is built from the SAME PrintfulFile list as the v1 order, so
+// both APIs always receive the same files on the same placements: a v1 file
+// type is the v2 placement name ('front', 'back', 'label_outside',
+// 'label_inside'). Verified by the M215 probe (scripts/printful/v2-probe.mjs):
+// v2 keeps every placement and file, and prices them as v1 does.
+
+/** Which Printful Orders API creates the order (server flag PRINTFUL_ORDERS_V2). */
+export type PrintfulOrdersApi = 'v1' | 'v2';
+
+export type PrintfulV2Layer = { type: 'file'; url: string };
+export type PrintfulV2Placement = { placement: string; technique: 'dtg'; layers: PrintfulV2Layer[] };
+export type PrintfulV2Item = {
+  source: 'catalog';
+  catalog_variant_id: number;
+  quantity: number;
+  placements: PrintfulV2Placement[];
+};
+
+/** The v2 placement for a v1 file type (v1 calls the front file 'default'). */
+export function v2PlacementName(fileType: string): string {
+  return fileType === 'default' ? 'front' : fileType;
+}
+
+/** The v1 files as v2 placements: one DTG placement per file, in the same order. */
+export function printfulV2Placements(files: PrintfulFile[]): PrintfulV2Placement[] {
+  return files.map((f) => ({
+    placement: v2PlacementName(f.type),
+    technique: 'dtg',
+    layers: [{ type: 'file', url: f.url }],
+  }));
+}
+
+/**
+ * Exactly one v2 item: the tee. Printful's v1 `variant_id` is the v2
+ * `catalog_variant_id` (the same catalogue; checked by the M215 probe).
+ */
+export function printfulV2OrderItems(
+  printfulVariantId: number,
+  quantity: number,
+  files: PrintfulFile[],
+): PrintfulV2Item[] {
+  return [
+    {
+      source: 'catalog',
+      catalog_variant_id: printfulVariantId,
+      quantity,
+      placements: printfulV2Placements(files),
+    },
+  ];
+}
+
 /** Printful refuses a packing-slip `custom_order_id` longer than this. */
 export const PACKING_SLIP_ID_MAX = 20;
 
