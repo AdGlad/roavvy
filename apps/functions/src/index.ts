@@ -56,6 +56,7 @@ import {
   CheckoutError,
   parseCartCreateResponse,
   parseCheckoutItems,
+  parseDiscountCode,
   preparedTotal,
   runCartCheckout,
 } from './cartCheckout';
@@ -181,6 +182,30 @@ async function submitPrintfulMockupTask(
 // M195: `@inContext(country:)` + `buyerIdentity.countryCode` make the created
 // cart (and its checkoutUrl) present the buyer's currency instead of the store
 // default (GBP). Mirrors the MERCH_PRICES_QUERY @inContext style below.
+/**
+ * createCartCheckout's cartCreate (M293): the shared one, plus the discount
+ * codes and, only with a code, the buyer's email (customer-only codes).
+ */
+export const CHECKOUT_CART_CREATE_MUTATION = `
+  mutation CreateCheckoutCart($lines: [CartLineInput!]!, $attributes: [AttributeInput!]!, $country: CountryCode!, $discountCodes: [String!], $email: String) @inContext(country: $country) {
+    cartCreate(input: { lines: $lines, attributes: $attributes, discountCodes: $discountCodes, buyerIdentity: { countryCode: $country, email: $email } }) {
+      cart {
+        id
+        checkoutUrl
+        cost {
+          totalAmount { amount currencyCode }
+          subtotalAmount { amount currencyCode }
+        }
+        discountCodes { code applicable }
+      }
+      userErrors {
+        field
+        message
+      }
+    }
+  }
+`;
+
 export const CART_CREATE_MUTATION = `
   mutation CreateCart($lines: [CartLineInput!]!, $attributes: [AttributeInput!]!, $country: CountryCode!) @inContext(country: $country) {
     cartCreate(input: { lines: $lines, attributes: $attributes, buyerIdentity: { countryCode: $country } }) {
@@ -1025,12 +1050,14 @@ async function preparedPrice(
  * One Shopify checkout for the buyer's whole cart (ADR-190): many prepared
  * designs, each with a quantity, become one Shopify cart. See cartCheckout.ts.
  *
- * Input `{ items: [{configId, quantity 1..5}] (1..10, unique), buyerCountry? }`.
- * Returns `{ checkoutUrl, sessionId, subtotal, notReady }`; when `notReady`
- * lists any design, nothing is created and the other fields are null.
+ * Input `{ items: [{configId, quantity 1..5}] (1..10, unique), buyerCountry?,
+ * discountCode?, preview? }` (M293: the code, and a price-only preview).
+ * Returns `{ checkoutUrl, sessionId, subtotal, total, discount, notReady }`;
+ * when `notReady` lists any design, nothing is created and the other fields
+ * are null. A preview never has a checkoutUrl or sessionId.
  */
 export const createCartCheckout = onCall<
-  { items?: unknown; buyerCountry?: string },
+  { items?: unknown; buyerCountry?: string; discountCode?: unknown; preview?: unknown },
   Promise<CartCheckoutResult>
 >(
   { secrets: [...STOREFRONT_SECRETS, printfulApiKeySecret] },
@@ -1042,6 +1069,8 @@ export const createCartCheckout = onCall<
     const uid = request.auth.uid;
     try {
       const items = parseCheckoutItems(request.data?.items);
+      const discountCode = parseDiscountCode(request.data?.discountCode);
+      const preview = request.data?.preview === true;
       const country = normalizeBuyerCountry(request.data?.buyerCountry);
       // ADR-189 + M271: the account, and the country it ships to.
       await assertCommerceAllowed(uid, country);
@@ -1066,7 +1095,7 @@ export const createCartCheckout = onCall<
             const r = await fetch(`https://${storeDomain}/api/2025-01/graphql.json`, {
               method: 'POST',
               headers: storefrontHeaders(storefrontToken, request.rawRequest?.ip),
-              body: JSON.stringify({ query: CART_CREATE_MUTATION, variables }),
+              body: JSON.stringify({ query: CHECKOUT_CART_CREATE_MUTATION, variables }),
             });
             return parseCartCreateResponse(r.ok, r.status, r.ok ? await r.json() : null);
           },
@@ -1083,6 +1112,11 @@ export const createCartCheckout = onCall<
         uid,
         items,
         country,
+        {
+          discountCode,
+          email: typeof request.auth.token?.email === 'string' ? request.auth.token.email : null,
+          preview,
+        },
       );
     } catch (e) {
       if (e instanceof CheckoutError) throw new HttpsError(e.code, e.message);

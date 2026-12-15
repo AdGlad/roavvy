@@ -21,11 +21,21 @@ Future<Map<String, dynamic>> _callCreateCartCheckout(
 }
 
 /// What `createCartCheckout` answered.
+/// A discount code on the cart, and whether Shopify applied it (M293).
+class CartDiscount {
+  const CartDiscount(this.code, {required this.applicable});
+
+  final String code;
+  final bool applicable;
+}
+
 class CartCheckoutResult {
   const CartCheckoutResult({
     this.checkoutUrl,
     this.sessionId,
     this.subtotal,
+    this.total,
+    this.discount,
     this.notReady = const [],
   });
 
@@ -36,8 +46,14 @@ class CartCheckoutResult {
   /// `users/{uid}/checkoutSessions/{sessionId}`, followed by the order watch.
   final String? sessionId;
 
-  /// `{amount, currencyCode}`, as Shopify priced the cart.
+  /// `{amount, currencyCode}`, as Shopify priced the cart, before discounts.
   final Map<String, dynamic>? subtotal;
+
+  /// M293: `{amount, currencyCode}` after discounts, before shipping.
+  final Map<String, dynamic>? total;
+
+  /// M293: the code sent, and whether it applies; null when none was sent.
+  final CartDiscount? discount;
 
   /// Config ids the server won't check out yet (no mockup, not the buyer's,
   /// or already ordered). Nothing was created when this isn't empty.
@@ -50,11 +66,21 @@ class CartCheckoutResult {
 
   static CartCheckoutResult fromJson(Map<String, dynamic> data) {
     final sub = data['subtotal'];
+    final tot = data['total'];
+    final disc = data['discount'];
     final nr = data['notReady'];
     return CartCheckoutResult(
       checkoutUrl: data['checkoutUrl'] as String?,
       sessionId: data['sessionId'] as String?,
       subtotal: sub is Map ? Map<String, dynamic>.from(sub) : null,
+      total: tot is Map ? Map<String, dynamic>.from(tot) : null,
+      discount:
+          disc is Map && disc['code'] is String
+              ? CartDiscount(
+                disc['code'] as String,
+                applicable: disc['applicable'] == true,
+              )
+              : null,
       notReady: nr is List ? [for (final e in nr) '$e'] : const [],
     );
   }
@@ -86,13 +112,36 @@ class CartCheckoutService {
   final CreateCartCheckout _call;
 
   /// One call with every item and its quantity, and the ship-to country.
+  /// [discountCode] goes on the Shopify cart (M293).
   ///
   /// Throws [CartCheckoutException] when the server refuses (commerce off,
   /// a country or garment not sold, bad input) or can't be reached.
   Future<CartCheckoutResult> start(
     List<MerchCartItem> items, {
     String? buyerCountry,
+    String? discountCode,
+  }) => _run(items, buyerCountry: buyerCountry, discountCode: discountCode);
+
+  /// Prices the cart with [discountCode] without starting a checkout (M293):
+  /// no session, no checkoutUrl, nothing marked on the items.
+  Future<CartCheckoutResult> preview(
+    List<MerchCartItem> items, {
+    String? buyerCountry,
+    required String discountCode,
+  }) => _run(
+    items,
+    buyerCountry: buyerCountry,
+    discountCode: discountCode,
+    preview: true,
+  );
+
+  Future<CartCheckoutResult> _run(
+    List<MerchCartItem> items, {
+    String? buyerCountry,
+    String? discountCode,
+    bool preview = false,
   }) async {
+    final code = discountCode?.trim();
     final payload = <String, dynamic>{
       'items': [
         for (final i in items)
@@ -100,6 +149,8 @@ class CartCheckoutService {
       ],
       if (buyerCountry != null && buyerCountry.isNotEmpty)
         'buyerCountry': buyerCountry,
+      if (code != null && code.isNotEmpty) 'discountCode': code,
+      if (preview) 'preview': true,
     };
     try {
       return CartCheckoutResult.fromJson(await _call(payload));
@@ -121,7 +172,11 @@ class CartCheckoutService {
       (serverMessage?.isNotEmpty ?? false)
           ? serverMessage!
           : "We can't ship this cart to your country.",
-    'invalid-argument' => 'Something in your cart needs a refresh. Try again.',
+    // The server says when the code itself is the problem (M293).
+    'invalid-argument' =>
+      (serverMessage?.contains('discount code') ?? false)
+          ? serverMessage!
+          : 'Something in your cart needs a refresh. Try again.',
     _ => "We couldn't reach the store. Check your connection and try again.",
   };
 }

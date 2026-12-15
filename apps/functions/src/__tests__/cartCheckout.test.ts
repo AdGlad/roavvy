@@ -8,6 +8,7 @@ import {
   cartShippabilityError,
   notReadyReason,
   parseCartCreateResponse,
+  parseDiscountCode,
   parseCheckoutItems,
   preparedTotal,
   runCartCheckout,
@@ -177,9 +178,14 @@ describe('runCartCheckout', () => {
       checkoutUrl: 'https://shop.example/checkout/c1',
       sessionId: 'session-1',
       subtotal: { amount: '120.0', currencyCode: 'AUD' },
+      total: null,
+      discount: null,
       notReady: [],
     });
     expect(carts).toHaveLength(1);
+    // No code: no discount and no email, exactly as before M293.
+    expect(carts[0].discountCodes).toEqual([]);
+    expect(carts[0].email).toBeNull();
     expect(carts[0].country).toBe('AU');
     expect(carts[0].attributes).toEqual([{ key: 'checkoutSessionId', value: 'session-1' }]);
     // No cart-level merchConfigId: that marks the multi-item shape.
@@ -297,5 +303,93 @@ describe('preparedTotal (createMerchCart prepareOnly)', () => {
     expect(preparedTotal(null, null, false, 1)).toBeNull();
     expect(preparedTotal(tee, null, true, 1)).toBeNull();
     expect(preparedTotal(tee, { amount: '5', currencyCode: 'GBP' }, true, 1)).toBeNull();
+  });
+});
+
+// ── M293: discount codes ──────────────────────────────────────────────────────
+
+describe('parseDiscountCode', () => {
+  it('trims, keeps case, and treats empty as none', () => {
+    expect(parseDiscountCode('  Roavvy-Owner-1 ')).toBe('Roavvy-Owner-1');
+    expect(parseDiscountCode(undefined)).toBeNull();
+    expect(parseDiscountCode(null)).toBeNull();
+    expect(parseDiscountCode('   ')).toBeNull();
+  });
+  it.each([[42], ['two words'], ['x'.repeat(65)], ['café']])('refuses %p', async (raw) => {
+    expect(await code(() => parseDiscountCode(raw))).toBe('invalid-argument');
+  });
+});
+
+describe('runCartCheckout with a discount code (M293)', () => {
+  const items = [{ configId: 'a', quantity: 2 }];
+  const discounted = (applicable: boolean) => async () => ({
+    id: 'gid://shopify/Cart/c2',
+    checkoutUrl: 'https://shop.example/checkout/c2',
+    cost: {
+      subtotalAmount: { amount: '59.98', currencyCode: 'AUD' },
+      totalAmount: { amount: applicable ? '0.0' : '59.98', currencyCode: 'AUD' },
+    },
+    discountCodes: [{ code: 'OWNER-1', applicable }],
+  });
+
+  it('puts the code and the email on the cart and reports the discount', async () => {
+    const { deps, sessions, carts } = fakeDeps({ a: config('a') });
+    const seen: Array<Parameters<CartCheckoutDeps['createCart']>[0]> = [];
+    deps.createCart = async (v) => {
+      seen.push(v);
+      return discounted(true)();
+    };
+    const result = await runCartCheckout(deps, UID, items, 'AU', { discountCode: 'owner-1', email: 'me@example.com' });
+    expect(seen[0].discountCodes).toEqual(['owner-1']);
+    expect(seen[0].email).toBe('me@example.com');
+    expect(result.discount).toEqual({ code: 'owner-1', applicable: true });
+    expect(result.subtotal).toEqual({ amount: '59.98', currencyCode: 'AUD' });
+    expect(result.total).toEqual({ amount: '0.0', currencyCode: 'AUD' });
+    expect(result.checkoutUrl).toBe('https://shop.example/checkout/c2');
+    expect(sessions[0].doc.discountCode).toBe('owner-1');
+    expect(carts).toHaveLength(0); // the override replaced the recorder
+  });
+
+  it('a code Shopify does not apply still checks out, marked not applicable', async () => {
+    const { deps } = fakeDeps({ a: config('a') });
+    deps.createCart = discounted(false);
+    const result = await runCartCheckout(deps, UID, items, 'AU', { discountCode: 'OWNER-1' });
+    expect(result.discount).toEqual({ code: 'OWNER-1', applicable: false });
+    expect(result.sessionId).toBe('session-1');
+  });
+
+  it('never sends the email without a code', async () => {
+    const { deps, carts } = fakeDeps({ a: config('a') });
+    await runCartCheckout(deps, UID, items, 'AU', { email: 'me@example.com' });
+    expect(carts[0].email).toBeNull();
+    expect(carts[0].discountCodes).toEqual([]);
+  });
+
+  it('preview prices the cart but writes no session and changes no config', async () => {
+    const { deps, sessions, configUpdates } = fakeDeps({ a: config('a') });
+    const seen: Array<Parameters<CartCheckoutDeps['createCart']>[0]> = [];
+    deps.createCart = async (v) => {
+      seen.push(v);
+      return discounted(true)();
+    };
+    const result = await runCartCheckout(deps, UID, items, 'AU', { discountCode: 'OWNER-1', preview: true });
+    expect(result).toEqual({
+      checkoutUrl: null,
+      sessionId: null,
+      subtotal: { amount: '59.98', currencyCode: 'AUD' },
+      total: { amount: '0.0', currencyCode: 'AUD' },
+      discount: { code: 'OWNER-1', applicable: true },
+      notReady: [],
+    });
+    expect(seen[0].attributes).toEqual([]); // no checkoutSessionId: never an order
+    expect(sessions).toHaveLength(0);
+    expect(configUpdates).toHaveLength(0);
+  });
+
+  it('preview of a cart with an unready item reports it and creates nothing', async () => {
+    const { deps, carts } = fakeDeps({ a: config('a', { frontMockupUrl: null }) });
+    const result = await runCartCheckout(deps, UID, items, 'AU', { discountCode: 'OWNER-1', preview: true });
+    expect(result.notReady).toEqual(['a']);
+    expect(carts).toHaveLength(0);
   });
 });

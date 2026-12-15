@@ -9,6 +9,7 @@ import '../../core/commerce/commerce_flag.dart';
 import '../../core/env/app_env.dart';
 import '../../core/providers.dart';
 import 'cart_checkout_service.dart';
+import 'cart_discount.dart';
 import 'checkout_browser.dart';
 import 'checkout_order_watch.dart';
 import 'merch_cart_item.dart';
@@ -176,6 +177,13 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
 
   _Session? _session;
 
+  /// M293: the last price preview for the entered code, and its state.
+  DiscountPreview? _preview;
+  bool _checkingCode = false;
+
+  /// The cart a preview last failed for, so a failure isn't retried in a loop.
+  String? _previewFailedKey;
+
   /// Null while shopping; otherwise where the checkout has got to (M269).
   CheckoutProgress? _progress;
   StreamSubscription<CheckoutProgress>? _watch;
@@ -325,6 +333,7 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
       result = await _service.start(
         items,
         buyerCountry: ref.read(shipToCountryProvider),
+        discountCode: ref.read(cartDiscountCodeProvider),
       );
     } on CartCheckoutException catch (e) {
       if (mounted) setState(() => _busy = false);
@@ -417,6 +426,9 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
   }
 
   Future<void> _thankYou(CheckoutProgress p) async {
+    // M293: the order is placed, so the code has been used for it.
+    ref.read(cartDiscountCodeProvider.notifier).state = null;
+    _preview = null;
     final items = _session?.items ?? const <MerchCartItem>[];
     final failed = [
       for (final i in items)
@@ -669,6 +681,176 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
     }
   }
 
+  // ── Discount code (M293) ─────────────────────────────────────────────────
+
+  static String _cartKey(List<MerchCartItem> items) => cartSignature([
+    for (final i in items) (id: cartConfigId(i), quantity: i.quantity),
+  ]);
+
+  Future<void> _enterCode(List<MerchCartItem> active) async {
+    final code = await askDiscountCode(
+      context,
+      initial: ref.read(cartDiscountCodeProvider),
+    );
+    if (code == null || !mounted) return;
+    ref.read(cartDiscountCodeProvider.notifier).state = code;
+    setState(() {
+      _preview = null;
+      _previewFailedKey = null;
+    });
+    await _priceWithCode(active, announce: true);
+  }
+
+  void _removeCode() {
+    ref.read(cartDiscountCodeProvider.notifier).state = null;
+    setState(() {
+      _preview = null;
+      _previewFailedKey = null;
+    });
+  }
+
+  /// Prices [active] with the entered code. Only when every item is ready:
+  /// the server won't price a cart it couldn't check out.
+  Future<void> _priceWithCode(
+    List<MerchCartItem> active, {
+    bool announce = false,
+  }) async {
+    final code = ref.read(cartDiscountCodeProvider);
+    if (code == null || _checkingCode) return;
+    if (active.isEmpty || active.any((i) => !canCheckOut(i))) return;
+    final key = _cartKey(active);
+    setState(() => _checkingCode = true);
+    try {
+      final r = await _service.preview(
+        active,
+        buyerCountry: ref.read(shipToCountryProvider),
+        discountCode: code,
+      );
+      if (!mounted) return;
+      if (ref.read(cartDiscountCodeProvider) != code) return;
+      if (r.notReady.isNotEmpty) {
+        setState(() => _previewFailedKey = key);
+        return;
+      }
+      final p = DiscountPreview.fromResult(code, key, r);
+      setState(() => _preview = p);
+      if (announce) {
+        _snack(
+          p.applicable
+              ? 'Code applied${p.savingLabel != null ? ': you save ${p.savingLabel}' : ''}.'
+              : "That code doesn't apply to this cart.",
+          key: const Key('cart-discount-result'),
+        );
+      }
+    } on CartCheckoutException catch (e) {
+      if (!mounted) return;
+      setState(() => _previewFailedKey = key);
+      if (announce) _snack(e.message, key: const Key('cart-discount-error'));
+    } finally {
+      if (mounted) setState(() => _checkingCode = false);
+    }
+  }
+
+  /// The discount row in the footer: "Add a discount code", or the code with
+  /// what it does to this cart.
+  Widget _discountRow(ThemeData theme, List<MerchCartItem> active) {
+    final code = ref.watch(cartDiscountCodeProvider);
+    if (code == null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const Key('cart-discount-add'),
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+          ),
+          onPressed: _busy ? null : () => _enterCode(active),
+          icon: const Icon(Icons.local_offer_outlined, size: 18),
+          label: const Text('Add a discount code'),
+        ),
+      );
+    }
+
+    final key = _cartKey(active);
+    final p =
+        (_preview != null && _preview!.code == code && _preview!.cartKey == key)
+            ? _preview
+            : null;
+    final ready = active.every(canCheckOut);
+    // A cart that changed since its preview is priced again.
+    if (p == null && ready && !_checkingCode && _previewFailedKey != key) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _priceWithCode(active);
+      });
+    }
+
+    final ok = Colors.green.shade700;
+    final String status;
+    Color? colour;
+    if (_checkingCode || (p == null && ready && _previewFailedKey != key)) {
+      status = 'Checking…';
+    } else if (p == null) {
+      status = 'Applied at checkout';
+    } else if (p.applicable) {
+      status = p.savingLabel != null ? '−${p.savingLabel}' : 'Applied';
+      colour = ok;
+    } else {
+      status = "Doesn't apply to this cart";
+      colour = theme.colorScheme.error;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            InputChip(
+              key: const Key('cart-discount-chip'),
+              avatar: const Icon(Icons.local_offer, size: 16),
+              label: Text(code),
+              visualDensity: VisualDensity.compact,
+              onPressed: _busy ? null : () => _enterCode(active),
+              onDeleted: _busy ? null : _removeCode,
+              deleteButtonTooltipMessage: 'Remove code',
+            ),
+            const Spacer(),
+            Flexible(
+              child: Text(
+                status,
+                key: const Key('cart-discount-status'),
+                textAlign: TextAlign.end,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colour ?? theme.colorScheme.onSurfaceVariant,
+                  fontWeight: colour == ok ? FontWeight.bold : null,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (p != null && p.applicable && p.totalLabel != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              children: [
+                Text(
+                  'Total before shipping',
+                  style: theme.textTheme.titleSmall,
+                ),
+                const Spacer(),
+                Text(
+                  p.totalLabel!,
+                  key: const Key('cart-discount-total'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   // ── Build ────────────────────────────────────────────────────────────────
 
   @override
@@ -829,6 +1011,8 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
+              _discountRow(theme, active),
               const SizedBox(height: 4),
               Text(
                 'Shipping calculated at checkout',
