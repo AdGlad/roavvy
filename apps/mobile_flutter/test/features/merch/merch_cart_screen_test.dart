@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/features/merch/cart_checkout_service.dart';
+import 'package:mobile_flutter/features/merch/cart_discount.dart';
 import 'package:mobile_flutter/features/merch/checkout_order_watch.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_item.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_item_card.dart';
@@ -113,6 +114,9 @@ class _Live {
   Object? error;
   bool launchOk = true;
 
+  /// M293: answers per call (e.g. a preview vs the checkout) when set.
+  Map<String, dynamic> Function(Map<String, dynamic> payload)? respond;
+
   CollectionReference<Map<String, dynamic>> get cart =>
       db.collection('users').doc('u1').collection('cartItems');
   DocumentReference<Map<String, dynamic>> get session => db
@@ -154,7 +158,7 @@ class _Live {
             calls.add(payload);
             final e = error;
             if (e != null) throw e;
-            return answer;
+            return respond?.call(payload) ?? answer;
           },
         ),
       ),
@@ -898,6 +902,135 @@ void main() {
         createCartCheckout: (_) async => throw StateError('offline'),
       );
       expect(() => s.start([_item()]), throwsA(isA<CartCheckoutException>()));
+    });
+  });
+
+  group('M293: a discount code in the cart', () {
+    Map<String, dynamic> priced(Map<String, dynamic> p, {bool applies = true}) {
+      final code = p['discountCode'] as String?;
+      return {
+        'checkoutUrl':
+            p['preview'] == true
+                ? null
+                : 'https://shop.example/cart/c/abc?key=1',
+        'sessionId': p['preview'] == true ? null : 'sess-1',
+        'subtotal': {'amount': '60.00', 'currencyCode': 'AUD'},
+        'total': {
+          'amount': code != null && applies ? '0.00' : '60.00',
+          'currencyCode': 'AUD',
+        },
+        'discount': code == null ? null : {'code': code, 'applicable': applies},
+        'notReady': <String>[],
+      };
+    }
+
+    Future<_Live> twoTees() async {
+      final live = _Live();
+      await live.add(_item(id: 'a', title: 'Japan', quantity: 2));
+      await live.session.set({'status': 'open'});
+      return live;
+    }
+
+    Future<void> enter(WidgetTester tester, String code) async {
+      await tester.tap(find.byKey(const Key('cart-discount-add')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('cart-discount-field')),
+        code,
+      );
+      await tester.tap(find.byKey(const Key('cart-discount-apply')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a code is previewed and shows the saving and the total', (
+      tester,
+    ) async {
+      final live = await twoTees();
+      live.respond = priced;
+      await tester.pumpWidget(live.app());
+      await tester.pumpAndSettle();
+
+      await enter(tester, ' roavvy-owner-1 ');
+
+      final preview = live.calls.single;
+      expect(preview['preview'], true);
+      expect(preview['discountCode'], 'ROAVVY-OWNER-1');
+      expect(find.text('ROAVVY-OWNER-1'), findsOneWidget);
+      expect(_text(tester, const Key('cart-discount-status')), '−A\$60.00');
+      expect(_text(tester, const Key('cart-discount-total')), 'A\$0.00');
+      // A preview never starts a checkout or marks the items.
+      expect(live.opened, isEmpty);
+      expect((await live.cart.doc('a').get()).data()!['status'], 'mockupReady');
+    });
+
+    testWidgets('Checkout sends the code', (tester) async {
+      final live = await twoTees();
+      live.respond = priced;
+      await tester.pumpWidget(live.app());
+      await tester.pumpAndSettle();
+      await enter(tester, 'OWNER');
+
+      await tester.tap(find.byKey(const Key('cart-checkout')));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      final checkout = live.calls.last;
+      expect(checkout['preview'], isNull);
+      expect(checkout['discountCode'], 'OWNER');
+      expect(live.opened, hasLength(1));
+    });
+
+    testWidgets('a code that does not apply says so, and can be removed', (
+      tester,
+    ) async {
+      final live = await twoTees();
+      live.respond = (p) => priced(p, applies: false);
+      await tester.pumpWidget(live.app());
+      await tester.pumpAndSettle();
+      await enter(tester, 'NOPE');
+
+      expect(
+        _text(tester, const Key('cart-discount-status')),
+        "Doesn't apply to this cart",
+      );
+      expect(find.byKey(const Key('cart-discount-total')), findsNothing);
+
+      await tester.tap(find.byTooltip('Remove code'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cart-discount-add')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('cart-checkout')));
+      await tester.pump();
+      await tester.pump();
+      expect(live.calls.last['discountCode'], isNull);
+    });
+
+    testWidgets('changing the quantity prices the cart again', (tester) async {
+      final live = await twoTees();
+      live.respond = priced;
+      await tester.pumpWidget(live.app());
+      await tester.pumpAndSettle();
+      await enter(tester, 'OWNER');
+      expect(live.calls, hasLength(1));
+
+      await live.cart.doc('a').update({'quantity': 3});
+      await tester.pumpAndSettle();
+      expect(live.calls, hasLength(2));
+      expect((live.calls.last['items'] as List).single['quantity'], 3);
+    });
+  });
+
+  group('M293: discount helpers', () {
+    test('normalise and format', () {
+      expect(normaliseDiscountCode(' ab c-1 '), 'ABC-1');
+      expect(normaliseDiscountCode('  '), isNull);
+      expect(formatMoney(119.96, 'AUD'), 'A\$119.96');
+      expect(formatMoney(3, 'GBP'), '£3.00');
+      expect(
+        cartSignature([(id: 'b', quantity: 1), (id: 'a', quantity: 2)]),
+        cartSignature([(id: 'a', quantity: 2), (id: 'b', quantity: 1)]),
+      );
     });
   });
 }

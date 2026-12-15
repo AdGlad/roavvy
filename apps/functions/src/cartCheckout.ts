@@ -41,11 +41,32 @@ export type CheckoutItem = { configId: string; quantity: number };
 
 export type Money = { amount: string; currencyCode: string };
 
+/** A discount code on the cart, and whether Shopify applied it (M293). */
+export type CartDiscount = { code: string; applicable: boolean };
+
 export type CartCheckoutResult = {
   checkoutUrl: string | null;
   sessionId: string | null;
+  /** Before discounts. */
   subtotal: Money | null;
   notReady: string[];
+  /** M293: the cart total after discounts, before shipping. */
+  total?: Money | null;
+  /** M293: the code sent, and whether it applies; null when none was sent. */
+  discount?: CartDiscount | null;
+};
+
+/** Options beyond the items (M293). */
+export type CartCheckoutOptions = {
+  /** A discount code to put on the Shopify cart, already parsed. */
+  discountCode?: string | null;
+  /** The buyer's email, so Shopify can check customer-only codes. */
+  email?: string | null;
+  /**
+   * Price the cart (and check the code) without starting a checkout: the
+   * Shopify cart is created, but no session is written and no config changes.
+   */
+  preview?: boolean;
 };
 
 // ── Input ─────────────────────────────────────────────────────────────────────
@@ -88,6 +109,35 @@ export function parseCheckoutItems(raw: unknown): CheckoutItem[] {
     seen.add(e.configId);
     return { configId: e.configId, quantity: e.quantity };
   });
+}
+
+// ── Discount code (M293) ──────────────────────────────────────────────────────
+
+export const MAX_DISCOUNT_CODE_LENGTH = 64;
+
+/**
+ * The request's discount code, trimmed, or null when absent or empty. Codes
+ * are printable ASCII without spaces, at most 64 characters; anything else is
+ * `invalid-argument`. Case is kept (Shopify matches codes case-insensitively).
+ */
+export function parseDiscountCode(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string') {
+    throw new CheckoutError('invalid-argument', 'discountCode must be text.');
+  }
+  const code = raw.trim();
+  if (code.length === 0) return null;
+  if (code.length > MAX_DISCOUNT_CODE_LENGTH || !/^[\x21-\x7E]+$/.test(code)) {
+    throw new CheckoutError('invalid-argument', "That doesn't look like a discount code.");
+  }
+  return code;
+}
+
+/** The code's state on a created cart, matched case-insensitively. */
+export function cartDiscount(cart: CreatedCart, code: string | null): CartDiscount | null {
+  if (!code) return null;
+  const found = (cart.discountCodes ?? []).find((d) => d.code.toLowerCase() === code.toLowerCase());
+  return { code, applicable: found?.applicable === true };
 }
 
 // ── Readiness ─────────────────────────────────────────────────────────────────
@@ -186,6 +236,7 @@ export type CreatedCart = {
   id: string;
   checkoutUrl: string;
   cost?: { totalAmount?: Money; subtotalAmount?: Money };
+  discountCodes?: Array<{ code: string; applicable: boolean }>;
 };
 
 export type CartCheckoutDeps = {
@@ -203,6 +254,8 @@ export type CartCheckoutDeps = {
     lines: CheckoutLine[];
     attributes: Array<{ key: string; value: string }>;
     country: string;
+    discountCodes: string[];
+    email: string | null;
   }): Promise<CreatedCart>;
   newSessionId(): string;
   /** Writes users/{uid}/checkoutSessions/{sessionId}. */
@@ -227,7 +280,9 @@ export async function runCartCheckout(
   uid: string,
   items: CheckoutItem[],
   country: string,
+  options: CartCheckoutOptions = {},
 ): Promise<CartCheckoutResult> {
+  const code = options.discountCode ?? null;
   const configs = await Promise.all(items.map((i) => deps.loadConfig(uid, i.configId)));
 
   const notReady: string[] = [];
@@ -273,11 +328,30 @@ export async function runCartCheckout(
     throw e;
   }
 
+  // M293: the email only goes with a code, so customer-only codes can be
+  // checked; without a code the checkout is exactly as before.
+  const email = code && options.email ? options.email : null;
+
+  if (options.preview) {
+    const cart = await deps.createCart({ lines, attributes: [], country, discountCodes: code ? [code] : [], email });
+    deps.log(`[checkout] preview: ${items.length} designs${code ? `, code applicable=${cartDiscount(cart, code)?.applicable}` : ''}`);
+    return {
+      checkoutUrl: null,
+      sessionId: null,
+      subtotal: cart.cost?.subtotalAmount ?? cart.cost?.totalAmount ?? null,
+      total: cart.cost?.totalAmount ?? null,
+      discount: cartDiscount(cart, code),
+      notReady: [],
+    };
+  }
+
   const sessionId = deps.newSessionId();
   const cart = await deps.createCart({
     lines,
     attributes: [{ key: CART_SESSION_ATTRIBUTE, value: sessionId }],
     country,
+    discountCodes: code ? [code] : [],
+    email,
   });
 
   const now = deps.now();
@@ -288,6 +362,7 @@ export async function runCartCheckout(
     shopifyCartId: cart.id,
     checkoutUrl: cart.checkoutUrl,
     country,
+    ...(code ? { discountCode: code } : {}),
     status: 'open',
     createdAt: now,
     updatedAt: now,
@@ -309,6 +384,8 @@ export async function runCartCheckout(
     checkoutUrl: cart.checkoutUrl,
     sessionId,
     subtotal: cart.cost?.subtotalAmount ?? cart.cost?.totalAmount ?? null,
+    total: cart.cost?.totalAmount ?? null,
+    discount: cartDiscount(cart, code),
     notReady: [],
   };
 }

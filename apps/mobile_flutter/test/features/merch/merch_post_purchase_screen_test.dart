@@ -141,4 +141,39 @@ void main() {
       );
     });
   });
+
+  group('M293: the actions stay on screen', () {
+    testWidgets('Track is visible without scrolling on a small phone', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 667));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _wrap(
+          MerchPostPurchaseScreen(
+            product: MerchProduct.tshirt,
+            countryCount: 9,
+            orderName: '#1030',
+            items: [
+              for (var i = 0; i < 4; i++)
+                PurchasedLine(
+                  title: 'Design $i',
+                  detail: 'T-shirt · Black · L',
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      final track = find.byKey(const Key('post-purchase-track'));
+      expect(track, findsOneWidget);
+      final r = tester.getRect(track);
+      expect(r.bottom, lessThanOrEqualTo(667));
+      expect(r.top, greaterThanOrEqualTo(0));
+      expect(
+        tester.getRect(find.text('Share my design')).bottom,
+        lessThanOrEqualTo(667),
+      );
+    });
+  });
 }

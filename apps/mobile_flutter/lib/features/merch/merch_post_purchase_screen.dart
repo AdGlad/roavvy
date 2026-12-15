@@ -113,6 +113,71 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
     Share.share(shareText, sharePositionOrigin: origin);
   }
 
+  void _backToMap() => Navigator.of(context).popUntil((route) => route.isFirst);
+
+  /// Track, Back to my map and Share, pinned to the bottom of the screen.
+  Widget _actions(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      key: const Key('post-purchase-actions'),
+      color: theme.colorScheme.surface,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.items.isNotEmpty) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const Key('post-purchase-track'),
+                    onPressed:
+                        widget.onTrackOrders ??
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MerchOrdersScreen(),
+                          ),
+                        ),
+                    child: const Text('Track in My Orders'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              // With Track as the main action, the others step back so the
+              // bar stays short.
+              SizedBox(
+                width: double.infinity,
+                child:
+                    widget.items.isNotEmpty
+                        ? OutlinedButton(
+                          key: const Key('post-purchase-map'),
+                          onPressed: _backToMap,
+                          child: const Text('Back to my map'),
+                        )
+                        : FilledButton(
+                          key: const Key('post-purchase-map'),
+                          onPressed: _backToMap,
+                          child: const Text('Back to my map'),
+                        ),
+              ),
+              Builder(
+                builder:
+                    (btnCtx) => TextButton(
+                      key: const Key('post-purchase-share'),
+                      onPressed: () => _shareOrder(btnCtx),
+                      child: const Text('Share my design'),
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -126,6 +191,9 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
           automaticallyImplyLeading: false,
           title: const Text('Order placed'),
         ),
+        // The actions are pinned below the scrolling content, so they're
+        // always on screen however long the order is.
+        bottomNavigationBar: _actions(context),
         body: Stack(
           alignment: Alignment.topCenter,
           children: [
@@ -147,10 +215,7 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
             // Main content
             SingleChildScrollView(
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 48,
-                ),
+                padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -196,8 +261,8 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
                       _OrderLines(items: widget.items),
                       const SizedBox(height: 24),
                     ],
-                    const Text('🎉', style: TextStyle(fontSize: 72)),
-                    const SizedBox(height: 24),
+                    const Text('🎉', style: TextStyle(fontSize: 56)),
+                    const SizedBox(height: 16),
                     Text(
                       'Your order is on its way!',
                       style: theme.textTheme.headlineSmall?.copyWith(
@@ -244,45 +309,6 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 40),
-                    if (widget.items.isNotEmpty) ...[
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          key: const Key('post-purchase-track'),
-                          onPressed:
-                              widget.onTrackOrders ??
-                              () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const MerchOrdersScreen(),
-                                ),
-                              ),
-                          child: const Text('Track in My Orders'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed:
-                            () => Navigator.of(
-                              context,
-                            ).popUntil((route) => route.isFirst),
-                        child: const Text('Back to my map'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: Builder(
-                        builder:
-                            (btnCtx) => OutlinedButton(
-                              onPressed: () => _shareOrder(btnCtx),
-                              child: const Text('Share my design'),
-                            ),
-                      ),
-                    ),
                   ],
                 ),
               ),
