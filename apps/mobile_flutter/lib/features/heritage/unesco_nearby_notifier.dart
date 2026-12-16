@@ -70,7 +70,7 @@ class UnescoNearbyNotifier extends AsyncNotifier<UnescoNearbyState> {
     }
 
     // Fetch position with a reasonable timeout.
-    Position pos;
+    Position? pos;
     try {
       pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -79,6 +79,15 @@ class UnescoNearbyNotifier extends AsyncNotifier<UnescoNearbyState> {
         ),
       );
     } catch (_) {
+      // No fresh fix in time (common on Android indoors, where it waits for
+      // a new fix; iOS answers from its cache). Use the last known position.
+      try {
+        pos = await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        pos = null;
+      }
+    }
+    if (pos == null) {
       return UnescoNearbyState(
         radiusKm: radiusKm,
         sites: const [],

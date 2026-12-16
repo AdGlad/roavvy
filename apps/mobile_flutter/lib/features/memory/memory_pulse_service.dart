@@ -75,7 +75,11 @@ class MemoryPulseService {
   Future<List<MemoryAnniversaryPhoto>> checkTodayFromPhotoLibrary(
     DateTime today,
   ) async {
-    final permission = await PhotoManager.requestPermissionExtend();
+    // Check only: never prompt from a background/app-open path. The scan
+    // flow owns the permission prompt (it explains why first).
+    final permission = await PhotoManager.getPermissionState(
+      requestOption: const PermissionRequestOption(),
+    );
     if (!permission.hasAccess) return const [];
 
     final cutoff = today.subtract(const Duration(days: 365));
@@ -283,7 +287,11 @@ class MemoryPulseService {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getString(_kLastNotificationDateKey) == _dateKey(today)) return;
 
-    final permission = await PhotoManager.requestPermissionExtend();
+    // Check only: never prompt from a background/app-open path. The scan
+    // flow owns the permission prompt (it explains why first).
+    final permission = await PhotoManager.getPermissionState(
+      requestOption: const PermissionRequestOption(),
+    );
     if (!permission.hasAccess) return;
 
     final assets = await _fetchRecentAssets(_kNotificationPageSize);
