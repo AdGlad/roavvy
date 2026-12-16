@@ -1,0 +1,55 @@
+{
+  "base": {
+    "assetsVersion": "0.0.1",
+    "clip": {
+      "code": "{{country}}",
+      "detailInk": "black",
+      "detailWeight": 1.0,
+      "flagFit": "stretch",
+      "scale": 0.94,
+      "shapeId": "countryOutline"
+    },
+    "composition": {
+      "family": "singleHero",
+      "orientation": "square",
+      "outlineColour": "auto",
+      "outlineWidth": 0.0,
+      "rotation": 0,
+      "sizeClass": "large"
+    },
+    "content": {
+      "flags": [
+        {
+          "code": "{{country}}",
+          "weight": 1.0
+        }
+      ]
+    },
+    "engineVersion": "0.0.1",
+    "grammarVersion": "0.0.1",
+    "schemaVersion": 1,
+    "seed": 1
+  },
+  "envelope": {
+    "clip.detailInk": {
+      "values": [
+        "black",
+        "navy"
+      ]
+    },
+    "clip.detailWeight": {
+      "max": 1.4,
+      "min": 0.8
+    }
+  },
+  "format": "roavvy.signature_pack",
+  "formatVersion": 1,
+  "heroes": {},
+  "id": "flag_map",
+  "locks": {},
+  "notes": "The country's outline filled with its flag, with its state / province borders and major rivers drawn over it and a bold outer contour (M313-M314, ADR-194). Natural Earth 10m, public domain; decorative only.",
+  "overrides": {},
+  "status": "draft",
+  "title": "Flag Map",
+  "version": 1
+}

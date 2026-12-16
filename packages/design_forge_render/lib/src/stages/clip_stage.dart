@@ -38,8 +38,7 @@ class ClipStage extends RenderStage {
     // flag and stamped with the trip DATE, scattered on the page. It replaces the
     // artwork rather than masking it.
     if (meta.resolverKind == ClipShape.passportPage) {
-      final stamps =
-          PassportLayout.parseTrips(clip.code ?? '', clip.stampMode);
+      final stamps = PassportLayout.parseTrips(clip.code ?? '', clip.stampMode);
       if (stamps.isEmpty) return;
       final collage = await ctx.assets.resolvePassportCollage(
         stamps,
@@ -124,7 +123,13 @@ class ClipStage extends RenderStage {
           }
           return;
         }
+        // M312: a symbol can take the whole flag, stretched to its bounds,
+        // so a tall tower still shows every stripe of a tricolour.
+        if (clip.flagFit == Clip.fitStretch) {
+          await _stretchFlagTo(recipe, ctx, mask);
+        }
         await _applyMask(ctx, mask);
+        await _applyDetail(clip, meta.resolverKind ?? ClipShape.none, ctx);
         break;
       case ClipShapeSource.svgAsset:
         // Custom SVG assets route through the resolver too (by code); if the
@@ -182,8 +187,9 @@ class ClipStage extends RenderStage {
   /// The box the shape occupies: its aspect (recipe override or catalog natural)
   /// fitted into `scale × frame`, centred at the clip position.
   ui.Rect _targetRect(Clip clip, ClipShapeMeta meta, int w, int h) {
-    final aspect =
-        clip.aspectRatio > 0 ? clip.aspectRatio : (meta.aspectRatio <= 0 ? 1.0 : meta.aspectRatio);
+    final aspect = clip.aspectRatio > 0
+        ? clip.aspectRatio
+        : (meta.aspectRatio <= 0 ? 1.0 : meta.aspectRatio);
     final scale = clip.scale <= 0 ? 1.0 : clip.scale.clamp(0.05, 1.4);
     final maxW = scale * w, maxH = scale * h;
     double tw, th;
@@ -196,8 +202,7 @@ class ClipStage extends RenderStage {
     }
     final cx = (clip.position?.anchorX ?? 0.5) * w;
     final cy = (clip.position?.anchorY ?? 0.5) * h;
-    return ui.Rect.fromCenter(
-        center: ui.Offset(cx, cy), width: tw, height: th);
+    return ui.Rect.fromCenter(center: ui.Offset(cx, cy), width: tw, height: th);
   }
 
   ui.Path _rotate(ui.Path path, ui.Offset center, double deg) {
@@ -217,7 +222,8 @@ class ClipStage extends RenderStage {
     return path.transform(m);
   }
 
-  Future<void> _clipToPath(RenderContext ctx, ui.Path path, double feather) async {
+  Future<void> _clipToPath(
+      RenderContext ctx, ui.Path path, double feather) async {
     await ctx.transformArtwork((canvas, src) {
       if (feather > 0) {
         canvas.saveLayer(ctx.fullRect, ui.Paint());
@@ -290,7 +296,8 @@ class ClipStage extends RenderStage {
   /// The most common opaque colour of [img] (coarsely quantised), or null
   /// when the image has no transparency worth backing.
   static Future<ui.Color?> _dominantColour(ui.Image img) async {
-    final data = await img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+    final data =
+        await img.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
     final px = data!.buffer.asUint8List();
     final counts = <int, int>{};
     var transparent = 0;
@@ -306,6 +313,61 @@ class ClipStage extends RenderStage {
     final key = counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
     return ui.Color.fromARGB(255, ((key >> 8) & 0xF) * 17,
         ((key >> 4) & 0xF) * 17, (key & 0xF) * 17);
+  }
+
+  /// The ink colour for a detail layer (M312).
+  static ui.Color detailColour(String ink, ui.Color? garment) {
+    switch (ink) {
+      case 'black':
+        return const ui.Color(0xFF111111);
+      case 'navy':
+        return const ui.Color(0xFF14213D);
+      case 'white':
+        return const ui.Color(0xFFFFFFFF);
+      case 'garment':
+        return garment ?? const ui.Color(0xFFFFFFFF);
+    }
+    final hex = ink.startsWith('#') ? ink.substring(1) : ink;
+    final v = int.tryParse(hex, radix: 16);
+    if (v != null && hex.length == 6) return ui.Color(0xFF000000 | v);
+    return const ui.Color(0xFF111111);
+  }
+
+  /// Draws the shape's detail lines (a line-art symbol's interior, a
+  /// country's borders and rivers) over the clipped flag in
+  /// [Clip.detailInk], thickened or thinned by [Clip.detailWeight] (M312,
+  /// ADR-194). No-op without an ink or detail art.
+  Future<void> _applyDetail(
+      Clip clip, ClipShape shape, RenderContext ctx) async {
+    final ink = clip.detailInk;
+    final assets = ctx.assets;
+    if (ink == null || assets is! ClipDetailResolver) return;
+    final detail = await (assets as ClipDetailResolver).resolveClipDetail(
+      shape,
+      clip.code,
+      width: ctx.width,
+      height: ctx.height,
+    );
+    if (detail == null) return;
+    final colour = detailColour(ink, ctx.target.background);
+    final unit = math.min(ctx.width, ctx.height) / 1000;
+    final w = clip.detailWeight.clamp(0.5, 2.0);
+    final radius = (w - 1).abs() * 1.5 * unit;
+    final morph = radius < 0.25
+        ? null
+        : w > 1
+            ? ui.ImageFilter.dilate(radiusX: radius, radiusY: radius)
+            : ui.ImageFilter.erode(radiusX: radius, radiusY: radius);
+    await ctx.transformArtwork((canvas, src) {
+      canvas.drawImage(src, ui.Offset.zero, ui.Paint());
+      canvas.drawImage(
+        detail,
+        ui.Offset.zero,
+        ui.Paint()
+          ..imageFilter = morph
+          ..colorFilter = ui.ColorFilter.mode(colour, ui.BlendMode.srcIn),
+      );
+    });
   }
 
   Future<void> _applyMask(RenderContext ctx, ui.Image mask) async {

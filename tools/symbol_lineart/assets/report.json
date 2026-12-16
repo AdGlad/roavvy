@@ -1,0 +1,144 @@
+[
+ {
+  "slug": "au_kangaroo_line",
+  "country": "AU",
+  "coverage": 0.134,
+  "notes": [],
+  "problems": [],
+  "box": [
+   616,
+   790
+  ]
+ },
+ {
+  "slug": "au_sydney_opera_house_line",
+  "country": "AU",
+  "coverage": 0.123,
+  "notes": [
+   "frame removed"
+  ],
+  "problems": [],
+  "box": [
+   819,
+   334
+  ]
+ },
+ {
+  "slug": "ca_moose_line",
+  "country": "CA",
+  "coverage": 0.195,
+  "notes": [],
+  "problems": [],
+  "box": [
+   727,
+   758
+  ]
+ },
+ {
+  "slug": "eg_pyramids_sphinx_line",
+  "country": "EG",
+  "coverage": 0.177,
+  "notes": [
+   "frame removed"
+  ],
+  "problems": [],
+  "box": [
+   651,
+   565
+  ]
+ },
+ {
+  "slug": "fr_eiffel_tower_line",
+  "country": "FR",
+  "coverage": 0.098,
+  "notes": [
+   "frame removed"
+  ],
+  "problems": [],
+  "box": [
+   516,
+   886
+  ]
+ },
+ {
+  "slug": "gb_buckingham_palace_line",
+  "country": "GB",
+  "coverage": 0.217,
+  "notes": [],
+  "problems": [],
+  "box": [
+   854,
+   328
+  ]
+ },
+ {
+  "slug": "gb_telephone_box_line",
+  "country": "GB",
+  "coverage": 0.222,
+  "notes": [
+   "frame removed"
+  ],
+  "problems": [],
+  "box": [
+   376,
+   757
+  ]
+ },
+ {
+  "slug": "in_taj_mahal_line",
+  "country": "IN",
+  "coverage": 0.3,
+  "notes": [
+   "frame removed"
+  ],
+  "problems": [],
+  "box": [
+   948,
+   637
+  ]
+ },
+ {
+  "slug": "it_colosseum_line",
+  "country": "IT",
+  "coverage": 0.326,
+  "notes": [],
+  "problems": [],
+  "box": [
+   890,
+   628
+  ]
+ },
+ {
+  "slug": "jp_mount_fuji_line",
+  "country": "JP",
+  "coverage": 0.133,
+  "notes": [],
+  "problems": [],
+  "box": [
+   880,
+   323
+  ]
+ },
+ {
+  "slug": "nz_kiwi_line",
+  "country": "NZ",
+  "coverage": 0.16,
+  "notes": [],
+  "problems": [],
+  "box": [
+   648,
+   548
+  ]
+ },
+ {
+  "slug": "us_bald_eagle_line",
+  "country": "US",
+  "coverage": 0.142,
+  "notes": [],
+  "problems": [],
+  "box": [
+   812,
+   502
+  ]
+ }
+]

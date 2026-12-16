@@ -82,9 +82,58 @@ class FlagSource {
   Map<String, String>? _index;
   final Map<String, String> _kind = {};
 
+  /// Line-art symbols (M311, ADR-194): `tools/symbol_lineart/assets/svg/<CC>/`
+  /// holds `<slug>.svg` (the fill mask) and `<slug>.detail.svg` (the
+  /// interior lines). Their kind comes from `symbols.json`.
+  Directory get lineArtDir =>
+      Directory('${_repoRoot.path}/tools/symbol_lineart/assets/svg');
+
+  Map<String, String> _lineArtKinds() {
+    final f = File('${_repoRoot.path}/tools/symbol_lineart/symbols.json');
+    if (!f.existsSync()) return const {};
+    final out = <String, String>{};
+    final table = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    table.forEach((cc, v) {
+      if (cc.startsWith('_') || v is! List) return;
+      for (final s in v) {
+        final m = s as Map<String, dynamic>;
+        final kind = m['kind'] as String? ?? 'landmark';
+        out[m['slug'] as String] = kind == 'nature' ? 'landmark' : kind;
+      }
+    });
+    return out;
+  }
+
+  /// Line-art symbol slugs for [countryCode] (upper or lower case), in the
+  /// order `symbols.json` lists them.
+  List<String> lineArtSlugsFor(String countryCode) {
+    final d = Directory('${lineArtDir.path}/${countryCode.toUpperCase()}');
+    if (!d.existsSync()) return const [];
+    final have = {
+      for (final f in d.listSync())
+        if (f.path.endsWith('.svg') && !f.path.endsWith('.detail.svg'))
+          f.path.split(Platform.pathSeparator).last.replaceAll('.svg', ''),
+    };
+    final order = _lineArtKinds().keys.where(have.contains).toList();
+    return [...order, ...have.difference(order.toSet())];
+  }
+
   void _ensureIndex() {
     if (_index != null) return;
     final idx = <String, String>{};
+    // Line art first, so a line-art slug wins over a silhouette of the same
+    // name.
+    final kinds = _lineArtKinds();
+    if (lineArtDir.existsSync()) {
+      for (final f in lineArtDir.listSync(recursive: true)) {
+        if (f is! File) continue;
+        final name = f.path.split(Platform.pathSeparator).last;
+        if (!name.endsWith('.svg') || name.endsWith('.detail.svg')) continue;
+        final slug = name.substring(0, name.length - 4);
+        idx[slug] = f.path;
+        _kind[slug] = kinds[slug] ?? 'landmark';
+      }
+    }
     _silhouetteDirs.forEach((kind, d) {
       if (!d.existsSync()) return;
       for (final f in d.listSync(recursive: true)) {
@@ -124,6 +173,11 @@ class FlagSource {
   /// Absolute path to a silhouette SVG by slug, or null.
   String? silhouettePath(String slug) {
     _ensureIndex();
+    // `<slug>.detail` = a line-art symbol's interior lines, beside its mask.
+    if (slug.endsWith('.detail')) {
+      final base = _index![slug.substring(0, slug.length - 7)];
+      return base?.replaceFirst(RegExp(r'\.svg$'), '.detail.svg');
+    }
     return _index![slug];
   }
 
@@ -138,7 +192,8 @@ class FlagSource {
     if (_names != null) return _names!;
     final out = <String, String>{};
     final f = File(
-        '${_repoRoot.path}/apps/mobile_flutter/lib/core/country_names.dart');
+      '${_repoRoot.path}/apps/mobile_flutter/lib/core/country_names.dart',
+    );
     if (f.existsSync()) {
       final re = RegExp("'([A-Z]{2})':\\s*(['\"])(.*?)\\2");
       for (final m in re.allMatches(f.readAsStringSync())) {
@@ -150,7 +205,13 @@ class FlagSource {
   }
 
   Directory get _assetsDir => dir.parent.parent;
-  Directory get countryPathsDir => Directory('${_assetsDir.path}/country_paths');
+  Directory get countryPathsDir =>
+      Directory('${_assetsDir.path}/country_paths');
+
+  /// State / province borders and rivers per country (M313), same frame as
+  /// [countryPathsDir].
+  Directory get countryDetailDir =>
+      Directory('${_assetsDir.path}/country_detail');
 
   /// Real passport entry/exit stamp PNGs (ink on transparent) live in the app's
   /// `assets/mobile_png/`, indexed by `assets/mobile_meta/stamp_manifest.json`.
@@ -231,7 +292,9 @@ class FlagSource {
           for (final k in countries.keys) {
             out[(k as String).toLowerCase()] = continent;
           }
-        } catch (_) {/* skip malformed */}
+        } catch (_) {
+          /* skip malformed */
+        }
       }
     }
     _continentOf = out;
@@ -255,26 +318,28 @@ class FlagSource {
   }
 
   SvgFlagResolver resolver() => SvgFlagResolver(
-        (code) => File('${dir.path}/$code.svg').readAsString(),
-        silhouetteLookup: (slug) {
-          final path = silhouettePath(slug) ?? '${silhouetteDir.path}/$slug.svg';
-          return File(path).readAsString();
-        },
-        countryOutlineLookup: (code) =>
-            File('${countryPathsDir.path}/$code.json').readAsString(),
-        continentOutlineLookup: (name) =>
-            File('${continentPathsDir.path}/$name.json').readAsString(),
-        passportStampLookup: (slug) {
-          final path = passportStampPath(slug);
-          if (path == null) throw StateError('no passport stamp for $slug');
-          return File(path).readAsBytes();
-        },
-        passportMetaLookup: (slug) {
-          final path = passportStampMetaPath(slug);
-          if (path == null) throw StateError('no passport meta for $slug');
-          return File(path).readAsString();
-        },
-      );
+    (code) => File('${dir.path}/$code.svg').readAsString(),
+    silhouetteLookup: (slug) {
+      final path = silhouettePath(slug) ?? '${silhouetteDir.path}/$slug.svg';
+      return File(path).readAsString();
+    },
+    countryOutlineLookup: (code) =>
+        File('${countryPathsDir.path}/$code.json').readAsString(),
+    countryDetailLookup: (code) =>
+        File('${countryDetailDir.path}/$code.json').readAsString(),
+    continentOutlineLookup: (name) =>
+        File('${continentPathsDir.path}/$name.json').readAsString(),
+    passportStampLookup: (slug) {
+      final path = passportStampPath(slug);
+      if (path == null) throw StateError('no passport stamp for $slug');
+      return File(path).readAsBytes();
+    },
+    passportMetaLookup: (slug) {
+      final path = passportStampMetaPath(slug);
+      if (path == null) throw StateError('no passport meta for $slug');
+      return File(path).readAsString();
+    },
+  );
 
   /// `<repo>/design_studio/generated_batches/lab_export`, created on demand.
   Directory get labOutputDir {
@@ -283,10 +348,10 @@ class FlagSource {
     for (var i = 0; i < 5; i++) {
       repo = repo.parent;
     }
-    final out =
-        Directory('${repo.path}/design_studio/generated_batches/lab_export');
+    final out = Directory(
+      '${repo.path}/design_studio/generated_batches/lab_export',
+    );
     out.createSync(recursive: true);
     return out;
   }
 }
-

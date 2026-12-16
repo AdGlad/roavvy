@@ -190,6 +190,8 @@ class Clip {
     this.flagOffsetY = 0.0,
     this.font,
     this.flagFit,
+    this.detailInk,
+    this.detailWeight = 1.0,
   });
 
   /// Convenience for the built-in [ClipShape] enum shapes.
@@ -210,6 +212,8 @@ class Clip {
     this.flagOffsetY = 0.0,
     this.font,
     this.flagFit,
+    this.detailInk,
+    this.detailWeight = 1.0,
   }) : shapeId = shape.id;
 
   /// Catalog id, e.g. 'circle', 'hexagon', 'luggageTag', 'text', 'countryOutline'.
@@ -277,6 +281,16 @@ class Clip {
   /// [flagFit] value that stretches the flag to the shape's bounds.
   static const String fitStretch = 'stretch';
 
+  /// Ink for the shape's **detail layer** (M312, ADR-194): the interior lines
+  /// of a line-art symbol, or a country's state borders and rivers, drawn
+  /// over the clipped flag. `black`, `navy`, `white`, `garment` (the shirt
+  /// colour) or `#RRGGBB`; null = no detail (a plain silhouette, as before).
+  final String? detailInk;
+
+  /// Line weight of the detail layer: 1 = as drawn, above thickens, below
+  /// thins (0.5–2).
+  final double detailWeight;
+
   /// The [ClipShape] enum for asset-backed shapes, or null for procedural/text.
   ClipShape get resolverShape => ClipShape.fromId(shapeId);
 
@@ -300,6 +314,8 @@ class Clip {
         if (flagOffsetY != 0.0) 'flagOffsetY': flagOffsetY,
         if (font != null) 'font': font,
         if (flagFit != null) 'flagFit': flagFit,
+        if (detailInk != null) 'detailInk': detailInk,
+        if (detailWeight != 1.0) 'detailWeight': detailWeight,
       };
 
   factory Clip.fromJson(Map<String, Object?> j) => Clip(
@@ -314,7 +330,8 @@ class Clip {
         feather: (j['feather'] as num?)?.toDouble() ?? 0.0,
         position: j['position'] == null
             ? null
-            : Placement.fromJson((j['position'] as Map).cast<String, Object?>()),
+            : Placement.fromJson(
+                (j['position'] as Map).cast<String, Object?>()),
         scatter: (j['scatter'] as num?)?.toDouble() ?? 0.5,
         ink: j['ink'] as String?,
         stampMode: j['stampMode'] as String?,
@@ -322,6 +339,8 @@ class Clip {
         flagOffsetY: (j['flagOffsetY'] as num?)?.toDouble() ?? 0.0,
         font: j['font'] as String?,
         flagFit: j['flagFit'] as String?,
+        detailInk: j['detailInk'] as String?,
+        detailWeight: (j['detailWeight'] as num?)?.toDouble() ?? 1.0,
       );
 
   Clip copyWith({
@@ -341,6 +360,8 @@ class Clip {
     double? flagOffsetY,
     String? font,
     String? flagFit,
+    String? detailInk,
+    double? detailWeight,
   }) =>
       Clip(
         shapeId: shapeId ?? this.shapeId,
@@ -359,6 +380,8 @@ class Clip {
         flagOffsetY: flagOffsetY ?? this.flagOffsetY,
         font: font ?? this.font,
         flagFit: flagFit ?? this.flagFit,
+        detailInk: detailInk ?? this.detailInk,
+        detailWeight: detailWeight ?? this.detailWeight,
       );
 }
 
@@ -499,7 +522,9 @@ class Palette {
   factory Palette.fromJson(Map<String, Object?> j) => Palette(
         garmentColour: j['garmentColour'] as String?,
         strategy: ColourStrategy.fromId(j['strategy'] as String?),
-        accents: [for (final a in (j['accents'] as List? ?? const [])) a as String],
+        accents: [
+          for (final a in (j['accents'] as List? ?? const [])) a as String
+        ],
         vintageGrade: (j['vintageGrade'] as num?)?.toDouble() ?? 0.0,
         contrastInk: (j['contrastInk'] as bool?) ?? false,
         adaptiveInk: j['adaptiveInk'] as String?,
@@ -624,8 +649,10 @@ class Effects {
         if (fade != 0.0) 'fade': fade,
         if (cracks != 0.0) 'cracks': cracks,
         if (halftone != 0.0) 'halftone': halftone,
-        if (halftone != 0.0 && halftoneScale != 6.0) 'halftoneScale': halftoneScale,
-        if (halftone != 0.0 && halftoneAngle != 0.0) 'halftoneAngle': halftoneAngle,
+        if (halftone != 0.0 && halftoneScale != 6.0)
+          'halftoneScale': halftoneScale,
+        if (halftone != 0.0 && halftoneAngle != 0.0)
+          'halftoneAngle': halftoneAngle,
         if (rippleAmp != 0.0) 'rippleAmp': rippleAmp,
         if (rippleAmp != 0.0 && rippleFreq != 8.0) 'rippleFreq': rippleFreq,
         if (acidWash != 0.0) 'acidWash': acidWash,
@@ -633,7 +660,8 @@ class Effects {
         if (dyed != 0.0) 'dyed': dyed,
         if (spiralDye != 0.0) 'spiralDye': spiralDye,
         if (shatter != 0.0) 'shatter': shatter,
-        if (shatter != 0.0 && shatterSpikes != 0.0) 'shatterSpikes': shatterSpikes,
+        if (shatter != 0.0 && shatterSpikes != 0.0)
+          'shatterSpikes': shatterSpikes,
         if (riso != 0.0) 'riso': riso,
         if (newsprint != 0.0) 'newsprint': newsprint,
         if (sunFaded != 0.0) 'sunFaded': sunFaded,

@@ -28,6 +28,7 @@ class SignatureScreen extends StatefulWidget {
     this.countryNames = const {},
     this.initialPack,
     this.sweepLongSide = SignatureSweep.defaultLongSide,
+    this.symbolsFor,
   });
 
   final RenderService service;
@@ -36,6 +37,10 @@ class SignatureScreen extends StatefulWidget {
   final Map<String, String> countryNames;
   final String? initialPack;
   final int sweepLongSide;
+
+  /// Line-art symbol slugs for a country (M314): the choices for a pack
+  /// whose clip takes the `{{symbol}}` token (Flag Emblem).
+  final List<String> Function(String country)? symbolsFor;
 
   @override
   State<SignatureScreen> createState() => SignatureScreenState();
@@ -89,13 +94,51 @@ class SignatureScreenState extends State<SignatureScreen> {
       // List packs that are not group packs sheet their samples only.
       return SignatureSweep.keysFor(p, widget.codes);
     }
-    if (!p.isPair && !p.isList) return widget.codes;
+    if (!p.isPair && !p.isList) {
+      // A symbol design (Flag Emblem) only for countries that have a symbol.
+      if (_usesSymbol(p)) {
+        return [
+          for (final c in widget.codes)
+            if (p.overrides.containsKey(c) ||
+                (widget.symbolsFor?.call(c).isNotEmpty ?? false))
+              c,
+        ];
+      }
+      return widget.codes;
+    }
     final base = SignatureSweep.keysFor(p, widget.codes);
     return [
       ...base,
       for (final k in _extraPairs)
         if (!base.contains(k)) k,
     ];
+  }
+
+  /// Whether [p]'s clip takes the `{{symbol}}` token (M314).
+  static bool _usesSymbol(SignatureRecipe p) => p.tokens.containsKey('symbol');
+
+  /// The symbol [cc] uses in [p]: its override's `clip.code`, else none.
+  static String? _symbolOf(SignatureRecipe p, String cc) =>
+      p.overrides[cc]?.params['clip.code'] as String?;
+
+  /// Picks [slug] as [cc]'s symbol in [p] (an override on `clip.code`, plus
+  /// `clip.shapeId` from the slug's kind).
+  SignatureRecipe _withSymbol(SignatureRecipe p, String cc, String slug) {
+    final animal = RegExp(
+      r'_(eagle|kangaroo|kiwi|moose|lion|bear|bulldog|hedgehog|kite|bird)',
+    ).hasMatch(slug);
+    return SignatureEdit.setOverride(
+      p,
+      cc,
+      CountryOverride(
+        params: {
+          ...?p.overrides[cc]?.params,
+          'clip.code': slug,
+          'clip.shapeId': animal ? 'animalSilhouette' : 'landmarkSilhouette',
+        },
+        reason: p.overrides[cc]?.reason ?? 'Symbol chosen in the Lab (M314)',
+      ),
+    );
   }
 
   /// Whether [p] has the A/B picker: a pair pack, or a group pack (a
@@ -1387,6 +1430,29 @@ class SignatureScreenState extends State<SignatureScreen> {
                 _variationTile(p, cc, i),
             ],
           ),
+        if (_usesSymbol(p)) ...[
+          const Divider(),
+          Text('Symbol', style: Theme.of(context).textTheme.titleSmall),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final slug
+                  in widget.symbolsFor?.call(cc) ?? const <String>[])
+                ChoiceChip(
+                  key: ValueKey('symbol-$slug'),
+                  label: Text(
+                    slug
+                        .replaceFirst(RegExp(r'^[a-z]{2}_'), '')
+                        .replaceFirst(RegExp(r'_line$'), '')
+                        .replaceAll('_', ' '),
+                  ),
+                  selected: _symbolOf(p, cc) == slug,
+                  onSelected: (_) => _apply((s) => _withSymbol(s, cc, slug)),
+                ),
+            ],
+          ),
+        ],
         const Divider(),
         Text(
           p.isPair

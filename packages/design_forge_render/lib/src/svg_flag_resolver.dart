@@ -21,7 +21,7 @@ typedef AssetBytesLookup = Future<Uint8List> Function(String key);
 /// SVGs used as clip masks) via `flutter_svg` — fully headless (no widget tree,
 /// no `BuildContext`). Rasterised images are cached so batch/live renders don't
 /// re-parse SVGs.
-class SvgFlagResolver implements AssetResolver {
+class SvgFlagResolver implements AssetResolver, ClipDetailResolver {
   SvgFlagResolver(
     this._flagLookup, {
     SvgStringLookup? silhouetteLookup,
@@ -29,7 +29,9 @@ class SvgFlagResolver implements AssetResolver {
     SvgStringLookup? continentOutlineLookup,
     AssetBytesLookup? passportStampLookup,
     SvgStringLookup? passportMetaLookup,
+    SvgStringLookup? countryDetailLookup,
   })  : _silhouetteLookup = silhouetteLookup,
+        _countryDetailLookup = countryDetailLookup,
         _countryOutlineLookup = countryOutlineLookup,
         _continentOutlineLookup = continentOutlineLookup,
         _passportStampLookup = passportStampLookup,
@@ -37,6 +39,10 @@ class SvgFlagResolver implements AssetResolver {
 
   final SvgStringLookup _flagLookup;
   final SvgStringLookup? _silhouetteLookup;
+
+  /// Country detail lines (`country_detail/<cc>.json`: `{w, h, borders,
+  /// rivers}`, same frame as the outline), M313.
+  final SvgStringLookup? _countryDetailLookup;
 
   /// Returns a `{w,h,polys:[[[x,y]…]…]}` JSON string for a country/continent id.
   final SvgStringLookup? _countryOutlineLookup;
@@ -82,14 +88,16 @@ class SvgFlagResolver implements AssetResolver {
           key, () => _rasterContain(_silhouetteLookup!, code, width, height));
     }
     if (shape == ClipShape.countryOutline && _countryOutlineLookup != null) {
-      return _maskCache.putIfAbsent(
-          key, () => _rasterOutline(_countryOutlineLookup!, code, width, height));
+      return _maskCache.putIfAbsent(key,
+          () => _rasterOutline(_countryOutlineLookup!, code, width, height));
     }
-    if (shape == ClipShape.continentOutline && _continentOutlineLookup != null) {
-      return _maskCache.putIfAbsent(
-          key, () => _rasterOutline(_continentOutlineLookup!, code, width, height));
+    if (shape == ClipShape.continentOutline &&
+        _continentOutlineLookup != null) {
+      return _maskCache.putIfAbsent(key,
+          () => _rasterOutline(_continentOutlineLookup!, code, width, height));
     }
-    if (shape == ClipShape.passportStampOutline && _passportStampLookup != null) {
+    if (shape == ClipShape.passportStampOutline &&
+        _passportStampLookup != null) {
       // code may be `slug` or `slug|DATE` (real trip date, drawn on the stamp).
       final bar = code.indexOf('|');
       final slug = bar < 0 ? code : code.substring(0, bar);
@@ -98,6 +106,96 @@ class SvgFlagResolver implements AssetResolver {
           key, () => _stampInk(slug, date, width, height));
     }
     return Future.value(null);
+  }
+
+  @override
+  Future<ui.Image?> resolveClipDetail(
+    ClipShape shape,
+    String? code, {
+    required int width,
+    required int height,
+  }) {
+    if (code == null) return Future.value(null);
+    final key = 'detail:${shape.name}:$code@${width}x$height';
+    final isSilhouette = shape == ClipShape.animalSilhouette ||
+        shape == ClipShape.plantSilhouette ||
+        shape == ClipShape.landmarkSilhouette;
+    if (isSilhouette && _silhouetteLookup != null) {
+      // A line-art symbol's lines sit beside its mask as `<slug>.detail`,
+      // traced on the same canvas, so the same contain-fit lines them up.
+      return _maskCache.putIfAbsent(
+          key,
+          () => _rasterContain(
+              _silhouetteLookup!, '$code.detail', width, height));
+    }
+    if (shape == ClipShape.countryOutline && _countryDetailLookup != null) {
+      return _maskCache.putIfAbsent(
+          key, () => _rasterCountryDetail(code, width, height));
+    }
+    return Future.value(null);
+  }
+
+  /// State / province borders and rivers as strokes, framed like
+  /// [_rasterOutline] (same w/h, same 0.94 fit).
+  Future<ui.Image?> _rasterCountryDetail(
+      String code, int width, int height) async {
+    Map<String, dynamic> data;
+    try {
+      data = jsonDecode(await _countryDetailLookup!(code.toLowerCase()))
+          as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+    final w0 = (data['w'] as num?)?.toDouble() ?? 0;
+    final h0 = (data['h'] as num?)?.toDouble() ?? 0;
+    if (w0 <= 0 || h0 <= 0) return null;
+    ui.Path lines(String field) {
+      final path = ui.Path();
+      for (final line in (data[field] as List? ?? const [])) {
+        final pts = line as List;
+        for (var i = 0; i < pts.length; i++) {
+          final p = pts[i] as List;
+          final x = (p[0] as num).toDouble(), y = (p[1] as num).toDouble();
+          i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+        }
+      }
+      return path;
+    }
+
+    final borders = lines('borders'), rivers = lines('rivers');
+    // The bold outer contour, like a line-art symbol's, from the outline file.
+    final contour = ui.Path();
+    if (_countryOutlineLookup != null) {
+      try {
+        final o = jsonDecode(await _countryOutlineLookup!(code.toLowerCase()))
+            as Map<String, dynamic>;
+        for (final poly in (o['polys'] as List? ?? const [])) {
+          final pts = poly as List;
+          for (var i = 0; i < pts.length; i++) {
+            final p = pts[i] as List;
+            final x = (p[0] as num).toDouble(), y = (p[1] as num).toDouble();
+            i == 0 ? contour.moveTo(x, y) : contour.lineTo(x, y);
+          }
+          contour.close();
+        }
+      } catch (_) {}
+    }
+    return _record(width, height, (canvas) {
+      final s = math.min(width / w0, height / h0) * 0.94;
+      canvas.translate((width - w0 * s) / 2, (height - h0 * s) / 2);
+      canvas.scale(s, s);
+      // Line widths in output pixels, whatever the country's scale.
+      final unit = math.min(width, height) / s;
+      final paint = ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeCap = ui.StrokeCap.round
+        ..strokeJoin = ui.StrokeJoin.round
+        ..color = const ui.Color(0xFFFFFFFF)
+        ..isAntiAlias = true;
+      canvas.drawPath(contour, paint..strokeWidth = unit * 0.008);
+      canvas.drawPath(borders, paint..strokeWidth = unit * 0.0045);
+      canvas.drawPath(rivers, paint..strokeWidth = unit * 0.0028);
+    });
   }
 
   Future<ui.Image?> _decodePng(AssetBytesLookup lookup, String key) async {
@@ -149,8 +247,8 @@ class SvgFlagResolver implements AssetResolver {
   void _drawInk(ui.Canvas canvas, ui.Image stamp, ui.Rect trim,
       _StampDateSpec? spec, String? date, ui.Rect dst) {
     final s = dst.width / trim.width;
-    canvas.drawImageRect(stamp, trim, dst,
-        ui.Paint()..filterQuality = ui.FilterQuality.medium);
+    canvas.drawImageRect(
+        stamp, trim, dst, ui.Paint()..filterQuality = ui.FilterQuality.medium);
     if (spec == null) return;
     final para = (ui.ParagraphBuilder(ui.ParagraphStyle(
       textAlign: ui.TextAlign.left,
@@ -163,7 +261,8 @@ class SvgFlagResolver implements AssetResolver {
           ..addText(date!.trim()))
         .build()
       ..layout(const ui.ParagraphConstraints(width: 100000));
-    final tw = para.longestLine <= 0 ? para.maxIntrinsicWidth : para.longestLine;
+    final tw =
+        para.longestLine <= 0 ? para.maxIntrinsicWidth : para.longestLine;
     final th = para.height;
     canvas.drawParagraph(
         para,
@@ -209,9 +308,14 @@ class SvgFlagResolver implements AssetResolver {
     final box = PassportLayout.fit(trim.size, inkHeight, maxWidth);
     final w = math.max(1, box.width.ceil()), h = math.max(1, box.height.ceil());
     final out = await _record(w, h, (canvas) {
-      _drawInk(canvas, stamp, trim, spec, date,
-          ui.Rect.fromLTWH((w - box.width) / 2, (h - box.height) / 2,
-              box.width, box.height));
+      _drawInk(
+          canvas,
+          stamp,
+          trim,
+          spec,
+          date,
+          ui.Rect.fromLTWH((w - box.width) / 2, (h - box.height) / 2, box.width,
+              box.height));
     });
     stamp.dispose();
     return out;
@@ -259,14 +363,15 @@ class SvgFlagResolver implements AssetResolver {
         final fs = math.max(w / flag.width, h / flag.height);
         canvas.drawImageRect(
             flag,
-            ui.Rect.fromLTWH(0, 0, flag.width.toDouble(), flag.height.toDouble()),
+            ui.Rect.fromLTWH(
+                0, 0, flag.width.toDouble(), flag.height.toDouble()),
             ui.Rect.fromCenter(
                 center: ui.Offset(w / 2, h / 2),
                 width: flag.width * fs,
                 height: flag.height * fs),
             ui.Paint()..filterQuality = ui.FilterQuality.medium);
-        canvas.drawImage(
-            inkMask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
+        canvas.drawImage(inkMask, ui.Offset.zero,
+            ui.Paint()..blendMode = ui.BlendMode.dstIn);
         canvas.restore();
       });
     } else {
@@ -276,8 +381,8 @@ class SvgFlagResolver implements AssetResolver {
       out = await _record(w, h, (canvas) {
         canvas.saveLayer(rect, ui.Paint());
         canvas.drawRect(rect, ui.Paint()..color = colour);
-        canvas.drawImage(
-            inkMask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstIn);
+        canvas.drawImage(inkMask, ui.Offset.zero,
+            ui.Paint()..blendMode = ui.BlendMode.dstIn);
         canvas.restore();
       });
     }
@@ -296,7 +401,8 @@ class SvgFlagResolver implements AssetResolver {
     PassportInk ink = PassportInk.flag,
   }) async {
     if (_passportStampLookup == null || stamps.isEmpty) return null;
-    final key = 'collage:${[for (final s in stamps) '${s.slug}=${s.date}'].join(",")}'
+    final key =
+        'collage:${[for (final s in stamps) '${s.slug}=${s.date}'].join(",")}'
         '@${width}x$height#$seed:${scatter.toStringAsFixed(2)}'
         ':${stampScale.toStringAsFixed(2)}:${ink.name}';
     return _maskCache.putIfAbsent(key, () async {
@@ -417,7 +523,8 @@ class SvgFlagResolver implements AssetResolver {
       SvgStringLookup lookup, String key, int width, int height) async {
     Map<String, dynamic> data;
     try {
-      data = jsonDecode(await lookup(key.toLowerCase())) as Map<String, dynamic>;
+      data =
+          jsonDecode(await lookup(key.toLowerCase())) as Map<String, dynamic>;
     } catch (_) {
       return null;
     }

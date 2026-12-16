@@ -529,6 +529,7 @@ class _LabHomeState extends State<LabHome> {
                         io: SignatureIO.fromFlagDir(_source!.dir),
                         codes: _allCodes,
                         countryNames: _countryNames,
+                        symbolsFor: _source!.lineArtSlugsFor,
                       ),
                     )),
             icon: const Icon(Icons.verified_outlined, size: 16),

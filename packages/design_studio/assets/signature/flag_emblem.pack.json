@@ -1,0 +1,129 @@
+{
+  "base": {
+    "assetsVersion": "0.0.1",
+    "clip": {
+      "code": "{{symbol}}",
+      "detailInk": "black",
+      "detailWeight": 1.0,
+      "flagFit": "stretch",
+      "scale": 0.94,
+      "shapeId": "landmarkSilhouette"
+    },
+    "composition": {
+      "family": "singleHero",
+      "orientation": "square",
+      "outlineColour": "auto",
+      "outlineWidth": 0.0,
+      "rotation": 0,
+      "sizeClass": "large"
+    },
+    "content": {
+      "flags": [
+        {
+          "code": "{{country}}",
+          "weight": 1.0
+        }
+      ]
+    },
+    "engineVersion": "0.0.1",
+    "grammarVersion": "0.0.1",
+    "schemaVersion": 1,
+    "seed": 1
+  },
+  "envelope": {
+    "clip.detailInk": {
+      "values": [
+        "black",
+        "navy"
+      ]
+    },
+    "clip.detailWeight": {
+      "max": 1.4,
+      "min": 0.8
+    }
+  },
+  "format": "roavvy.signature_pack",
+  "formatVersion": 1,
+  "heroes": {},
+  "id": "flag_emblem",
+  "locks": {},
+  "notes": "The country's flag painted inside a national symbol (animal or landmark), drawn as line art: the flag stretched to the symbol, its interior lines (feathers, windows, girders) over it in ink (M311-M314, ADR-194). The symbol comes from the {{symbol}} token; the Lab sets each pilot country's symbol through an override, the app passes the buyer's choice.",
+  "overrides": {
+    "au": {
+      "params": {
+        "clip.code": "au_kangaroo_line",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "ca": {
+      "params": {
+        "clip.code": "ca_moose_line",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "eg": {
+      "params": {
+        "clip.code": "eg_pyramids_sphinx_line",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "fr": {
+      "params": {
+        "clip.code": "fr_eiffel_tower_line",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "gb": {
+      "params": {
+        "clip.code": "gb_buckingham_palace_line",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "in": {
+      "params": {
+        "clip.code": "in_taj_mahal_line",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "it": {
+      "params": {
+        "clip.code": "it_colosseum_line",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "jp": {
+      "params": {
+        "clip.code": "jp_mount_fuji_line",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "nz": {
+      "params": {
+        "clip.code": "nz_kiwi_line",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    },
+    "us": {
+      "params": {
+        "clip.code": "us_bald_eagle_line",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Pilot line-art symbol (M311)"
+    }
+  },
+  "status": "draft",
+  "title": "Flag Emblem",
+  "tokens": {
+    "symbol": "us_bald_eagle_line"
+  },
+  "version": 1
+}

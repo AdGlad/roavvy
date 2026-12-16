@@ -1,0 +1,95 @@
+{
+  "_doc": "Country -> line-art symbols (M311, ADR-194). subject = the prompt subject. Pilot set; M316 adds the rest.",
+  "US": [
+    {
+      "slug": "us_bald_eagle_line",
+      "name": "Bald eagle",
+      "kind": "animal",
+      "subject": "an American bald eagle with spread wings, facing left"
+    }
+  ],
+  "FR": [
+    {
+      "slug": "fr_eiffel_tower_line",
+      "name": "Eiffel Tower",
+      "kind": "landmark",
+      "subject": "the Eiffel Tower in Paris, front view"
+    }
+  ],
+  "GB": [
+    {
+      "slug": "gb_buckingham_palace_line",
+      "name": "Buckingham Palace",
+      "kind": "landmark",
+      "subject": "Buckingham Palace in London, front facade"
+    },
+    {
+      "slug": "gb_telephone_box_line",
+      "name": "Telephone box",
+      "kind": "landmark",
+      "subject": "a classic red British K6 telephone box, front three-quarter view"
+    }
+  ],
+  "AU": [
+    {
+      "slug": "au_kangaroo_line",
+      "name": "Kangaroo",
+      "kind": "animal",
+      "subject": "a kangaroo standing upright, side view facing left"
+    },
+    {
+      "slug": "au_sydney_opera_house_line",
+      "name": "Sydney Opera House",
+      "kind": "landmark",
+      "subject": "the Sydney Opera House, side view"
+    }
+  ],
+  "JP": [
+    {
+      "slug": "jp_mount_fuji_line",
+      "name": "Mount Fuji",
+      "kind": "nature",
+      "subject": "Mount Fuji, the snow-capped volcano on its own, drawn as one closed shape including its base line"
+    }
+  ],
+  "IT": [
+    {
+      "slug": "it_colosseum_line",
+      "name": "Colosseum",
+      "kind": "landmark",
+      "subject": "the Colosseum in Rome, its arches drawn as open outlines"
+    }
+  ],
+  "IN": [
+    {
+      "slug": "in_taj_mahal_line",
+      "name": "Taj Mahal",
+      "kind": "landmark",
+      "subject": "the Taj Mahal, front view"
+    }
+  ],
+  "NZ": [
+    {
+      "slug": "nz_kiwi_line",
+      "name": "Kiwi",
+      "kind": "animal",
+      "subject": "a New Zealand kiwi bird, side view facing left"
+    }
+  ],
+  "CA": [
+    {
+      "slug": "ca_moose_line",
+      "name": "Moose",
+      "kind": "animal",
+      "subject": "a moose with large antlers, side view facing left"
+    }
+  ],
+  "EG": [
+    {
+      "slug": "eg_pyramids_sphinx_line",
+      "name": "Pyramids and Sphinx",
+      "kind": "landmark",
+      "subject": "the Great Sphinx of Giza in front of a pyramid"
+    }
+  ]
+}
