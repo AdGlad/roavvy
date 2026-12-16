@@ -25,6 +25,11 @@
         }
       ]
     },
+    "effects": {
+      "acidWash": 0.5,
+      "distress": 0.1,
+      "fade": 0.06
+    },
     "engineVersion": "0.0.1",
     "grammarVersion": "0.0.1",
     "schemaVersion": 1,
@@ -40,6 +45,10 @@
     "clip.detailWeight": {
       "max": 1.4,
       "min": 0.8
+    },
+    "effects.acidWash": {
+      "max": 0.65,
+      "min": 0.35
     }
   },
   "format": "roavvy.signature_pack",
@@ -47,7 +56,7 @@
   "heroes": {},
   "id": "flag_emblem",
   "locks": {},
-  "notes": "The country's flag painted inside a national symbol (animal or landmark), drawn as line art: the flag stretched to the symbol, its interior lines (feathers, windows, girders) over it in ink (M311-M314, ADR-194). The symbol comes from the {{symbol}} token; the Lab sets each pilot country's symbol through an override, the app passes the buyer's choice.",
+  "notes": "The country's flag painted inside a national symbol (animal or landmark), drawn as line art: the flag stretched to the symbol, its interior lines (feathers, windows, girders) over it in ink (M311-M314, ADR-194). The symbol comes from the {{symbol}} token; the Lab sets each pilot country's symbol through an override, the app passes the buyer's choice. Acid-washed (effects.acidWash 0.5, light distress and fade) for a printed-graphic look (owner, 2026-12-16).",
   "overrides": {
     "au": {
       "params": {
