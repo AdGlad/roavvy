@@ -510,6 +510,7 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
                         '${i.size}',
                     quantity: i.quantity,
                     frontMockupUrl: i.frontMockupUrl,
+                    colour: i.colour,
                   ),
               ],
             ),

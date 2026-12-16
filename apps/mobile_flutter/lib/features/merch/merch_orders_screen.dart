@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/providers.dart';
 import '../commerce_entry/commerce_entry.dart';
 import 'local_mockup_preview_screen.dart';
+import 'merch_cart_item_card.dart' show cartMockupBackdrop;
 import 'merch_order_group.dart';
 import 'merch_preset.dart';
 import 'merch_template_ranker.dart';
@@ -238,6 +239,7 @@ class _OrderCard extends ConsumerWidget {
                     _OrderThumbnail(
                       key: Key('order-thumb-${first.configId}'),
                       url: first.thumbnailUrl,
+                      colour: first.colour,
                     ),
                     Expanded(
                       child: Padding(
@@ -287,6 +289,7 @@ class _OrderCard extends ConsumerWidget {
                                           ),
                                           url: item.thumbnailUrl,
                                           size: 56,
+                                          colour: item.colour,
                                         ),
                                       ),
                                     ),
@@ -417,7 +420,7 @@ class _OrderDetailScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (single) ...[
-                    _LargeMockup(url: order.thumbnailUrl),
+                    _LargeMockup(url: order.thumbnailUrl, colour: order.colour),
                     const SizedBox(height: 20),
                   ],
                   details,
@@ -558,9 +561,12 @@ class _OrderDetailScreen extends ConsumerWidget {
 
 /// The full-size mockup with pinch-to-zoom, for a single-item order.
 class _LargeMockup extends StatelessWidget {
-  const _LargeMockup({this.url});
+  const _LargeMockup({this.url, this.colour});
 
   final String? url;
+
+  /// The shirt's colour (see [_OrderThumbnail.colour]).
+  final String? colour;
 
   @override
   Widget build(BuildContext context) {
@@ -582,29 +588,32 @@ class _LargeMockup extends StatelessWidget {
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: AspectRatio(
-        aspectRatio: 3 / 4,
-        child: InteractiveViewer(
-          panEnabled: false,
-          minScale: 1.0,
-          maxScale: 4.0,
-          child: Image.network(
-            u,
-            fit: BoxFit.contain,
-            loadingBuilder:
-                (_, child, p) =>
-                    p == null
-                        ? child
-                        : const Center(child: CircularProgressIndicator()),
-            errorBuilder:
-                (_, __, ___) => Container(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  child: Icon(
-                    Icons.dry_cleaning_outlined,
-                    size: 80,
-                    color: theme.colorScheme.onSurfaceVariant,
+      child: Container(
+        color: cartMockupBackdrop(colour),
+        child: AspectRatio(
+          aspectRatio: 3 / 4,
+          child: InteractiveViewer(
+            panEnabled: false,
+            minScale: 1.0,
+            maxScale: 4.0,
+            child: Image.network(
+              u,
+              fit: BoxFit.contain,
+              loadingBuilder:
+                  (_, child, p) =>
+                      p == null
+                          ? child
+                          : const Center(child: CircularProgressIndicator()),
+              errorBuilder:
+                  (_, __, ___) => Container(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    child: Icon(
+                      Icons.dry_cleaning_outlined,
+                      size: 80,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
+            ),
           ),
         ),
       ),
@@ -638,7 +647,11 @@ class _ItemTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _OrderThumbnail(url: item.thumbnailUrl, size: 96),
+          _OrderThumbnail(
+            url: item.thumbnailUrl,
+            size: 96,
+            colour: item.colour,
+          ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(10),
@@ -735,24 +748,30 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _OrderThumbnail extends StatelessWidget {
-  const _OrderThumbnail({super.key, this.url, this.size = 80});
+  const _OrderThumbnail({super.key, this.url, this.size = 80, this.colour});
 
   final String? url;
   final double size;
+
+  /// The shirt's colour: the mockup sits on the cart's backdrop for it
+  /// (light stone behind a dark shirt, charcoal behind a light one).
+  final String? colour;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final u = url;
     if (u != null && u.isNotEmpty) {
-      return SizedBox(
+      return Container(
         width: size,
         height: size,
+        color: cartMockupBackdrop(colour),
         child: Image.network(
           u,
           width: size,
           height: size,
-          fit: BoxFit.cover,
+          // contain, like the cart: a front + back collage isn't cropped.
+          fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => _placeholder(theme),
         ),
       );

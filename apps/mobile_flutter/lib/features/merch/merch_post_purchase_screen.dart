@@ -2,6 +2,7 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'merch_cart_item_card.dart' show cartMockupBackdrop;
 import 'merch_orders_screen.dart';
 import 'merch_variant_lookup.dart';
 
@@ -12,6 +13,7 @@ class PurchasedLine {
     required this.detail,
     this.quantity = 1,
     this.frontMockupUrl,
+    this.colour,
   });
 
   final String title;
@@ -20,6 +22,10 @@ class PurchasedLine {
   final String detail;
   final int quantity;
   final String? frontMockupUrl;
+
+  /// The shirt colour: the mockup sits on a contrasting backdrop (light
+  /// behind a dark shirt, dark behind a light one) so the shirt stands out.
+  final String? colour;
 }
 
 /// Post-purchase celebration screen shown after the user returns from Shopify
@@ -222,27 +228,35 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
                     if (widget.frontMockupUrl != null) ...[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          widget.frontMockupUrl!,
-                          width: 280,
-                          height: 280,
-                          fit: BoxFit.contain,
-                          loadingBuilder: (_, child, progress) {
-                            if (progress == null) return child;
-                            return const SizedBox(
-                              width: 280,
-                              height: 280,
-                              child: Center(child: CircularProgressIndicator()),
-                            );
-                          },
-                          errorBuilder:
-                              (ctx, __, ___) => Icon(
-                                Icons.dry_cleaning_outlined,
-                                size: 80,
-                                color: Theme.of(
-                                  ctx,
-                                ).colorScheme.onSurface.withValues(alpha: 0.30),
-                              ),
+                        child: Container(
+                          color: cartMockupBackdrop(
+                            widget.items.isEmpty
+                                ? null
+                                : widget.items.first.colour,
+                          ),
+                          child: Image.network(
+                            widget.frontMockupUrl!,
+                            width: 280,
+                            height: 280,
+                            fit: BoxFit.contain,
+                            loadingBuilder: (_, child, progress) {
+                              if (progress == null) return child;
+                              return const SizedBox(
+                                width: 280,
+                                height: 280,
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              );
+                            },
+                            errorBuilder:
+                                (ctx, __, ___) => Icon(
+                                  Icons.dry_cleaning_outlined,
+                                  size: 80,
+                                  color: Theme.of(ctx).colorScheme.onSurface
+                                      .withValues(alpha: 0.30),
+                                ),
+                          ),
                         ),
                       ),
                       if (widget.designTitle != null) ...[
@@ -354,12 +368,15 @@ class _OrderLines extends StatelessWidget {
                               color: theme.colorScheme.surfaceContainerHighest,
                               child: const Icon(Icons.dry_cleaning_outlined),
                             )
-                            : Image.network(
-                              i.frontMockupUrl!,
-                              fit: BoxFit.contain,
-                              errorBuilder:
-                                  (_, __, ___) =>
-                                      const Icon(Icons.dry_cleaning_outlined),
+                            : Container(
+                              color: cartMockupBackdrop(i.colour),
+                              child: Image.network(
+                                i.frontMockupUrl!,
+                                fit: BoxFit.contain,
+                                errorBuilder:
+                                    (_, __, ___) =>
+                                        const Icon(Icons.dry_cleaning_outlined),
+                              ),
                             ),
                   ),
                 ),
