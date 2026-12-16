@@ -76,6 +76,7 @@ class SignatureScreenState extends State<SignatureScreen> {
 
   _Filter _filter = _Filter.all;
   String _query = '';
+  Timer? _queryDebounce;
   int _garment = 2; // Dark Heather: shows both light and dark ink
 
   String? _selected;
@@ -433,7 +434,9 @@ class SignatureScreenState extends State<SignatureScreen> {
     if (p == null) return;
     final gen = ++_sweepGen;
     final todo = <String>[];
-    for (final cc in _keys) {
+    // Only what the search box shows (owner, 2026-12-16: typing "seychelles"
+    // must not wait for all 980 Flag Emblem tiles to render).
+    for (final cc in _keys.where(_matchesQuery)) {
       final old = _cells[cc];
       final DesignRecipe hero;
       try {
@@ -972,18 +975,21 @@ class SignatureScreenState extends State<SignatureScreen> {
     );
   }
 
+  /// Whether sheet [key] matches the search box (empty = everything).
+  bool _matchesQuery(String key) {
+    final q = _query.trim().toLowerCase();
+    return q.isEmpty || key.contains(q) || _name(key).toLowerCase().contains(q);
+  }
+
   // Centre: all countries.
   Widget _sheetPanel(SignatureRecipe p) {
     final counts = {for (final s in QaStatus.values) s: 0};
     for (final c in _cells.values) {
       counts[c.report.status] = counts[c.report.status]! + 1;
     }
-    final q = _query.toLowerCase();
     final shown = [
       for (final cc in _keys)
-        if ((q.isEmpty ||
-                cc.contains(q) ||
-                _name(cc).toLowerCase().contains(q)) &&
+        if (_matchesQuery(cc) &&
             switch (_filter) {
               _Filter.all => true,
               _Filter.warnings => _cells[cc]?.report.status == QaStatus.warn,
@@ -1033,7 +1039,15 @@ class SignatureScreenState extends State<SignatureScreen> {
                     isDense: true,
                     prefixIcon: Icon(Icons.search, size: 16),
                   ),
-                  onChanged: (v) => setState(() => _query = v),
+                  onChanged: (v) {
+                    setState(() => _query = v);
+                    // Re-render for the new filter (cancels the old sweep).
+                    _queryDebounce?.cancel();
+                    _queryDebounce = Timer(
+                      const Duration(milliseconds: 350),
+                      _resweep,
+                    );
+                  },
                 ),
               ),
               DropdownButton<int>(
