@@ -1363,6 +1363,24 @@ class SignatureScreenState extends State<SignatureScreen> {
             ),
           ],
         ),
+        if (_usesSymbol(p)) ...[
+          Text(
+            'Emblems (${widget.symbolsFor?.call(cc).length ?? 0}): '
+            'every emblem this country has; click one to use it',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final slug
+                  in widget.symbolsFor?.call(cc) ?? const <String>[])
+                _symbolTile(p, cc, slug),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
         // The hero on every orderable garment.
         SizedBox(
           height: 300,
@@ -1453,23 +1471,6 @@ class SignatureScreenState extends State<SignatureScreen> {
                 _variationTile(p, cc, i),
             ],
           ),
-        if (_usesSymbol(p)) ...[
-          const Divider(),
-          Text(
-            'Symbol: every emblem this country has; click one to use it',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final slug
-                  in widget.symbolsFor?.call(cc) ?? const <String>[])
-                _symbolTile(p, cc, slug),
-            ],
-          ),
-        ],
         const Divider(),
         Text(
           p.isPair
