@@ -91,7 +91,7 @@ void main() {
     final pack = _pack('flag_emblem');
     final out = Platform.environment['OUT'];
     await tester.runAsync(() async {
-      for (final cc in ['gb', 'us', 'au', 'fr']) {
+      for (final cc in ['gb', 'us', 'au', 'fr', 'sc']) {
         final slugs = source.symbolsFor(cc);
         expect(slugs.length, greaterThan(1), reason: cc);
         for (final slug in slugs) {

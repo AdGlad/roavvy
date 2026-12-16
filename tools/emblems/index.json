@@ -1,0 +1,5300 @@
+{
+ "AD": [
+  {
+   "slug": "ad_cattle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ad_pyrenean_chamois",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ad_casa_de_la_vall",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ad_narcissus_poeticus",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "AE": [
+  {
+   "slug": "ae_arabian_oryx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ae_peregrine_falcon",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "ae_saker_falcon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ae_burj_khalifa",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ae_date_palm",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "AF": [
+  {
+   "slug": "af_abyssinian_cat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "af_afghan_hound",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "af_snow_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "af_blue_mosque_of_mazar_i_sharif",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "af_tulip",
+   "kind": "plant",
+   "source": "factory_png_traced"
+  }
+ ],
+ "AG": [
+  {
+   "slug": "ag_european_fallow_deer",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ag_fallow_deer",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ag_frigatebird",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ag_hawksbill_turtle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ag_nelson_s_dockyard",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ag_agave_karatto",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ag_dagger_log_wood",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "AL": [
+  {
+   "slug": "al_balkan_lynx",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "al_golden_eagle",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "al_rozafa_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "al_olive",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "al_red_poppy",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "AM": [
+  {
+   "slug": "am_armenian_mouflon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "am_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "am_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "am_golden_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "am_mount_ararat",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "am_apricot",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "am_apricot_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "AO": [
+  {
+   "slug": "ao_palanca_negra",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ao_sable_antelope",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "ao_sable_antelopes",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ao_fortress_of_s_o_miguel",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ao_welwitschia",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "AR": [
+  {
+   "slug": "ar_guanaco",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ar_jaguar",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ar_puma",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ar_rufous_hornero",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ar_obelisco_de_buenos_aires",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ar_ceibo_flower",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "AS": [
+  {
+   "slug": "as_fruit_bats",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "as_pago_pago_harbor",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "AT": [
+  {
+   "slug": "at_alpine_ibex",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "at_barn_swallow",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "at_sch_nbrunn_palace",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "at_edelweiss",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "AU": [
+  {
+   "slug": "au_emu",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "au_great_white_shark",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "au_kangaroo",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "au_koala",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "au_platypus",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "au_red_kangaroo",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "au_redback_spider",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "za_springbok_antelope",
+   "kind": "animal",
+   "source": "factory_png_traced"
+  },
+  {
+   "slug": "au_sydney_opera_house",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "au_golden_wattle",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "AW": [
+  {
+   "slug": "aw_aruban_whiptail_lizard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "aw_prikichi",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "aw_california_lighthouse",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "AX": [
+  {
+   "slug": "ax_white_tailed_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ax_kastelholm_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "AZ": [
+  {
+   "slug": "az_caucasian_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "az_karabakh_horse",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "az_flame_towers",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "BA": [
+  {
+   "slug": "ba_balkan_lynx",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ba_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ba_tornjak",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ba_stari_most",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "BB": [
+  {
+   "slug": "bb_brown_pelican",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "bb_green_monkey",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bb_mahi_mahi",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bb_bridgetown_garrison",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bb_pride_of_barbados",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "BD": [
+  {
+   "slug": "bd_bengal_tiger",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bd_hilsa_fish",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "bd_ilish",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bd_magpie_robin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bd_royal_bengal_tiger",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bd_lalbagh_fort",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bd_water_lily_shapla",
+   "kind": "plant",
+   "source": "factory_png_traced"
+  }
+ ],
+ "BE": [
+  {
+   "slug": "be_lion",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "be_atomium",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "be_flanders_poppy",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "be_red_poppy",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "BF": [
+  {
+   "slug": "bf_african_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bf_african_horse",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bf_white_stallion",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bf_grand_mosque_of_bobo_dioulasso",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "BG": [
+  {
+   "slug": "bg_balkan_chamois",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "bg_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bg_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bg_alexander_nevsky_cathedral",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bg_rose_rose_valley",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "BH": [
+  {
+   "slug": "bh_arabian_oryx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bh_hoopoe",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bh_al_fateh_grand_mosque",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bh_date_palm",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "BI": [
+  {
+   "slug": "bi_hyena",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bi_mountain_gorilla",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bi_source_of_the_nile_monument",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "BJ": [
+  {
+   "slug": "bj_african_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bj_african_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bj_ganvi_stilt_village",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "BM": [
+  {
+   "slug": "bm_bermuda_petrel_pterodroma_cahow",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bm_bermuda_skink",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bm_gibbs_hill_lighthouse",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "BN": [
+  {
+   "slug": "bn_proboscis_monkey",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bn_white_bellied_sea_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bn_sultan_omar_ali_saifuddin_mosque",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bn_simpoh_ayer",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "BO": [
+  {
+   "slug": "bo_andean_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bo_andean_condor",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bo_llama",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bo_tiwanaku",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bo_kantuta",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "BR": [
+  {
+   "slug": "br_amazon_river_dolphin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "br_jaguar",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "br_macaw",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "br_rufous_bellied_thrush",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "br_toucan",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "br_christ_the_redeemer",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "br_golden_trumpet_tree_flower_ip_amarelo",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "BS": [
+  {
+   "slug": "bs_blue_marlin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bs_flamingo",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bs_atlantis_paradise_island",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bs_yellow_elder",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "BT": [
+  {
+   "slug": "bt_druk",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bt_royal_bengal_tiger",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bt_takin",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bt_paro_taktsang_tiger_s_nest",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bt_blue_poppy",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "BW": [
+  {
+   "slug": "bw_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bw_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bw_plains_zebra",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bw_zebra",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bw_tsodilo_hills",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "BY": [
+  {
+   "slug": "by_european_bison",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "by_white_stork",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "by_mir_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "by_flax_flower",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "BZ": [
+  {
+   "slug": "bz_baird_s_tapir",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bz_baird_tapir",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "bz_keel_billed_toucan",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bz_tapir",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bz_xunantunich",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "bz_black_orchid",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CA": [
+  {
+   "slug": "ca_beaver",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ca_canadian_horse",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ca_common_loon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ca_moose",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ca_north_american_beaver",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ca_polar_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ca_cn_tower",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ca_maple_leaf",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CD": [
+  {
+   "slug": "cd_bonobo",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cd_mountain_gorilla",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cd_okapi",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cd_virunga_national_park",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cd_kapok_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "CF": [
+  {
+   "slug": "cf_african_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cf_elephant",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "cf_forest_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cf_western_lowland_gorilla",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cf_dzanga_sangha_rainforest",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cf_kapok_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "CG": [
+  {
+   "slug": "cg_forest_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cg_okapi",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cg_western_lowland_gorilla",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cg_congo_river_rapids",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "CH": [
+  {
+   "slug": "ch_alpine_ibex",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ch_cow",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ch_ibex",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "ch_st_bernhard_dog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ch_matterhorn",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ch_edelweiss",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CI": [
+  {
+   "slug": "ci_elephants",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ci_basilica_of_our_lady_of_peace",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ci_cocoa_pod",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CK": [
+  {
+   "slug": "ck_pacific_fruit_bats",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ck_aitutaki_lagoon",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "CL": [
+  {
+   "slug": "cl_andean_condor",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cl_huemul_deer",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cl_puma",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cl_south_andean_deer",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cl_moai_of_easter_island",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cl_copihue",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CM": [
+  {
+   "slug": "cm_forest_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cm_gorilla",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cm_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cm_mount_cameroon",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "CN": [
+  {
+   "slug": "cn_amur_tiger",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cn_giant_panda",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cn_red_crowned_crane",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cn_red_panda",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cn_great_wall_of_china",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cn_peony",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CO": [
+  {
+   "slug": "co_andean_condor",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "co_jaguar",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "co_spectacled_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "co_cocora_valley_wax_palms",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "co_cattleya_trianae_orchid",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CR": [
+  {
+   "slug": "cr_brown_throated_three_toed_sloth",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cr_hoffmann_s_two_toed_sloth",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cr_sloth",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cr_west_indian_manatee",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cr_white_tailed_deer",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cr_yig_irro_clay_colored_thrush",
+   "kind": "animal",
+   "source": "factory_png_traced"
+  },
+  {
+   "slug": "cr_arenal_volcano",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cr_guaria_morada_orchid",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CU": [
+  {
+   "slug": "cu_cuban_crocodile",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cu_cuban_trogon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cu_el_morro_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cu_white_ginger_lily",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "CV": [
+  {
+   "slug": "cv_loggerhead_sea_turtle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cv_manatees",
+   "kind": "animal",
+   "source": "factory_png_traced"
+  },
+  {
+   "slug": "cv_pico_do_fogo",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "CW": [
+  {
+   "slug": "cw_flamingo",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cw_handelskade_willemstad",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "CY": [
+  {
+   "slug": "cy_cypriot_mouflon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cy_mouflon",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cy_kourion_amphitheatre",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "CZ": [
+  {
+   "slug": "cz_double_tailed_lion",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "cz_eurasian_lynx",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cz_european_lynx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "cz_prague_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cz_linden_leaf",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "cz_linden_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "DE": [
+  {
+   "slug": "de_black_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "de_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "de_wild_boar",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "de_neuschwanstein_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "de_cornflower",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "de_linden_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "de_oak_leaf",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "DJ": [
+  {
+   "slug": "dj_beira_antelope",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dj_dik_dik",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "dj_elk",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dj_lake_assal",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "DK": [
+  {
+   "slug": "dk_mute_swan",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dk_red_squirrel",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "dk_small_tortoiseshell",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dk_kronborg_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dk_marguerite_daisy",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "DM": [
+  {
+   "slug": "dm_sisserou_parrot",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dm_sperm_whale",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dm_trafalgar_falls",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dm_carib_wood_sabinea_carinalis",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "DO": [
+  {
+   "slug": "do_humpback_whale",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "do_palm_chat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "do_rhinoceros_iguana",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "do_pico_duarte",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "do_bayah_be_rose",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "DZ": [
+  {
+   "slug": "dz_barbary_macaque",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "dz_fennec_fox",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "dz_casbah_of_algiers",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "EC": [
+  {
+   "slug": "ec_andean_condor",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ec_blue_footed_booby",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ec_gal_pagos_tortoise",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ec_middle_of_the_world_monument",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "EE": [
+  {
+   "slug": "ee_baltic_herring",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ee_barn_swallow",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ee_grey_wolf",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ee_lynx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ee_swallowtail",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ee_wolf",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ee_tallinn_old_town",
+   "kind": "landmark",
+   "source": "factory_png_traced"
+  },
+  {
+   "slug": "ee_cornflower",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "EG": [
+  {
+   "slug": "eg_nile_crocodile",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "eg_steppe_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "eg_pyramids_of_giza",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "eg_blue_lotus",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "eg_lotus",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "EH": [
+  {
+   "slug": "eh_addax",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "ER": [
+  {
+   "slug": "er_african_wild_ass",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "er_arabian_camel",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "er_fiat_tagliero_building_asmara",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "ES": [
+  {
+   "slug": "es_bull",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "es_iberian_lynx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "es_spanish_imperial_eagle",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "es_sagrada_fam_lia",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "es_carnation",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "ET": [
+  {
+   "slug": "et_ethiopian_wolf",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "et_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "et_mighty_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "et_walia_ibex",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "et_bete_giyorgis_lalibela",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "et_coffee_plant",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "FI": [
+  {
+   "slug": "fi_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "fi_european_perch",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fi_seven_spot_ladybird",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fi_whooper_swan",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fi_suomenlinna_fortress",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fi_lily_of_the_valley",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "FJ": [
+  {
+   "slug": "fj_fiji_banded_iguana",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fj_fiji_flying_fox",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fj_sigatoka_sand_dunes",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fj_tagimaucia",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "FM": [
+  {
+   "slug": "fm_chuuk_flying_fox",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fm_nan_madol",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "FR": [
+  {
+   "slug": "fr_camargue_horse",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fr_gallic_rooster",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "fr_eiffel_tower",
+   "kind": "landmark",
+   "source": "app_svg"
+  },
+  {
+   "slug": "fr_fleur_de_lis_iris",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "GA": [
+  {
+   "slug": "ga_african_leopard_black_panther",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ga_black_panther",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ga_forest_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ga_western_lowland_gorilla",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ga_lop_national_park",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "GB": [
+  {
+   "slug": "gb_bulldog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gb_hedgehog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gb_lion",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "gb_red_grouse",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "gb_red_kite",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gb_robin",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "gb_big_ben",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gb_tudor_rose",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "GD": [
+  {
+   "slug": "gd_grenada_dove",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gd_grand_etang_lake",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "GE": [
+  {
+   "slug": "ge_caucasian_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ge_snow_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ge_white_tailed_deer",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ge_gergeti_trinity_church",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ge_grape_vine",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "GF": [
+  {
+   "slug": "gf_brocket_deer",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gf_devil_s_island",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "GG": [
+  {
+   "slug": "gg_donkey",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gg_castle_cornet",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "GH": [
+  {
+   "slug": "gh_african_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "gh_tawny_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gh_cape_coast_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gh_cocoa_pod",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gh_coconut_palm",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "GM": [
+  {
+   "slug": "gm_red_colobus_monkey",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "gm_spotted_hyena",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gm_kunta_kinteh_island",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "GN": [
+  {
+   "slug": "gn_african_elephant",
+   "kind": "animal",
+   "source": "factory_png_traced"
+  },
+  {
+   "slug": "gn_hippopotamus",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "gn_western_chimpanzee",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gn_fouta_djallon_highlands",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "GQ": [
+  {
+   "slug": "gq_forest_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "gq_giraffe",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gq_western_lowland_gorilla",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gq_malabo_cathedral",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "GR": [
+  {
+   "slug": "gr_brown_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gr_dolphin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gr_acropolis_of_athens",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gr_olive",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "gr_olive_branch",
+   "kind": "plant",
+   "source": "factory_png_traced"
+  }
+ ],
+ "GT": [
+  {
+   "slug": "gt_guatemalan_moose",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "gt_quetzal",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gt_resplendent_quetzal",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gt_tikal",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gt_monja_blanca_orchid",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "GW": [
+  {
+   "slug": "gw_hippopotamus",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gw_saltwater_hippo",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "gw_bijag_s_archipelago",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "GY": [
+  {
+   "slug": "gy_harpy_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gy_jaguar",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "gy_kaieteur_falls",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "gy_victoria_regia_lily_pad",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "HN": [
+  {
+   "slug": "hn_scarlet_macaw",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "hn_white_tailed_deer",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "hn_cop_n_ruins",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "hn_rhyncholaelia_digbyana_orchid",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "HR": [
+  {
+   "slug": "hr_dalmatian",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "hr_dalmatian_dog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "hr_european_pine_marten",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "hr_marten",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "hr_pine_marten",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "hr_diocletian_s_palace",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "HT": [
+  {
+   "slug": "ht_hispaniolan_trogon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ht_citadelle_laferri_re",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ht_hibiscus",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "HU": [
+  {
+   "slug": "hu_racka_sheep",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "hu_hungarian_parliament_building",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "hu_tulip",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "ID": [
+  {
+   "slug": "id_asian_arowana",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "id_bali_myna",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "id_javan_hawk_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "id_javan_rhinoceros",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "id_komodo_dragon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "id_orangutan",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "id_sumatran_tiger",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "id_borobudur",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "id_rafflesia",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "id_rafflesia_arnoldii",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "IE": [
+  {
+   "slug": "ie_atlantic_puffin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ie_irish_hare",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ie_mountain_hare",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ie_red_deer",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ie_cliffs_of_moher",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ie_shamrock",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "IL": [
+  {
+   "slug": "il_canaan_dog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "il_deathstalker_common_black_scorpion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "il_eurasian_hoopoe",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "il_hoopoe",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "il_israeli_gazelle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "il_mountain_gazelle",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "il_palestine_viper",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "il_western_wall",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "il_poppy_anemone",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "IN": [
+  {
+   "slug": "in_asiatic_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "in_benaal_tiger",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "in_bengal_tiger",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "in_ganges_river_dolphin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "in_indian_cobra",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "in_indian_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "in_indian_peafowl",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "in_indian_rhinoceros",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "in_king_cobra",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "in_taj_mahal",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "in_lotus",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "IO": [
+  {
+   "slug": "io_striated_heron",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "IQ": [
+  {
+   "slug": "iq_chukar_partridge",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "iq_goat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "iq_mesopotamian_fallow_deer",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "iq_water_buffalo",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "iq_wild_goat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "iq_malwiya_minaret_samarra",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "iq_date_palm",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "IR": [
+  {
+   "slug": "ir_asiatic_cheetah",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "ir_asiatic_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ir_persian_cat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ir_persian_fallow_deer",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ir_persian_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ir_gate_of_all_nations_persepolis",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "IS": [
+  {
+   "slug": "is_arctic_fox",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "is_atlantic_puffin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "is_gyrfalcon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "is_icelandic_horse",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "is_gullfoss_waterfall",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "is_white_dryad",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "IT": [
+  {
+   "slug": "it_italian_wolf",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "it_marsican_brown_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "it_wolf",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "it_colosseum",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "it_cypress_tree",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "it_strawberry_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "JM": [
+  {
+   "slug": "jm_red_billed_streamertail",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "jm_dunn_s_river_falls",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "jm_lignum_vitae",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "JO": [
+  {
+   "slug": "jo_arabian_oryx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "jo_nubian_ibex",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "jo_petra_treasury",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "jo_black_iris",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "JP": [
+  {
+   "slug": "jp_green_pheasant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "jp_japanese_macaque",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "jp_koi",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "jp_mount_fuji",
+   "kind": "landmark",
+   "source": "app_svg"
+  },
+  {
+   "slug": "jp_cherry_blossom",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "KE": [
+  {
+   "slug": "ke_african_lion",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ke_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ke_giraffe",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ke_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ke_zebra",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ke_mount_kenya",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ke_tea_leaf",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "KG": [
+  {
+   "slug": "kg_markhor_goat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kg_snow_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "kg_ala_archa_national_park",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "KH": [
+  {
+   "slug": "kh_asian_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "kh_giant_barb",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kh_giant_ibis",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kh_kouprey",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kh_northern_river_terrapin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kh_angkor_wat",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kh_romduol",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "KI": [
+  {
+   "slug": "ki_frigate_bird",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ki_south_tarawa_wwii_relics",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "KM": [
+  {
+   "slug": "km_flying_fox",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "km_livingstone_s_fruit_bat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "km_mongoose_lemur",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "km_moroni_friday_mosque",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "KN": [
+  {
+   "slug": "kn_brown_pelican",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kn_vervet_monkey",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "kn_brimstone_hill_fortress",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "KP": [
+  {
+   "slug": "kp_amur_tiger",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "kp_korean_magpie",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kp_pungsan_dog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kp_ryugyong_hotel",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kp_kimjongilia_begonia",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "kp_korean_mountain_magnolia",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "KR": [
+  {
+   "slug": "kr_amur_tiger",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "kr_siberian_tiger",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "kr_gyeongbokgung_palace",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kr_hibiscus_syriacus_mugunghwa",
+   "kind": "plant",
+   "source": "factory_png_traced"
+  }
+ ],
+ "KW": [
+  {
+   "slug": "kw_arabian_camel",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kw_arabian_horse",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "kw_arabian_oryx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "kw_houbara_bustard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kw_kuwait_towers",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kw_arfaj",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kw_date_palm",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "KZ": [
+  {
+   "slug": "kz_golden_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "kz_snow_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "kz_bayterek_tower",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "LA": [
+  {
+   "slug": "la_asian_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "la_elephant",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "la_indian_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "la_pha_that_luang",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "la_champa_frangipani",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "la_champa_plumeria",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "LB": [
+  {
+   "slug": "lb_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "lb_striped_hyena",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lb_baalbek",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lb_cedar_of_lebanon",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "LC": [
+  {
+   "slug": "lc_kaimite_fruit",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lc_saint_lucia_amazon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lc_the_pitons",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "LI": [
+  {
+   "slug": "li_alpine_ibex",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "li_kestrel",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "li_vaduz_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "LK": [
+  {
+   "slug": "lk_grizzled_giant_squirrel",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lk_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lk_lions",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lk_sri_lanka_junglefowl",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "lk_sri_lanka_lion",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "lk_sri_lankan_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "lk_sri_lankan_junglefowl",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lk_sigiriya_rock_fortress",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lk_blue_lotus",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "lk_blue_water_lily_nil_manel",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "LR": [
+  {
+   "slug": "lr_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lr_pygmy_hippo",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "lr_providence_island",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "LS": [
+  {
+   "slug": "ls_basotho_pony",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ls_black_rhino",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ls_maletsunyane_falls",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ls_spiral_aloe",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "LT": [
+  {
+   "slug": "lt_european_bison",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "lt_white_stork",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lt_trakai_island_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "LU": [
+  {
+   "slug": "lu_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lu_vianden_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "LV": [
+  {
+   "slug": "lv_red_deer",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "lv_two_spotted_ladybird",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lv_white_wagtail",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lv_riga_old_town",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "lv_daisy",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "LY": [
+  {
+   "slug": "ly_arabian_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ly_fennec_fox",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ly_leptis_magna",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MA": [
+  {
+   "slug": "ma_barbary_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ma_barbary_macaque",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ma_hassan_ii_mosque",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ma_argan_tree",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "MC": [
+  {
+   "slug": "mc_european_hedgehog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mc_european_rabbit",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mc_hedgehog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mc_wood_mouse",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mc_monte_carlo_casino",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MD": [
+  {
+   "slug": "md_aurochs",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "md_orheiul_vechi",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "md_grape_vine",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "ME": [
+  {
+   "slug": "me_balkan_lynx",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "me_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "me_ostrog_monastery",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MF": [
+  {
+   "slug": "mf_pelican",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mf_maho_beach",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MG": [
+  {
+   "slug": "mg_fossa",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mg_ring_tailed_lemur",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mg_zebu",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mg_avenue_of_the_baobabs",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mg_vanilla_orchid_pod",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "MH": [
+  {
+   "slug": "mh_black_footed_cat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mh_green_sea_turtle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mh_bikini_atoll",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MK": [
+  {
+   "slug": "mk_balkan_lynx",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mk_eurasian_lynx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mk_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mk_lynx",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "mk_church_of_st_john_at_kaneo_lake_ohrid",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mk_poppy",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "ML": [
+  {
+   "slug": "ml_african_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ml_vulture",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ml_great_mosque_of_djenn",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MM": [
+  {
+   "slug": "mm_asian_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mm_green_peafowl",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mm_indochinese_tiger",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mm_shwedagon_pagoda",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mm_padauk_pterocarpus_indicus",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "MN": [
+  {
+   "slug": "mn_bactrian_camel",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mn_gobi_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mn_przewalski_s_horse",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mn_saker_falcon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mn_snow_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mn_genghis_khan_equestrian_statue",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mn_scabiosa_comosa",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "MP": [
+  {
+   "slug": "mp_mariana_fruit_dove",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "MR": [
+  {
+   "slug": "mr_dromedary_camel",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mr_mediterranean_monk_seal",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mr_chinguetti_minaret",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MT": [
+  {
+   "slug": "mt_blue_rock_thrush",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mt_pharaoh_hound",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mt_gantija_temples",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MU": [
+  {
+   "slug": "mu_dodo",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mu_flying_fox",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mu_pink_pigeon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mu_le_morne_brabant",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mu_trochetia_boutoniana_boucle_d_oreille",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "MV": [
+  {
+   "slug": "mv_whale_shark",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mv_yellowfin_tuna",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mv_mal_s_old_friday_mosque",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mv_pink_polyantha_rose",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "MW": [
+  {
+   "slug": "mw_african_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mw_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mw_thomson_s_gazelle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mw_mount_mulanje",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "MX": [
+  {
+   "slug": "mx_axolotl",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mx_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mx_golden_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mx_grasshopper",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mx_jaguar",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "mx_vaquita",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mx_xoloitzcuintli",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mx_chich_n_itz",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mx_dahlia",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "MY": [
+  {
+   "slug": "my_malayan_tiger",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "my_orangutan",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "my_proboscis_monkey",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "my_petronas_towers",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "my_hibiscus",
+   "kind": "plant",
+   "source": "home_png_traced"
+  },
+  {
+   "slug": "my_hibiscus_bunga_raya",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "MZ": [
+  {
+   "slug": "mz_african_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "mz_island_of_mozambique",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "mz_flame_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "NA": [
+  {
+   "slug": "na_cheetah",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "na_desert_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "na_oryx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "na_deadvlei_sossusvlei",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "na_welwitschia",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "NE": [
+  {
+   "slug": "ne_addax_antelope",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ne_african_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ne_dama_gazelle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ne_grand_mosque_of_agadez",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "NF": [
+  {
+   "slug": "nf_green_parrot",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "NG": [
+  {
+   "slug": "ng_black_crowned_crane",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ng_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ng_nigerian_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ng_zuma_rock",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ng_costus_spectabilis_yellow_trumpet",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "NI": [
+  {
+   "slug": "ni_guardabarranco",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ni_jaguar",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "ni_turquoise_browed_motmot",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ni_white_tailed_deer",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ni_ometepe_island",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ni_sacuanjoche_plumeria",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "NL": [
+  {
+   "slug": "nl_asiatic_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "nl_black_tailed_godwit",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "nl_friesian_cow",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "nl_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "nl_anne_frank_house",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "nl_tulip",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "NO": [
+  {
+   "slug": "no_elk",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "no_eurasian_elk_moose",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "no_fjord_horse",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "no_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "no_moose",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "no_white_throated_dipper",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "no_preikestolen_pulpit_rock",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "NP": [
+  {
+   "slug": "np_cow",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "np_greater_one_horned_rhinoceros",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "np_himalayan_monal",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "np_red_panda",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "np_snow_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "np_mount_everest",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "np_rhododendron",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "NR": [
+  {
+   "slug": "nr_great_frigatebird",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "NU": [
+  {
+   "slug": "nu_niue_blue_nacaduba_niueensis_butterfly",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "NZ": [
+  {
+   "slug": "nz_kakapo",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "nz_kiwi",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "nz_kiwi_bird",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "nz_tuatara",
+   "kind": "animal",
+   "source": "factory_png_traced"
+  },
+  {
+   "slug": "nz_milford_sound_mitre_peak",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "nz_silver_fern",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "OM": [
+  {
+   "slug": "om_arabian_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "om_arabian_oryx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "om_sultan_qaboos_grand_mosque",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "om_frankincense_tree",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "PA": [
+  {
+   "slug": "pa_harpy_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pa_panamanian_golden_frog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pa_sloth",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "pa_white_tailed_deer",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "pa_panama_canal",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "PE": [
+  {
+   "slug": "pe_andean_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pe_andean_cock_of_the_rock",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pe_andean_condor",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "pe_llama",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "pe_vicu_a",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pe_machu_picchu",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pe_cantuta",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "PG": [
+  {
+   "slug": "pg_bird_of_paradise",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pg_cuscus",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "pg_kokoda_track",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "PH": [
+  {
+   "slug": "ph_carabao",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ph_philippine_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ph_tarsier",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ph_whale_shark",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ph_chocolate_hills",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ph_sampaguita_jasmine",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "PK": [
+  {
+   "slug": "pk_chukar",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pk_indus_river_dolphin",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pk_markhor",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "pk_mugger_crocodile",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pk_shaheen_falcon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pk_snow_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pk_south_asian_river_dolphin",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "pk_badshahi_mosque",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pk_jasmine",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "PL": [
+  {
+   "slug": "pl_european_bison",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "pl_white_stork",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pl_white_tailed_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pl_wawel_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pl_corn_poppy",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "pl_red_poppy",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "PM": [
+  {
+   "slug": "pm_grey_dolphin",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "PN": [
+  {
+   "slug": "pn_pitcairn_reed_warbler",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "PS": [
+  {
+   "slug": "ps_gazelle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ps_mountain_gazelle",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ps_church_of_the_nativity",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ps_faqqua_iris",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "PT": [
+  {
+   "slug": "pt_barcelos_rooster",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "pt_iberian_lynx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "pt_iberian_wolf",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pt_bel_m_tower",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pt_cork_oak",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "PW": [
+  {
+   "slug": "pw_fruit_bat",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "pw_palau_fruit_dove",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "pw_rock_islands",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "PY": [
+  {
+   "slug": "py_giant_anteater",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "py_jaguar",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "py_pampas_fox",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "py_itaipu_dam",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "py_passion_flower_mburucuy",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "QA": [
+  {
+   "slug": "qa_arabian_oryx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "qa_museum_of_islamic_art",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "qa_sidra_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "RO": [
+  {
+   "slug": "ro_brown_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ro_carpathian_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ro_eurasian_lynx",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ro_lynx",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "ro_bran_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ro_peony",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "RS": [
+  {
+   "slug": "rs_european_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "rs_gray_wolf",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "rs_white_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "rs_wolf",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "rs_church_of_saint_sava",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "rs_natalie_s_ramonda",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "RU": [
+  {
+   "slug": "ru_amur_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ru_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ru_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ru_eurasian_brown_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ru_polar_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ru_siberian_tiger",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ru_saint_basil_s_cathedral_red_square",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ru_birch_tree",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ru_sunflower",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "RW": [
+  {
+   "slug": "rw_black_and_white_colobus",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "rw_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "rw_mountain_gorilla",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "rw_volcanoes_national_park",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "SA": [
+  {
+   "slug": "sa_arabian_camel",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sa_arabian_horse",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "sa_arabian_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sa_camel",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sa_masjid_al_haram_mecca",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sa_date_palm",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SB": [
+  {
+   "slug": "sb_hawksbill_turtle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sb_marovo_lagoon",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "SC": [
+  {
+   "slug": "sc_aldabra_giant_tortoise",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sc_flying_foxes",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sc_anse_source_d_argent_granite_boulders",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sc_clock_tower",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sc_victoria_clock_tower",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sc_coco_de_mer",
+   "kind": "plant",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sc_coco_de_mer_nut",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SD": [
+  {
+   "slug": "sd_dromedary_camel",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sd_secretary_bird",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "sd_secretarybird",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sd_sudan_cheetah",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sd_pyramids_of_mero",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "SE": [
+  {
+   "slug": "se_common_blackbird",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "se_eurasian_elk",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "se_eurasian_elk_moose",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "se_moose",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "se_vasa_museum",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "se_harebell",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SG": [
+  {
+   "slug": "sg_asian_lion",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sg_asiatic_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sg_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sg_marina_bay_sands",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sg_vanda_miss_joaquim_orchid",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SI": [
+  {
+   "slug": "si_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "si_carniolan_honey_bee",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "si_lake_bled_island_church",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "si_carnation",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SK": [
+  {
+   "slug": "sk_tatra_chamois",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sk_bratislava_castle",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sk_linden_leaf",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SL": [
+  {
+   "slug": "sl_chimpanzee",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sl_lion",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "sl_bunce_island",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "SM": [
+  {
+   "slug": "sm_crested_porcupine",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sm_european_hare",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sm_whale",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sm_guaita_tower",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "SN": [
+  {
+   "slug": "sn_african_lion",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sn_lion",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "sn_lions",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sn_african_renaissance_monument",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sn_baobab_tree",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SO": [
+  {
+   "slug": "so_dromedary_camel",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "so_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "so_somali_wild_ass",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "so_laas_geel_rock_shelters",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "so_frankincense_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "SR": [
+  {
+   "slug": "sr_jaguar",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sr_jaguarundi",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sr_historic_inner_city_of_paramaribo",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sr_jungle_geranium_faya_lobi",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SS": [
+  {
+   "slug": "ss_african_fish_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ss_nile_lechwe",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ss_white_eared_kob",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ss_boma_national_park",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "ST": [
+  {
+   "slug": "st_african_grey_parrot",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "st_sao_tome_shrew",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "st_pico_c_o_grande",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "SV": [
+  {
+   "slug": "sv_motmot",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sv_turquoise_browed_motmot",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sv_santa_ana_volcano",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sv_izote_yucca_flower",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "SY": [
+  {
+   "slug": "sy_syrian_brown_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sy_umayyad_mosque",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "SZ": [
+  {
+   "slug": "sz_lion",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "sz_white_rhinoceros",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "sz_sibebe_rock",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "TD": [
+  {
+   "slug": "td_addax",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "td_african_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "td_goat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "td_ennedi_plateau",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "TG": [
+  {
+   "slug": "tg_african_lion",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tg_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tg_koutammakou_tower_houses",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "TH": [
+  {
+   "slug": "th_asian_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "th_elephant",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "th_elephants",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "th_siamese_fighting_fish",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "th_thai_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "th_wat_arun",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "th_golden_shower_tree",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "th_ratchaphruek_golden_shower_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "TJ": [
+  {
+   "slug": "tj_marco_polo_sheep",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tj_ovis_ammon_polii",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tj_snow_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tj_iskanderkul_lake",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "TL": [
+  {
+   "slug": "tl_crocodile",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tl_timor_deer",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tl_cristo_rei_of_dili",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "TM": [
+  {
+   "slug": "tm_akhal_teke_horse",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tm_alabay_dog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tm_darvaza_gas_crater_door_to_hell",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tm_ephedra",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "TN": [
+  {
+   "slug": "tn_arabian_camel",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tn_barbary_sheep",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tn_carthaginian_horse",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "tn_fennec_fox",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tn_amphitheatre_of_el_jem",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tn_jasmine",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "TO": [
+  {
+   "slug": "to_flying_fox",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "to_ha_amonga_a_maui_trilithon",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "to_heilala",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "TR": [
+  {
+   "slug": "tr_anatolian_wolf",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tr_gray_wolf",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tr_grey_wolf",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "tr_kangal_shepherd_dog",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tr_turkish_angora",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tr_hagia_sophia",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tr_tulip",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "TT": [
+  {
+   "slug": "tt_blue_emperor",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tt_hummingbird",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tt_scarlet_ibis",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tt_pitch_lake",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tt_chaconia_wild_poinsettia",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "TV": [
+  {
+   "slug": "tv_coconut_crab",
+   "kind": "animal",
+   "source": "factory_svg"
+  }
+ ],
+ "TW": [
+  {
+   "slug": "tw_formosan_black_bear",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tw_mikado_pheasant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tw_taipei_101",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tw_plum_blossom",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "TZ": [
+  {
+   "slug": "tz_african_elephant",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "tz_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tz_giraffe",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tz_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tz_masai_giraffe",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tz_mount_kilimanjaro",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tz_clove",
+   "kind": "plant",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "tz_clove_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "UA": [
+  {
+   "slug": "ua_eurasian_lynx",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ua_nightingal",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ua_saint_sophia_cathedral_kyiv",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ua_sunflower",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "UG": [
+  {
+   "slug": "ug_grey_crowned_crane",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ug_mountain_gorilla",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ug_uganda_kob",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ug_ugandan_kob",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ug_source_of_the_nile_jinja",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "US": [
+  {
+   "slug": "us_american_alligator",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "us_american_bison",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "us_bald_eagle",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "us_bison",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "us_grizzly_bear",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "us_mountain_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "us_rattlesnake",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "us_statue_of_liberty",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "us_oak_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  },
+  {
+   "slug": "us_rose",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "UY": [
+  {
+   "slug": "uy_greater_rhea",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "uy_pampas_deer",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "uy_southern_lapwing",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "uy_palacio_salvo",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "uy_ceibo_flower",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "UZ": [
+  {
+   "slug": "uz_snow_leopard",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "uz_turkestan_sand_cat",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "uz_registan_samarkand",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "uz_cotton_boll",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "VA": [
+  {
+   "slug": "va_st_peter_s_basilica",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "VC": [
+  {
+   "slug": "vc_saint_vincent_amazon",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vc_saint_vincent_parrot",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vc_la_soufri_re_volcano",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "VE": [
+  {
+   "slug": "ve_jaguar",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ve_venezuelan_troupial",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ve_mount_roraima",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ve_flor_de_mayo_orchid",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "VG": [
+  {
+   "slug": "vg_mourning_dove",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vg_the_baths_virgin_gorda",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "VI": [
+  {
+   "slug": "vi_bats",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vi_trunk_bay_st_john",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "VN": [
+  {
+   "slug": "vn_indochinese_tiger",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vn_water_buffalo",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vn_ha_long_bay",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vn_lotus",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "VU": [
+  {
+   "slug": "vu_dugong",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vu_iguana",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "vu_mount_yasur_volcano",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "WS": [
+  {
+   "slug": "ws_flying_fox",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ws_pacific_flying_fox",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "ws_whale",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ws_to_sua_ocean_trench",
+   "kind": "landmark",
+   "source": "factory_svg"
+  }
+ ],
+ "YE": [
+  {
+   "slug": "ye_arabian_leopard",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ye_arabian_oryx",
+   "kind": "animal",
+   "source": "home_svg"
+  },
+  {
+   "slug": "ye_socotra_dragon_s_blood_tree",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "ye_dragon_blood_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "ZA": [
+  {
+   "slug": "za_blue_crane",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "za_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "za_galjoen",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "za_lion",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "za_rhinoceros",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "za_springbok",
+   "kind": "animal",
+   "source": "app_svg"
+  },
+  {
+   "slug": "za_springbok_antelope",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "za_table_mountain",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "za_king_protea",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ],
+ "ZM": [
+  {
+   "slug": "zm_african_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "zm_african_fish_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "zm_victoria_falls",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "zm_mutiti_tree",
+   "kind": "plant",
+   "source": "home_svg"
+  }
+ ],
+ "ZW": [
+  {
+   "slug": "zw_african_fish_eagle",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "zw_elephant",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "zw_sable_antelope",
+   "kind": "animal",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "zw_great_zimbabwe_ruins",
+   "kind": "landmark",
+   "source": "factory_svg"
+  },
+  {
+   "slug": "zw_flame_lily",
+   "kind": "plant",
+   "source": "factory_svg"
+  }
+ ]
+}

@@ -82,6 +82,25 @@ class FlagSource {
   Map<String, String>? _index;
   final Map<String, String> _kind = {};
 
+  /// The aligned emblem set (owner, 2026-12-16): every national-symbol
+  /// silhouette from every copy on the machine, one SVG per emblem, built by
+  /// `scripts/build_emblem_set.py` (`tools/emblems/assets/<CC>/<slug>.svg`,
+  /// `tools/emblems/index.json`).
+  Directory get emblemDir =>
+      Directory('${_repoRoot.path}/tools/emblems/assets');
+
+  Map<String, List<Map<String, dynamic>>> _emblemIndex() {
+    final f = File('${_repoRoot.path}/tools/emblems/index.json');
+    if (!f.existsSync()) return const {};
+    final j = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    return {
+      for (final e in j.entries)
+        e.key: [
+          for (final x in e.value as List) (x as Map).cast<String, dynamic>(),
+        ],
+    };
+  }
+
   /// Line-art symbols (M311, ADR-194): `tools/symbol_lineart/assets/svg/<CC>/`
   /// holds `<slug>.svg` (the fill mask) and `<slug>.detail.svg` (the
   /// interior lines). Their kind comes from `symbols.json`.
@@ -124,6 +143,14 @@ class FlagSource {
   List<String> symbolsFor(String countryCode) {
     final cc = countryCode.toUpperCase();
     final out = [...lineArtSlugsFor(cc)];
+    final emblems = _emblemIndex()[cc];
+    if (emblems != null) {
+      for (final m in emblems) {
+        final slug = m['slug'] as String;
+        if (!out.contains(slug)) out.add(slug);
+      }
+      return out;
+    }
     for (final d in _silhouetteDirs.values) {
       final dir = Directory('${d.path}/$cc');
       if (!dir.existsSync()) continue;
@@ -174,6 +201,16 @@ class FlagSource {
         final slug = name.substring(0, name.length - 4);
         idx[slug] = f.path;
         _kind[slug] = kinds[slug] ?? 'landmark';
+      }
+    }
+    // The aligned emblem set next: the best copy of every emblem.
+    for (final e in _emblemIndex().entries) {
+      for (final m in e.value) {
+        final slug = m['slug'] as String;
+        final path = '${emblemDir.path}/${e.key}/$slug.svg';
+        if (!File(path).existsSync()) continue;
+        idx.putIfAbsent(slug, () => path);
+        _kind.putIfAbsent(slug, () => m['kind'] as String? ?? 'animal');
       }
     }
     appKinds.forEach((slug, path) {
