@@ -2290,3 +2290,32 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 - Symbol art becomes a reviewed asset set (generate → QA sheet → owner
   approval → Storage), like the signature packs.
 - AI-generated art: style only, no trademarks or logos in prompts.
+
+## ADR-195 — Android on Google Play: one Flutter codebase
+
+**Status:** Proposed (2026-12-17, M317–M324 plan)
+
+**Context:**
+- Roavvy is iOS-only; about half of phones in AU and GB run Android.
+- The app is Flutter; six features use iOS-only native code (PhotoKit scan,
+  thumbnails, Vision hero analysis, Image Playground, Foundation Models).
+
+**Decision:**
+- One codebase: Android uses the same `lib/`; native channels get Kotlin
+  implementations with identical channel names, methods and payloads.
+- Photo asset IDs on Android are the numeric MediaStore `_ID` (the id
+  `photo_manager` uses), so shared Dart code resolves them on both platforms.
+- Hero analysis uses on-device ML Kit (labels mapped by `LabelNormalizer`);
+  AI titles and landmark images report "unavailable" on Android, so the
+  existing fallbacks run.
+- Sign in with Apple is hidden on Android.
+- Tees stay physical goods sold through Shopify checkout (Chrome Custom
+  Tab); no Play Billing.
+- Distribution: Play App Signing with a separate upload key; version code =
+  iOS build number; same launch countries as iOS (AU, GB, NZ).
+
+**Consequences:**
+- Shared fixes change both platforms; each release is tested on both.
+- Android needs a Play photo-permission declaration (`READ_MEDIA_IMAGES`)
+  because the scan reads the whole library.
+- Scene labels and AI titles differ slightly from iOS.
