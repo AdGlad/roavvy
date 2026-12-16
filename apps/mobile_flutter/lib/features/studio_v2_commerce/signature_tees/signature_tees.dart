@@ -19,6 +19,7 @@ import '../../studio_v2/commerce/garment_cart_request.dart';
 import '../../studio_v2/host/bundle_asset_resolver.dart';
 import '../../studio_v2/host/travel_context.dart';
 import '../studio_v2_cart_adapter.dart';
+import 'emblem_store.dart';
 import 'remote_signature_packs.dart';
 import 'tee_reorder.dart';
 
@@ -221,6 +222,7 @@ List<SignatureTee> teesFor(
   String countryCode, {
   TripRecord? trip,
   String? passportTrips,
+  Map<String, List<String>> emblems = const {},
 }) {
   if (countryCode.length != 2) return const [];
   final cc = countryCode.toLowerCase();
@@ -255,6 +257,17 @@ List<SignatureTee> teesFor(
         recipe = recipe.copyWith(clip: clip!.copyWith(code: passportTrips));
       }
       out.add((pack: pack, recipe: recipe));
+      // Flag Emblem (M315): one more tee per other emblem the country has.
+      if (pack.tokens.containsKey('symbol')) {
+        final current = pack.overrides[cc]?.params['clip.code'];
+        for (final slug in emblems[cc] ?? const <String>[]) {
+          if (slug == current) continue;
+          try {
+            final v = emblemVariant(pack, cc, slug);
+            out.add((pack: v, recipe: SignatureResolver.hero(v, cc)));
+          } catch (_) {}
+        }
+      }
     } catch (_) {
       // A pack that can't resolve for this country is simply not offered.
     }
@@ -287,6 +300,7 @@ final signatureTeesProvider = Provider.family<List<SignatureTee>, String>((
     packs,
     countryCode,
     trip: trip,
+    emblems: ref.watch(emblemIndexProvider).valueOrNull ?? const {},
     passportTrips:
         trip == null
             ? null

@@ -3,6 +3,15 @@ import 'dart:typed_data';
 
 import 'package:design_forge_render/design_forge_render.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
+import 'package:path_provider/path_provider.dart';
+
+import '../../studio_v2_commerce/signature_tees/emblem_store.dart';
+
+/// The app's emblem store, shared by every resolver (one disk cache).
+final EmblemStore _defaultEmblems = EmblemStore(
+  fetch: storageEmblemFetch,
+  cacheRoot: getApplicationSupportDirectory,
+);
 
 /// Mobile-safe [AssetResolver] for the Studio V2 render pipeline.
 ///
@@ -18,19 +27,24 @@ import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 /// data the globe map bundles) and the real passport entry/exit stamps
 /// (`assets/mobile_png/` + `assets/mobile_meta/`, see [BundledPassportStamps]) —
 /// the artwork the Passport direction is built from.
-AssetResolver createBundleAssetResolver() {
+AssetResolver createBundleAssetResolver({EmblemStore? emblems}) {
   final stamps = BundledPassportStamps();
   return SvgFlagResolver(
     (code) => _loadFlag('assets/flags/svg/$code.svg'),
     // Flag Emblem (M315): the bundled emblems (each country's default, line
     // art with its `.detail` lines where it has one), then the app's
     // silhouettes.
+    // Flag Emblem (M315): the bundled default emblems, then any emblem from
+    // the on-demand store (cached on the phone, downloaded once), then the
+    // app's silhouettes.
     silhouetteLookup: (slug) async {
       try {
         return await rootBundle.loadString('assets/emblems/$slug.svg');
-      } catch (_) {
-        return rootBundle.loadString('assets/silhouettes/$slug.svg');
-      }
+      } catch (_) {}
+      final store = emblems ?? _defaultEmblems;
+      final svg = await store.svg(slug);
+      if (svg != null) return svg;
+      return rootBundle.loadString('assets/silhouettes/$slug.svg');
     },
     countryOutlineLookup:
         (code) => rootBundle.loadString('assets/country_paths/$code.json'),
