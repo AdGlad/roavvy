@@ -64,7 +64,6 @@
     "np,ch": "55879b7209c9f9ac",
     "us,co": "29a9984df658b810"
   },
-  "maxCountries": 8,
   "minCountries": 2,
   "notes": "Several countries' real entry + exit stamps on one passport page (M251): each country's own stamps with its own trip dates in the date boxes, scattered with no border. The app stamps every trip (entry + exit each, M261), all stamps one ink height; a country without a trip gets one undated entry stamp. Lab dates are samples.",
   "overrides": {},

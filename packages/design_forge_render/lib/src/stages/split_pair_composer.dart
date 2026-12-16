@@ -9,6 +9,7 @@ import 'package:design_forge/design_forge.dart';
 import '../geometry/brush_edge.dart';
 import '../geometry/wear_raster.dart';
 import '../qa/pair_qa.dart';
+import '../render_target.dart';
 import 'render_stage.dart';
 
 /// Composition for [DesignFamily.splitPair]: two or more flags in one block
@@ -32,6 +33,82 @@ class SplitPairComposer {
   static Future<void> build(DesignRecipe recipe, RenderContext ctx) async {
     final codes = recipe.content.flags;
     if (codes.length < 2 || recipe.splitPair == null) return;
+    final rows =
+        SplitPairRows.of(recipe, ctx.width.toDouble(), ctx.height.toDouble());
+    if (rows.length == 1) return _buildBlock(recipe, ctx);
+    await _buildRows(recipe, ctx, rows);
+  }
+
+  /// More flags than one block holds ([SplitPairRows]): each row is its own
+  /// block (its own seed, so the cuts differ), drawn on a strip of the
+  /// canvas, then the blocks are stacked and centred with a small gap.
+  static Future<void> _buildRows(
+    DesignRecipe recipe,
+    RenderContext ctx,
+    List<List<FlagRef>> rows,
+  ) async {
+    final w = ctx.width.toDouble(), h = ctx.height.toDouble();
+    final rowH = math.max(1, ctx.height ~/ rows.length);
+    final parts = <(ui.Image, ui.Rect)>[];
+    for (var i = 0; i < rows.length; i++) {
+      final rowRecipe = recipe.copyWith(
+        seed: recipe.seed + 7919 * i,
+        content: RecipeContent(
+          flags: rows[i],
+          source: recipe.content.source,
+          entries: recipe.content.entries,
+          meta: recipe.content.meta,
+        ),
+      );
+      final sub = RenderContext(
+        target: RenderTarget(
+          width: ctx.width,
+          height: rowH,
+          quality: ctx.target.quality,
+          background: ctx.target.background,
+          paintBackground: false,
+        ),
+        assets: ctx.assets,
+      );
+      await _buildBlock(rowRecipe, sub);
+      final img = sub.artwork;
+      final layout = SplitPairLayout.of(rowRecipe, w, rowH.toDouble());
+      if (img == null || layout == null) continue;
+      // The block plus room for its torn / brushed edges.
+      final pad = 0.03 * w;
+      final rect = ui.Rect.fromLTWH(
+        layout.blockLeft - pad,
+        layout.blockTop - pad,
+        layout.blockWidth + 2 * pad,
+        layout.blockHeight + 2 * pad,
+      ).intersect(ui.Rect.fromLTWH(0, 0, w, rowH.toDouble()));
+      parts.add((img, rect));
+    }
+    if (parts.isEmpty) return;
+
+    final gap = SplitPairRows.gap * h;
+    final totalH = parts.fold<double>(0, (s, p) => s + p.$2.height) +
+        gap * (parts.length - 1);
+    final widest = parts.fold<double>(0, (s, p) => math.max(s, p.$2.width));
+    final scale = math.min(1.0, math.min(h / totalH, w / widest));
+    ctx.artwork = await ctx.rasterise((canvas) {
+      var y = (h - totalH * scale) / 2;
+      final paint = ui.Paint()..filterQuality = ui.FilterQuality.high;
+      for (final (img, src) in parts) {
+        final dw = src.width * scale, dh = src.height * scale;
+        canvas.drawImageRect(
+            img, src, ui.Rect.fromLTWH((w - dw) / 2, y, dw, dh), paint);
+        y += dh + gap * scale;
+      }
+    });
+    for (final (img, _) in parts) {
+      img.dispose();
+    }
+  }
+
+  static Future<void> _buildBlock(
+      DesignRecipe recipe, RenderContext ctx) async {
+    final codes = recipe.content.flags;
     final w = ctx.width.toDouble(), h = ctx.height.toDouble();
 
     Future<double> aspectOf(String code) async {
