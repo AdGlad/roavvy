@@ -148,6 +148,21 @@ class FlagSource {
   void _ensureIndex() {
     if (_index != null) return;
     final idx = <String, String>{};
+    // The app's bundled silhouettes next (owner, 2026-12-16): they are the
+    // detailed versions, with interior lines cut in (the eagle's head, the
+    // Eiffel lattice), where the factory copies of the same slugs are plain
+    // shapes. Line art is indexed first below, so it still wins.
+    final appKinds = <String, String>{};
+    if (silhouetteDir.existsSync()) {
+      for (final f in silhouetteDir.listSync()) {
+        if (f is! File || !f.path.endsWith('.svg')) continue;
+        final slug = f.path
+            .split(Platform.pathSeparator)
+            .last
+            .replaceAll('.svg', '');
+        appKinds[slug] = f.path;
+      }
+    }
     // Line art first, so a line-art slug wins over a silhouette of the same
     // name.
     final kinds = _lineArtKinds();
@@ -161,6 +176,9 @@ class FlagSource {
         _kind[slug] = kinds[slug] ?? 'landmark';
       }
     }
+    appKinds.forEach((slug, path) {
+      idx.putIfAbsent(slug, () => path);
+    });
     _silhouetteDirs.forEach((kind, d) {
       if (!d.existsSync()) return;
       for (final f in d.listSync(recursive: true)) {
