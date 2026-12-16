@@ -5,7 +5,7 @@
       "code": "{{country}}",
       "detailInk": "black",
       "detailWeight": 1.0,
-      "flagFit": "stretch",
+      "flagFit": "cover",
       "scale": 0.94,
       "shapeId": "countryOutline"
     },
@@ -56,7 +56,7 @@
   "heroes": {},
   "id": "flag_map",
   "locks": {},
-  "notes": "The country's outline filled with its flag, with a bold outer contour line (M313-M314, ADR-194). Natural Earth 10m, whole territory (e.g. all of Cyprus); decorative only. Interior state/province lines were removed at the owner's request (2026-12-16); the data is kept in country_detail/. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16).",
+  "notes": "The country's outline filled with its flag, with a bold outer contour line (M313-M314, ADR-194). Natural Earth 10m, whole territory (e.g. all of Cyprus); decorative only. Interior state/province lines were removed at the owner's request (2026-12-16); the data is kept in country_detail/. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16). Flag fills the shape undistorted (flagFit cover, cropped around the flag's focus).",
   "overrides": {},
   "status": "draft",
   "title": "Flag Map",

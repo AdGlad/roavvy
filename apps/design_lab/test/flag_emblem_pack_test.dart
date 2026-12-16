@@ -55,10 +55,12 @@ void main() {
       'ca',
       'eg',
     ];
+    // Flag Map only: tall countries with emblem flags (no symbol yet).
+    const mapOnly = ['bz', 'cl', 'pt'];
     await tester.runAsync(() async {
       for (final id in ['flag_emblem', 'flag_map']) {
         final p = _pack(id);
-        for (final cc in countries) {
+        for (final cc in [...countries, if (id == 'flag_map') ...mapOnly]) {
           final r = await renderer.render(
             SignatureResolver.hero(p, cc),
             RenderTarget.preview(size: 500),

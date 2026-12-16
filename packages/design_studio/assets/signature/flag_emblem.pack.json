@@ -5,7 +5,7 @@
       "code": "{{symbol}}",
       "detailInk": "black",
       "detailWeight": 1.0,
-      "flagFit": "stretch",
+      "flagFit": "cover",
       "scale": 0.94,
       "shapeId": "landmarkSilhouette"
     },
@@ -56,7 +56,7 @@
   "heroes": {},
   "id": "flag_emblem",
   "locks": {},
-  "notes": "The country's flag painted inside a national symbol (animal or landmark), drawn as line art: the flag stretched to the symbol, its interior lines (feathers, windows, girders) over it in ink (M311-M314, ADR-194). The symbol comes from the {{symbol}} token; the Lab sets each pilot country's symbol through an override, the app passes the buyer's choice. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16).",
+  "notes": "The country's flag painted inside a national symbol (animal or landmark), drawn as line art: the flag stretched to the symbol, its interior lines (feathers, windows, girders) over it in ink (M311-M314, ADR-194). The symbol comes from the {{symbol}} token; the Lab sets each pilot country's symbol through an override, the app passes the buyer's choice. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16). Flag fills the shape undistorted (flagFit cover, cropped around the flag's focus).",
   "overrides": {
     "au": {
       "params": {

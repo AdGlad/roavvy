@@ -127,6 +127,8 @@ class ClipStage extends RenderStage {
         // so a tall tower still shows every stripe of a tricolour.
         if (clip.flagFit == Clip.fitStretch) {
           await _stretchFlagTo(recipe, ctx, mask);
+        } else if (clip.flagFit == Clip.fitCover) {
+          await _coverFlagTo(recipe, ctx, mask);
         }
         await _applyMask(ctx, mask);
         await _applyDetail(clip, meta.resolverKind ?? ClipShape.none, ctx);
@@ -268,6 +270,47 @@ class ClipStage extends RenderStage {
     if (maxX < 0) return;
     await _stretchFlagToBox(recipe, ctx,
         ui.Rect.fromLTRB(minX - 1.0, minY - 1.0, maxX + 2.0, maxY + 2.0));
+  }
+
+  /// Redraws the artwork as the recipe's first flag, undistorted, scaled to
+  /// cover [mask]'s bounds and cropped around the flag's focus
+  /// ([Clip.fitCover]).
+  Future<void> _coverFlagTo(
+      DesignRecipe recipe, RenderContext ctx, ui.Image mask) async {
+    if (recipe.content.flags.isEmpty) return;
+    final data = await mask.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final px = data!.buffer.asUint8List();
+    final w = mask.width, h = mask.height;
+    var minX = w, minY = h, maxX = -1, maxY = -1;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (px[(y * w + x) * 4 + 3] > 8) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return;
+    final box =
+        ui.Rect.fromLTRB(minX - 1.0, minY - 1.0, maxX + 2.0, maxY + 2.0);
+    final code = recipe.content.flags.first.code;
+    final probe = await ctx.assets.resolveFlag(code, width: 400, height: 400);
+    final aspect = probe.width / math.max(1, probe.height);
+    var dw = box.width, dh = box.width / aspect;
+    if (dh < box.height) {
+      dh = box.height;
+      dw = box.height * aspect;
+    }
+    final focus = FlagFocus.of(code);
+    final left = (box.center.dx - focus.focusX * dw)
+        .clamp(box.right - dw, box.left)
+        .toDouble();
+    final top = (box.center.dy - focus.focusY * dh)
+        .clamp(box.bottom - dh, box.top)
+        .toDouble();
+    await _stretchFlagToBox(recipe, ctx, ui.Rect.fromLTWH(left, top, dw, dh));
   }
 
   /// Redraws the artwork as the recipe's first flag stretched to exactly

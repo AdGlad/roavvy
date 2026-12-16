@@ -281,6 +281,11 @@ class Clip {
   /// [flagFit] value that stretches the flag to the shape's bounds.
   static const String fitStretch = 'stretch';
 
+  /// [flagFit] that fills the shape's bounds without distorting the flag:
+  /// scaled evenly to cover them, cropped around the flag's focus
+  /// ([FlagFocus]) (owner, 2026-12-16).
+  static const String fitCover = 'cover';
+
   /// Ink for the shape's **detail layer** (M312, ADR-194): the interior lines
   /// of a line-art symbol, or a country's state borders and rivers, drawn
   /// over the clipped flag. `black`, `navy`, `white`, `garment` (the shirt
