@@ -22,8 +22,16 @@ AssetResolver createBundleAssetResolver() {
   final stamps = BundledPassportStamps();
   return SvgFlagResolver(
     (code) => _loadFlag('assets/flags/svg/$code.svg'),
-    silhouetteLookup:
-        (slug) => rootBundle.loadString('assets/silhouettes/$slug.svg'),
+    // Flag Emblem (M315): the bundled emblems (each country's default, line
+    // art with its `.detail` lines where it has one), then the app's
+    // silhouettes.
+    silhouetteLookup: (slug) async {
+      try {
+        return await rootBundle.loadString('assets/emblems/$slug.svg');
+      } catch (_) {
+        return rootBundle.loadString('assets/silhouettes/$slug.svg');
+      }
+    },
     countryOutlineLookup:
         (code) => rootBundle.loadString('assets/country_paths/$code.json'),
     continentOutlineLookup:

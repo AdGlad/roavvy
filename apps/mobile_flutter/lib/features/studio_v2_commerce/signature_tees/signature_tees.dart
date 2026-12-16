@@ -237,6 +237,11 @@ List<SignatureTee> teesFor(
       continue;
     }
     if (!pack.isSingle) continue;
+    // A symbol design (Flag Emblem, M314) only for a country with its own
+    // emblem; the token's default would put another country's symbol here.
+    if (pack.tokens.containsKey('symbol') && !pack.overrides.containsKey(cc)) {
+      continue;
+    }
     final needsTrip = pack.tokens.keys.any(kTripTokens.contains);
     if (needsTrip && trip == null) continue;
     try {

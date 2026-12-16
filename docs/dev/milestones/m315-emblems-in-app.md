@@ -25,3 +25,13 @@ bulldog, hedgehog, red kite, Tudor rose; US 10; AU 11; FR 5).
   thumbnail (default first); the choice is the `{{symbol}}` token, so the
   cart, print file and mockup use the chosen emblem. Symbols come from a
   `symbols/index.json` in Storage (country → slugs, line art first).
+
+## Built (2026-12-16)
+- Owner approved both designs (Flag Map v1, Flag Emblem v1); goldens in
+  `packages/design_forge_render/test/goldens/signature/`.
+- App engine level 5. `assets/emblems/` bundles each country's default
+  emblem (224 files, 1.5 MB, `scripts/bundle_emblems.py`); the bundle
+  resolver reads it before `assets/silhouettes/`. Flag Emblem is offered
+  only for countries with their own emblem. Flag Map's outline contour is
+  traced from the mask, so `country_detail/` is not bundled.
+- The emblem picker (other emblems per country) is still to come.

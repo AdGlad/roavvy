@@ -11,18 +11,15 @@ SignatureRecipe _pack(String id) => SignaturePackCodec.decode(
   ).readAsStringSync(),
 );
 
-/// M312: packs using the clip detail layer (engine 5) stay out of this
-/// build until the app can draw them (M315); older features still load.
+/// M312/M315: packs using the clip detail layer need engine 5, which this
+/// build has.
 void main() {
   test('engine levels by feature', () {
     expect(packEngineLevel(_pack('flag_emblem')), 5);
     expect(packEngineLevel(_pack('flag_map')), 5);
     expect(packEngineLevel(_pack('passport_stamps')), 4);
     expect(packEngineLevel(_pack('torn_flag')), 1);
-    expect(
-      SignaturePackStore.engineLevel,
-      lessThan(5),
-      reason: 'raise to 5 only with M315 (line-art + country detail assets)',
-    );
+    // M315: the app draws the clip detail layer (Flag Emblem / Flag Map).
+    expect(SignaturePackStore.engineLevel, 5);
   });
 }

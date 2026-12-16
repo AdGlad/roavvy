@@ -19,6 +19,22 @@ import 'package:flutter_test/flutter_test.dart';
 final _flagDir =
     Directory('../../apps/mobile_flutter/assets/flags/svg').absolute.path;
 
+final String _toolsDir = Directory('../../tools').absolute.path;
+
+Future<String> _emblemSvg(String key) {
+  final detail = key.endsWith('.detail');
+  final slug = detail ? key.substring(0, key.length - 7) : key;
+  final cc = slug.substring(0, 2).toUpperCase();
+  final candidates = [
+    '$_toolsDir/symbol_lineart/assets/svg/$cc/$slug${detail ? '.detail' : ''}.svg',
+    if (!detail) '$_toolsDir/emblems/assets/$cc/$slug.svg',
+  ];
+  for (final c in candidates) {
+    if (File(c).existsSync()) return File(c).readAsString();
+  }
+  throw StateError('no emblem art for $key');
+}
+
 final String _assetDir =
     Directory('../../apps/mobile_flutter/assets').absolute.path;
 final _packDir = Directory('../design_studio/assets/signature').absolute;
@@ -55,8 +71,10 @@ void main() {
                   countryOutlineLookup: (c) =>
                       File('$_assetDir/country_paths/$c.json').readAsString(),
                   countryDetailLookup: (c) =>
-                      File('$_assetDir/country_detail/$c.json')
-                          .readAsString()));
+                      File('$_assetDir/country_detail/$c.json').readAsString(),
+                  // Flag Emblem (M314): line art, then the aligned emblem
+                  // set; '<slug>.detail' is a line-art symbol's lines.
+                  silhouetteLookup: _emblemSvg));
           image = (await renderer.render(
             recipe,
             const RenderTarget(

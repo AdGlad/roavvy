@@ -1,4 +1,5 @@
 {
+  "approvedAt": "2026-12-16T08:45:20.235032Z",
   "base": {
     "assetsVersion": "0.0.1",
     "clip": {
@@ -55,7 +56,14 @@
   "formatVersion": 1,
   "heroes": {},
   "id": "flag_emblem",
-  "locks": {},
+  "locks": {
+    "br": "5064415a842e5892",
+    "fr": "0402360e50837886",
+    "jp": "41411c8a112de961",
+    "sc": "64d6c2b664a8d9ed",
+    "us": "741b27fef8bc04e1",
+    "za": "486f4aa187d61906"
+  },
   "notes": "The country's flag painted inside a national symbol (animal or landmark), drawn as line art: the flag stretched to the symbol, its interior lines (feathers, windows, girders) over it in ink (M311-M314, ADR-194). The symbol comes from the {{symbol}} token; the Lab sets each pilot country's symbol through an override, the app passes the buyer's choice. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16). Flag fills the shape undistorted (flagFit cover, cropped around the flag's focus). Every country with a symbol is covered: line art (interior detail) where generated, else the country's existing silhouette with a bold outline (owner: emblems for all countries, 2026-12-16).",
   "overrides": {
     "ad": {
@@ -1557,7 +1565,7 @@
       "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
     }
   },
-  "status": "draft",
+  "status": "approved",
   "title": "Flag Emblem",
   "tokens": {
     "symbol": "us_bald_eagle_line"
