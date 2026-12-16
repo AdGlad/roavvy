@@ -1,0 +1,2437 @@
+{
+ "built": "2026-12-16",
+ "countries": 237,
+ "not_in_source": [
+  "cn-tw"
+ ],
+ "flagged": [
+  {
+   "country": "ca",
+   "islands": 61,
+   "points": 2557,
+   "area_ratio": 0.986,
+   "slivers": 1,
+   "borders": 6,
+   "rivers": 123,
+   "problems": [
+    "1 sliver island(s)"
+   ]
+  },
+  {
+   "country": "cl",
+   "islands": 139,
+   "points": 4424,
+   "area_ratio": 0.997,
+   "slivers": 1,
+   "borders": 104,
+   "rivers": 1,
+   "problems": [
+    "1 sliver island(s)"
+   ]
+  },
+  {
+   "country": "gl",
+   "islands": 35,
+   "points": 1438,
+   "area_ratio": 0.988,
+   "slivers": 1,
+   "borders": 27,
+   "rivers": 0,
+   "problems": [
+    "1 sliver island(s)"
+   ]
+  },
+  {
+   "country": "no",
+   "islands": 65,
+   "points": 1872,
+   "area_ratio": 0.98,
+   "slivers": 1,
+   "borders": 115,
+   "rivers": 7,
+   "problems": [
+    "1 sliver island(s)"
+   ]
+  }
+ ],
+ "all": [
+  {
+   "country": "aw",
+   "islands": 1,
+   "points": 25,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "af",
+   "islands": 1,
+   "points": 270,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 292,
+   "rivers": 42,
+   "problems": []
+  },
+  {
+   "country": "ao",
+   "islands": 3,
+   "points": 280,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 202,
+   "rivers": 40,
+   "problems": []
+  },
+  {
+   "country": "ai",
+   "islands": 1,
+   "points": 24,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 32,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "al",
+   "islands": 1,
+   "points": 341,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 129,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ax",
+   "islands": 4,
+   "points": 233,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 8,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ad",
+   "islands": 1,
+   "points": 50,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ae",
+   "islands": 10,
+   "points": 305,
+   "area_ratio": 0.997,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ar",
+   "islands": 5,
+   "points": 652,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 195,
+   "rivers": 66,
+   "problems": []
+  },
+  {
+   "country": "am",
+   "islands": 2,
+   "points": 226,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "as",
+   "islands": 1,
+   "points": 22,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 3,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "tf",
+   "islands": 9,
+   "points": 356,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ag",
+   "islands": 1,
+   "points": 62,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 13,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "au",
+   "islands": 17,
+   "points": 856,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 37,
+   "rivers": 16,
+   "problems": []
+  },
+  {
+   "country": "at",
+   "islands": 1,
+   "points": 277,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 79,
+   "rivers": 7,
+   "problems": []
+  },
+  {
+   "country": "az",
+   "islands": 6,
+   "points": 366,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 94,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bi",
+   "islands": 1,
+   "points": 182,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 3,
+   "rivers": 2,
+   "problems": []
+  },
+  {
+   "country": "be",
+   "islands": 1,
+   "points": 274,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bj",
+   "islands": 1,
+   "points": 273,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 47,
+   "rivers": 12,
+   "problems": []
+  },
+  {
+   "country": "bf",
+   "islands": 1,
+   "points": 286,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 161,
+   "rivers": 12,
+   "problems": []
+  },
+  {
+   "country": "bd",
+   "islands": 22,
+   "points": 934,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 52,
+   "rivers": 20,
+   "problems": []
+  },
+  {
+   "country": "bg",
+   "islands": 1,
+   "points": 247,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 270,
+   "rivers": 19,
+   "problems": []
+  },
+  {
+   "country": "bh",
+   "islands": 1,
+   "points": 43,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 7,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bs",
+   "islands": 19,
+   "points": 457,
+   "area_ratio": 0.997,
+   "slivers": 0,
+   "borders": 10,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ba",
+   "islands": 1,
+   "points": 262,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 58,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bl",
+   "islands": 1,
+   "points": 11,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "by",
+   "islands": 1,
+   "points": 305,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 163,
+   "rivers": 10,
+   "problems": []
+  },
+  {
+   "country": "bz",
+   "islands": 4,
+   "points": 248,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 29,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bm",
+   "islands": 2,
+   "points": 80,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 19,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bo",
+   "islands": 1,
+   "points": 283,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 87,
+   "rivers": 17,
+   "problems": []
+  },
+  {
+   "country": "br",
+   "islands": 16,
+   "points": 850,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 328,
+   "rivers": 58,
+   "problems": []
+  },
+  {
+   "country": "bb",
+   "islands": 1,
+   "points": 30,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bn",
+   "islands": 2,
+   "points": 112,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bt",
+   "islands": 1,
+   "points": 173,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 34,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "bw",
+   "islands": 1,
+   "points": 220,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 55,
+   "rivers": 22,
+   "problems": []
+  },
+  {
+   "country": "cf",
+   "islands": 1,
+   "points": 293,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 144,
+   "rivers": 26,
+   "problems": []
+  },
+  {
+   "country": "ca",
+   "islands": 61,
+   "points": 2557,
+   "area_ratio": 0.986,
+   "slivers": 1,
+   "borders": 6,
+   "rivers": 123,
+   "problems": [
+    "1 sliver island(s)"
+   ]
+  },
+  {
+   "country": "ch",
+   "islands": 1,
+   "points": 292,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 22,
+   "problems": []
+  },
+  {
+   "country": "cl",
+   "islands": 139,
+   "points": 4424,
+   "area_ratio": 0.997,
+   "slivers": 1,
+   "borders": 104,
+   "rivers": 1,
+   "problems": [
+    "1 sliver island(s)"
+   ]
+  },
+  {
+   "country": "cn",
+   "islands": 3,
+   "points": 711,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 201,
+   "rivers": 75,
+   "problems": []
+  },
+  {
+   "country": "ci",
+   "islands": 2,
+   "points": 543,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 248,
+   "rivers": 12,
+   "problems": []
+  },
+  {
+   "country": "cm",
+   "islands": 1,
+   "points": 429,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 117,
+   "rivers": 29,
+   "problems": []
+  },
+  {
+   "country": "cd",
+   "islands": 2,
+   "points": 370,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 167,
+   "rivers": 72,
+   "problems": []
+  },
+  {
+   "country": "cg",
+   "islands": 1,
+   "points": 360,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 109,
+   "rivers": 39,
+   "problems": []
+  },
+  {
+   "country": "ck",
+   "islands": 1,
+   "points": 18,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "co",
+   "islands": 5,
+   "points": 628,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 423,
+   "rivers": 35,
+   "problems": []
+  },
+  {
+   "country": "km",
+   "islands": 1,
+   "points": 57,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "cv",
+   "islands": 4,
+   "points": 130,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 27,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "cr",
+   "islands": 3,
+   "points": 392,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 73,
+   "rivers": 12,
+   "problems": []
+  },
+  {
+   "country": "cu",
+   "islands": 24,
+   "points": 579,
+   "area_ratio": 0.996,
+   "slivers": 0,
+   "borders": 101,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "cw",
+   "islands": 1,
+   "points": 44,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ky",
+   "islands": 1,
+   "points": 55,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "cy",
+   "islands": 3,
+   "points": 157,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "cz",
+   "islands": 1,
+   "points": 268,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 160,
+   "rivers": 3,
+   "problems": []
+  },
+  {
+   "country": "de",
+   "islands": 17,
+   "points": 759,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 379,
+   "rivers": 25,
+   "problems": []
+  },
+  {
+   "country": "dj",
+   "islands": 1,
+   "points": 146,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 9,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "dm",
+   "islands": 1,
+   "points": 70,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "dk",
+   "islands": 14,
+   "points": 870,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 23,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "do",
+   "islands": 3,
+   "points": 264,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "dz",
+   "islands": 1,
+   "points": 173,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 266,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ec",
+   "islands": 4,
+   "points": 356,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 226,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "eg",
+   "islands": 5,
+   "points": 316,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 121,
+   "rivers": 8,
+   "problems": []
+  },
+  {
+   "country": "er",
+   "islands": 3,
+   "points": 312,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 17,
+   "rivers": 10,
+   "problems": []
+  },
+  {
+   "country": "es",
+   "islands": 7,
+   "points": 476,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 259,
+   "rivers": 14,
+   "problems": []
+  },
+  {
+   "country": "ee",
+   "islands": 7,
+   "points": 304,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 135,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "et",
+   "islands": 1,
+   "points": 179,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 177,
+   "rivers": 10,
+   "problems": []
+  },
+  {
+   "country": "fi",
+   "islands": 30,
+   "points": 804,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 249,
+   "rivers": 5,
+   "problems": []
+  },
+  {
+   "country": "fj",
+   "islands": 24,
+   "points": 612,
+   "area_ratio": 0.997,
+   "slivers": 0,
+   "borders": 11,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "fk",
+   "islands": 15,
+   "points": 669,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "fr",
+   "islands": 6,
+   "points": 645,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 366,
+   "rivers": 16,
+   "problems": []
+  },
+  {
+   "country": "fo",
+   "islands": 11,
+   "points": 369,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "fm",
+   "islands": 1,
+   "points": 50,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ga",
+   "islands": 2,
+   "points": 510,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 58,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gb",
+   "islands": 30,
+   "points": 1525,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 281,
+   "rivers": 1,
+   "problems": []
+  },
+  {
+   "country": "ge",
+   "islands": 1,
+   "points": 189,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 75,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gg",
+   "islands": 1,
+   "points": 26,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gh",
+   "islands": 1,
+   "points": 343,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 155,
+   "rivers": 22,
+   "problems": []
+  },
+  {
+   "country": "gi",
+   "islands": 1,
+   "points": 7,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gn",
+   "islands": 1,
+   "points": 444,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 101,
+   "rivers": 5,
+   "problems": []
+  },
+  {
+   "country": "gm",
+   "islands": 1,
+   "points": 185,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 13,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gw",
+   "islands": 13,
+   "points": 632,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 18,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gq",
+   "islands": 1,
+   "points": 85,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 25,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gr",
+   "islands": 61,
+   "points": 1592,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 78,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gd",
+   "islands": 1,
+   "points": 44,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 12,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gl",
+   "islands": 35,
+   "points": 1438,
+   "area_ratio": 0.988,
+   "slivers": 1,
+   "borders": 27,
+   "rivers": 0,
+   "problems": [
+    "1 sliver island(s)"
+   ]
+  },
+  {
+   "country": "gt",
+   "islands": 1,
+   "points": 188,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 192,
+   "rivers": 1,
+   "problems": []
+  },
+  {
+   "country": "gu",
+   "islands": 1,
+   "points": 47,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gy",
+   "islands": 2,
+   "points": 398,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 63,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "hk",
+   "islands": 4,
+   "points": 300,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 6,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "hm",
+   "islands": 1,
+   "points": 53,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "hn",
+   "islands": 5,
+   "points": 362,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 152,
+   "rivers": 36,
+   "problems": []
+  },
+  {
+   "country": "hr",
+   "islands": 24,
+   "points": 755,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 11,
+   "rivers": 26,
+   "problems": []
+  },
+  {
+   "country": "ht",
+   "islands": 5,
+   "points": 340,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 69,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "hu",
+   "islands": 1,
+   "points": 247,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 106,
+   "rivers": 32,
+   "problems": []
+  },
+  {
+   "country": "id",
+   "islands": 72,
+   "points": 1178,
+   "area_ratio": 0.985,
+   "slivers": 0,
+   "borders": 89,
+   "rivers": 8,
+   "problems": []
+  },
+  {
+   "country": "im",
+   "islands": 1,
+   "points": 65,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "in",
+   "islands": 5,
+   "points": 781,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 473,
+   "rivers": 25,
+   "problems": []
+  },
+  {
+   "country": "io",
+   "islands": 2,
+   "points": 45,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ie",
+   "islands": 7,
+   "points": 971,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 149,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ir",
+   "islands": 3,
+   "points": 360,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 229,
+   "rivers": 4,
+   "problems": []
+  },
+  {
+   "country": "iq",
+   "islands": 1,
+   "points": 183,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 101,
+   "rivers": 14,
+   "problems": []
+  },
+  {
+   "country": "is",
+   "islands": 1,
+   "points": 727,
+   "area_ratio": 0.997,
+   "slivers": 0,
+   "borders": 38,
+   "rivers": 1,
+   "problems": []
+  },
+  {
+   "country": "il",
+   "islands": 1,
+   "points": 272,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 29,
+   "rivers": 11,
+   "problems": []
+  },
+  {
+   "country": "it",
+   "islands": 13,
+   "points": 616,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 236,
+   "rivers": 2,
+   "problems": []
+  },
+  {
+   "country": "jm",
+   "islands": 1,
+   "points": 144,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "je",
+   "islands": 1,
+   "points": 47,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "jo",
+   "islands": 1,
+   "points": 109,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 61,
+   "rivers": 8,
+   "problems": []
+  },
+  {
+   "country": "jp",
+   "islands": 25,
+   "points": 605,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 33,
+   "rivers": 1,
+   "problems": []
+  },
+  {
+   "country": "kz",
+   "islands": 1,
+   "points": 371,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 145,
+   "rivers": 15,
+   "problems": []
+  },
+  {
+   "country": "ke",
+   "islands": 2,
+   "points": 260,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 123,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "kg",
+   "islands": 1,
+   "points": 300,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 113,
+   "rivers": 3,
+   "problems": []
+  },
+  {
+   "country": "kh",
+   "islands": 6,
+   "points": 407,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 155,
+   "rivers": 3,
+   "problems": []
+  },
+  {
+   "country": "ki",
+   "islands": 1,
+   "points": 112,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "kn",
+   "islands": 2,
+   "points": 40,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 27,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "kr",
+   "islands": 44,
+   "points": 1314,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 158,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "xk",
+   "islands": 1,
+   "points": 166,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 62,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "kw",
+   "islands": 4,
+   "points": 161,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 11,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "la",
+   "islands": 1,
+   "points": 473,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 163,
+   "rivers": 52,
+   "problems": []
+  },
+  {
+   "country": "lb",
+   "islands": 1,
+   "points": 206,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 1,
+   "problems": []
+  },
+  {
+   "country": "lr",
+   "islands": 1,
+   "points": 292,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 101,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ly",
+   "islands": 1,
+   "points": 121,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 95,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "lc",
+   "islands": 1,
+   "points": 50,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 25,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "li",
+   "islands": 1,
+   "points": 29,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 38,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "lk",
+   "islands": 5,
+   "points": 425,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 130,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ls",
+   "islands": 1,
+   "points": 167,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 108,
+   "rivers": 4,
+   "problems": []
+  },
+  {
+   "country": "lt",
+   "islands": 2,
+   "points": 200,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 152,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "lu",
+   "islands": 1,
+   "points": 159,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "lv",
+   "islands": 1,
+   "points": 161,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 118,
+   "rivers": 1,
+   "problems": []
+  },
+  {
+   "country": "mo",
+   "islands": 2,
+   "points": 84,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mf",
+   "islands": 1,
+   "points": 22,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ma",
+   "islands": 1,
+   "points": 189,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 109,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mc",
+   "islands": 1,
+   "points": 12,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "md",
+   "islands": 1,
+   "points": 335,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 15,
+   "problems": []
+  },
+  {
+   "country": "mg",
+   "islands": 3,
+   "points": 539,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 199,
+   "rivers": 2,
+   "problems": []
+  },
+  {
+   "country": "mv",
+   "islands": 1,
+   "points": 16,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mx",
+   "islands": 9,
+   "points": 543,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 268,
+   "rivers": 28,
+   "problems": []
+  },
+  {
+   "country": "mh",
+   "islands": 4,
+   "points": 44,
+   "area_ratio": 0.994,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mk",
+   "islands": 1,
+   "points": 170,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 125,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ml",
+   "islands": 1,
+   "points": 244,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 74,
+   "rivers": 13,
+   "problems": []
+  },
+  {
+   "country": "mt",
+   "islands": 1,
+   "points": 38,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mm",
+   "islands": 31,
+   "points": 1229,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 164,
+   "rivers": 22,
+   "problems": []
+  },
+  {
+   "country": "me",
+   "islands": 1,
+   "points": 216,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mn",
+   "islands": 1,
+   "points": 201,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 145,
+   "rivers": 5,
+   "problems": []
+  },
+  {
+   "country": "mp",
+   "islands": 2,
+   "points": 61,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mz",
+   "islands": 4,
+   "points": 579,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 84,
+   "rivers": 39,
+   "problems": []
+  },
+  {
+   "country": "mr",
+   "islands": 2,
+   "points": 154,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 56,
+   "rivers": 28,
+   "problems": []
+  },
+  {
+   "country": "ms",
+   "islands": 1,
+   "points": 23,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 3,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mu",
+   "islands": 1,
+   "points": 80,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 48,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "mw",
+   "islands": 3,
+   "points": 393,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 20,
+   "rivers": 8,
+   "problems": []
+  },
+  {
+   "country": "my",
+   "islands": 12,
+   "points": 387,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 60,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "na",
+   "islands": 1,
+   "points": 166,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 142,
+   "rivers": 32,
+   "problems": []
+  },
+  {
+   "country": "nc",
+   "islands": 8,
+   "points": 426,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 11,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ne",
+   "islands": 1,
+   "points": 139,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 32,
+   "rivers": 5,
+   "problems": []
+  },
+  {
+   "country": "nf",
+   "islands": 1,
+   "points": 26,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ng",
+   "islands": 3,
+   "points": 392,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 344,
+   "rivers": 12,
+   "problems": []
+  },
+  {
+   "country": "ni",
+   "islands": 3,
+   "points": 373,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 126,
+   "rivers": 47,
+   "problems": []
+  },
+  {
+   "country": "nu",
+   "islands": 1,
+   "points": 35,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "nl",
+   "islands": 9,
+   "points": 394,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 120,
+   "rivers": 6,
+   "problems": []
+  },
+  {
+   "country": "no",
+   "islands": 65,
+   "points": 1872,
+   "area_ratio": 0.98,
+   "slivers": 1,
+   "borders": 115,
+   "rivers": 7,
+   "problems": [
+    "1 sliver island(s)"
+   ]
+  },
+  {
+   "country": "np",
+   "islands": 1,
+   "points": 270,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 48,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "nr",
+   "islands": 1,
+   "points": 9,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 24,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "nz",
+   "islands": 16,
+   "points": 937,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 16,
+   "problems": []
+  },
+  {
+   "country": "om",
+   "islands": 4,
+   "points": 225,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 21,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "pk",
+   "islands": 1,
+   "points": 401,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 100,
+   "rivers": 16,
+   "problems": []
+  },
+  {
+   "country": "pa",
+   "islands": 14,
+   "points": 621,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 3,
+   "problems": []
+  },
+  {
+   "country": "pn",
+   "islands": 1,
+   "points": 9,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "pe",
+   "islands": 1,
+   "points": 471,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 233,
+   "rivers": 7,
+   "problems": []
+  },
+  {
+   "country": "ph",
+   "islands": 85,
+   "points": 1822,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 106,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "pw",
+   "islands": 2,
+   "points": 71,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 22,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "pg",
+   "islands": 31,
+   "points": 758,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 80,
+   "rivers": 1,
+   "problems": []
+  },
+  {
+   "country": "pl",
+   "islands": 1,
+   "points": 308,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 169,
+   "rivers": 16,
+   "problems": []
+  },
+  {
+   "country": "pr",
+   "islands": 2,
+   "points": 171,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "kp",
+   "islands": 6,
+   "points": 569,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 94,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "pt",
+   "islands": 3,
+   "points": 440,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 90,
+   "rivers": 8,
+   "problems": []
+  },
+  {
+   "country": "py",
+   "islands": 1,
+   "points": 269,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 128,
+   "rivers": 102,
+   "problems": []
+  },
+  {
+   "country": "ps",
+   "islands": 1,
+   "points": 129,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 6,
+   "problems": []
+  },
+  {
+   "country": "pf",
+   "islands": 1,
+   "points": 46,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "qa",
+   "islands": 1,
+   "points": 211,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ro",
+   "islands": 1,
+   "points": 280,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 382,
+   "rivers": 43,
+   "problems": []
+  },
+  {
+   "country": "ru",
+   "islands": 1,
+   "points": 623,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 69,
+   "rivers": 112,
+   "problems": []
+  },
+  {
+   "country": "rw",
+   "islands": 1,
+   "points": 188,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 37,
+   "rivers": 18,
+   "problems": []
+  },
+  {
+   "country": "eh",
+   "islands": 1,
+   "points": 74,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sa",
+   "islands": 4,
+   "points": 264,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 122,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sd",
+   "islands": 1,
+   "points": 210,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 26,
+   "rivers": 12,
+   "problems": []
+  },
+  {
+   "country": "ss",
+   "islands": 1,
+   "points": 253,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 4,
+   "problems": []
+  },
+  {
+   "country": "sn",
+   "islands": 1,
+   "points": 411,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 101,
+   "rivers": 47,
+   "problems": []
+  },
+  {
+   "country": "sg",
+   "islands": 1,
+   "points": 39,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 9,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "gs",
+   "islands": 3,
+   "points": 275,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sh",
+   "islands": 1,
+   "points": 28,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sb",
+   "islands": 30,
+   "points": 551,
+   "area_ratio": 0.994,
+   "slivers": 0,
+   "borders": 3,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sl",
+   "islands": 2,
+   "points": 342,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 37,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sv",
+   "islands": 3,
+   "points": 215,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sm",
+   "islands": 1,
+   "points": 17,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 26,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "so",
+   "islands": 1,
+   "points": 124,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 38,
+   "rivers": 1,
+   "problems": []
+  },
+  {
+   "country": "pm",
+   "islands": 2,
+   "points": 68,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "rs",
+   "islands": 1,
+   "points": 365,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 305,
+   "rivers": 33,
+   "problems": []
+  },
+  {
+   "country": "st",
+   "islands": 1,
+   "points": 54,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sr",
+   "islands": 1,
+   "points": 301,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 43,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sk",
+   "islands": 1,
+   "points": 190,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 111,
+   "rivers": 7,
+   "problems": []
+  },
+  {
+   "country": "si",
+   "islands": 1,
+   "points": 211,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 170,
+   "rivers": 6,
+   "problems": []
+  },
+  {
+   "country": "se",
+   "islands": 27,
+   "points": 999,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 165,
+   "rivers": 11,
+   "problems": []
+  },
+  {
+   "country": "sz",
+   "islands": 1,
+   "points": 59,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 24,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sx",
+   "islands": 1,
+   "points": 9,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sc",
+   "islands": 6,
+   "points": 121,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 48,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "sy",
+   "islands": 1,
+   "points": 170,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 98,
+   "rivers": 5,
+   "problems": []
+  },
+  {
+   "country": "tc",
+   "islands": 8,
+   "points": 139,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "td",
+   "islands": 1,
+   "points": 220,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 167,
+   "rivers": 8,
+   "problems": []
+  },
+  {
+   "country": "tg",
+   "islands": 1,
+   "points": 290,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 38,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "th",
+   "islands": 18,
+   "points": 892,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 112,
+   "rivers": 40,
+   "problems": []
+  },
+  {
+   "country": "tj",
+   "islands": 3,
+   "points": 370,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 57,
+   "rivers": 51,
+   "problems": []
+  },
+  {
+   "country": "tm",
+   "islands": 3,
+   "points": 338,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 29,
+   "rivers": 8,
+   "problems": []
+  },
+  {
+   "country": "tl",
+   "islands": 2,
+   "points": 130,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "to",
+   "islands": 1,
+   "points": 59,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "tt",
+   "islands": 1,
+   "points": 108,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "tn",
+   "islands": 4,
+   "points": 365,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 134,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "tr",
+   "islands": 4,
+   "points": 468,
+   "area_ratio": 1.001,
+   "slivers": 0,
+   "borders": 472,
+   "rivers": 8,
+   "problems": []
+  },
+  {
+   "country": "tv",
+   "islands": 1,
+   "points": 13,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "tz",
+   "islands": 6,
+   "points": 380,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 245,
+   "rivers": 36,
+   "problems": []
+  },
+  {
+   "country": "ug",
+   "islands": 1,
+   "points": 200,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 65,
+   "rivers": 21,
+   "problems": []
+  },
+  {
+   "country": "ua",
+   "islands": 2,
+   "points": 430,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 344,
+   "rivers": 29,
+   "problems": []
+  },
+  {
+   "country": "um",
+   "islands": 1,
+   "points": 18,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "uy",
+   "islands": 1,
+   "points": 234,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 173,
+   "rivers": 12,
+   "problems": []
+  },
+  {
+   "country": "us",
+   "islands": 3,
+   "points": 678,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 52,
+   "rivers": 113,
+   "problems": []
+  },
+  {
+   "country": "uz",
+   "islands": 3,
+   "points": 267,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 78,
+   "rivers": 16,
+   "problems": []
+  },
+  {
+   "country": "va",
+   "islands": 1,
+   "points": 7,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "vc",
+   "islands": 1,
+   "points": 24,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 12,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ve",
+   "islands": 15,
+   "points": 600,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 270,
+   "rivers": 25,
+   "problems": []
+  },
+  {
+   "country": "vg",
+   "islands": 5,
+   "points": 75,
+   "area_ratio": 0.999,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "vi",
+   "islands": 1,
+   "points": 26,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "vn",
+   "islands": 24,
+   "points": 1193,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 332,
+   "rivers": 7,
+   "problems": []
+  },
+  {
+   "country": "vu",
+   "islands": 24,
+   "points": 573,
+   "area_ratio": 0.998,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "wf",
+   "islands": 1,
+   "points": 23,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 0,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ws",
+   "islands": 2,
+   "points": 91,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 30,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "ye",
+   "islands": 7,
+   "points": 203,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 119,
+   "rivers": 0,
+   "problems": []
+  },
+  {
+   "country": "za",
+   "islands": 1,
+   "points": 294,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 186,
+   "rivers": 46,
+   "problems": []
+  },
+  {
+   "country": "zm",
+   "islands": 1,
+   "points": 301,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 137,
+   "rivers": 28,
+   "problems": []
+  },
+  {
+   "country": "zw",
+   "islands": 1,
+   "points": 208,
+   "area_ratio": 1.0,
+   "slivers": 0,
+   "borders": 146,
+   "rivers": 32,
+   "problems": []
+  }
+ ]
+}

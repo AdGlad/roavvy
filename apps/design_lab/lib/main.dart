@@ -530,6 +530,7 @@ class _LabHomeState extends State<LabHome> {
                         codes: _allCodes,
                         countryNames: _countryNames,
                         symbolsFor: _source!.lineArtSlugsFor,
+                        hasOutline: _source!.hasCountryOutline,
                       ),
                     )),
             icon: const Icon(Icons.verified_outlined, size: 16),

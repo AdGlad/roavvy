@@ -43,7 +43,18 @@ void main() {
       final pack = packFile != null
           ? SignaturePackCodec.decode(File(packFile).readAsStringSync())
           : io.load(packId!);
-      final countries = SignatureSweep.cliKeys(pack, env, source.codes());
+      final countries = SignatureSweep.cliKeys(
+        pack,
+        env,
+        pack.isPair || pack.isList
+            ? source.codes()
+            : SignatureSweep.singleCodes(
+                pack,
+                source.codes(),
+                hasOutline: source.hasCountryOutline,
+                symbolsFor: source.lineArtSlugsFor,
+              ),
+      );
       final variations = int.tryParse(env['VARIATIONS'] ?? '') ?? 0;
       final label = env['LABEL'] ?? 'review-${SignatureIO.timestamp()}';
       // LONG_SIDE = preview size in px (default 375) for a closer look.

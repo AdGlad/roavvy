@@ -18,3 +18,31 @@ Part of [M311–M316](m311-m316-plan.md). ADR-194. Area: `scripts/`,
 ## Acceptance
 - US shows its state lines, AU its states, FR its regions; lines stay
   inside the outline in a render test.
+
+## Outline rebuild (owner, 2026-12-16)
+The Philippines Flag Map showed black wedges through the Visayas: the
+M171 outline (`country_paths/ph.json`) kept 13 of 96 islands as 4–6-point
+shards (a hand-set 0.35° simplification), and the accurate region lines
+crossed the gaps. Italy had no Sicily or Sardinia (the "80% mainland" rule).
+
+`scripts/build_country_shapes.py` now rebuilds **both** the outlines and the
+detail lines in one pass:
+- keeps the old rules about *which* parts show (US without Alaska/Hawaii,
+  Russia mainland, far overseas territories dropped), but no 80% rule and
+  no 0.35° overrides;
+- simplifies once, on the projected shape (1.5 of 1000 units), keeping every
+  island of at least ~1 mm on a 25 cm print;
+- frames the drawing to everything kept, so no island or exclave runs off
+  the print;
+- writes `design_studio/qa/country_shapes/report.json` (islands, points,
+  drawn vs real area, sliver islands) and flags anything off by >10%.
+
+Results: 237 countries rebuilt (Taiwan's `cn-tw` variant unchanged);
+Philippines 13 → 85 islands, Indonesia 15 → 72, Italy 1 → 13, Greece 5 → 61;
+drawn area within 2% of the real shape everywhere. Lab QA (Flag Map): 0
+failures over 237 countries (was 43); the only warnings are the black lines
+disappearing on Black/Navy shirts. Four countries keep one genuinely thin
+island (Canada, Chile, Greenland, Norway).
+
+The Lab and its review CLI only offer Flag Map where a country has an
+outline, and Flag Emblem where it has a symbol (`SignatureSweep.singleCodes`).

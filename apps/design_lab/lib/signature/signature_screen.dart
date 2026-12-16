@@ -29,6 +29,7 @@ class SignatureScreen extends StatefulWidget {
     this.initialPack,
     this.sweepLongSide = SignatureSweep.defaultLongSide,
     this.symbolsFor,
+    this.hasOutline,
   });
 
   final RenderService service;
@@ -41,6 +42,10 @@ class SignatureScreen extends StatefulWidget {
   /// Line-art symbol slugs for a country (M314): the choices for a pack
   /// whose clip takes the `{{symbol}}` token (Flag Emblem).
   final List<String> Function(String country)? symbolsFor;
+
+  /// Whether a country has an outline (M314): country-outline designs
+  /// (Flag Map) are only offered where it does.
+  final bool Function(String country)? hasOutline;
 
   @override
   State<SignatureScreen> createState() => SignatureScreenState();
@@ -95,16 +100,12 @@ class SignatureScreenState extends State<SignatureScreen> {
       return SignatureSweep.keysFor(p, widget.codes);
     }
     if (!p.isPair && !p.isList) {
-      // A symbol design (Flag Emblem) only for countries that have a symbol.
-      if (_usesSymbol(p)) {
-        return [
-          for (final c in widget.codes)
-            if (p.overrides.containsKey(c) ||
-                (widget.symbolsFor?.call(c).isNotEmpty ?? false))
-              c,
-        ];
-      }
-      return widget.codes;
+      return SignatureSweep.singleCodes(
+        p,
+        widget.codes,
+        hasOutline: widget.hasOutline,
+        symbolsFor: widget.symbolsFor,
+      );
     }
     final base = SignatureSweep.keysFor(p, widget.codes);
     return [

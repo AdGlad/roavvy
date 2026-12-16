@@ -178,6 +178,28 @@ class SignatureSweep {
   /// pack (`;` between lists), `PAIRS=us+co,fr+it` for a pair pack (or, as
   /// two-country lists, a group pack), `COUNTRIES=us,jp` for a single pack;
   /// else [keysFor]. Throws [ArgumentError] for a list the pack cannot take.
+  /// The countries a single pack is offered for (M314): a country-outline
+  /// design only where the country has an outline, a symbol design (Flag
+  /// Emblem) only where the country has a symbol; everything else, [codes].
+  static List<String> singleCodes(
+    SignatureRecipe pack,
+    List<String> codes, {
+    bool Function(String code)? hasOutline,
+    List<String> Function(String code)? symbolsFor,
+  }) {
+    final clip = pack.base['clip'];
+    final outline = clip is Map && clip['shapeId'] == 'countryOutline';
+    final symbol = pack.tokens.containsKey('symbol');
+    return [
+      for (final c in codes)
+        if ((!outline || (hasOutline?.call(c) ?? true)) &&
+            (!symbol ||
+                pack.overrides.containsKey(c) ||
+                (symbolsFor?.call(c).isNotEmpty ?? false)))
+          c,
+    ];
+  }
+
   static List<String> cliKeys(
     SignatureRecipe pack,
     Map<String, String> env,

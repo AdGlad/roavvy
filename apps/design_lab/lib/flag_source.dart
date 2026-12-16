@@ -208,6 +208,10 @@ class FlagSource {
   Directory get countryPathsDir =>
       Directory('${_assetsDir.path}/country_paths');
 
+  /// Whether [code] has a country outline (M314).
+  bool hasCountryOutline(String code) =>
+      File('${countryPathsDir.path}/${code.toLowerCase()}.json').existsSync();
+
   /// State / province borders and rivers per country (M313), same frame as
   /// [countryPathsDir].
   Directory get countryDetailDir =>
