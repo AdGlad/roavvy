@@ -20,7 +20,7 @@ import '../xp/xp_event.dart';
 import '../auth/apple_sign_in.dart' as apple;
 import '../cards/card_type_picker_screen.dart';
 import '../settings/privacy_account_screen.dart';
-import '../sharing/travel_card_share.dart';
+import '../share_card/share_card_sheet.dart';
 import '../memory/memory_pulse_card.dart';
 import '../year_in_review/year_in_review_providers.dart';
 import '../year_in_review/year_in_review_screen.dart';
@@ -587,31 +587,31 @@ class MapScreen extends ConsumerWidget {
                     } else if (action == _MapMenuAction.deleteHistory) {
                       _onDeleteHistory(context, ref);
                     } else if (action == _MapMenuAction.shareMyMap) {
-                      final s =
-                          ref.read(travelSummaryProvider).valueOrNull ??
-                          TravelSummary.fromVisits(
-                            visitedByCode.values.toList(),
+                      showShareCardSheet(
+                        context,
+                        onShared: () {
+                          ref
+                              .read(rovyMessageProvider.notifier)
+                              .state = const RovyMessage(
+                            text:
+                                'Love it! Thanks for sharing your adventures!',
+                            trigger: RovyTrigger.postShare,
+                            emoji: '🙌',
                           );
-                      captureAndShare(context, s, 'My Roavvy travel map');
-                      ref
-                          .read(rovyMessageProvider.notifier)
-                          .state = const RovyMessage(
-                        text: 'Love it! Thanks for sharing your adventures!',
-                        trigger: RovyTrigger.postShare,
-                        emoji: '🙌',
-                      );
-                      final now = DateTime.now().toUtc();
-                      unawaited(
-                        ref
-                            .read(xpNotifierProvider.notifier)
-                            .award(
-                              XpEvent(
-                                id: '${now.microsecondsSinceEpoch}-share',
-                                reason: XpReason.share,
-                                amount: 30,
-                                awardedAt: now,
-                              ),
-                            ),
+                          final now = DateTime.now().toUtc();
+                          unawaited(
+                            ref
+                                .read(xpNotifierProvider.notifier)
+                                .award(
+                                  XpEvent(
+                                    id: '${now.microsecondsSinceEpoch}-share',
+                                    reason: XpReason.share,
+                                    amount: 30,
+                                    awardedAt: now,
+                                  ),
+                                ),
+                          );
+                        },
                       );
                     } else if (action == _MapMenuAction.createCard) {
                       Navigator.of(context).push(

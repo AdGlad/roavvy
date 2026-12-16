@@ -266,6 +266,78 @@ class SplitSeamLine {
   final double position, slant, curve;
 }
 
+/// Rows for a many-flag split (owner, 2026-12-16). A block holds at most
+/// [maxPerRow] flags; more wrap onto further rows of near-equal length,
+/// longest first. Of the row counts that respect that, the one whose stacked
+/// blocks draw the flags biggest on the canvas wins: a curtain (wide blocks)
+/// ends up in rows of about six, a diagonal (tall blocks) in fewer, longer
+/// rows.
+class SplitPairRows {
+  const SplitPairRows._();
+
+  /// The most flags one row takes.
+  static int maxPerRow(SplitPair p) => p.seam == SplitSeam.diagonal ? 9 : 6;
+
+  /// Up to this many flags always stay in one block: the sizes the designs
+  /// were approved at (curtain 6, diagonal 5).
+  static int singleRowUpTo(SplitPair p) => p.seam == SplitSeam.diagonal ? 5 : 6;
+
+  /// Space between stacked blocks, as a fraction of the canvas height.
+  static const double gap = 0.01;
+
+  /// [recipe]'s flags split into rows for a [w]×[h] canvas; one row when
+  /// they fit.
+  static List<List<FlagRef>> of(DesignRecipe recipe, double w, double h) {
+    final codes = recipe.content.flags;
+    final p = recipe.splitPair;
+    if (p == null) return [codes];
+    final max = maxPerRow(p);
+    if (codes.length <= singleRowUpTo(p)) return [codes];
+    List<List<FlagRef>>? best;
+    var bestSize = -1.0;
+    final most = math.min(6, codes.length ~/ 2);
+    for (var r = (codes.length / max).ceil(); r <= most; r++) {
+      final rows = balanced(codes, r);
+      var widest = 0.0;
+      for (final row in rows) {
+        final l = SplitPairLayout.of(
+            recipe.copyWith(
+                content: RecipeContent(
+              flags: row,
+              source: recipe.content.source,
+              entries: recipe.content.entries,
+              meta: recipe.content.meta,
+            )),
+            1000,
+            1000);
+        if (l == null) continue;
+        widest = math.max(widest, l.blockWidth / l.blockHeight);
+      }
+      if (widest <= 0) continue;
+      // Row height when the stack fits the canvas both ways.
+      final size = math.min(h / (r + gap * (r - 1)), w / widest);
+      if (size > bestSize + 1e-9) {
+        bestSize = size;
+        best = rows;
+      }
+    }
+    return best ?? balanced(codes, (codes.length / max).ceil());
+  }
+
+  /// [items] in [rows] rows of near-equal length, longest first.
+  static List<List<T>> balanced<T>(List<T> items, int rows) {
+    final base = items.length ~/ rows, extra = items.length % rows;
+    final out = <List<T>>[];
+    var at = 0;
+    for (var r = 0; r < rows; r++) {
+      final n = base + (r < extra ? 1 : 0);
+      out.add(items.sublist(at, at + n));
+      at += n;
+    }
+    return out;
+  }
+}
+
 /// The resolved layout of a [SplitPair] on a canvas: pure maths shared by
 /// the renderer and pair QA ([PairGeometry]), so both agree exactly.
 ///
@@ -408,7 +480,10 @@ class SplitPairLayout {
         seamSlant: p.seamSlant,
         seamCurve: p.seamCurve,
         seamFlip: p.seamFlip,
-        seamGap: p.seamGap,
+        // Narrower channels as flags are added, so the block stays mostly
+        // flag (owner, 2026-12-16): the pack's gap at two flags, 2 / K of it
+        // above.
+        seamGap: k > 2 ? p.seamGap * 2 / k : p.seamGap,
         autoGap: p.autoGap,
         blockAspect: blockAspect,
         margin: p.margin,

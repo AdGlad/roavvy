@@ -77,13 +77,18 @@ class MyTeesScreen extends ConsumerWidget {
           if (catalogLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-          return const Center(
+          // M305: tell "no designs yet" apart from "no countries yet".
+          final noDesigns = ref.watch(signaturePacksProvider).isEmpty;
+          return Center(
             child: Padding(
-              padding: EdgeInsets.all(32),
+              padding: const EdgeInsets.all(32),
               child: Text(
-                'Every country you visit gets its own tees. '
-                'Scan your photos to find yours.',
-                key: Key('my-tees-empty'),
+                noDesigns
+                    ? 'New tee designs are on the way. '
+                        'Check back soon for tees made from your countries.'
+                    : 'Every country you visit gets its own tees. '
+                        'Scan your photos to find yours.',
+                key: Key(noDesigns ? 'my-tees-no-designs' : 'my-tees-empty'),
                 textAlign: TextAlign.center,
               ),
             ),

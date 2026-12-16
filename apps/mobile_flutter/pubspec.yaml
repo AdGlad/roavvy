@@ -171,6 +171,11 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+  fonts:
+    # Share cards (M303). SIL Open Font Licence: assets/fonts/ArchivoBlack-OFL.txt
+    - family: ArchivoBlack
+      fonts:
+        - asset: assets/fonts/ArchivoBlack-Regular.ttf
 
 dependency_overrides:
   # turnable_page 1.0.1 uses Pdfrx.getCacheDirectory setter which was removed

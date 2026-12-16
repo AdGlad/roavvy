@@ -312,9 +312,9 @@ abstract final class CommerceEntry {
     );
   }
 
-  /// Debug/dev only (Settings → About): the sheet for [codes] with the guard
-  /// rails off, so it can be seen without finding a new country. Still needs
-  /// commerce on and a design that fits.
+  /// The sheet for [codes] with the guard rails off: the scan result's
+  /// "Make my travel shirt" and Settings → About. Needs commerce on; with no
+  /// design for [codes] it says so (M305).
   static Future<void> previewWearIt(
     BuildContext context,
     List<String> codes,
@@ -323,7 +323,17 @@ abstract final class CommerceEntry {
     final container = ProviderScope.containerOf(context, listen: false);
     await container.read(signatureCatalogProvider.future);
     final offer = container.read(wearItOfferProvider(wearItKey(codes)));
-    if (offer == null || !context.mounted) return;
+    if (!context.mounted) return;
+    if (offer == null) {
+      // M305: say so instead of doing nothing.
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          key: Key('wear-it-no-designs'),
+          content: Text('Tees for your countries are coming soon.'),
+        ),
+      );
+      return;
+    }
     await _runWearIt(context, offer, mute: false);
   }
 

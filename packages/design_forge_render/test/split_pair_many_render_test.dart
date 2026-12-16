@@ -29,7 +29,10 @@ void main() {
 
   for (final id in ['curtain_split', 'diagonal_split']) {
     final pack = _pack(id);
-    for (final k in {3, pack.maxCountries}) {
+    final perRow = SplitPairRows.singleRowUpTo(SignatureResolver.heroList(
+            pack, SignatureList.sampleOrder.take(2).toList())
+        .splitPair!);
+    for (final k in {3, perRow, pack.maxCountries}) {
       testWidgets('$id renders $k countries, deterministically',
           (tester) async {
         final codes = SignatureList.sampleOrder.take(k).toList();
@@ -45,6 +48,23 @@ void main() {
           px = await _rgba(a.image);
         });
         expect(a.imageHash, b.imageHash);
+        if (k > perRow) {
+          // Wrapped into rows: every row has ink across its middle.
+          final rows =
+              SplitPairRows.of(recipe, w.toDouble(), h.toDouble()).length;
+          expect(rows, greaterThan(1));
+          var inkedRows = 0;
+          for (var y = 0; y < h; y += 4) {
+            var ink = 0;
+            for (var x = 0; x < w; x += 4) {
+              if (px[(y * w + x) * 4 + 3] > 128) ink++;
+            }
+            if (ink > w / 4 / 3) inkedRows++;
+          }
+          expect(inkedRows, greaterThan(h / 4 / 2),
+              reason: '$id: rows fill at least half the height');
+          return;
+        }
         final layout = SplitPairLayout.of(recipe, w.toDouble(), h.toDouble())!;
         expect(layout.flags, hasLength(k));
         // Ink across the block, in every region's band of columns.

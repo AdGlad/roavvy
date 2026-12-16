@@ -1,15 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:shared_models/shared_models.dart';
 
 import '../../core/commerce/commerce_flag.dart';
-import '../../core/providers.dart';
-import '../cards/card_image_renderer.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../share_card/share_card_sheet.dart';
 
 // M254 — the end of a scan or replay on the home globe: what happened, and
 // the two things to do next (share the travel map, make a travel shirt).
@@ -333,7 +327,11 @@ class JourneyResultPanel extends ConsumerWidget {
               icon: const Icon(Icons.ios_share),
               label: const Text('Share my travel map'),
               onPressed:
-                  () => showTravelCardPreview(context, result.totalCodes),
+                  () => showShareCardSheet(
+                    context,
+                    codes: result.totalCodes,
+                    newCodes: result.newCodes,
+                  ),
             ),
           ),
           if (shirtOn) ...[
@@ -410,123 +408,6 @@ class _PanelCard extends StatelessWidget {
               children: children,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Share: a ready-made travel card ──────────────────────────────────────────
-
-/// Shows the travel card for [codes] (the flag grid, portrait, which reads
-/// well on a phone) and shares it through the native share sheet.
-Future<void> showTravelCardPreview(BuildContext context, List<String> codes) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => _TravelCardPreviewSheet(codes: codes),
-  );
-}
-
-class _TravelCardPreviewSheet extends ConsumerStatefulWidget {
-  const _TravelCardPreviewSheet({required this.codes});
-
-  final List<String> codes;
-
-  @override
-  ConsumerState<_TravelCardPreviewSheet> createState() =>
-      _TravelCardPreviewSheetState();
-}
-
-class _TravelCardPreviewSheetState
-    extends ConsumerState<_TravelCardPreviewSheet> {
-  Future<CardRenderResult>? _card;
-  bool _sharing = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _card ??= CardImageRenderer.render(
-      context,
-      CardTemplateType.grid,
-      codes: widget.codes,
-      trips: ref.read(tripListProvider).valueOrNull ?? const <TripRecord>[],
-      cardAspectRatio: 4 / 5,
-      pixelRatio: 2.5,
-    );
-  }
-
-  Future<void> _share(CardRenderResult card) async {
-    setState(() => _sharing = true);
-    final box = context.findRenderObject() as RenderBox?;
-    final origin =
-        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-    try {
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/roavvy_travel_map.png');
-      await file.writeAsBytes(card.bytes);
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        subject: 'My Roavvy travel map',
-        sharePositionOrigin: origin,
-      );
-    } finally {
-      if (mounted) setState(() => _sharing = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: FutureBuilder<CardRenderResult>(
-          future: _card,
-          builder: (context, snap) {
-            final card = snap.data;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-                  ),
-                  child: AspectRatio(
-                    aspectRatio: 4 / 5,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child:
-                          card != null
-                              ? Image.memory(
-                                card.bytes,
-                                key: const Key('travel-card-preview'),
-                                fit: BoxFit.contain,
-                              )
-                              : snap.hasError
-                              ? const Center(
-                                child: Text("Couldn't draw your card."),
-                              )
-                              : const Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    key: const Key('travel-card-share'),
-                    icon: const Icon(Icons.ios_share),
-                    label: const Text('Share'),
-                    onPressed:
-                        card == null || _sharing ? null : () => _share(card),
-                  ),
-                ),
-              ],
-            );
-          },
         ),
       ),
     );
