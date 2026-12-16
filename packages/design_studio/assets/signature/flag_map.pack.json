@@ -47,7 +47,7 @@
   "heroes": {},
   "id": "flag_map",
   "locks": {},
-  "notes": "The country's outline filled with its flag, with its state / province borders and major rivers drawn over it and a bold outer contour (M313-M314, ADR-194). Natural Earth 10m, public domain; decorative only.",
+  "notes": "The country's outline filled with its flag, with a bold outer contour line (M313-M314, ADR-194). Natural Earth 10m, whole territory (e.g. all of Cyprus); decorative only. Interior state/province lines were removed at the owner's request (2026-12-16); the data is kept in country_detail/.",
   "overrides": {},
   "status": "draft",
   "title": "Flag Map",

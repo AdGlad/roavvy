@@ -46,3 +46,8 @@ island (Canada, Chile, Greenland, Norway).
 
 The Lab and its review CLI only offer Flag Map where a country has an
 outline, and Flag Emblem where it has a symbol (`SignatureSweep.singleCodes`).
+
+## No interior lines (owner, 2026-12-16)
+The owner asked to lose the state / province lines: Flag Map now draws only
+the bold outer contour over the flag (`SvgFlagResolver._countryInteriorLines`
+= false). Borders and rivers stay in `country_detail/` for a later option.

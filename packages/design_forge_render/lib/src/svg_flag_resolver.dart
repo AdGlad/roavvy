@@ -44,6 +44,10 @@ class SvgFlagResolver implements AssetResolver, ClipDetailResolver {
   /// rivers}`, same frame as the outline), M313.
   final SvgStringLookup? _countryDetailLookup;
 
+  /// Whether a country's detail layer includes its state / province borders
+  /// and rivers (off: the outline only).
+  static const bool _countryInteriorLines = false;
+
   /// Returns a `{w,h,polys:[[[x,y]…]…]}` JSON string for a country/continent id.
   final SvgStringLookup? _countryOutlineLookup;
   final SvgStringLookup? _continentOutlineLookup;
@@ -193,8 +197,12 @@ class SvgFlagResolver implements AssetResolver, ClipDetailResolver {
         ..color = const ui.Color(0xFFFFFFFF)
         ..isAntiAlias = true;
       canvas.drawPath(contour, paint..strokeWidth = unit * 0.008);
-      canvas.drawPath(borders, paint..strokeWidth = unit * 0.0045);
-      canvas.drawPath(rivers, paint..strokeWidth = unit * 0.0028);
+      // Owner 2026-12-16: no interior lines on the country, just the bold
+      // outline. The borders / rivers stay in the data for a later option.
+      if (_countryInteriorLines) {
+        canvas.drawPath(borders, paint..strokeWidth = unit * 0.0045);
+        canvas.drawPath(rivers, paint..strokeWidth = unit * 0.0028);
+      }
     });
   }
 
