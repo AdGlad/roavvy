@@ -259,11 +259,6 @@
    "source": "home_svg"
   },
   {
-   "slug": "at_sch_nbrunn_palace",
-   "kind": "landmark",
-   "source": "factory_svg"
-  },
-  {
    "slug": "at_edelweiss",
    "kind": "plant",
    "source": "factory_svg"
@@ -3232,11 +3227,6 @@
    "slug": "mr_mediterranean_monk_seal",
    "kind": "animal",
    "source": "factory_svg"
-  },
-  {
-   "slug": "mr_chinguetti_minaret",
-   "kind": "landmark",
-   "source": "factory_svg"
   }
  ],
  "MT": [
@@ -4222,11 +4212,6 @@
    "source": "factory_svg"
   },
   {
-   "slug": "sc_clock_tower",
-   "kind": "landmark",
-   "source": "factory_svg"
-  },
-  {
    "slug": "sc_victoria_clock_tower",
    "kind": "landmark",
    "source": "factory_svg"
@@ -4398,11 +4383,6 @@
   {
    "slug": "sm_whale",
    "kind": "animal",
-   "source": "factory_svg"
-  },
-  {
-   "slug": "sm_guaita_tower",
-   "kind": "landmark",
    "source": "factory_svg"
   }
  ],
@@ -4679,7 +4659,7 @@
   {
    "slug": "tl_crocodile",
    "kind": "animal",
-   "source": "factory_svg"
+   "source": "factory_png_traced"
   },
   {
    "slug": "tl_timor_deer",
@@ -4846,11 +4826,6 @@
    "source": "factory_svg"
   },
   {
-   "slug": "tw_taipei_101",
-   "kind": "landmark",
-   "source": "factory_svg"
-  },
-  {
    "slug": "tw_plum_blossom",
    "kind": "plant",
    "source": "factory_svg"
@@ -4948,11 +4923,6 @@
   }
  ],
  "US": [
-  {
-   "slug": "us_american_alligator",
-   "kind": "animal",
-   "source": "factory_svg"
-  },
   {
    "slug": "us_american_bison",
    "kind": "animal",

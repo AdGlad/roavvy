@@ -155,6 +155,15 @@ class SignatureScreenState extends State<SignatureScreen> {
   /// "Greece" for a country key, "Greece + Costa Rica" for a pair key (or a
   /// list of up to four), "12 countries" for a longer list.
   String _name(String key) {
+    if (key.contains(SignatureSweep.emblemSep)) {
+      final cc = SignatureSweep.countryOf(key);
+      final slug = key.substring(cc.length + 1);
+      final label = slug
+          .replaceFirst(RegExp(r'^[a-z]{2}_'), '')
+          .replaceFirst(RegExp(r'_line$'), '')
+          .replaceAll('_', ' ');
+      return '${widget.countryNames[cc] ?? cc.toUpperCase()} · $label';
+    }
     if (key.contains(',')) {
       final codes = SignatureList.parse(key).codes;
       if (codes.length > 4) return '${codes.length} countries';
@@ -428,7 +437,8 @@ class SignatureScreenState extends State<SignatureScreen> {
       final old = _cells[cc];
       final DesignRecipe hero;
       try {
-        hero = SignatureResolver.heroFor(p, cc);
+        final (rp, rc) = SignatureSweep.resolveKey(p, cc);
+        hero = SignatureResolver.heroFor(rp, rc);
       } catch (_) {
         todo.add(cc);
         continue;
@@ -456,7 +466,8 @@ class SignatureScreenState extends State<SignatureScreen> {
       _variations.clear();
     });
     try {
-      final hero = SignatureResolver.heroFor(p, cc);
+      final (rp, rc) = SignatureSweep.resolveKey(p, cc);
+      final hero = SignatureResolver.heroFor(rp, rc);
       final img = await widget.service.imageFor(
         hero,
         _inspectorLongSide,
@@ -472,9 +483,13 @@ class SignatureScreenState extends State<SignatureScreen> {
     }
     if (_usesSymbol(p)) {
       setState(_symbolImages.clear);
-      for (final slug in widget.symbolsFor?.call(cc) ?? const <String>[]) {
+      final country = SignatureSweep.countryOf(cc);
+      for (final slug in widget.symbolsFor?.call(country) ?? const <String>[]) {
         try {
-          final r = SignatureResolver.heroFor(_withSymbol(p, cc, slug), cc);
+          final r = SignatureResolver.heroFor(
+            _withSymbol(p, country, slug),
+            country,
+          );
           final img = await widget.service.imageFor(
             r,
             140,
@@ -903,7 +918,10 @@ class SignatureScreenState extends State<SignatureScreen> {
             : (widget.codes.contains('us') ? 'us' : widget.codes.firstOrNull));
     DesignRecipe? hero;
     try {
-      if (cc != null) hero = SignatureResolver.heroFor(p, cc);
+      if (cc != null) {
+        final (rp, rc) = SignatureSweep.resolveKey(p, cc);
+        hero = SignatureResolver.heroFor(rp, rc);
+      }
     } catch (_) {}
     return LabShirtPanel(
       service: widget.service,
@@ -1323,7 +1341,8 @@ class SignatureScreenState extends State<SignatureScreen> {
   }
 
   // Right: selected country.
-  Widget _inspector(SignatureRecipe p, String cc) {
+  Widget _inspector(SignatureRecipe p, String key) {
+    final cc = SignatureSweep.countryOf(key);
     final cell = _cells[cc];
     final override = p.overrides[cc];
     final hero = p.heroes[cc];

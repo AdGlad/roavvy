@@ -92,16 +92,28 @@ def main():
             cands[(f.split('/')[-2].upper(), s)].append((12, 'factory_png', f))
             kinds.setdefault(s, kind)
 
+    broken, drop = set(), set()
+    bf = f'{ROOT}/tools/emblems/render_empty.json'
+    if os.path.exists(bf):
+        bj = json.load(open(bf))
+        broken = set(bj.get('slugs', []))
+        drop = set(bj.get('drop', []))
+
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     index = collections.defaultdict(list)
     stats = collections.Counter()
     for (cc, slug), opts in sorted(cands.items()):
+        if slug in drop:
+            stats['dropped (no working copy)'] += 1
+            continue
         os.makedirs(f'{OUT}/{cc}', exist_ok=True)
         out = f'{OUT}/{cc}/{slug}.svg'
         chosen = None
         for rank, tag, path in sorted(opts):
             if tag.endswith('svg'):
+                if slug in broken:
+                    continue  # draws empty: use its PNG, or drop it
                 if usable_svg(path):
                     shutil.copyfile(path, out)
                     chosen = tag
