@@ -26,9 +26,9 @@
       ]
     },
     "effects": {
-      "acidWash": 0.5,
-      "distress": 0.1,
-      "fade": 0.06
+      "distress": 0.08,
+      "grain": 0.06,
+      "sunFaded": 0.6
     },
     "engineVersion": "0.0.1",
     "grammarVersion": "0.0.1",
@@ -46,9 +46,9 @@
       "max": 1.4,
       "min": 0.8
     },
-    "effects.acidWash": {
-      "max": 0.65,
-      "min": 0.35
+    "effects.sunFaded": {
+      "max": 0.75,
+      "min": 0.45
     }
   },
   "format": "roavvy.signature_pack",
@@ -56,7 +56,7 @@
   "heroes": {},
   "id": "flag_map",
   "locks": {},
-  "notes": "The country's outline filled with its flag, with a bold outer contour line (M313-M314, ADR-194). Natural Earth 10m, whole territory (e.g. all of Cyprus); decorative only. Interior state/province lines were removed at the owner's request (2026-12-16); the data is kept in country_detail/. Acid-washed (effects.acidWash 0.5, light distress and fade) for a printed-graphic look (owner, 2026-12-16).",
+  "notes": "The country's outline filled with its flag, with a bold outer contour line (M313-M314, ADR-194). Natural Earth 10m, whole territory (e.g. all of Cyprus); decorative only. Interior state/province lines were removed at the owner's request (2026-12-16); the data is kept in country_detail/. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16).",
   "overrides": {},
   "status": "draft",
   "title": "Flag Map",
