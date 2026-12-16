@@ -53,7 +53,7 @@ void main() {
                 pack,
                 source.codes(),
                 hasOutline: source.hasCountryOutline,
-                symbolsFor: source.lineArtSlugsFor,
+                symbolsFor: source.symbolsFor,
               ),
       );
       final variations = int.tryParse(env['VARIATIONS'] ?? '') ?? 0;

@@ -16,11 +16,20 @@ SignatureRecipe _pack(String id) => SignaturePackCodec.decode(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('both packs decode as single-country drafts', () {
+  test('both packs decode as single-country designs', () {
     for (final id in ['flag_emblem', 'flag_map']) {
-      final p = _pack(id);
-      expect(p.countries, 1);
-      expect(p.status, SignatureStatus.draft);
+      expect(_pack(id).countries, 1);
+    }
+    // Owner approved Flag Map on 2026-12-16; Flag Emblem is in review.
+    expect(_pack('flag_map').status, SignatureStatus.approved);
+    expect(_pack('flag_emblem').status, SignatureStatus.draft);
+  });
+
+  test('every country with a symbol has a Flag Emblem symbol', () {
+    final p = _pack('flag_emblem');
+    expect(p.overrides.length, greaterThanOrEqualTo(214));
+    for (final o in p.overrides.values) {
+      expect(o.params['clip.code'], isA<String>());
     }
   });
 

@@ -56,14 +56,231 @@
   "heroes": {},
   "id": "flag_emblem",
   "locks": {},
-  "notes": "The country's flag painted inside a national symbol (animal or landmark), drawn as line art: the flag stretched to the symbol, its interior lines (feathers, windows, girders) over it in ink (M311-M314, ADR-194). The symbol comes from the {{symbol}} token; the Lab sets each pilot country's symbol through an override, the app passes the buyer's choice. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16). Flag fills the shape undistorted (flagFit cover, cropped around the flag's focus).",
+  "notes": "The country's flag painted inside a national symbol (animal or landmark), drawn as line art: the flag stretched to the symbol, its interior lines (feathers, windows, girders) over it in ink (M311-M314, ADR-194). The symbol comes from the {{symbol}} token; the Lab sets each pilot country's symbol through an override, the app passes the buyer's choice. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16). Flag fills the shape undistorted (flagFit cover, cropped around the flag's focus). Every country with a symbol is covered: line art (interior detail) where generated, else the country's existing silhouette with a bold outline (owner: emblems for all countries, 2026-12-16).",
   "overrides": {
+    "ad": {
+      "params": {
+        "clip.code": "ad_pyrenean_chamois",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ae": {
+      "params": {
+        "clip.code": "ae_arabian_oryx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "af": {
+      "params": {
+        "clip.code": "af_snow_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ag": {
+      "params": {
+        "clip.code": "ag_european_fallow_deer",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "al": {
+      "params": {
+        "clip.code": "al_golden_eagle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "am": {
+      "params": {
+        "clip.code": "am_armenian_mouflon",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ao": {
+      "params": {
+        "clip.code": "ao_sable_antelopes",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ar": {
+      "params": {
+        "clip.code": "ar_guanaco",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "as": {
+      "params": {
+        "clip.code": "as_fruit_bats",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "at": {
+      "params": {
+        "clip.code": "at_alpine_ibex",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
     "au": {
       "params": {
         "clip.code": "au_kangaroo_line",
         "clip.shapeId": "animalSilhouette"
       },
       "reason": "Pilot line-art symbol (M311)"
+    },
+    "aw": {
+      "params": {
+        "clip.code": "aw_aruban_whiptail_lizard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ax": {
+      "params": {
+        "clip.code": "ax_white_tailed_eagle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "az": {
+      "params": {
+        "clip.code": "az_caucasian_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ba": {
+      "params": {
+        "clip.code": "ba_balkan_lynx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bb": {
+      "params": {
+        "clip.code": "bb_green_monkey",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bd": {
+      "params": {
+        "clip.code": "bd_bengal_tiger",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "be": {
+      "params": {
+        "clip.code": "be_lion",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bf": {
+      "params": {
+        "clip.code": "bf_african_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bg": {
+      "params": {
+        "clip.code": "bg_brown_bear",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bh": {
+      "params": {
+        "clip.code": "bh_arabian_oryx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bi": {
+      "params": {
+        "clip.code": "bi_hyena",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bj": {
+      "params": {
+        "clip.code": "bj_african_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bm": {
+      "params": {
+        "clip.code": "bm_bermuda_petrel_pterodroma_cahow",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bn": {
+      "params": {
+        "clip.code": "bn_proboscis_monkey",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bo": {
+      "params": {
+        "clip.code": "bo_llama",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "br": {
+      "params": {
+        "clip.code": "br_jaguar",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bs": {
+      "params": {
+        "clip.code": "bs_blue_marlin",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bt": {
+      "params": {
+        "clip.code": "bt_takin",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bw": {
+      "params": {
+        "clip.code": "bw_zebra",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "by": {
+      "params": {
+        "clip.code": "by_european_bison",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "bz": {
+      "params": {
+        "clip.code": "bz_baird_s_tapir",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
     },
     "ca": {
       "params": {
@@ -72,12 +289,229 @@
       },
       "reason": "Pilot line-art symbol (M311)"
     },
+    "cd": {
+      "params": {
+        "clip.code": "cd_okapi",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cf": {
+      "params": {
+        "clip.code": "cf_forest_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cg": {
+      "params": {
+        "clip.code": "cg_okapi",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ch": {
+      "params": {
+        "clip.code": "ch_alpine_ibex",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ci": {
+      "params": {
+        "clip.code": "ci_elephants",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ck": {
+      "params": {
+        "clip.code": "ck_pacific_fruit_bats",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cl": {
+      "params": {
+        "clip.code": "cl_andean_condor",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cm": {
+      "params": {
+        "clip.code": "cm_forest_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cn": {
+      "params": {
+        "clip.code": "cn_giant_panda",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "co": {
+      "params": {
+        "clip.code": "co_andean_condor",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cr": {
+      "params": {
+        "clip.code": "cr_brown_throated_three_toed_sloth",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cu": {
+      "params": {
+        "clip.code": "cu_cuban_crocodile",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cv": {
+      "params": {
+        "clip.code": "cv_loggerhead_sea_turtle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cw": {
+      "params": {
+        "clip.code": "cw_flamingo",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cy": {
+      "params": {
+        "clip.code": "cy_cypriot_mouflon",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "cz": {
+      "params": {
+        "clip.code": "cz_eurasian_lynx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "de": {
+      "params": {
+        "clip.code": "de_black_eagle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "dj": {
+      "params": {
+        "clip.code": "dj_beira_antelope",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "dk": {
+      "params": {
+        "clip.code": "dk_red_squirrel",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "dm": {
+      "params": {
+        "clip.code": "dm_sisserou_parrot",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "do": {
+      "params": {
+        "clip.code": "do_humpback_whale",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "dz": {
+      "params": {
+        "clip.code": "dz_fennec_fox",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ec": {
+      "params": {
+        "clip.code": "ec_andean_condor",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ee": {
+      "params": {
+        "clip.code": "ee_baltic_herring",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
     "eg": {
       "params": {
         "clip.code": "eg_pyramids_sphinx_line",
         "clip.shapeId": "landmarkSilhouette"
       },
       "reason": "Pilot line-art symbol (M311)"
+    },
+    "eh": {
+      "params": {
+        "clip.code": "eh_addax",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "er": {
+      "params": {
+        "clip.code": "er_arabian_camel",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "es": {
+      "params": {
+        "clip.code": "es_iberian_lynx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "et": {
+      "params": {
+        "clip.code": "et_lion",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "fi": {
+      "params": {
+        "clip.code": "fi_brown_bear",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "fj": {
+      "params": {
+        "clip.code": "fj_fiji_banded_iguana",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "fm": {
+      "params": {
+        "clip.code": "fm_chuuk_flying_fox",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
     },
     "fr": {
       "params": {
@@ -86,12 +520,152 @@
       },
       "reason": "Pilot line-art symbol (M311)"
     },
+    "ga": {
+      "params": {
+        "clip.code": "ga_african_leopard_black_panther",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
     "gb": {
       "params": {
         "clip.code": "gb_buckingham_palace_line",
         "clip.shapeId": "landmarkSilhouette"
       },
       "reason": "Pilot line-art symbol (M311)"
+    },
+    "gd": {
+      "params": {
+        "clip.code": "gd_grenada_dove",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ge": {
+      "params": {
+        "clip.code": "ge_caucasian_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gf": {
+      "params": {
+        "clip.code": "gf_brocket_deer",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gg": {
+      "params": {
+        "clip.code": "gg_donkey",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gh": {
+      "params": {
+        "clip.code": "gh_african_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gm": {
+      "params": {
+        "clip.code": "gm_spotted_hyena",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gn": {
+      "params": {
+        "clip.code": "gn_western_chimpanzee",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "The app's Guinea silhouette (elephant) is an empty file; chimpanzee instead"
+    },
+    "gq": {
+      "params": {
+        "clip.code": "gq_giraffe",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gr": {
+      "params": {
+        "clip.code": "gr_brown_bear",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gt": {
+      "params": {
+        "clip.code": "gt_quetzal",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gw": {
+      "params": {
+        "clip.code": "gw_hippopotamus",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "gy": {
+      "params": {
+        "clip.code": "gy_jaguar",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "hn": {
+      "params": {
+        "clip.code": "hn_white_tailed_deer",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "hr": {
+      "params": {
+        "clip.code": "hr_dalmatian_dog",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ht": {
+      "params": {
+        "clip.code": "ht_hispaniolan_trogon",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "hu": {
+      "params": {
+        "clip.code": "hu_hungarian_parliament_building",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "id": {
+      "params": {
+        "clip.code": "id_orangutan",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ie": {
+      "params": {
+        "clip.code": "ie_atlantic_puffin",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "il": {
+      "params": {
+        "clip.code": "il_mountain_gazelle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
     },
     "in": {
       "params": {
@@ -100,12 +674,54 @@
       },
       "reason": "Pilot line-art symbol (M311)"
     },
+    "io": {
+      "params": {
+        "clip.code": "io_striated_heron",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "iq": {
+      "params": {
+        "clip.code": "iq_chukar_partridge",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ir": {
+      "params": {
+        "clip.code": "ir_persian_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "is": {
+      "params": {
+        "clip.code": "is_arctic_fox",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
     "it": {
       "params": {
         "clip.code": "it_colosseum_line",
         "clip.shapeId": "landmarkSilhouette"
       },
       "reason": "Pilot line-art symbol (M311)"
+    },
+    "jm": {
+      "params": {
+        "clip.code": "jm_red_billed_streamertail",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "jo": {
+      "params": {
+        "clip.code": "jo_arabian_oryx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
     },
     "jp": {
       "params": {
@@ -114,6 +730,363 @@
       },
       "reason": "Pilot line-art symbol (M311)"
     },
+    "ke": {
+      "params": {
+        "clip.code": "ke_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "kg": {
+      "params": {
+        "clip.code": "kg_snow_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "kh": {
+      "params": {
+        "clip.code": "kh_giant_barb",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ki": {
+      "params": {
+        "clip.code": "ki_frigate_bird",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "km": {
+      "params": {
+        "clip.code": "km_livingstone_s_fruit_bat",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "kn": {
+      "params": {
+        "clip.code": "kn_brown_pelican",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "kp": {
+      "params": {
+        "clip.code": "kp_korean_magpie",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "kr": {
+      "params": {
+        "clip.code": "kr_amur_tiger",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "kw": {
+      "params": {
+        "clip.code": "kw_arabian_camel",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "kz": {
+      "params": {
+        "clip.code": "kz_snow_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "la": {
+      "params": {
+        "clip.code": "la_asian_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "lb": {
+      "params": {
+        "clip.code": "lb_striped_hyena",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "lc": {
+      "params": {
+        "clip.code": "lc_kaimite_fruit",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "li": {
+      "params": {
+        "clip.code": "li_kestrel",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "lk": {
+      "params": {
+        "clip.code": "lk_sri_lankan_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "lr": {
+      "params": {
+        "clip.code": "lr_pygmy_hippo",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ls": {
+      "params": {
+        "clip.code": "ls_basotho_pony",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "lt": {
+      "params": {
+        "clip.code": "lt_white_stork",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "lu": {
+      "params": {
+        "clip.code": "lu_lion",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "lv": {
+      "params": {
+        "clip.code": "lv_two_spotted_ladybird",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ly": {
+      "params": {
+        "clip.code": "ly_fennec_fox",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ma": {
+      "params": {
+        "clip.code": "ma_barbary_macaque",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mc": {
+      "params": {
+        "clip.code": "mc_european_hedgehog",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "md": {
+      "params": {
+        "clip.code": "md_aurochs",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "me": {
+      "params": {
+        "clip.code": "me_balkan_lynx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mf": {
+      "params": {
+        "clip.code": "mf_pelican",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mg": {
+      "params": {
+        "clip.code": "mg_ring_tailed_lemur",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mh": {
+      "params": {
+        "clip.code": "mh_black_footed_cat",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mk": {
+      "params": {
+        "clip.code": "mk_balkan_lynx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ml": {
+      "params": {
+        "clip.code": "ml_african_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mm": {
+      "params": {
+        "clip.code": "mm_asian_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mn": {
+      "params": {
+        "clip.code": "mn_bactrian_camel",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mp": {
+      "params": {
+        "clip.code": "mp_mariana_fruit_dove",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mr": {
+      "params": {
+        "clip.code": "mr_mediterranean_monk_seal",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mt": {
+      "params": {
+        "clip.code": "mt_blue_rock_thrush",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mu": {
+      "params": {
+        "clip.code": "mu_dodo",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mv": {
+      "params": {
+        "clip.code": "mv_whale_shark",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mw": {
+      "params": {
+        "clip.code": "mw_african_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mx": {
+      "params": {
+        "clip.code": "mx_eagle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "my": {
+      "params": {
+        "clip.code": "my_malayan_tiger",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "mz": {
+      "params": {
+        "clip.code": "mz_african_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "na": {
+      "params": {
+        "clip.code": "na_oryx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ne": {
+      "params": {
+        "clip.code": "ne_african_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "nf": {
+      "params": {
+        "clip.code": "nf_green_parrot",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ng": {
+      "params": {
+        "clip.code": "ng_black_crowned_crane",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ni": {
+      "params": {
+        "clip.code": "ni_guardabarranco",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "nl": {
+      "params": {
+        "clip.code": "nl_asiatic_lion",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "no": {
+      "params": {
+        "clip.code": "no_eurasian_elk_moose",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "np": {
+      "params": {
+        "clip.code": "np_snow_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "nr": {
+      "params": {
+        "clip.code": "nr_great_frigatebird",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "nu": {
+      "params": {
+        "clip.code": "nu_niue_blue_nacaduba_niueensis_butterfly",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
     "nz": {
       "params": {
         "clip.code": "nz_kiwi_line",
@@ -121,12 +1094,467 @@
       },
       "reason": "Pilot line-art symbol (M311)"
     },
+    "om": {
+      "params": {
+        "clip.code": "om_arabian_oryx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pa": {
+      "params": {
+        "clip.code": "pa_harpy_eagle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pe": {
+      "params": {
+        "clip.code": "pe_llama",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pg": {
+      "params": {
+        "clip.code": "pg_bird_of_paradise",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ph": {
+      "params": {
+        "clip.code": "ph_tarsier",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pk": {
+      "params": {
+        "clip.code": "pk_markhor",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pl": {
+      "params": {
+        "clip.code": "pl_european_bison",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pm": {
+      "params": {
+        "clip.code": "pm_grey_dolphin",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pn": {
+      "params": {
+        "clip.code": "pn_pitcairn_reed_warbler",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ps": {
+      "params": {
+        "clip.code": "ps_gazelle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pt": {
+      "params": {
+        "clip.code": "pt_iberian_wolf",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "pw": {
+      "params": {
+        "clip.code": "pw_palau_fruit_dove",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "py": {
+      "params": {
+        "clip.code": "py_jaguar",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "qa": {
+      "params": {
+        "clip.code": "qa_arabian_oryx",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ro": {
+      "params": {
+        "clip.code": "ro_brown_bear",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "rs": {
+      "params": {
+        "clip.code": "rs_gray_wolf",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ru": {
+      "params": {
+        "clip.code": "ru_amur_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "rw": {
+      "params": {
+        "clip.code": "rw_mountain_gorilla",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sa": {
+      "params": {
+        "clip.code": "sa_arabian_camel",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sb": {
+      "params": {
+        "clip.code": "sb_hawksbill_turtle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sc": {
+      "params": {
+        "clip.code": "sc_aldabra_giant_tortoise",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sd": {
+      "params": {
+        "clip.code": "sd_secretarybird",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "se": {
+      "params": {
+        "clip.code": "se_moose",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sg": {
+      "params": {
+        "clip.code": "sg_asiatic_lion",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "si": {
+      "params": {
+        "clip.code": "si_brown_bear",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sk": {
+      "params": {
+        "clip.code": "sk_tatra_chamois",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sl": {
+      "params": {
+        "clip.code": "sl_chimpanzee",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sm": {
+      "params": {
+        "clip.code": "sm_crested_porcupine",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sn": {
+      "params": {
+        "clip.code": "sn_lions",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "so": {
+      "params": {
+        "clip.code": "so_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sr": {
+      "params": {
+        "clip.code": "sr_jaguar",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ss": {
+      "params": {
+        "clip.code": "ss_african_fish_eagle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "st": {
+      "params": {
+        "clip.code": "st_african_grey_parrot",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sv": {
+      "params": {
+        "clip.code": "sv_motmot",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sy": {
+      "params": {
+        "clip.code": "sy_syrian_brown_bear",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "sz": {
+      "params": {
+        "clip.code": "sz_white_rhinoceros",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "td": {
+      "params": {
+        "clip.code": "td_addax",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tg": {
+      "params": {
+        "clip.code": "tg_lion",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "th": {
+      "params": {
+        "clip.code": "th_asian_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tj": {
+      "params": {
+        "clip.code": "tj_snow_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tl": {
+      "params": {
+        "clip.code": "tl_cristo_rei_of_dili",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "The Timor-Leste crocodile silhouette renders empty; Cristo Rei of Dili instead"
+    },
+    "tm": {
+      "params": {
+        "clip.code": "tm_akhal_teke_horse",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tn": {
+      "params": {
+        "clip.code": "tn_arabian_camel",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "to": {
+      "params": {
+        "clip.code": "to_flying_fox",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tr": {
+      "params": {
+        "clip.code": "tr_gray_wolf",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tt": {
+      "params": {
+        "clip.code": "tt_hummingbird",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tv": {
+      "params": {
+        "clip.code": "tv_coconut_crab",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tw": {
+      "params": {
+        "clip.code": "tw_formosan_black_bear",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "tz": {
+      "params": {
+        "clip.code": "tz_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ua": {
+      "params": {
+        "clip.code": "ua_nightingal",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ug": {
+      "params": {
+        "clip.code": "ug_mountain_gorilla",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
     "us": {
       "params": {
         "clip.code": "us_bald_eagle_line",
         "clip.shapeId": "animalSilhouette"
       },
       "reason": "Pilot line-art symbol (M311)"
+    },
+    "uy": {
+      "params": {
+        "clip.code": "uy_greater_rhea",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "uz": {
+      "params": {
+        "clip.code": "uz_snow_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "va": {
+      "params": {
+        "clip.code": "va_st_peter_s_basilica",
+        "clip.shapeId": "landmarkSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "vc": {
+      "params": {
+        "clip.code": "vc_saint_vincent_amazon",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ve": {
+      "params": {
+        "clip.code": "ve_jaguar",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "vg": {
+      "params": {
+        "clip.code": "vg_mourning_dove",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "vi": {
+      "params": {
+        "clip.code": "vi_bats",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "vn": {
+      "params": {
+        "clip.code": "vn_indochinese_tiger",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "vu": {
+      "params": {
+        "clip.code": "vu_dugong",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ws": {
+      "params": {
+        "clip.code": "ws_flying_fox",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "ye": {
+      "params": {
+        "clip.code": "ye_arabian_leopard",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "za": {
+      "params": {
+        "clip.code": "za_blue_crane",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "zm": {
+      "params": {
+        "clip.code": "zm_african_elephant",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
+    },
+    "zw": {
+      "params": {
+        "clip.code": "zw_african_fish_eagle",
+        "clip.shapeId": "animalSilhouette"
+      },
+      "reason": "Default symbol: the app's silhouette for this country (outline, no line art yet)"
     }
   },
   "status": "draft",

@@ -118,6 +118,33 @@ class FlagSource {
     return [...order, ...have.difference(order.toSet())];
   }
 
+  /// Every symbol [countryCode] has (M314): its line-art symbols first
+  /// (interior detail), then its animal, landmark and plant silhouettes
+  /// from the silhouette factory (outline only).
+  List<String> symbolsFor(String countryCode) {
+    final cc = countryCode.toUpperCase();
+    final out = [...lineArtSlugsFor(cc)];
+    for (final d in _silhouetteDirs.values) {
+      final dir = Directory('${d.path}/$cc');
+      if (!dir.existsSync()) continue;
+      final names = [
+        for (final f in dir.listSync())
+          if (f.path.endsWith('.svg'))
+            f.path.split(Platform.pathSeparator).last.replaceAll('.svg', ''),
+      ]..sort();
+      for (final n in names) {
+        if (!out.contains(n)) out.add(n);
+      }
+    }
+    return out;
+  }
+
+  /// 'animal' / 'landmark' / 'plant' for a symbol slug.
+  String? symbolKind(String slug) {
+    _ensureIndex();
+    return _kind[slug];
+  }
+
   void _ensureIndex() {
     if (_index != null) return;
     final idx = <String, String>{};

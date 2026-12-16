@@ -131,7 +131,8 @@ class ClipStage extends RenderStage {
           await _coverFlagTo(recipe, ctx, mask);
         }
         await _applyMask(ctx, mask);
-        await _applyDetail(clip, meta.resolverKind ?? ClipShape.none, ctx);
+        await _applyDetail(
+            clip, meta.resolverKind ?? ClipShape.none, ctx, mask);
         break;
       case ClipShapeSource.svgAsset:
         // Custom SVG assets route through the resolver too (by code); if the
@@ -381,17 +382,22 @@ class ClipStage extends RenderStage {
   /// [Clip.detailInk], thickened or thinned by [Clip.detailWeight] (M312,
   /// ADR-194). No-op without an ink or detail art.
   Future<void> _applyDetail(
-      Clip clip, ClipShape shape, RenderContext ctx) async {
+      Clip clip, ClipShape shape, RenderContext ctx, ui.Image mask) async {
     final ink = clip.detailInk;
     final assets = ctx.assets;
-    if (ink == null || assets is! ClipDetailResolver) return;
-    final detail = await (assets as ClipDetailResolver).resolveClipDetail(
-      shape,
-      clip.code,
-      width: ctx.width,
-      height: ctx.height,
-    );
-    if (detail == null) return;
+    if (ink == null) return;
+    final detail = assets is ClipDetailResolver
+        ? await (assets as ClipDetailResolver).resolveClipDetail(
+            shape,
+            clip.code,
+            width: ctx.width,
+            height: ctx.height,
+          )
+        : null;
+    // A shape without line art (a solid silhouette) still gets its bold
+    // outer contour, traced from the mask (owner, 2026-12-16).
+    final lines = detail ?? await _contourOf(ctx, mask);
+    if (lines == null) return;
     final colour = detailColour(ink, ctx.target.background);
     final unit = math.min(ctx.width, ctx.height) / 1000;
     final w = clip.detailWeight.clamp(0.5, 2.0);
@@ -404,12 +410,29 @@ class ClipStage extends RenderStage {
     await ctx.transformArtwork((canvas, src) {
       canvas.drawImage(src, ui.Offset.zero, ui.Paint());
       canvas.drawImage(
-        detail,
+        lines,
         ui.Offset.zero,
         ui.Paint()
           ..imageFilter = morph
           ..colorFilter = ui.ColorFilter.mode(colour, ui.BlendMode.srcIn),
       );
+    });
+  }
+
+  /// The mask's outer contour as a ring of ink (the mask grown, minus the
+  /// mask), about as heavy as a line-art symbol's outline.
+  Future<ui.Image?> _contourOf(RenderContext ctx, ui.Image mask) async {
+    final r = math.max(1.5, math.min(ctx.width, ctx.height) * 0.006);
+    return ctx.rasterise((canvas) {
+      canvas.saveLayer(ctx.fullRect, ui.Paint());
+      canvas.drawImage(
+          mask,
+          ui.Offset.zero,
+          ui.Paint()
+            ..imageFilter = ui.ImageFilter.dilate(radiusX: r, radiusY: r));
+      canvas.drawImage(
+          mask, ui.Offset.zero, ui.Paint()..blendMode = ui.BlendMode.dstOut);
+      canvas.restore();
     });
   }
 
