@@ -258,6 +258,10 @@ class SignatureScreenState extends State<SignatureScreen> {
 
   ui.Image? _inspectorImage;
   final Map<int, SweepCell> _variations = {};
+
+  /// Flag Emblem (M314): the selected country painted into each of its
+  /// symbols, so the options can be compared side by side.
+  final Map<String, ui.Image> _symbolImages = {};
   int _inspectorGen = 0;
 
   @visibleForTesting
@@ -465,6 +469,24 @@ class SignatureScreenState extends State<SignatureScreen> {
       setState(() => _inspectorImage = img);
     } catch (e) {
       if (mounted) _toast('Render failed: $e');
+    }
+    if (_usesSymbol(p)) {
+      setState(_symbolImages.clear);
+      for (final slug in widget.symbolsFor?.call(cc) ?? const <String>[]) {
+        try {
+          final r = SignatureResolver.heroFor(_withSymbol(p, cc, slug), cc);
+          final img = await widget.service.imageFor(
+            r,
+            140,
+            transparent: true,
+            background: QaThresholds.orderableGarments[_garment].$1,
+          );
+          if (!mounted || gen != _inspectorGen) return;
+          setState(() => _symbolImages[slug] = img);
+        } catch (_) {
+          // A symbol that can't render simply has no tile image.
+        }
+      }
     }
     if (p.envelope.isEmpty) return;
     for (var i = 1; i <= _variationCount; i++) {
@@ -1433,24 +1455,18 @@ class SignatureScreenState extends State<SignatureScreen> {
           ),
         if (_usesSymbol(p)) ...[
           const Divider(),
-          Text('Symbol', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            'Symbol: every emblem this country has; click one to use it',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
               for (final slug
                   in widget.symbolsFor?.call(cc) ?? const <String>[])
-                ChoiceChip(
-                  key: ValueKey('symbol-$slug'),
-                  label: Text(
-                    slug
-                        .replaceFirst(RegExp(r'^[a-z]{2}_'), '')
-                        .replaceFirst(RegExp(r'_line$'), '')
-                        .replaceAll('_', ' '),
-                  ),
-                  selected: _symbolOf(p, cc) == slug,
-                  onSelected: (_) => _apply((s) => _withSymbol(s, cc, slug)),
-                ),
+                _symbolTile(p, cc, slug),
             ],
           ),
         ],
@@ -1476,6 +1492,54 @@ class SignatureScreenState extends State<SignatureScreen> {
           onError: _toast,
         ),
       ],
+    );
+  }
+
+  Widget _symbolTile(SignatureRecipe p, String cc, String slug) {
+    final img = _symbolImages[slug];
+    final selected = _symbolOf(p, cc) == slug;
+    final label = slug
+        .replaceFirst(RegExp(r'^[a-z]{2}_'), '')
+        .replaceFirst(RegExp(r'_line$'), ' (line art)')
+        .replaceAll('_', ' ');
+    return InkWell(
+      key: ValueKey('symbol-$slug'),
+      onTap: () => _apply((s) => _withSymbol(s, cc, slug)),
+      child: Container(
+        width: 112,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: selected ? Colors.blue : Colors.black12,
+            width: selected ? 3 : 1,
+          ),
+        ),
+        child: Column(
+          children: [
+            Container(
+              height: 112,
+              color: QaThresholds.orderableGarments[_garment].$1,
+              child: img == null
+                  ? const Center(
+                      child: SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : RawImage(image: img, fit: BoxFit.contain),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(3),
+              child: Text(
+                label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 10),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

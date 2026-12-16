@@ -82,4 +82,31 @@ void main() {
       }
     });
   });
+
+  testWidgets('every emblem option renders (OUT: option sheets)', (
+    tester,
+  ) async {
+    final source = FlagSource.locate()!;
+    final renderer = CanvasRenderer(assets: source.resolver());
+    final pack = _pack('flag_emblem');
+    final out = Platform.environment['OUT'];
+    await tester.runAsync(() async {
+      for (final cc in ['gb', 'us', 'au', 'fr']) {
+        final slugs = source.symbolsFor(cc);
+        expect(slugs.length, greaterThan(1), reason: cc);
+        for (final slug in slugs) {
+          final recipe = SignatureResolver.hero(pack, cc);
+          final clip = recipe.clip!.copyWith(code: slug);
+          final r = await renderer.render(
+            recipe.copyWith(clip: clip),
+            RenderTarget.preview(size: 300),
+          );
+          expect(r.pngBytes.length, greaterThan(1500), reason: '$cc $slug');
+          if (out != null) {
+            File('$out/option_${cc}_$slug.png').writeAsBytesSync(r.pngBytes);
+          }
+        }
+      }
+    });
+  });
 }
