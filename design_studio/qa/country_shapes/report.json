@@ -552,7 +552,7 @@
   {
    "country": "cu",
    "islands": 24,
-   "points": 579,
+   "points": 578,
    "area_ratio": 0.996,
    "slivers": 0,
    "borders": 101,
@@ -581,9 +581,9 @@
   },
   {
    "country": "cy",
-   "islands": 3,
-   "points": 157,
-   "area_ratio": 1.0,
+   "islands": 1,
+   "points": 123,
+   "area_ratio": 1.001,
    "slivers": 0,
    "borders": 0,
    "rivers": 0,
@@ -1023,9 +1023,9 @@
   },
   {
    "country": "in",
-   "islands": 5,
-   "points": 781,
-   "area_ratio": 0.999,
+   "islands": 6,
+   "points": 791,
+   "area_ratio": 1.0,
    "slivers": 0,
    "borders": 473,
    "rivers": 25,
@@ -1144,11 +1144,11 @@
   {
    "country": "kz",
    "islands": 1,
-   "points": 371,
+   "points": 370,
    "area_ratio": 0.999,
    "slivers": 0,
    "borders": 145,
-   "rivers": 15,
+   "rivers": 14,
    "problems": []
   },
   {
@@ -1996,7 +1996,7 @@
   {
    "country": "so",
    "islands": 1,
-   "points": 124,
+   "points": 184,
    "area_ratio": 1.0,
    "slivers": 0,
    "borders": 38,

@@ -53,6 +53,19 @@ MIN_ISLAND = 12.0  # smallest island kept, output units^2 (~1 mm at 25 cm)
 LINE_TOL = 1.0
 
 
+# Natural Earth splits some countries' land into separate features. The
+# outline is the whole territory people recognise as the country (owner,
+# 2026-12-16: "the outline should look like the island"). Keys are the
+# country's ADM0_A3, values the extra features merged into its shape.
+MERGE = {
+    'CYP': ['CYN', 'CNM', 'ESB', 'WSB'],  # N. Cyprus, UN buffer zone, Dhekelia, Akrotiri
+    'SOM': ['SOL'],                       # Somaliland
+    'KAZ': ['KAB'],                       # Baikonur
+    'CUB': ['USG'],                       # Guantanamo Bay
+    'IND': ['KAS'],                       # Siachen Glacier
+}
+
+
 def select(mp, iso2):
     """bcp.select_polygons without the 80% rule or the area-fraction cut:
     only the rules about WHICH parts of a country are shown."""
@@ -105,8 +118,11 @@ def parts(g):
     return [p for q in getattr(g, 'geoms', []) for p in parts(q)]
 
 
-def build(feature, iso2, borders_by_a3, river_tree, river_geoms):
-    mp = bcp.to_multipolygon(shape(feature['geometry']))
+def build(feature, iso2, borders_by_a3, river_tree, river_geoms, extra=()):
+    geom = shape(feature['geometry'])
+    if extra:
+        geom = unary_union([geom.buffer(0)] + [shape(f['geometry']).buffer(0) for f in extra])
+    mp = bcp.to_multipolygon(geom)
     if mp.is_empty:
         return None
     sel = select(mp, iso2)
@@ -214,7 +230,9 @@ def main() -> int:
         if only and iso2 not in only:
             continue
         seen.add(iso2)
-        res = build(feature, iso2, borders_by_a3, river_tree, river_geoms)
+        by_a3 = {f['properties'].get('ADM0_A3'): f for f in countries}
+        extra = [by_a3[a] for a in MERGE.get(p.get('ADM0_A3'), []) if a in by_a3]
+        res = build(feature, iso2, borders_by_a3, river_tree, river_geoms, extra)
         if res is None:
             continue
         paths, detail, report = res
