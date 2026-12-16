@@ -20,9 +20,9 @@ void main() {
     for (final id in ['flag_emblem', 'flag_map']) {
       expect(_pack(id).countries, 1);
     }
-    // Owner approved Flag Map on 2026-12-16; Flag Emblem is in review.
+    // Owner approved both on 2026-12-16.
     expect(_pack('flag_map').status, SignatureStatus.approved);
-    expect(_pack('flag_emblem').status, SignatureStatus.draft);
+    expect(_pack('flag_emblem').status, SignatureStatus.approved);
   });
 
   test('every country with a symbol has a Flag Emblem symbol', () {

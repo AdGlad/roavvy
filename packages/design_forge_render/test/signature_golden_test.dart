@@ -1,8 +1,10 @@
+import 'dart:typed_data';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:design_forge/design_forge.dart';
 import 'package:design_forge_render/design_forge_render.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Visual regression goldens for APPROVED Signature Recipe packs (ADR-181 §6):
@@ -40,6 +42,14 @@ final String _assetDir =
 final _packDir = Directory('../design_studio/assets/signature').absolute;
 
 void main() {
+  // Anti-aliasing of thin outlines differs a few pixels between macOS and
+  // the Linux CI; the design itself is guarded exactly by its recipe lock.
+  final local = goldenFileComparator;
+  if (local is LocalFileComparator) {
+    goldenFileComparator = _TolerantComparator(
+        Uri.parse('${local.basedir}signature_golden_test.dart'));
+  }
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final packs = [
@@ -89,5 +99,20 @@ void main() {
             image, matchesGoldenFile('goldens/signature/${pack.id}/$cc.png'));
       });
     }
+  }
+}
+
+/// A [LocalFileComparator] that passes when at most 0.5% of pixels differ.
+class _TolerantComparator extends LocalFileComparator {
+  _TolerantComparator(super.testFile);
+
+  static const double tolerance = 0.005;
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+        imageBytes, await getGoldenBytes(golden));
+    if (result.passed || result.diffPercent <= tolerance) return true;
+    throw FlutterError(await generateFailureOutput(result, golden, basedir));
   }
 }
