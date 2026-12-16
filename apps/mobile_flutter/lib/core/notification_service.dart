@@ -23,6 +23,14 @@ const int _kMemoryPulseBatchBase = 200;
 const int _kMemoryPulseBatchSize =
     64; // iOS allows up to 64 scheduled local notifications per app.
 
+/// Android notification channel shared by every Roavvy local notification.
+/// (iOS has no channels; Android 8+ requires one.)
+const AndroidNotificationDetails _kAndroidDetails = AndroidNotificationDetails(
+  'roavvy_general',
+  'Roavvy',
+  channelDescription: 'Achievements, travel memories and reminders',
+);
+
 /// Singleton service for local push notifications (ADR-056).
 ///
 /// Schedules:
@@ -71,7 +79,11 @@ class NotificationService {
     );
 
     await _plugin.initialize(
-      const InitializationSettings(iOS: iosSettings),
+      const InitializationSettings(
+        // Android requires its own settings or initialize() throws.
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: iosSettings,
+      ),
       onDidReceiveNotificationResponse: _onTap,
     );
   }
@@ -144,6 +156,15 @@ class NotificationService {
   /// Call once, after the first successful scan (ADR-056).
   Future<bool> requestPermission() async {
     if (!_initialized) return false;
+    final android =
+        _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+    if (android != null) {
+      // Android 13+ runtime POST_NOTIFICATIONS prompt; older: always true.
+      return await android.requestNotificationsPermission() ?? false;
+    }
     final impl =
         _plugin
             .resolvePlatformSpecificImplementation<
@@ -162,6 +183,16 @@ class NotificationService {
   /// (i.e. the user has already been prompted — granted or denied).
   Future<bool> hasRequestedPermission() async {
     if (!_initialized) return false;
+    final android =
+        _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+    if (android != null) {
+      // Android cannot report "never asked"; treat enabled as already asked
+      // so the prompt is only shown while notifications are off.
+      return await android.areNotificationsEnabled() ?? false;
+    }
     final impl =
         _plugin
             .resolvePlatformSpecificImplementation<
@@ -184,7 +215,7 @@ class NotificationService {
       _kAchievementNotificationId,
       title,
       body,
-      const NotificationDetails(iOS: DarwinNotificationDetails()),
+      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
       payload: _kStatsTab.payload,
     );
   }
@@ -205,7 +236,7 @@ class NotificationService {
       _kExclusiveDesignNotificationId,
       'New exclusive design unlocked!',
       'Design your "$designLabel" shirt now.',
-      const NotificationDetails(iOS: DarwinNotificationDetails()),
+      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
       payload: _kShopTab.payload,
     );
   }
@@ -228,7 +259,7 @@ class NotificationService {
       title,
       body,
       tz.TZDateTime.from(deliverAt, tz.local),
-      const NotificationDetails(iOS: DarwinNotificationDetails()),
+      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
       payload: 'memoryPulse:$tripId',
       androidScheduleMode: AndroidScheduleMode.inexact,
       uiLocalNotificationDateInterpretation:
@@ -264,6 +295,7 @@ class NotificationService {
         a.body,
         tz.TZDateTime.from(a.deliverAt, tz.local),
         const NotificationDetails(
+        android: _kAndroidDetails,
           iOS: DarwinNotificationDetails(
             interruptionLevel: InterruptionLevel.active,
           ),
@@ -290,7 +322,7 @@ class NotificationService {
       'Your $reviewYear in Travel is ready 🌍',
       'See every country, trip, and highlight from last year.',
       tz.TZDateTime.from(deliverAt, tz.local),
-      const NotificationDetails(iOS: DarwinNotificationDetails()),
+      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
       payload: 'yearInReview:$reviewYear',
       androidScheduleMode: AndroidScheduleMode.inexact,
       uiLocalNotificationDateInterpretation:
@@ -317,6 +349,7 @@ class NotificationService {
       'Play today\'s Daily Challenge before midnight.',
       tz.TZDateTime.from(target, tz.local),
       const NotificationDetails(
+        android: _kAndroidDetails,
         iOS: DarwinNotificationDetails(
           interruptionLevel: InterruptionLevel.timeSensitive,
         ),
@@ -338,7 +371,7 @@ class NotificationService {
       'Time to explore',
       'Scan your recent photos to discover new countries.',
       tz.TZDateTime.now(tz.UTC).add(const Duration(days: 30)),
-      const NotificationDetails(iOS: DarwinNotificationDetails()),
+      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
       payload: _kScanTab.payload,
       androidScheduleMode: AndroidScheduleMode.inexact,
       uiLocalNotificationDateInterpretation:

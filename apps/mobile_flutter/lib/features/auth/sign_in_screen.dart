@@ -249,11 +249,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             ),
                           ),
                           if (!kIsWeb) ...[
-                            const SizedBox(height: 12),
-                            ElevatedButton(
-                              onPressed: _signInWithApple,
-                              child: const Text('Sign in with Apple'),
-                            ),
+                            if (apple.isAppleSignInAvailable) ...[
+                              const SizedBox(height: 12),
+                              ElevatedButton(
+                                onPressed: _signInWithApple,
+                                child: const Text('Sign in with Apple'),
+                              ),
+                            ],
                             const SizedBox(height: 8),
                             ElevatedButton(
                               onPressed: _signInWithGoogle,

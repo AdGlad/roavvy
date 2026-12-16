@@ -127,6 +127,10 @@ Future<void> main() async {
               kDebugMode
                   ? AppleProvider.debug
                   : AppleProvider.appAttestWithDeviceCheckFallback,
+          androidProvider:
+              kDebugMode
+                  ? AndroidProvider.debug
+                  : AndroidProvider.playIntegrity,
         );
         _stage('appcheck-activated');
 
