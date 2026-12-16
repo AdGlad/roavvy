@@ -2258,3 +2258,35 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 - One code path per style keeps the image and video identical.
 - iOS-only video for now; Android hides the button.
 - A bundled display font adds about 100 KB to the app.
+
+## ADR-194 — Flag emblems: line-art symbols with a detail layer
+
+**Status:** Proposed (2026-12-16, M311–M316 plan)
+
+**Context:**
+- The owner wants the flag painted inside a national symbol (eagle, Eiffel
+  Tower, Buckingham Palace) or the country outline, drawn with its interior
+  detail lines, not as a flat silhouette.
+- The engine can already clip a flag to a shape (`ClipStage` +
+  `AssetResolver.resolveClipMask`), but masks are alpha only, and every
+  symbol asset is a solid silhouette.
+- Imagen is no longer available on Vertex for this account;
+  `gemini-2.5-flash-image` is, and produces clean line art.
+
+**Decision:**
+- Each symbol is generated once as black line art, then split by a script
+  into a **mask** (inside of the outer contour) and a **detail** layer (the
+  lines), both traced to SVG, so they always line up.
+- `Clip.detail` (optional) asks the clip stage to draw the detail layer in
+  an ink colour over the clipped flag; `AssetResolver.resolveClipDetail`
+  supplies it (default none, so nothing existing changes).
+- Country detail is state/province borders and major rivers from Natural
+  Earth 10m, precomputed in the same frame as the country outline.
+- The feature is engine level 5; older apps skip the two new designs.
+
+**Consequences:**
+- One new optional recipe field and one resolver method; no change to
+  existing designs.
+- Symbol art becomes a reviewed asset set (generate → QA sheet → owner
+  approval → Storage), like the signature packs.
+- AI-generated art: style only, no trademarks or logos in prompts.
