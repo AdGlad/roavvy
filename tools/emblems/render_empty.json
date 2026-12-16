@@ -1,0 +1,20 @@
+{
+  "_doc": "Emblem SVGs that render empty in the engine (Lab QA, 2026-12-16). build_emblem_set.py traces their PNG instead, or drops them. 'drop': slugs whose PNG is empty too; left out of the set.",
+  "slugs": [
+    "at_sch_nbrunn_palace",
+    "mr_chinguetti_minaret",
+    "sc_clock_tower",
+    "sm_guaita_tower",
+    "tl_crocodile",
+    "tw_taipei_101",
+    "us_american_alligator"
+  ],
+  "drop": [
+    "at_sch_nbrunn_palace",
+    "mr_chinguetti_minaret",
+    "sc_clock_tower",
+    "sm_guaita_tower",
+    "tw_taipei_101",
+    "us_american_alligator"
+  ]
+}

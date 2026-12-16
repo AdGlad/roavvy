@@ -133,6 +133,7 @@ flutter:
     - assets/continent_paths/
     - assets/symbols/
     - assets/silhouettes/
+    - assets/emblems/
     - assets/lottie/
     - assets/mascot/
     - assets/design_engine/roavvy_design_dna.json

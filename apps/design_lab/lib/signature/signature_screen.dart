@@ -28,6 +28,8 @@ class SignatureScreen extends StatefulWidget {
     this.countryNames = const {},
     this.initialPack,
     this.sweepLongSide = SignatureSweep.defaultLongSide,
+    this.symbolsFor,
+    this.hasOutline,
   });
 
   final RenderService service;
@@ -36,6 +38,14 @@ class SignatureScreen extends StatefulWidget {
   final Map<String, String> countryNames;
   final String? initialPack;
   final int sweepLongSide;
+
+  /// Line-art symbol slugs for a country (M314): the choices for a pack
+  /// whose clip takes the `{{symbol}}` token (Flag Emblem).
+  final List<String> Function(String country)? symbolsFor;
+
+  /// Whether a country has an outline (M314): country-outline designs
+  /// (Flag Map) are only offered where it does.
+  final bool Function(String country)? hasOutline;
 
   @override
   State<SignatureScreen> createState() => SignatureScreenState();
@@ -66,6 +76,7 @@ class SignatureScreenState extends State<SignatureScreen> {
 
   _Filter _filter = _Filter.all;
   String _query = '';
+  Timer? _queryDebounce;
   int _garment = 2; // Dark Heather: shows both light and dark ink
 
   String? _selected;
@@ -89,13 +100,47 @@ class SignatureScreenState extends State<SignatureScreen> {
       // List packs that are not group packs sheet their samples only.
       return SignatureSweep.keysFor(p, widget.codes);
     }
-    if (!p.isPair && !p.isList) return widget.codes;
+    if (!p.isPair && !p.isList) {
+      return SignatureSweep.singleCodes(
+        p,
+        widget.codes,
+        hasOutline: widget.hasOutline,
+        symbolsFor: widget.symbolsFor,
+      );
+    }
     final base = SignatureSweep.keysFor(p, widget.codes);
     return [
       ...base,
       for (final k in _extraPairs)
         if (!base.contains(k)) k,
     ];
+  }
+
+  /// Whether [p]'s clip takes the `{{symbol}}` token (M314).
+  static bool _usesSymbol(SignatureRecipe p) => p.tokens.containsKey('symbol');
+
+  /// The symbol [cc] uses in [p]: its override's `clip.code`, else none.
+  static String? _symbolOf(SignatureRecipe p, String cc) =>
+      p.overrides[cc]?.params['clip.code'] as String?;
+
+  /// Picks [slug] as [cc]'s symbol in [p] (an override on `clip.code`, plus
+  /// `clip.shapeId` from the slug's kind).
+  SignatureRecipe _withSymbol(SignatureRecipe p, String cc, String slug) {
+    final animal = RegExp(
+      r'_(eagle|kangaroo|kiwi|moose|lion|bear|bulldog|hedgehog|kite|bird)',
+    ).hasMatch(slug);
+    return SignatureEdit.setOverride(
+      p,
+      cc,
+      CountryOverride(
+        params: {
+          ...?p.overrides[cc]?.params,
+          'clip.code': slug,
+          'clip.shapeId': animal ? 'animalSilhouette' : 'landmarkSilhouette',
+        },
+        reason: p.overrides[cc]?.reason ?? 'Symbol chosen in the Lab (M314)',
+      ),
+    );
   }
 
   /// Whether [p] has the A/B picker: a pair pack, or a group pack (a
@@ -111,6 +156,15 @@ class SignatureScreenState extends State<SignatureScreen> {
   /// "Greece" for a country key, "Greece + Costa Rica" for a pair key (or a
   /// list of up to four), "12 countries" for a longer list.
   String _name(String key) {
+    if (key.contains(SignatureSweep.emblemSep)) {
+      final cc = SignatureSweep.countryOf(key);
+      final slug = key.substring(cc.length + 1);
+      final label = slug
+          .replaceFirst(RegExp(r'^[a-z]{2}_'), '')
+          .replaceFirst(RegExp(r'_line$'), '')
+          .replaceAll('_', ' ');
+      return '${widget.countryNames[cc] ?? cc.toUpperCase()} · $label';
+    }
     if (key.contains(',')) {
       final codes = SignatureList.parse(key).codes;
       if (codes.length > 4) return '${codes.length} countries';
@@ -214,6 +268,10 @@ class SignatureScreenState extends State<SignatureScreen> {
 
   ui.Image? _inspectorImage;
   final Map<int, SweepCell> _variations = {};
+
+  /// Flag Emblem (M314): the selected country painted into each of its
+  /// symbols, so the options can be compared side by side.
+  final Map<String, ui.Image> _symbolImages = {};
   int _inspectorGen = 0;
 
   @visibleForTesting
@@ -376,11 +434,14 @@ class SignatureScreenState extends State<SignatureScreen> {
     if (p == null) return;
     final gen = ++_sweepGen;
     final todo = <String>[];
-    for (final cc in _keys) {
+    // Only what the search box shows (owner, 2026-12-16: typing "seychelles"
+    // must not wait for all 980 Flag Emblem tiles to render).
+    for (final cc in _keys.where(_matchesQuery)) {
       final old = _cells[cc];
       final DesignRecipe hero;
       try {
-        hero = SignatureResolver.heroFor(p, cc);
+        final (rp, rc) = SignatureSweep.resolveKey(p, cc);
+        hero = SignatureResolver.heroFor(rp, rc);
       } catch (_) {
         todo.add(cc);
         continue;
@@ -408,7 +469,8 @@ class SignatureScreenState extends State<SignatureScreen> {
       _variations.clear();
     });
     try {
-      final hero = SignatureResolver.heroFor(p, cc);
+      final (rp, rc) = SignatureSweep.resolveKey(p, cc);
+      final hero = SignatureResolver.heroFor(rp, rc);
       final img = await widget.service.imageFor(
         hero,
         _inspectorLongSide,
@@ -421,6 +483,28 @@ class SignatureScreenState extends State<SignatureScreen> {
       setState(() => _inspectorImage = img);
     } catch (e) {
       if (mounted) _toast('Render failed: $e');
+    }
+    if (_usesSymbol(p)) {
+      setState(_symbolImages.clear);
+      final country = SignatureSweep.countryOf(cc);
+      for (final slug in widget.symbolsFor?.call(country) ?? const <String>[]) {
+        try {
+          final r = SignatureResolver.heroFor(
+            _withSymbol(p, country, slug),
+            country,
+          );
+          final img = await widget.service.imageFor(
+            r,
+            140,
+            transparent: true,
+            background: QaThresholds.orderableGarments[_garment].$1,
+          );
+          if (!mounted || gen != _inspectorGen) return;
+          setState(() => _symbolImages[slug] = img);
+        } catch (_) {
+          // A symbol that can't render simply has no tile image.
+        }
+      }
     }
     if (p.envelope.isEmpty) return;
     for (var i = 1; i <= _variationCount; i++) {
@@ -837,7 +921,10 @@ class SignatureScreenState extends State<SignatureScreen> {
             : (widget.codes.contains('us') ? 'us' : widget.codes.firstOrNull));
     DesignRecipe? hero;
     try {
-      if (cc != null) hero = SignatureResolver.heroFor(p, cc);
+      if (cc != null) {
+        final (rp, rc) = SignatureSweep.resolveKey(p, cc);
+        hero = SignatureResolver.heroFor(rp, rc);
+      }
     } catch (_) {}
     return LabShirtPanel(
       service: widget.service,
@@ -888,18 +975,21 @@ class SignatureScreenState extends State<SignatureScreen> {
     );
   }
 
+  /// Whether sheet [key] matches the search box (empty = everything).
+  bool _matchesQuery(String key) {
+    final q = _query.trim().toLowerCase();
+    return q.isEmpty || key.contains(q) || _name(key).toLowerCase().contains(q);
+  }
+
   // Centre: all countries.
   Widget _sheetPanel(SignatureRecipe p) {
     final counts = {for (final s in QaStatus.values) s: 0};
     for (final c in _cells.values) {
       counts[c.report.status] = counts[c.report.status]! + 1;
     }
-    final q = _query.toLowerCase();
     final shown = [
       for (final cc in _keys)
-        if ((q.isEmpty ||
-                cc.contains(q) ||
-                _name(cc).toLowerCase().contains(q)) &&
+        if (_matchesQuery(cc) &&
             switch (_filter) {
               _Filter.all => true,
               _Filter.warnings => _cells[cc]?.report.status == QaStatus.warn,
@@ -949,7 +1039,15 @@ class SignatureScreenState extends State<SignatureScreen> {
                     isDense: true,
                     prefixIcon: Icon(Icons.search, size: 16),
                   ),
-                  onChanged: (v) => setState(() => _query = v),
+                  onChanged: (v) {
+                    setState(() => _query = v);
+                    // Re-render for the new filter (cancels the old sweep).
+                    _queryDebounce?.cancel();
+                    _queryDebounce = Timer(
+                      const Duration(milliseconds: 350),
+                      _resweep,
+                    );
+                  },
                 ),
               ),
               DropdownButton<int>(
@@ -1257,7 +1355,8 @@ class SignatureScreenState extends State<SignatureScreen> {
   }
 
   // Right: selected country.
-  Widget _inspector(SignatureRecipe p, String cc) {
+  Widget _inspector(SignatureRecipe p, String key) {
+    final cc = SignatureSweep.countryOf(key);
     final cell = _cells[cc];
     final override = p.overrides[cc];
     final hero = p.heroes[cc];
@@ -1297,6 +1396,24 @@ class SignatureScreenState extends State<SignatureScreen> {
             ),
           ],
         ),
+        if (_usesSymbol(p)) ...[
+          Text(
+            'Emblems (${widget.symbolsFor?.call(cc).length ?? 0}): '
+            'every emblem this country has; click one to use it',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final slug
+                  in widget.symbolsFor?.call(cc) ?? const <String>[])
+                _symbolTile(p, cc, slug),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
         // The hero on every orderable garment.
         SizedBox(
           height: 300,
@@ -1409,6 +1526,54 @@ class SignatureScreenState extends State<SignatureScreen> {
           onError: _toast,
         ),
       ],
+    );
+  }
+
+  Widget _symbolTile(SignatureRecipe p, String cc, String slug) {
+    final img = _symbolImages[slug];
+    final selected = _symbolOf(p, cc) == slug;
+    final label = slug
+        .replaceFirst(RegExp(r'^[a-z]{2}_'), '')
+        .replaceFirst(RegExp(r'_line$'), ' (line art)')
+        .replaceAll('_', ' ');
+    return InkWell(
+      key: ValueKey('symbol-$slug'),
+      onTap: () => _apply((s) => _withSymbol(s, cc, slug)),
+      child: Container(
+        width: 112,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: selected ? Colors.blue : Colors.black12,
+            width: selected ? 3 : 1,
+          ),
+        ),
+        child: Column(
+          children: [
+            Container(
+              height: 112,
+              color: QaThresholds.orderableGarments[_garment].$1,
+              child: img == null
+                  ? const Center(
+                      child: SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : RawImage(image: img, fit: BoxFit.contain),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(3),
+              child: Text(
+                label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 10),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

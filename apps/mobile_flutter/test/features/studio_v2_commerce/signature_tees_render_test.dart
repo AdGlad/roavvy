@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:design_studio/design_studio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/remote_signature_packs.dart';
 import 'package:mobile_flutter/features/studio_v2/host/bundle_asset_resolver.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/production_print_specs.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tees.dart';
@@ -13,6 +14,17 @@ import 'package:flutter/services.dart' show rootBundle;
 /// bundle (flags, passport stamps, silhouettes) through the production
 /// resolver — the Lab renders from disk, so a design that looks right there
 /// could still be missing an asset here.
+/// The bundled catalog as this build shows it: packs needing a newer engine
+/// (M312: the clip detail layer, until M315) are left out, as in
+/// `signaturePacksProvider`.
+Future<SignatureCatalog> _drawable() async {
+  final all = await SignatureCatalog.load(rootBundle.loadString);
+  return SignatureCatalog([
+    for (final p in all.packs)
+      if (packEngineLevel(p) <= SignaturePackStore.engineLevel) p,
+  ]);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -25,7 +37,7 @@ void main() {
       late SignatureCatalog catalog;
       final problems = <String>[];
       await tester.runAsync(() async {
-        catalog = await SignatureCatalog.load(rootBundle.loadString);
+        catalog = await _drawable();
         final service = RenderService(createBundleAssetResolver());
         for (final cc in countries) {
           final trip = TripRecord(
@@ -74,7 +86,7 @@ void main() {
     (tester) async {
       final problems = <String>[];
       await tester.runAsync(() async {
-        final catalog = await SignatureCatalog.load(rootBundle.loadString);
+        final catalog = await _drawable();
         final service = RenderService(createBundleAssetResolver());
         final trip = TripRecord(
           id: 'jp1',
@@ -124,7 +136,7 @@ void main() {
     (tester) async {
       final seen = <String, double>{};
       await tester.runAsync(() async {
-        final catalog = await SignatureCatalog.load(rootBundle.loadString);
+        final catalog = await _drawable();
         final service = RenderService(createBundleAssetResolver());
         final trip = TripRecord(
           id: 'jp1',

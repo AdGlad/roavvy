@@ -1,0 +1,72 @@
+{
+  "approvedAt": "2026-12-16T04:37:31.538390Z",
+  "base": {
+    "assetsVersion": "0.0.1",
+    "clip": {
+      "code": "{{country}}",
+      "detailInk": "black",
+      "detailWeight": 1.0,
+      "flagFit": "cover",
+      "scale": 0.94,
+      "shapeId": "countryOutline"
+    },
+    "composition": {
+      "family": "singleHero",
+      "orientation": "square",
+      "outlineColour": "auto",
+      "outlineWidth": 0.0,
+      "rotation": 0,
+      "sizeClass": "large"
+    },
+    "content": {
+      "flags": [
+        {
+          "code": "{{country}}",
+          "weight": 1.0
+        }
+      ]
+    },
+    "effects": {
+      "distress": 0.08,
+      "grain": 0.06,
+      "sunFaded": 0.6
+    },
+    "engineVersion": "0.0.1",
+    "grammarVersion": "0.0.1",
+    "schemaVersion": 1,
+    "seed": 1
+  },
+  "envelope": {
+    "clip.detailInk": {
+      "values": [
+        "black",
+        "navy"
+      ]
+    },
+    "clip.detailWeight": {
+      "max": 1.4,
+      "min": 0.8
+    },
+    "effects.sunFaded": {
+      "max": 0.75,
+      "min": 0.45
+    }
+  },
+  "format": "roavvy.signature_pack",
+  "formatVersion": 1,
+  "heroes": {},
+  "id": "flag_map",
+  "locks": {
+    "br": "5d8b541c7f283121",
+    "fr": "56eb738b1dba9209",
+    "jp": "05f09871a8b11f51",
+    "sc": "18afad1f90d6212d",
+    "us": "1fd7faf3773b4955",
+    "za": "0655b18b3a8c77cb"
+  },
+  "notes": "The country's outline filled with its flag, with a bold outer contour line (M313-M314, ADR-194). Natural Earth 10m, whole territory (e.g. all of Cyprus); decorative only. Interior state/province lines were removed at the owner's request (2026-12-16); the data is kept in country_detail/. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16). Flag fills the shape undistorted (flagFit cover, cropped around the flag's focus).",
+  "overrides": {},
+  "status": "approved",
+  "title": "Flag Map",
+  "version": 1
+}

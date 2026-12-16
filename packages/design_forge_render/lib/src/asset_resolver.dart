@@ -74,3 +74,20 @@ enum PassportInk {
     return PassportInk.flag;
   }
 }
+
+/// Optional extra for resolvers that can draw a clip shape's **detail
+/// layer** (M312, ADR-194): the interior lines of a line-art symbol, or a
+/// country's state / province borders and rivers. Kept separate from
+/// [AssetResolver] so existing resolvers need no change; the clip stage
+/// checks `assets is ClipDetailResolver`.
+abstract class ClipDetailResolver {
+  /// The detail lines for [shape] / [code] as a [width]×[height] coverage
+  /// image (opaque = line), framed exactly like [AssetResolver.resolveClipMask]
+  /// for the same arguments. Null when there is no detail art.
+  Future<ui.Image?> resolveClipDetail(
+    ClipShape shape,
+    String? code, {
+    required int width,
+    required int height,
+  });
+}

@@ -133,14 +133,32 @@ final signaturePackSyncProvider = NotifierProvider<SignaturePackSync, bool>(
 /// The bundled packs in feed order (`index.json`). Empty while loading or
 /// when unavailable.
 final signaturePacksProvider = Provider<List<SignatureRecipe>>((ref) {
-  final packs = ref.watch(signatureCatalogProvider).valueOrNull?.packs;
-  if (packs == null) return const [];
+  final all = ref.watch(signatureCatalogProvider).valueOrNull?.packs;
+  if (all == null) return const [];
+  // Bundled packs skip the remote `needs` check, so a pack using an engine
+  // feature this build can't draw yet is dropped here too (M312: the clip
+  // detail layer is level 5).
+  final packs = [
+    for (final p in all)
+      if (packEngineLevel(p) <= SignaturePackStore.engineLevel) p,
+  ];
   if (ref.watch(showDraftDesignsProvider)) return packs;
   return [
     for (final p in packs)
       if (p.isApproved) p,
   ];
 });
+
+/// The engine level [pack] needs, by the features its base uses (mirrors
+/// `FEATURE_LEVEL` in `scripts/publish-signature-packs.sh`).
+int packEngineLevel(SignatureRecipe pack) {
+  final json = jsonEncode(pack.base);
+  if (json.contains('"detailInk"')) return 5;
+  if (json.contains('{{passportTrips}}')) return 4;
+  if (json.contains('"cellStyle"')) return 3;
+  if (json.contains('"flagGrid"')) return 2;
+  return 1;
+}
 
 /// Whether draft designs are offered: always outside release builds, and in
 /// a release build to accounts the feature flag lets preview them (M247).
@@ -219,6 +237,11 @@ List<SignatureTee> teesFor(
       continue;
     }
     if (!pack.isSingle) continue;
+    // A symbol design (Flag Emblem, M314) only for a country with its own
+    // emblem; the token's default would put another country's symbol here.
+    if (pack.tokens.containsKey('symbol') && !pack.overrides.containsKey(cc)) {
+      continue;
+    }
     final needsTrip = pack.tokens.keys.any(kTripTokens.contains);
     if (needsTrip && trip == null) continue;
     try {

@@ -61,7 +61,7 @@ if not isinstance(ids, list) or not ids:
     sys.exit("index.json needs a non-empty \"packs\" list")
 # Engine level that introduced each recipe section (keep in sync with
 # SignaturePackStore.engineLevel in the app).
-FEATURE_LEVEL = {"flagGrid": 2, "cellStyle": 3}
+FEATURE_LEVEL = {"flagGrid": 2, "cellStyle": 3, "detailInk": 5}  # M312: clip detail layer
 # Template tokens that need a newer app (M251: group passport stamps).
 TOKEN_LEVEL = {"{{passportTrips}}": 4}
 def level(node):

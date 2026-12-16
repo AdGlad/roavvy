@@ -5,6 +5,8 @@ import 'package:design_forge/design_forge.dart';
 import 'package:design_forge_render/design_forge_render.dart';
 import 'package:design_studio/design_studio.dart';
 
+import 'signature_edit.dart';
+
 /// One rendered + checked design: a country's hero (index 0) or a variation.
 class SweepCell {
   SweepCell({
@@ -178,6 +180,74 @@ class SignatureSweep {
   /// pack (`;` between lists), `PAIRS=us+co,fr+it` for a pair pack (or, as
   /// two-country lists, a group pack), `COUNTRIES=us,jp` for a single pack;
   /// else [keysFor]. Throws [ArgumentError] for a list the pack cannot take.
+  /// The countries a single pack is offered for (M314): a country-outline
+  /// design only where the country has an outline, a symbol design (Flag
+  /// Emblem) only where the country has a symbol; everything else, [codes].
+  /// Separator in a per-emblem sheet key, `"sc~sc_coco_de_mer"` (M314): one
+  /// tile per emblem a country has, for a symbol design (Flag Emblem).
+  static const String emblemSep = '~';
+
+  /// The country of a sheet key (`"sc~sc_coco_de_mer"` → `"sc"`).
+  static String countryOf(String key) {
+    final i = key.indexOf(emblemSep);
+    return i < 0 ? key : key.substring(0, i);
+  }
+
+  /// [pack] as it draws sheet [key]: a per-emblem key pins that emblem as
+  /// the country's symbol (a `clip.code` override); any other key, as is.
+  static (SignatureRecipe, String) resolveKey(
+    SignatureRecipe pack,
+    String key,
+  ) {
+    final i = key.indexOf(emblemSep);
+    if (i < 0) return (pack, key);
+    final cc = key.substring(0, i), slug = key.substring(i + 1);
+    final o = pack.overrides[cc];
+    return (
+      SignatureEdit.setOverride(
+        pack,
+        cc,
+        CountryOverride(
+          params: {...?o?.params, 'clip.code': slug},
+          reason: o?.reason ?? 'Emblem option (M314)',
+        ),
+      ),
+      cc,
+    );
+  }
+
+  static List<String> singleCodes(
+    SignatureRecipe pack,
+    List<String> codes, {
+    bool Function(String code)? hasOutline,
+    List<String> Function(String code)? symbolsFor,
+  }) {
+    final clip = pack.base['clip'];
+    final outline = clip is Map && clip['shapeId'] == 'countryOutline';
+    final symbol = pack.tokens.containsKey('symbol');
+    final out = <String>[];
+    for (final c in codes) {
+      if (outline && !(hasOutline?.call(c) ?? true)) continue;
+      if (!symbol) {
+        out.add(c);
+        continue;
+      }
+      // A symbol design: one tile per emblem the country has (owner,
+      // 2026-12-16), its default emblem first.
+      final emblems = symbolsFor?.call(c) ?? const <String>[];
+      final current = pack.overrides[c]?.params['clip.code'] as String?;
+      if (emblems.isEmpty) {
+        if (current != null) out.add(c);
+        continue;
+      }
+      out.add(c); // the default (the country's override)
+      for (final e in emblems) {
+        if (e != current) out.add('$c$emblemSep$e');
+      }
+    }
+    return out;
+  }
+
   static List<String> cliKeys(
     SignatureRecipe pack,
     Map<String, String> env,
@@ -301,7 +371,8 @@ class SignatureSweep {
   }) async {
     final DesignRecipe recipe;
     try {
-      recipe = SignatureResolver.variationFor(pack, country, index);
+      final (p, cc) = resolveKey(pack, country);
+      recipe = SignatureResolver.variationFor(p, cc, index);
     } catch (e) {
       return SweepCell(
         country: country,
