@@ -24,11 +24,19 @@ service firebase.storage {
       allow write: if false;
     }
 
-    // All other paths require authentication. signature/ is excluded so a
-    // signed-in user can never overwrite the published designs.
+    // National emblems for the Flag Emblem tees (M315): downloaded on demand
+    // and cached by the app. Anyone may read; only the publish script
+    // (scripts/publish-emblems.sh) may write.
+    match /emblems/{allEmblems=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // All other paths require authentication. signature/ and emblems/ are
+    // excluded so a signed-in user can never overwrite published designs.
     match /{allPaths=**} {
       allow read, write: if request.auth != null
-        && !string(allPaths).matches('/?signature/.*');
+        && !string(allPaths).matches('/?(signature|emblems)/.*');
     }
   }
 }
