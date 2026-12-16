@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:design_forge/design_forge.dart';
 import 'package:design_lab/flag_source.dart';
 import 'package:design_lab/render_service.dart';
+import 'package:design_lab/signature/signature_edit.dart';
 import 'package:design_lab/signature/signature_io.dart';
 import 'package:design_lab/signature/signature_sweep.dart';
 import 'package:flutter/services.dart';
@@ -110,6 +111,43 @@ void main() {
           'blockers: ${(report['blockers'] as List).length}\n'
           'sheet:  ${png.path}\nreport: ${json.path}',
         );
+
+        // APPROVE=1 (owner sign-off given outside the Lab): the Lab's Approve
+        // button headless. Needs VARIATIONS >= approvalVariations and no hard
+        // failure; locks the default lock countries the pack renders.
+        if (env['APPROVE'] == '1') {
+          final blockers = report['blockers'] as List;
+          if (variations < SignatureSweep.approvalVariations) {
+            throw StateError(
+              'APPROVE needs VARIATIONS=${SignatureSweep.approvalVariations}',
+            );
+          }
+          if (blockers.isNotEmpty) {
+            throw StateError('Not approved: ${blockers.length} hard failures');
+          }
+          final locks = [
+            for (final c in SignatureSweep.defaultLocksFor(pack))
+              if (countries.contains(c)) c,
+          ];
+          final approved = SignatureEdit.approve(
+            pack,
+            lockCountries: locks.isEmpty ? [countries.first] : locks,
+            approvedAt: DateTime.now(),
+          );
+          io.save(approved);
+          final vLabel = 'v${approved.version}';
+          io.writeReview(
+            approved.id,
+            vLabel,
+            sheetPng: sheet,
+            report: SignatureSweep.report(approved, cells, label: vLabel),
+          );
+          // ignore: avoid_print
+          print(
+            'APPROVED ${approved.id} v${approved.version} '
+            'at ${approved.approvedAt}; locks: ${approved.locks.keys.join(', ')}',
+          );
+        }
       });
     },
     skip: packId == null,

@@ -18,14 +18,18 @@ import 'package:flutter_test/flutter_test.dart';
 /// comes from the platform rasteriser.
 final _flagDir =
     Directory('../../apps/mobile_flutter/assets/flags/svg').absolute.path;
+
+final String _assetDir =
+    Directory('../../apps/mobile_flutter/assets').absolute.path;
 final _packDir = Directory('../design_studio/assets/signature').absolute;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final packs = [
-    for (final f in _packDir.listSync().whereType<File>().toList()
-      ..sort((a, b) => a.path.compareTo(b.path)))
+    for (final f
+        in _packDir.listSync().whereType<File>().toList()
+          ..sort((a, b) => a.path.compareTo(b.path)))
       if (f.path.endsWith('.pack.json'))
         SignaturePackCodec.decode(f.readAsStringSync()),
   ];
@@ -45,7 +49,14 @@ void main() {
         await tester.runAsync(() async {
           final renderer = CanvasRenderer(
               assets: SvgFlagResolver(
-                  (c) => File('$_flagDir/$c.svg').readAsString()));
+                  (c) => File('$_flagDir/$c.svg').readAsString(),
+                  // Shape-clipped designs (Flag Map, M314) need the
+                  // outlines, or the golden would lock a plain flag.
+                  countryOutlineLookup: (c) =>
+                      File('$_assetDir/country_paths/$c.json').readAsString(),
+                  countryDetailLookup: (c) =>
+                      File('$_assetDir/country_detail/$c.json')
+                          .readAsString()));
           image = (await renderer.render(
             recipe,
             const RenderTarget(

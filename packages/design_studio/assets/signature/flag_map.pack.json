@@ -1,4 +1,5 @@
 {
+  "approvedAt": "2026-12-16T04:37:31.538390Z",
   "base": {
     "assetsVersion": "0.0.1",
     "clip": {
@@ -55,10 +56,17 @@
   "formatVersion": 1,
   "heroes": {},
   "id": "flag_map",
-  "locks": {},
+  "locks": {
+    "br": "5d8b541c7f283121",
+    "fr": "56eb738b1dba9209",
+    "jp": "05f09871a8b11f51",
+    "sc": "18afad1f90d6212d",
+    "us": "1fd7faf3773b4955",
+    "za": "0655b18b3a8c77cb"
+  },
   "notes": "The country's outline filled with its flag, with a bold outer contour line (M313-M314, ADR-194). Natural Earth 10m, whole territory (e.g. all of Cyprus); decorative only. Interior state/province lines were removed at the owner's request (2026-12-16); the data is kept in country_detail/. Sun-washed beach-tee look (effects.sunFaded 0.6, light grain and distress), replacing an acid wash (owner, 2026-12-16). Flag fills the shape undistorted (flagFit cover, cropped around the flag's focus).",
   "overrides": {},
-  "status": "draft",
+  "status": "approved",
   "title": "Flag Map",
   "version": 1
 }
