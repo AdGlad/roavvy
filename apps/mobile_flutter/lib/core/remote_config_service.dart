@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
+import '../features/journey/journey_flags.dart';
+import 'env/app_env.dart';
+
 /// Wraps Firebase Remote Config initialisation and periodic refresh.
 ///
 /// Defaults are fail-open: if the config cannot be fetched (offline, cold
@@ -29,7 +32,7 @@ class RemoteConfigService {
             kDebugMode ? Duration.zero : const Duration(hours: 1),
       ),
     );
-    await rc.setDefaults(const {
+    await rc.setDefaults({
       // ADR-180 kill switch: can only turn commerce off; the build decides
       // whether it exists at all (ROAVVY_COMMERCE).
       'commerce_enabled': true,
@@ -54,6 +57,9 @@ class RemoteConfigService {
       // the call that mints a Shopify checkout somebody could pay. Nothing
       // here can be ordered by accident while the placement is unproven.
       'studio_v2_fulfilment_enabled': false,
+      // M325 / ADR-197: Journey v2 phase 1. Off in prod, on in dev until the
+      // console value says otherwise.
+      kJourneyV2Phase1Key: journeyV2Phase1Default(AppEnv.current),
     });
 
     // Background fetch — never blocks startup. Notify listeners when fresh

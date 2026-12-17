@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/analytics/app_analytics.dart';
 import '../../core/env/app_env.dart';
 import '../../core/providers.dart';
 import '../account/account_deletion_service.dart';
@@ -298,6 +299,25 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                     _SectionHeader('Orders'),
                     _ordersTile(),
                     CommerceEntry.teeSuggestionsSwitch(),
+                  ],
+                  // M325 / ADR-197: analytics consent. Dev builds only until
+                  // the App Store privacy label is updated (M331).
+                  if (!AppEnv.current.isProd) ...[
+                    _SectionHeader('Analytics'),
+                    SwitchListTile(
+                      key: const Key('analytics-consent'),
+                      title: const Text('Share anonymous usage'),
+                      subtitle: const Text(
+                        'Which screens you use. Never your places or photos.',
+                      ),
+                      value:
+                          ref.watch(analyticsConsentProvider).valueOrNull ??
+                          false,
+                      onChanged:
+                          (v) => ref
+                              .read(analyticsConsentProvider.notifier)
+                              .set(v),
+                    ),
                   ],
                   _SectionHeader('Account'),
                   _accountIdTile(),

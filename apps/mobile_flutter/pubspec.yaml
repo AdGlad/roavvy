@@ -84,6 +84,7 @@ dependencies:
   firebase_crashlytics: ^4.1.0
   firebase_app_check: ^0.3.2
   app_links: ^6.0.0
+  firebase_analytics: ^11.6.0
 
 dev_dependencies:
   flutter_test:

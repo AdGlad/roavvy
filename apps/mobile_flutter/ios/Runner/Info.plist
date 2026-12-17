@@ -100,5 +100,13 @@
 
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- M325 / ADR-197: Firebase Analytics stays off until the user consents
+	     (AppAnalytics.setConsent). No ad signals, no IDFV. -->
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED</key>
+	<false/>
 </dict>
 </plist>
