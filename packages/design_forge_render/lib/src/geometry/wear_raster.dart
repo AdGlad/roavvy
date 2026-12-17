@@ -16,13 +16,16 @@ import 'dart:typed_data';
 class WearRaster {
   const WearRaster._();
 
-  static Uint8List acidWash(Uint8List rgba, int w, int h, double amount, int seed) {
+  static Uint8List acidWash(
+      Uint8List rgba, int w, int h, double amount, int seed) {
     final out = Uint8List.fromList(rgba);
     final a = amount.clamp(0.0, 1.0);
     if (a <= 0) return out;
     final s = math.min(w, h).toDouble();
     final step = math.max(1, (s / 360).floor());
-    final n1 = _Noise(seed ^ 0xAC1D), n2 = _Noise(seed ^ 0x5EED), n3 = _Noise(seed ^ 0x0B1E);
+    final n1 = _Noise(seed ^ 0xAC1D),
+        n2 = _Noise(seed ^ 0x5EED),
+        n3 = _Noise(seed ^ 0x0B1E);
     // Domain-warped ridged noise → thin marble veins; plus broad blotches.
     final veins = _Field(w, h, step, (x, y) {
       final u = x / s * 2.6, v = y / s * 2.6;
@@ -43,13 +46,17 @@ class WearRaster {
         final i = (y * w + x) * 4;
         final al = rgba[i + 3] / 255.0;
         if (al <= 0) continue;
-        var r = rgba[i] / 255.0 / al, g = rgba[i + 1] / 255.0 / al, b = rgba[i + 2] / 255.0 / al;
+        var r = rgba[i] / 255.0 / al,
+            g = rgba[i + 1] / 255.0 / al,
+            b = rgba[i + 2] / 255.0 / al;
         final v = veins.at(x, y), bl = blotch.at(x, y);
         final bleach = (a * (0.9 * v + 0.45 * bl)).clamp(0.0, 0.95);
         // Bleached tone: pale, mostly grey, keeping a hint of the hue.
         final l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
         final pale = 0.78 + 0.2 * l;
-        final br = pale + (r - l) * 0.25, bg = pale + (g - l) * 0.25, bb = pale + (b - l) * 0.25;
+        final br = pale + (r - l) * 0.25,
+            bg = pale + (g - l) * 0.25,
+            bb = pale + (b - l) * 0.25;
         // A faint darker rim where the bleach front stopped (marble contrast).
         final rim = 1 - a * 0.14 * 4 * v * (1 - v);
         r = (r + (br - r) * bleach) * rim;
@@ -63,7 +70,8 @@ class WearRaster {
     return out;
   }
 
-  static Uint8List cracks(Uint8List rgba, int w, int h, double amount, int seed) {
+  static Uint8List cracks(
+      Uint8List rgba, int w, int h, double amount, int seed) {
     final out = Uint8List.fromList(rgba);
     final a = amount.clamp(0.0, 1.0);
     if (a <= 0) return out;
@@ -127,7 +135,10 @@ class WearRaster {
     final n = w * h;
     final s = math.min(w, h).toDouble();
     // Premultiplied float planes.
-    final pr = Float32List(n), pg = Float32List(n), pb = Float32List(n), pa = Float32List(n);
+    final pr = Float32List(n),
+        pg = Float32List(n),
+        pb = Float32List(n),
+        pa = Float32List(n);
     for (var i = 0; i < n; i++) {
       pr[i] = rgba[i * 4] / 255.0;
       pg[i] = rgba[i * 4 + 1] / 255.0;
@@ -136,7 +147,9 @@ class WearRaster {
     }
     // Blurred straight colour: the bleed colour and the border field.
     final rb = math.max(1, (s * 0.012).round());
-    final br = _blur(pr, w, h, rb), bg = _blur(pg, w, h, rb), bb = _blur(pb, w, h, rb);
+    final br = _blur(pr, w, h, rb),
+        bg = _blur(pg, w, h, rb),
+        bb = _blur(pb, w, h, rb);
     final ba = _blur(pa, w, h, rb);
     for (var i = 0; i < n; i++) {
       final al = ba[i];
@@ -150,7 +163,9 @@ class WearRaster {
     }
     // A much wider bleed: the dye that wicks into white areas as streaks.
     final rw = math.max(2, (s * 0.035).round());
-    final wr = _blur(pr, w, h, rw), wg = _blur(pg, w, h, rw), wb = _blur(pb, w, h, rw);
+    final wr = _blur(pr, w, h, rw),
+        wg = _blur(pg, w, h, rw),
+        wb = _blur(pb, w, h, rw);
     final wa = _blur(pa, w, h, rw);
     for (var i = 0; i < n; i++) {
       final al = wa[i];
@@ -183,30 +198,41 @@ class WearRaster {
       }
     }
     final rt = math.max(1, (s * 0.015).round());
-    final txx = _blur(jxx, w, h, rt), txy = _blur(jxy, w, h, rt), tyy = _blur(jyy, w, h, rt);
+    final txx = _blur(jxx, w, h, rt),
+        txy = _blur(jxy, w, h, rt),
+        tyy = _blur(jyy, w, h, rt);
     final eNorm = (2.0 * rb) * (2.0 * rb);
 
     // Distance to the outside (transparent pixels and the canvas border).
     final dist = _chamfer(pa, w, h);
 
     final step = math.max(1, (s / 420).floor());
-    final cn1 = _Noise(seed ^ 0xD7E1), cn2 = _Noise(seed ^ 0xD7E2), wn = _Noise(seed ^ 0xD7E3);
+    final cn1 = _Noise(seed ^ 0xD7E1),
+        cn2 = _Noise(seed ^ 0xD7E2),
+        wn = _Noise(seed ^ 0xD7E3);
     // Crinkle folds: domain-warped ridged noise (two independent sets).
     double ridge(_Noise nz, double x, double y) {
       final u = x / s * 6.5, v = y / s * 6.5;
-      final ox = wn.fbm(u * 0.5, v * 0.5, 3) * 2.2, oy = wn.fbm(u * 0.5 + 5.2, v * 0.5 - 3.7, 3) * 2.2;
+      final ox = wn.fbm(u * 0.5, v * 0.5, 3) * 2.2,
+          oy = wn.fbm(u * 0.5 + 5.2, v * 0.5 - 3.7, 3) * 2.2;
       return 1 - (2 * nz.fbm(u + ox, v + oy, 4) - 1).abs();
     }
 
     // Crinkle folds: warped Worley cells → angular fold lines (dye pooled
     // dark) with paler facets between them, like scrunched cotton.
     final cell = s / 11;
-    final wobX = _Field(w, h, step, (x, y) => (ridge(cn1, x, y) - 0.5) * cell * 0.9);
-    final wobY = _Field(w, h, step, (x, y) => (ridge(cn2, x + 91, y - 37) - 0.5) * cell * 0.9);
-    final mottle = _Field(w, h, step, (x, y) => cn2.fbm(x / s * 5, y / s * 5, 3));
-    final warpX = _Field(w, h, step, (x, y) => wn.fbm(x / s * 3 + 11, y / s * 3, 3) - 0.5);
-    final warpY = _Field(w, h, step, (x, y) => wn.fbm(x / s * 3, y / s * 3 + 17, 3) - 0.5);
-    final rag = _Field(w, h, step, (x, y) => cn1.fbm(x / s * 16, y / s * 16, 3) - 0.5);
+    final wobX =
+        _Field(w, h, step, (x, y) => (ridge(cn1, x, y) - 0.5) * cell * 0.9);
+    final wobY = _Field(
+        w, h, step, (x, y) => (ridge(cn2, x + 91, y - 37) - 0.5) * cell * 0.9);
+    final mottle =
+        _Field(w, h, step, (x, y) => cn2.fbm(x / s * 5, y / s * 5, 3));
+    final warpX = _Field(
+        w, h, step, (x, y) => wn.fbm(x / s * 3 + 11, y / s * 3, 3) - 0.5);
+    final warpY = _Field(
+        w, h, step, (x, y) => wn.fbm(x / s * 3, y / s * 3 + 17, 3) - 0.5);
+    final rag =
+        _Field(w, h, step, (x, y) => cn1.fbm(x / s * 16, y / s * 16, 3) - 0.5);
     final spikes = _Noise(seed ^ 0xD7E4);
 
     final spikeLen = s * 0.032 * a;
@@ -235,14 +261,16 @@ class WearRaster {
         final edgeW = _smooth(0.015, 0.25, (xx + yy) * eNorm);
         final th = 0.5 * math.atan2(2 * xy, xx - yy);
         final nx = math.cos(th), ny = math.sin(th);
-        var sx = x + warpX.at(x, y) * warpLen * 2, sy = y + warpY.at(x, y) * warpLen * 2;
+        var sx = x + warpX.at(x, y) * warpLen * 2,
+            sy = y + warpY.at(x, y) * warpLen * 2;
         if (edgeW > 0.01) {
           final u = (x * -ny + y * nx) / s * 90;
           final v = (x * nx + y * ny) / s * 5;
           // Fine, uneven feathers: sharp peaks of varying length both ways.
           final f = spikes.fbm(u, v, 4) - 0.5;
           final len = 0.35 + 0.65 * spikes.fbm(u * 0.15 + 40, v, 2);
-          final k = (f.sign * math.pow((f.abs() * 3.0).clamp(0.0, 1.0), 1.6)) * len;
+          final k =
+              (f.sign * math.pow((f.abs() * 3.0).clamp(0.0, 1.0), 1.6)) * len;
           sx += nx * k * spikeLen * edgeW;
           sy += ny * k * spikeLen * edgeW;
         }
@@ -270,7 +298,8 @@ class WearRaster {
         final white = math.min(r, math.min(g, b));
         if (white > 0.6) {
           // Warped wisps (direction-free, so no seams where borders meet).
-          final su = x / s * 9 + warpX.at(x, y) * 4, sv = y / s * 9 + warpY.at(x, y) * 4;
+          final su = x / s * 9 + warpX.at(x, y) * 4,
+              sv = y / s * 9 + warpY.at(x, y) * 4;
           final st = _smooth(0.52, 0.8, spikes.fbm(su + 70, sv, 4));
           final wk = 0.6 * a * st * _smooth(0.6, 0.9, white);
           // The wicked dye: the nearby colour, concentrated (the wide blur
@@ -287,10 +316,12 @@ class WearRaster {
         b = 1 - math.pow(1 - b.clamp(0.0, 1.0), lift).toDouble();
         // Crinkle folds, strongest where there is dye (not on whites).
         final dye = 1 - math.min(r, math.min(g, b));
-        final (f1, f2) = _worley(x + wobX.at(x, y), y + wobY.at(x, y), cell, seed);
+        final (f1, f2) =
+            _worley(x + wobX.at(x, y), y + wobY.at(x, y), cell, seed);
         final edge = (f2 - f1) / cell; // 0 on a fold line
         final dv = 1 - _smooth(0.0, 0.1, edge);
-        final facet = _smooth(0.15, 0.6, edge) * (1 - (f1 / cell).clamp(0.0, 1.0));
+        final facet =
+            _smooth(0.15, 0.6, edge) * (1 - (f1 / cell).clamp(0.0, 1.0));
         final m = (mottle.at(x, y) - 0.5) * 2;
         // Folds deepen the dye in its own hue (c → c^2.4): yellow goes
         // golden, blue goes navy, white stays white.
@@ -307,7 +338,9 @@ class WearRaster {
         g += (1 - g) * lighten;
         b += (1 - b) * lighten;
         // Soft ragged edge.
-        final f = fw <= 0 ? 1.0 : _smooth(0, fw, dist[i] + rag.at(x, y) * fw * 1.6 - fw * 0.2);
+        final f = fw <= 0
+            ? 1.0
+            : _smooth(0, fw, dist[i] + rag.at(x, y) * fw * 1.6 - fw * 0.2);
         final oa = al * f;
         out[i * 4] = (r.clamp(0.0, 1.0) * oa * 255).round();
         out[i * 4 + 1] = (g.clamp(0.0, 1.0) * oa * 255).round();
@@ -323,12 +356,16 @@ class WearRaster {
   /// along the arms, white undyed creases following the spiral folds,
   /// wobbly rubber-band rings, bright dyed-cotton colour and a soft ragged
   /// edge. [amount] sets how far it twists and how strong the dye marks are.
-  static Uint8List spiralDye(Uint8List rgba, int w, int h, double amount, int seed) {
+  static Uint8List spiralDye(
+      Uint8List rgba, int w, int h, double amount, int seed) {
     final a = amount.clamp(0.0, 1.0);
     if (a <= 0) return Uint8List.fromList(rgba);
     final n = w * h;
     final s = math.min(w, h).toDouble();
-    final pr = Float32List(n), pg = Float32List(n), pb = Float32List(n), pa = Float32List(n);
+    final pr = Float32List(n),
+        pg = Float32List(n),
+        pb = Float32List(n),
+        pa = Float32List(n);
     var minX = w, minY = h, maxX = 0, maxY = 0;
     for (var i = 0; i < n; i++) {
       pr[i] = rgba[i * 4] / 255.0;
@@ -348,11 +385,17 @@ class WearRaster {
     final cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     final fw = s * 0.045;
     // A round of cloth over the artwork, kept clear of the print-area edge.
-    final rad = math.min(math.max(maxX - minX, maxY - minY) / 2,
-        math.min(math.min(cx, w - 1 - cx), math.min(cy, h - 1 - cy)) - fw * 1.2);
+    final rad = math.min(
+        math.max(maxX - minX, maxY - minY) / 2,
+        math.min(math.min(cx, w - 1 - cx), math.min(cy, h - 1 - cy)) -
+            fw * 1.2);
     final nz = _Noise(seed ^ 0x5B1A), nz2 = _Noise(seed ^ 0x5B1B);
-    final turns = 0.6 + 1.1 * a; // full turns from centre to rim
-    final folds = 7 + (seed % 4); // spiral fold creases
+    // Owner 2026-12-17 (reference: a classic spiral tee): a loose spiral —
+    // the cloth is wound hard only at the pinch, so the twist falls away
+    // quickly and the flag's own shapes stay readable through the outer
+    // cloth; the folds read as feathered streaks radiating outwards.
+    final turns = 0.25 + 0.25 * a; // full turns at the pinch, easing out
+    final folds = 18 + (seed % 5); // radiating fold creases
     final arms = 3 + (seed % 2); // dye sections between the twisted arms
     final out = Uint8List(n * 4);
 
@@ -380,11 +423,14 @@ class WearRaster {
         // Fold wobble so arms are hand-made, not mathematical.
         final wob = (nz.fbm(x / s * 3, y / s * 3, 3) - 0.5) * 0.9;
         // Twist: inner cloth turns more (it was pinched at the centre).
-        final twist = 2 * math.pi * turns * math.pow(1 - rn.clamp(0.0, 1.0), 0.8) + wob;
+        final twist =
+            2 * math.pi * turns * math.pow(1 - rn.clamp(0.0, 1.0), 3.2) +
+                wob * 0.5;
         // The arms also carry colour in and out along the radius, so even a
         // centred disc (Japan) throws spiral arms through its surround.
         final armPhase = (th + twist) * arms;
-        final pull = 1 + 0.38 * a * math.sin(armPhase + wob * 2) * _smooth(0.05, 0.35, rn);
+        final pull = 1 +
+            0.12 * a * math.sin(armPhase + wob * 2) * _smooth(0.05, 0.35, rn);
         // Feathered bleed: average taps spread along the arm direction.
         double sr = 0, sg = 0, sb = 0, sa = 0;
         const taps = 5;
@@ -394,9 +440,16 @@ class WearRaster {
           final ang = th + twist + jit * spread;
           // Fine spikes across the arms: dye wicking along the fold ridges
           // gives tie-dye its fuzzy, feathered colour edges.
-          final sp = ((nz2.fbm(x / s * 70 + t * 0.4, y / s * 70, 2) - 0.5) * 3.2).clamp(-1.0, 1.0);
-          final spike = sp.sign * math.pow(sp.abs(), 1.6) * 0.07 * a * _smooth(0.05, 0.3, rn);
-          final rr = math.min(r * pull * (1 + jit * 0.08 * a + spike), rad * 0.96);
+          final sp =
+              ((nz2.fbm(x / s * 70 + t * 0.4, y / s * 70, 2) - 0.5) * 3.2)
+                  .clamp(-1.0, 1.0);
+          final spike = sp.sign *
+              math.pow(sp.abs(), 1.6) *
+              0.07 *
+              a *
+              _smooth(0.05, 0.3, rn);
+          final rr =
+              math.min(r * pull * (1 + jit * 0.08 * a + spike), rad * 0.96);
           final sx = cx + math.cos(ang) * rr, sy = cy + math.sin(ang) * rr;
           final aa = bil(pa, sx, sy);
           sr += bil(pr, sx, sy);
@@ -411,22 +464,25 @@ class WearRaster {
         // Spiral coordinate: constant along an arm.
         final phi = th + twist;
         // White creases along the folds: thin, broken, feathered.
-        final fp = (phi / (2 * math.pi) * folds + wob * 2) % 1.0;
+        final fp = (phi / (2 * math.pi) * folds + wob * 1.2) % 1.0;
         final fd = (fp < 0.5 ? fp : 1 - fp) * 2; // 0 on a crease
-        final cw = 0.18 + 0.3 * nz2.fbm(phi * 2, rn * 9, 3);
+        final cw = 0.2 + 0.3 * nz2.fbm(phi * 2, rn * 9, 3);
+        // Broken into feathered dashes along the radius, like dye that
+        // wicked up the ridges between the pleats.
         final crease = (1 - _smooth(0, cw, fd)) *
-            _smooth(0.35, 0.6, nz.fbm(phi * 4 + 9, rn * 14, 3)) *
-            _smooth(0.03, 0.12, rn);
+            _smooth(0.32, 0.55, nz.fbm(phi * 6 + 9, rn * 18, 3)) *
+            _smooth(0.05, 0.18, rn);
         // Section boundaries between dye arms: a pale gap where the bands
         // held the cloth.
         final ap = (phi / (2 * math.pi) * arms + 0.5 * wob) % 1.0;
         final ad = (ap < 0.5 ? ap : 1 - ap) * 2;
-        final gap = (1 - _smooth(0, 0.05, ad)) * 0.6;
+        final gap = (1 - _smooth(0, 0.035, ad)) * 0.35;
         // Rubber-band rings.
         final ringP = (rn * 3.2 + wob * 0.6) % 1.0;
         final rd = (ringP < 0.5 ? ringP : 1 - ringP) * 2;
         final ring = (1 - _smooth(0, 0.07, rd)) *
-            _smooth(0.3, 0.6, nz2.fbm(th * 5, rn * 3 + 4, 2)) * 0.7;
+            _smooth(0.45, 0.7, nz2.fbm(th * 5, rn * 3 + 4, 2)) *
+            0.25;
         // Dyed cotton: bright and saturated, darks lifted.
         final l = 0.3 * cr + 0.59 * cg + 0.11 * cb;
         final sat = 1 + 0.35 * a;
@@ -448,7 +504,8 @@ class WearRaster {
         cr += grain;
         cg += grain;
         cb += grain;
-        final white = (math.max(crease * 0.7, math.max(gap, ring)) * a).clamp(0.0, 0.92);
+        final white =
+            (math.max(crease * 0.85, math.max(gap, ring)) * a).clamp(0.0, 0.92);
         cr += (1 - cr) * white;
         cg += (1 - cg) * white;
         cb += (1 - cb) * white;
@@ -521,7 +578,8 @@ class WearRaster {
         nScr = _Noise(seed ^ 0x5C2A),
         nGate = _Noise(seed ^ 0x6A7E);
     final step = math.max(1, (s / 300).floor());
-    final cluster = _Field(w, h, step, (x, y) => nClus.fbm(x / s * 3.2, y / s * 3.2, 3));
+    final cluster =
+        _Field(w, h, step, (x, y) => nClus.fbm(x / s * 3.2, y / s * 3.2, 3));
     // Fleck frequency: fine (≈1/150 of the block) to coarse (≈1/60).
     final f = 200 - 120 * scale.clamp(0.0, 1.0);
     for (var y = 0; y < h; y++) {
@@ -539,8 +597,10 @@ class WearRaster {
         final d = math.min(dh, dv);
         if (ew > 0 && d < band * 2.2) {
           final along = dv < dh
-              ? 0.6 * nEdge.fbm(u * 30, v * 10, 4) + 0.4 * nEdge2.fbm(u * 7, v * 3, 2)
-              : 0.6 * nEdge.fbm(u * 10, v * 30, 4) + 0.4 * nEdge2.fbm(u * 3, v * 7, 2);
+              ? 0.6 * nEdge.fbm(u * 30, v * 10, 4) +
+                  0.4 * nEdge2.fbm(u * 7, v * 3, 2)
+              : 0.6 * nEdge.fbm(u * 10, v * 30, 4) +
+                  0.4 * nEdge2.fbm(u * 3, v * 7, 2);
           final depth = band * (0.2 + 1.9 * _smooth(0.3, 0.75, along));
           keep *= _smooth(depth - 0.9, depth + 0.9, d);
           if (keep <= 0) {
@@ -553,8 +613,10 @@ class WearRaster {
         if (ds > 0) {
           final near = 1 - _smooth(0, band * 5, d);
           final cl = _smooth(0.38, 0.72, cluster.at(x, y));
-          final local = (ds * (0.25 + 0.95 * cl) + 0.6 * ds * near).clamp(0.0, 1.4);
-          final sp = 0.62 * nSpk.fbm(u * f, v * f, 3) + 0.38 * nSpk2.fbm(u * f * 0.3, v * f * 0.3, 2);
+          final local =
+              (ds * (0.25 + 0.95 * cl) + 0.6 * ds * near).clamp(0.0, 1.4);
+          final sp = 0.62 * nSpk.fbm(u * f, v * f, 3) +
+              0.38 * nSpk2.fbm(u * f * 0.3, v * f * 0.3, 2);
           final thr = 0.74 - 0.2 * local;
           keep *= 1 - _smooth(thr - 0.015, thr + 0.015, sp);
         }
@@ -572,7 +634,9 @@ class WearRaster {
 
         final al = rgba[i + 3];
         if (al == 0) continue;
-        var r = rgba[i].toDouble(), g = rgba[i + 1].toDouble(), b = rgba[i + 2].toDouble();
+        var r = rgba[i].toDouble(),
+            g = rgba[i + 1].toDouble(),
+            b = rgba[i + 2].toDouble();
         if (fd > 0) {
           final l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
           final mix = 0.22 * fd, dark = 1 - 0.1 * fd;
@@ -601,7 +665,8 @@ class WearRaster {
         }
         for (var x = 0; x < w; x++) {
           tmp[y * w + x] = sum / (2 * r + 1);
-          sum += a[y * w + math.min(w - 1, x + r + 1)] - a[y * w + math.max(0, x - r)];
+          sum += a[y * w + math.min(w - 1, x + r + 1)] -
+              a[y * w + math.max(0, x - r)];
         }
       }
       for (var x = 0; x < w; x++) {
@@ -611,7 +676,8 @@ class WearRaster {
         }
         for (var y = 0; y < h; y++) {
           a[y * w + x] = sum / (2 * r + 1);
-          sum += tmp[math.min(h - 1, y + r + 1) * w + x] - tmp[math.max(0, y - r) * w + x];
+          sum += tmp[math.min(h - 1, y + r + 1) * w + x] -
+              tmp[math.max(0, y - r) * w + x];
         }
       }
     }
@@ -626,7 +692,8 @@ class WearRaster {
     for (var i = 0; i < w * h; i++) {
       d[i] = alpha[i] < 0.5 ? 0 : inf;
     }
-    double at(int x, int y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : d[y * w + x];
+    double at(int x, int y) =>
+        (x < 0 || y < 0 || x >= w || y >= h) ? 0 : d[y * w + x];
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         final i = y * w + x;
@@ -684,8 +751,10 @@ class _Noise {
     final x0 = x.floor(), y0 = y.floor();
     final tx = x - x0, ty = y - y0;
     final sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
-    final a = WearRaster._hash01(x0, y0, seed), b = WearRaster._hash01(x0 + 1, y0, seed);
-    final c = WearRaster._hash01(x0, y0 + 1, seed), d = WearRaster._hash01(x0 + 1, y0 + 1, seed);
+    final a = WearRaster._hash01(x0, y0, seed),
+        b = WearRaster._hash01(x0 + 1, y0, seed);
+    final c = WearRaster._hash01(x0, y0 + 1, seed),
+        d = WearRaster._hash01(x0 + 1, y0 + 1, seed);
     return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
   }
 

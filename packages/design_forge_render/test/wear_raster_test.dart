@@ -18,7 +18,9 @@ Uint8List _red() {
 }
 
 void main() {
-  test('acid wash bleaches parts of the colour toward pale grey, deterministically', () {
+  test(
+      'acid wash bleaches parts of the colour toward pale grey, deterministically',
+      () {
     final out = WearRaster.acidWash(_red(), _n, _n, 0.8, 5);
     expect(out, WearRaster.acidWash(_red(), _n, _n, 0.8, 5));
     var bleached = 0, untouched = 0;
@@ -27,7 +29,8 @@ void main() {
       if (out[i + 1] < 40) untouched++;
     }
     expect(bleached, greaterThan(_n * _n * 0.05));
-    expect(untouched, greaterThan(_n * _n * 0.2), reason: 'not everything is bleached');
+    expect(untouched, greaterThan(_n * _n * 0.2),
+        reason: 'not everything is bleached');
     expect(WearRaster.acidWash(_red(), _n, _n, 0, 5), _red());
   });
 
@@ -41,7 +44,9 @@ void main() {
     expect(holes, lessThan(_n * _n * 0.1), reason: 'thin cracks, not erasure');
     expect(WearRaster.cracks(_red(), _n, _n, 0, 5), _red());
   });
-  test('dyed: spikes cross a colour border, whites stay mostly white, edge goes soft', () {
+  test(
+      'dyed: spikes cross a colour border, whites stay mostly white, edge goes soft',
+      () {
     // Left half red, right half white, opaque.
     final px = Uint8List(_n * _n * 4);
     for (var y = 0; y < _n; y++) {
@@ -67,8 +72,11 @@ void main() {
       }
       reach.add(last);
     }
-    expect(reach.reduce((a, b) => a > b ? a : b) - reach.reduce((a, b) => a < b ? a : b),
-        greaterThan(3), reason: 'the border is feathered into spikes');
+    expect(
+        reach.reduce((a, b) => a > b ? a : b) -
+            reach.reduce((a, b) => a < b ? a : b),
+        greaterThan(3),
+        reason: 'the border is feathered into spikes');
     // Deep in the white side most pixels stay near white.
     var nearWhite = 0, total = 0;
     for (var y = 20; y < _n - 20; y++) {
@@ -87,7 +95,9 @@ void main() {
     expect(edgeAlpha / _n, lessThan(60));
     expect(out[((_n ~/ 2) * _n + _n ~/ 2) * 4 + 3], 255);
   });
-  test('spiralDye throws arms of a centred disc out into its surround', () {
+  test(
+      'spiralDye is a loose spiral: a centred disc stays readable (owner 2026-12-17)',
+      () {
     // White square with a red disc in the middle (Japan-like), opaque.
     final px = Uint8List(_n * _n * 4);
     for (var y = 0; y < _n; y++) {
@@ -102,19 +112,28 @@ void main() {
       }
     }
     final out = WearRaster.spiralDye(px, _n, _n, 0.8, 4);
-    expect(out, WearRaster.spiralDye(px, _n, _n, 0.8, 4), reason: 'deterministic');
+    expect(out, WearRaster.spiralDye(px, _n, _n, 0.8, 4),
+        reason: 'deterministic');
     expect(WearRaster.spiralDye(px, _n, _n, 0, 4), px);
-    // Red now reaches outside the original disc (r 45..80).
-    var redOutside = 0;
+    // The disc is still mostly red inside (r < 32) and mostly undyed-white
+    // well outside it (r 60..80): the flag reads through the dye.
+    var inRed = 0, inAll = 0, outRed = 0, outAll = 0;
     for (var y = 0; y < _n; y++) {
       for (var x = 0; x < _n; x++) {
         final dx = x - _n / 2, dy = y - _n / 2;
         final d2 = dx * dx + dy * dy;
-        if (d2 < 45 * 45 || d2 > 80 * 80) continue;
         final i = (y * _n + x) * 4;
-        if (out[i + 3] > 200 && out[i + 1] < out[i] * 0.6) redOutside++;
+        final red = out[i + 3] > 200 && out[i + 1] < out[i] * 0.6;
+        if (d2 < 32 * 32) {
+          inAll++;
+          if (red) inRed++;
+        } else if (d2 > 60 * 60 && d2 < 80 * 80) {
+          outAll++;
+          if (red) outRed++;
+        }
       }
     }
-    expect(redOutside, greaterThan(300));
+    expect(inRed / inAll, greaterThan(0.75));
+    expect(outRed / outAll, lessThan(0.15));
   });
 }
