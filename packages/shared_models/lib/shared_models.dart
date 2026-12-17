@@ -28,3 +28,7 @@ export 'src/hero_scoring_engine.dart';
 export 'src/world_heritage_site.dart';
 export 'src/daily_challenge.dart';
 export 'src/country_rarity.dart';
+export 'src/personal_records.dart'
+    hide calendarDate, chronologicalTrips, tripYears;
+export 'src/surprise_badges.dart';
+export 'src/journey_rewards_diff.dart';
