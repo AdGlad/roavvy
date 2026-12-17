@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
+import '../features/celebration/celebration_rules.dart';
 import '../features/journey/journey_flags.dart';
 import 'env/app_env.dart';
 
@@ -28,8 +29,9 @@ class RemoteConfigService {
         fetchTimeout: const Duration(seconds: 10),
         // Debug/emulator: fetch on every call. Production: honour the 1-hour
         // minimum enforced by the Firebase SDK to avoid quota exhaustion.
-        minimumFetchInterval:
-            kDebugMode ? Duration.zero : const Duration(hours: 1),
+        minimumFetchInterval: kDebugMode
+            ? Duration.zero
+            : const Duration(hours: 1),
       ),
     );
     await rc.setDefaults({
@@ -63,6 +65,9 @@ class RemoteConfigService {
       // M333 / ADR-197: Journey v2 phase 2 (trip memory sheet). Off in prod,
       // on in dev.
       kJourneyV2Phase2Key: journeyV2Phase2Default(AppEnv.current),
+      // M332 / ADR-197: celebration tier rules (country thresholds, moment
+      // cap, which events are moments). Tuned remotely by M343.
+      ...kCelebrationRemoteConfigDefaults,
     });
 
     // Background fetch — never blocks startup. Notify listeners when fresh

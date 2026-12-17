@@ -8,6 +8,12 @@ import '../../core/country_names.dart';
 import '../../core/flag_colours.dart';
 import '../../core/notification_service.dart';
 import '../../core/providers.dart';
+import '../celebration/celebration_event.dart';
+import '../celebration/celebration_moment_view.dart';
+import '../celebration/celebration_queue.dart';
+import '../celebration/rewards_seen_store.dart';
+import '../celebration/scan_celebration_events.dart';
+import '../journey/journey_flags.dart';
 import '../memory/memory_pulse_card.dart';
 import '../map/country_visual_state.dart';
 import '../map/country_celebration_carousel.dart';
@@ -16,6 +22,7 @@ import '../map/rovy_bubble.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../merch/travel_story_data.dart';
 import '../merch/travel_story_screen.dart';
+import '../share_card/share_card_sheet.dart';
 import '../shared/hero_image_view.dart';
 import 'achievement_unlock_sheet.dart';
 import 'hero_providers.dart';
@@ -172,17 +179,15 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
 
     if (widget.newCodes.isNotEmpty) {
       // Fire newCountry Rovy trigger.
-      final firstName =
-          widget.newCountries.isNotEmpty
-              ? (kCountryNames[widget.newCountries.first.countryCode] ??
-                  widget.newCountries.first.countryCode)
-              : null;
+      final firstName = widget.newCountries.isNotEmpty
+          ? (kCountryNames[widget.newCountries.first.countryCode] ??
+                widget.newCountries.first.countryCode)
+          : null;
       _postRovyMessage(
         RovyMessage(
-          text:
-              firstName != null
-                  ? 'Nice! You added $firstName to your map!'
-                  : 'New country added to your map!',
+          text: firstName != null
+              ? 'Nice! You added $firstName to your map!'
+              : 'New country added to your map!',
           trigger: RovyTrigger.newCountry,
           emoji: '🗺️',
         ),
@@ -201,6 +206,13 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
         );
       }
 
+      // M332: behind journey_v2_phase2 the celebration queue decides what
+      // plays; with the flag off the legacy sheets below run unchanged.
+      if (ref.read(journeyFlagsProvider).phase2) {
+        await _playCelebrationQueue();
+        return;
+      }
+
       // Show milestone card then push discovery overlays
       // sequentially — up to 5, one per new country. (ADR-084)
       await _checkAndShowMilestone(() async {
@@ -210,8 +222,106 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
           await _pushDiscoveryOverlays();
         });
       });
+    } else if (ref.read(journeyFlagsProvider).phase2) {
+      // New trips can still set a record or earn a surprise badge.
+      await _playCelebrationQueue();
     } else {
       widget.onDone();
+    }
+  }
+
+  /// The M332 / ADR-197 path: builds this scan's events from local data,
+  /// lets [CelebrationQueue] merge them (beats, at most 3 moments, a summary,
+  /// commerce last) and plays them through [_ScanCelebrationPresenter].
+  Future<void> _playCelebrationQueue() async {
+    final allVisits = ref.read(effectiveVisitsProvider).valueOrNull ?? const [];
+    final allCodes = [for (final v in allVisits) v.countryCode];
+
+    // Level-up: the same "shown once" store as the legacy sheet.
+    ({int level, String label})? levelUp;
+    final xp = ref.read(xpNotifierProvider);
+    final levelUpRepo = ref.read(levelUpRepositoryProvider);
+    if (xp.level > await levelUpRepo.getLastShownLevel()) {
+      await levelUpRepo.markShown(xp.level);
+      levelUp = (level: xp.level, label: xp.levelLabel);
+    }
+
+    // The queue now owns count milestones; record the legacy card's
+    // thresholds as shown so turning the flag off never replays them.
+    final milestoneRepo = ref.read(milestoneRepositoryProvider);
+    final shown = {...await milestoneRepo.getShownThresholds()};
+    for (
+      var t = pendingMilestoneThreshold(allCodes.length, shown);
+      t != null;
+      t = pendingMilestoneThreshold(allCodes.length, shown)
+    ) {
+      await milestoneRepo.markShown(t);
+      shown.add(t);
+    }
+
+    var rewards = const JourneyRewardsDiff();
+    try {
+      rewards = await ref.read(rewardsCollectorProvider).collect();
+    } catch (e) {
+      debugPrint('[celebration] rewards unavailable: $e');
+    }
+    if (!mounted) return;
+
+    final queue = ref.read(celebrationQueueProvider)
+      ..add(
+        buildScanCelebrationEvents(
+          previousCodes: allCodes,
+          newCodes: widget.newCodes,
+          newTripIds: widget.newTripIds,
+          newAchievementIds: widget.newAchievementIds,
+          levelUp: levelUp,
+          rewards: rewards,
+        ),
+      );
+    final sequence = queue.drain(offerCommerce: widget.newCodes.isNotEmpty);
+    await queue.play(sequence, _ScanCelebrationPresenter(this));
+
+    if (!mounted) return;
+    if (widget.newCodes.isNotEmpty) {
+      await _maybeShowMemoryPulseTray();
+      if (!mounted) return;
+    }
+    widget.onDone();
+  }
+
+  /// Pushes the country celebration for [widget.newCodes]: [DiscoveryOverlay]
+  /// for one country, [CountryCelebrationCarousel] for several.
+  Future<void> _pushCountryCelebration() async {
+    final codes = widget.newCodes;
+    if (codes.isEmpty) return;
+    final firstVisitedByCode = {
+      for (final c in widget.newCountries) c.countryCode: c.firstSeen,
+    };
+    if (codes.length == 1) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: DiscoveryOverlay.routeName),
+          builder: (_) => DiscoveryOverlay(
+            isoCode: codes.first,
+            xpEarned: 50,
+            firstVisited: firstVisitedByCode[codes.first],
+            onDone: () => Navigator.of(context).pop(),
+          ),
+        ),
+      );
+    } else {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(
+            name: CountryCelebrationCarousel.routeName,
+          ),
+          builder: (_) => CountryCelebrationCarousel(
+            codes: codes,
+            firstVisitedByCode: firstVisitedByCode,
+            onDone: () => Navigator.of(context).pop(),
+          ),
+        ),
+      );
     }
   }
 
@@ -223,48 +333,14 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
   /// back to this screen between countries (ADR-084, ADR-108 superseded by
   /// ADR-126 for the multi-country path).
   Future<void> _pushDiscoveryOverlays() async {
-    final codes = widget.newCodes;
-    final firstVisitedByCode = {
-      for (final c in widget.newCountries) c.countryCode: c.firstSeen,
-    };
-
-    if (codes.length == 1) {
-      // Single-country path: retain DiscoveryOverlay (simpler, no carousel).
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: DiscoveryOverlay.routeName),
-          builder:
-              (_) => DiscoveryOverlay(
-                isoCode: codes.first,
-                xpEarned: 50,
-                firstVisited: firstVisitedByCode[codes.first],
-                onDone: () => Navigator.of(context).pop(),
-              ),
-        ),
-      );
-    } else {
-      // Multi-country path: single carousel push, no intermediate navigation.
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(
-            name: CountryCelebrationCarousel.routeName,
-          ),
-          builder:
-              (_) => CountryCelebrationCarousel(
-                codes: codes,
-                firstVisitedByCode: firstVisitedByCode,
-                onDone: () => Navigator.of(context).pop(),
-              ),
-        ),
-      );
-    }
+    await _pushCountryCelebration();
 
     if (!mounted) return;
     // M222: once the celebration is over, offer the new country's tee.
     // Asked once per scan; it decides for itself whether to show anything.
     await CommerceEntry.maybeShowWearIt(
       context,
-      codes,
+      widget.newCodes,
       isFirstImport: widget.isFirstImport,
     );
     if (!mounted) return;
@@ -291,32 +367,31 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder:
-          (_) => Padding(
-            padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.24),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                MemoryPulseCard(
-                  memories: memories.take(3).toList(),
-                  onViewTrip: (_) => Navigator.of(context).pop(),
-                  service: service,
-                ),
-                const SizedBox(height: 8),
-              ],
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.24),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
+            MemoryPulseCard(
+              memories: memories.take(3).toList(),
+              onViewTrip: (_) => Navigator.of(context).pop(),
+              service: service,
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
     );
   }
 
@@ -335,21 +410,20 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child:
-            widget.newCountries.isEmpty
-                ? _NothingNewState(
-                  onDone: () => _handleCaughtUp(),
-                  lastScanAt: widget.lastScanAt,
-                )
-                : _NewDiscoveriesState(
-                  newCountries: widget.newCountries,
-                  newAchievementIds: widget.newAchievementIds,
-                  newCodes: widget.newCodes,
-                  newTripIds: widget.newTripIds,
-                  newHeritageSiteNames: widget.newHeritageSiteNames,
-                  totalTripCount: widget.totalTripCount,
-                  onDone: _handleDone,
-                ),
+        child: widget.newCountries.isEmpty
+            ? _NothingNewState(
+                onDone: () => _handleCaughtUp(),
+                lastScanAt: widget.lastScanAt,
+              )
+            : _NewDiscoveriesState(
+                newCountries: widget.newCountries,
+                newAchievementIds: widget.newAchievementIds,
+                newCodes: widget.newCodes,
+                newTripIds: widget.newTripIds,
+                newHeritageSiteNames: widget.newHeritageSiteNames,
+                totalTripCount: widget.totalTripCount,
+                onDone: _handleDone,
+              ),
       ),
     );
   }
@@ -605,11 +679,10 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 child: TextButton(
-                  onPressed:
-                      () => CommerceEntry.openCountryMerch(
-                        context,
-                        preSelectedCodes: widget.newCodes,
-                      ),
+                  onPressed: () => CommerceEntry.openCountryMerch(
+                    context,
+                    preSelectedCodes: widget.newCodes,
+                  ),
                   child: const Text('Get a poster with your new discoveries →'),
                 ),
               ),
@@ -681,8 +754,9 @@ class _FlagTimelineList extends StatelessWidget {
         final isFirstOnContinent =
             continent != null && seenContinents.add(continent);
 
-        final semanticLabel =
-            isFirstOnContinent ? '$name. First country in $continent.' : name;
+        final semanticLabel = isFirstOnContinent
+            ? '$name. First country in $continent.'
+            : name;
 
         final card = Semantics(
           label: semanticLabel,
@@ -736,10 +810,9 @@ class _FlagTimelineList extends StatelessWidget {
           ),
         );
 
-        final opacity =
-            rowOpacities != null && i < rowOpacities!.length
-                ? rowOpacities![i]
-                : null;
+        final opacity = rowOpacities != null && i < rowOpacities!.length
+            ? rowOpacities![i]
+            : null;
         if (opacity == null) return card;
 
         return FadeTransition(opacity: opacity, child: card);
@@ -769,11 +842,10 @@ class _BestShotSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final countryName = kCountryNames[hero.countryCode] ?? hero.countryCode;
     final fallbackColor = _continentFallback(hero.countryCode);
-    final labels =
-        [
-          if (hero.primaryScene != null) hero.primaryScene!,
-          if (hero.mood.isNotEmpty) hero.mood.first,
-        ].take(2).toList();
+    final labels = [
+      if (hero.primaryScene != null) hero.primaryScene!,
+      if (hero.mood.isNotEmpty) hero.mood.first,
+    ].take(2).toList();
 
     return Padding(
       padding: const EdgeInsets.only(top: 24),
@@ -827,30 +899,27 @@ class _BestShotSection extends ConsumerWidget {
                         if (labels.isNotEmpty)
                           Wrap(
                             spacing: 4,
-                            children:
-                                labels
-                                    .map(
-                                      (l) => Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.2,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          l,
-                                          style: theme.textTheme.labelSmall
-                                              ?.copyWith(color: Colors.white),
-                                        ),
+                            children: labels
+                                .map(
+                                  (l) => Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.2,
                                       ),
-                                    )
-                                    .toList(),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      l,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: Colors.white),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
                           ),
                       ],
                     ),
@@ -909,26 +978,24 @@ class _AchievementsSection extends StatelessWidget {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children:
-              achievementIds.map((id) {
-                final achievement = achievementById[id];
-                final title = achievement?.title ?? id;
-                return Semantics(
-                  label: '$title achievement unlocked. Tap to view.',
-                  child: ActionChip(
-                    avatar: const Icon(Icons.emoji_events_outlined, size: 16),
-                    label: Text(title),
-                    onPressed:
-                        achievement == null
-                            ? null
-                            : () => AchievementUnlockSheet.show(
-                              context,
-                              achievement: achievement,
-                              unlockedAt: now,
-                            ),
-                  ),
-                );
-              }).toList(),
+          children: achievementIds.map((id) {
+            final achievement = achievementById[id];
+            final title = achievement?.title ?? id;
+            return Semantics(
+              label: '$title achievement unlocked. Tap to view.',
+              child: ActionChip(
+                avatar: const Icon(Icons.emoji_events_outlined, size: 16),
+                label: Text(title),
+                onPressed: achievement == null
+                    ? null
+                    : () => AchievementUnlockSheet.show(
+                        context,
+                        achievement: achievement,
+                        unlockedAt: now,
+                      ),
+              ),
+            );
+          }).toList(),
         ),
       ],
     );
@@ -960,20 +1027,19 @@ class _HeritageSitesSection extends StatelessWidget {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children:
-              siteNames
-                  .map(
-                    (name) => Chip(
-                      avatar: const Icon(
-                        Icons.account_balance_outlined,
-                        size: 16,
-                        color: Colors.amber,
-                      ),
-                      label: Text(name, overflow: TextOverflow.ellipsis),
-                      backgroundColor: Colors.amber.withValues(alpha: 0.12),
-                    ),
-                  )
-                  .toList(),
+          children: siteNames
+              .map(
+                (name) => Chip(
+                  avatar: const Icon(
+                    Icons.account_balance_outlined,
+                    size: 16,
+                    color: Colors.amber,
+                  ),
+                  label: Text(name, overflow: TextOverflow.ellipsis),
+                  backgroundColor: Colors.amber.withValues(alpha: 0.12),
+                ),
+              )
+              .toList(),
         ),
       ],
     );
@@ -1047,6 +1113,65 @@ class _NothingNewStateState extends State<_NothingNewState> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Plays a [CelebrationSequence] in the scan flow (M332).
+///
+/// - Beats: the new-country celebration ([DiscoveryOverlay] or the carousel),
+///   now a consumer of the queue. Trip and badge beats are shown by the
+///   summary screen itself and, later, by the Journey reveal.
+/// - Moments and the summary: [CelebrationMomentView] /
+///   [CelebrationSummaryView]; Share opens the share-card sheet (M303).
+/// - Commerce: the "Wear it" tee (M222), behind its own ADR-180 gates.
+class _ScanCelebrationPresenter implements CelebrationPresenter {
+  _ScanCelebrationPresenter(this._state);
+
+  final _ScanSummaryScreenState _state;
+
+  BuildContext get _context => _state.context;
+
+  @override
+  Future<void> showBeats(List<CelebrationBeat> beats) async {
+    if (!_state.mounted) return;
+    final hasCountries = beats.any(
+      (b) => b.event.type == CelebrationEventType.newCountries,
+    );
+    if (hasCountries) await _state._pushCountryCelebration();
+  }
+
+  @override
+  Future<MomentOutcome> showMoment(
+    CelebrationMoment moment, {
+    bool still = false,
+  }) async {
+    if (!_state.mounted) return MomentOutcome.skipAll;
+    final shareCodes = _state.widget.newCodes;
+    return showCelebrationMoment(
+      _context,
+      moment,
+      still: still,
+      onShare: () => showShareCardSheet(
+        _context,
+        newCodes: moment.codes.isEmpty ? shareCodes : moment.codes,
+      ),
+    );
+  }
+
+  @override
+  Future<MomentOutcome> showSummary(List<CelebrationMoment> moments) async {
+    if (!_state.mounted) return MomentOutcome.skipAll;
+    return showCelebrationSummary(_context, moments);
+  }
+
+  @override
+  Future<void> showCommerce() async {
+    if (!_state.mounted) return;
+    await CommerceEntry.maybeShowWearIt(
+      _context,
+      _state.widget.newCodes,
+      isFirstImport: _state.widget.isFirstImport,
     );
   }
 }
