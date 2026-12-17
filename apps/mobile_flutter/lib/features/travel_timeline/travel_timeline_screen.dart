@@ -13,8 +13,11 @@ import '../../core/analytics/app_analytics.dart';
 import '../journey/journey_flags.dart';
 import '../journey/journey_providers.dart';
 import '../journey/model/journey_model.dart';
+import '../journey/widgets/journey_header.dart';
 import '../journey/widgets/journey_milestone_nodes.dart';
 import '../journey/widgets/journey_next_node.dart';
+import '../journey/widgets/journey_tokens.dart';
+import '../map/xp_level_bar.dart';
 import 'country_scene_icons.dart';
 import 'journey_share_exporter.dart';
 import 'timeline_painter.dart';
@@ -71,11 +74,46 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   bool _firstVisitOnly = false;
   late final ScrollController _scrollCtrl;
 
+  // M328 (phase 1): collapsing header and back-to-now pill.
+  bool _collapsed = false;
+  bool _showNow = false;
+  double _nowThreshold = double.infinity;
+
   @override
   void initState() {
     super.initState();
-    _scrollCtrl = ScrollController();
+    _scrollCtrl = ScrollController()..addListener(_onScroll);
     unawaited(ref.read(journeyAnalyticsProvider).journeyOpen());
+  }
+
+  void _onScroll() {
+    if (!_scrollCtrl.hasClients) return;
+    if (!ref.read(journeyFlagsProvider).phase1) return;
+    final offset = _scrollCtrl.offset;
+    var collapsed = _collapsed;
+    if (!collapsed && offset > kJourneyCollapseAt) collapsed = true;
+    if (collapsed && offset < kJourneyExpandAt) collapsed = false;
+    final showNow = offset > _nowThreshold;
+    if (collapsed != _collapsed || showNow != _showNow) {
+      setState(() {
+        _collapsed = collapsed;
+        _showNow = showNow;
+      });
+    }
+  }
+
+  void _backToNow() {
+    HapticFeedback.selectionClick();
+    if (!_scrollCtrl.hasClients) return;
+    if (MediaQuery.of(context).disableAnimations) {
+      _scrollCtrl.jumpTo(0);
+    } else {
+      _scrollCtrl.animateTo(
+        0,
+        duration: JourneyTokens.backToNow,
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   @override
@@ -160,7 +198,13 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
           );
           return Column(
             children: [
-              _TimelineStatsHeader(stats: stats, trips: trips),
+              _TimelineStatsHeader(
+                stats: stats,
+                trips: trips,
+                phase1: phase1,
+                collapsed: phase1 && _collapsed,
+                xp: model.xp,
+              ),
               const Divider(height: 1, thickness: 1),
               _FilterBar(
                 activeContinent: _activeContinent,
@@ -184,6 +228,14 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                       nodeSpacing: _kNodeSpacing,
                       headerIndices: headerIndices,
                     );
+                    if (phase1) {
+                      _nowThreshold = journeyBackToNowThreshold(
+                        items: filteredItems,
+                        positions: positions,
+                        topPadding: _kTopPadding,
+                        fallback: constraints.maxHeight * 2,
+                      );
+                    }
                     final yearOffsets = <int, double>{};
                     for (int i = 0; i < filteredItems.length; i++) {
                       final item = filteredItems[i];
@@ -209,6 +261,16 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                             child: _YearJumpIndex(
                               yearOffsets: yearOffsets,
                               scrollController: _scrollCtrl,
+                              fontSize: phase1 ? 11 : 9,
+                            ),
+                          ),
+                        if (phase1)
+                          Positioned(
+                            right: 16,
+                            bottom: 16,
+                            child: JourneyBackToNowPill(
+                              visible: _showNow,
+                              onTap: _backToNow,
                             ),
                           ),
                       ],
@@ -236,10 +298,21 @@ const _kAllContinents = [
 ];
 
 class _TimelineStatsHeader extends StatefulWidget {
-  const _TimelineStatsHeader({required this.stats, required this.trips});
+  const _TimelineStatsHeader({
+    required this.stats,
+    required this.trips,
+    this.phase1 = false,
+    this.collapsed = false,
+    this.xp = JourneyXp.zero,
+  });
 
   final JourneyStats stats;
   final List<TripRecord> trips;
+
+  /// Phase 1: 12 pt chips, collapses to [JourneyCollapsedBar] (M328).
+  final bool phase1;
+  final bool collapsed;
+  final JourneyXp xp;
 
   @override
   State<_TimelineStatsHeader> createState() => _TimelineStatsHeaderState();
@@ -267,21 +340,64 @@ class _TimelineStatsHeaderState extends State<_TimelineStatsHeader> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.phase1) return _buildExpanded(context);
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return AnimatedSize(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      alignment: Alignment.topCenter,
+      child:
+          widget.collapsed
+              ? JourneyCollapsedBar(
+                xp: widget.xp,
+                onLevelsTap:
+                    () => showXpProgressionSheet(
+                      context,
+                      journeyXpState(widget.xp),
+                    ),
+                onShare: _isSharing ? null : _share,
+              )
+              : _buildExpanded(context),
+    );
+  }
+
+  Widget _buildExpanded(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
+    final chipFont = widget.phase1 ? JourneyTokens.minLabel : null;
 
-    final chipsRow = Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        _StatChip(label: '${widget.stats.countryCount} countries', icon: '🌍'),
-        _StatChip(
-          label: '${widget.stats.visitedContinents.length} continents',
-          icon: '🗺️',
-        ),
-        _StatChip(label: 'Since ${widget.stats.sinceYear}', icon: '📅'),
-      ],
-    );
+    final chips = [
+      _StatChip(
+        label: '${widget.stats.countryCount} countries',
+        icon: '🌍',
+        fontSize: chipFont,
+      ),
+      _StatChip(
+        label: '${widget.stats.visitedContinents.length} continents',
+        icon: '🗺️',
+        fontSize: chipFont,
+      ),
+      _StatChip(
+        label: 'Since ${widget.stats.sinceYear}',
+        icon: '📅',
+        fontSize: chipFont,
+      ),
+    ];
+    // Phase 1: a Wrap, so 12 pt chips and large Dynamic Type never clip
+    // (M328). In landscape the row is wide enough to stay on one line.
+    final Widget chipsRow =
+        widget.phase1
+            ? Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              spacing: 8,
+              runSpacing: 6,
+              children: chips,
+            )
+            : Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: chips,
+            );
 
     final shareButton = OutlinedButton.icon(
       onPressed: _isSharing ? null : _share,
@@ -350,10 +466,11 @@ class _TimelineStatsHeaderState extends State<_TimelineStatsHeader> {
 }
 
 class _StatChip extends StatelessWidget {
-  const _StatChip({required this.label, required this.icon});
+  const _StatChip({required this.label, required this.icon, this.fontSize});
 
   final String label;
   final String icon;
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -374,6 +491,7 @@ class _StatChip extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: cs.onSurface,
               fontWeight: FontWeight.w600,
+              fontSize: fontSize,
             ),
           ),
         ],
@@ -493,10 +611,15 @@ class _YearJumpIndex extends StatelessWidget {
   const _YearJumpIndex({
     required this.yearOffsets,
     required this.scrollController,
+    this.fontSize = 9,
   });
 
   final Map<int, double> yearOffsets;
   final ScrollController scrollController;
+
+  /// 11 pt in phase 1 until the year section headers replace the index
+  /// (M334).
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -520,7 +643,7 @@ class _YearJumpIndex extends StatelessWidget {
                   color: Theme.of(
                     context,
                   ).colorScheme.onSurface.withValues(alpha: 0.5),
-                  fontSize: 9,
+                  fontSize: fontSize,
                 ),
               ),
             ),
@@ -728,6 +851,7 @@ class _PositionedNode extends StatelessWidget {
         isFirstVisit: isFirstVisit,
         center: center,
         canvasWidth: width,
+        minLabel: phase1 ? JourneyTokens.minLabel : null,
       ),
       JourneyMilestone(:final achievement) => _AchievementNode(
         achievement: achievement,
@@ -774,12 +898,16 @@ class _TripNode extends StatefulWidget {
     required this.isFirstVisit,
     required this.center,
     required this.canvasWidth,
+    this.minLabel,
   });
 
   final TripRecord trip;
   final bool isFirstVisit;
   final Offset center;
   final double canvasWidth;
+
+  /// Phase 1 minimum label size (12 pt); null keeps the old sizes.
+  final double? minLabel;
 
   @override
   State<_TripNode> createState() => _TripNodeState();
@@ -878,6 +1006,7 @@ class _TripNodeState extends State<_TripNode> {
                     color: cs.onSurface,
                     fontWeight:
                         isFirstVisit ? FontWeight.w700 : FontWeight.normal,
+                    fontSize: widget.minLabel != null ? 13 : null,
                   ),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
@@ -886,7 +1015,7 @@ class _TripNodeState extends State<_TripNode> {
                   date,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: cs.onSurface.withValues(alpha: 0.55),
-                    fontSize: 10,
+                    fontSize: widget.minLabel ?? 10,
                   ),
                 ),
               ],
