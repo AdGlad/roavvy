@@ -997,6 +997,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           .toList(),
     );
 
+    // Publish "scan running" straight away (not only at the first stats
+    // flush), so other screens — e.g. the map's rescan nudge — know.
+    ref.read(scanProgressProvider.notifier).state =
+        _statsLatest ?? const ScanProgressSnapshot();
+
     setState(() {
       _scanning = true;
       _error = null;

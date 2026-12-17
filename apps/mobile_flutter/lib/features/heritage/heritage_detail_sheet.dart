@@ -84,13 +84,23 @@ class _HeritageDetailSheetState extends State<_HeritageDetailSheet> {
         if (mounted) setState(() => _distanceKm = -1);
         return;
       }
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
+      Position? pos;
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.low,
+            timeLimit: Duration(seconds: 8),
+          ),
+        );
+      } catch (_) {
+        // No fresh fix in time (Android indoors): use the last known one.
+        pos = await Geolocator.getLastKnownPosition();
+      }
       if (!mounted) return;
+      if (pos == null) {
+        setState(() => _distanceKm = -1);
+        return;
+      }
       final km = _haversineKm(
         pos.latitude,
         pos.longitude,

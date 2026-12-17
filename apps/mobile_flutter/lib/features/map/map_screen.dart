@@ -1,3 +1,4 @@
+import '../globe_replay/journey_result.dart' show scanProgressProvider;
 import 'dart:async';
 
 import 'package:country_lookup/country_lookup.dart';
@@ -654,7 +655,7 @@ class MapScreen extends ConsumerWidget {
                   },
                   itemBuilder:
                       (_) => [
-                        if (isAnonymous)
+                        if (isAnonymous && apple.isAppleSignInAvailable)
                           const PopupMenuItem(
                             value: _MapMenuAction.signInWithApple,
                             child: ListTile(
@@ -662,7 +663,7 @@ class MapScreen extends ConsumerWidget {
                               title: Text('Sign in with Apple'),
                             ),
                           )
-                        else
+                        else if (!isAnonymous && apple.isAppleSignInAvailable)
                           const PopupMenuItem(
                             enabled: false,
                             value: _MapMenuAction.signInWithApple,
@@ -957,6 +958,12 @@ class _ScanPromptGateState extends ConsumerState<_ScanPromptGate> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShow());
   }
 
+  bool get _scanInProgress => ref.read(scanProgressProvider) != null;
+
+  /// Only one rescan sheet at a time (a rebuilt map is covered by the
+  /// dismiss date, which is saved before the sheet opens).
+  bool _sheetOpen = false;
+
   Future<void> _maybeShow() async {
     if (!mounted) return;
 
@@ -964,6 +971,9 @@ class _ScanPromptGateState extends ConsumerState<_ScanPromptGate> {
         .read(onboardingCompleteProvider.future)
         .catchError((_) => false);
     if (!onboardingDone || !mounted) return;
+    // A scan is already running (e.g. auto-started straight after
+    // onboarding, when there are no visits yet): don't nudge to scan.
+    if (_scanInProgress) return;
 
     final lastScan = await ref
         .read(lastScanAtProvider.future)
@@ -994,22 +1004,36 @@ class _ScanPromptGateState extends ConsumerState<_ScanPromptGate> {
       }
     }
 
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isDismissible: true,
-      builder:
-          (_) => DiscoverNewCountriesSheet(
-            onScanNow: () {
-              Navigator.of(context).pop();
-              widget.onNavigateToScan?.call();
-            },
-            onLater: () => Navigator.of(context).pop(),
-          ),
-    );
-
-    // Record dismiss date regardless of which button was tapped.
+    if (!mounted || _scanInProgress || _sheetOpen) return;
+    // Record the date up front so a rebuilt map (or a second check while
+    // this sheet is open) can never stack another copy on top.
+    _sheetOpen = true;
     await prefs.setString(_prefKey, now.toIso8601String());
+    if (!mounted) {
+      _sheetOpen = false;
+      return;
+    }
+    var scanNow = false;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isDismissible: true,
+        // Close with the sheet's own context: the map's context can resolve
+        // to a different navigator, leaving the sheet on screen.
+        builder:
+            (sheetContext) => DiscoverNewCountriesSheet(
+              onScanNow: () {
+                scanNow = true;
+                Navigator.of(sheetContext).pop();
+              },
+              onLater: () => Navigator.of(sheetContext).pop(),
+            ),
+      );
+    } finally {
+      _sheetOpen = false;
+    }
+    // Start the scan only once the sheet has fully closed.
+    if (scanNow && mounted) widget.onNavigateToScan?.call();
   }
 
   @override

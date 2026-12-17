@@ -1,14 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../data/firestore_sync_service.dart';
 import '../../data/trip_repository.dart';
 import '../../data/visit_repository.dart';
+
+/// Whether "Sign in with Apple" is offered. Hidden on web and Android
+/// (Android would need a Services ID + web redirect flow, not configured).
+/// Uses the host [Platform] rather than `defaultTargetPlatform` so widget
+/// tests (which default to Android) still see the button.
+bool get isAppleSignInAvailable => !kIsWeb && !Platform.isAndroid;
 
 /// Signs in with Apple, linking to the current anonymous user if one exists,
 /// then flushes dirty local records to Firestore.

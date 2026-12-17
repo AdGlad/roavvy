@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:photo_manager/photo_manager.dart' hide LatLng;
 
 import '../../data/db/roavvy_database.dart';
@@ -71,8 +73,17 @@ class PhotoGpsFetchService {
       try {
         final entity = await AssetEntity.fromId(id);
         if (entity == null) continue;
-        final lat = entity.latitude;
-        final lng = entity.longitude;
+        double? lat = entity.latitude;
+        double? lng = entity.longitude;
+        // Android 10+: MediaStore no longer exposes GPS columns, so these read
+        // as 0 — photo_manager reads the EXIF location via latlngAsync().
+        if (Platform.isAndroid &&
+            (lat == null || lat == 0.0) &&
+            (lng == null || lng == 0.0)) {
+          final ll = await entity.latlngAsync();
+          lat = ll?.latitude;
+          lng = ll?.longitude;
+        }
         if (lat == null || lng == null || lat == 0.0 && lng == 0.0) continue;
         results.add(PhotoLocation(id, lat, lng));
       } catch (_) {
