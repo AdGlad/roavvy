@@ -25,6 +25,8 @@ import '../journey/widgets/journey_milestone_nodes.dart';
 import '../journey/widgets/journey_next_node.dart';
 import '../journey/widgets/journey_reveal_drop.dart';
 import '../journey/widgets/journey_record_node.dart';
+import '../journey/quokka_guide.dart';
+import '../journey/widgets/journey_quokka_guide.dart';
 import '../journey/widgets/journey_sections.dart';
 import '../journey/widgets/journey_side_quests.dart';
 import '../journey/seasons_providers.dart';
@@ -44,6 +46,10 @@ const _kNodeRadiusRepeat = 28.0; // repeat-visit trip node
 const _kAchievementRadius = 38.0;
 const _kNodeSpacing = 130.0;
 const _kTopPadding = 56.0;
+
+/// Phase 2 leaves room above the next node for the Quokka guide's hint
+/// bubble (M337).
+double _topPadding(bool phase2) => phase2 ? 104.0 : _kTopPadding;
 const _kBottomPadding = 96.0;
 
 // Keep a single shared radius for the painter's path routing.
@@ -474,7 +480,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                     final positions = computeTimelinePositions(
                       count: filteredItems.length,
                       width: width,
-                      topPadding: _kTopPadding,
+                      topPadding: _topPadding(phase2),
                       nodeSpacing: _kNodeSpacing,
                       headerIndices: headerIndices,
                     );
@@ -489,7 +495,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                       _nowThreshold = journeyBackToNowThreshold(
                         items: filteredItems,
                         positions: positions,
-                        topPadding: _kTopPadding,
+                        topPadding: _topPadding(phase2),
                         fallback: constraints.maxHeight * 2,
                       );
                     }
@@ -497,7 +503,8 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                     for (int i = 0; i < filteredItems.length; i++) {
                       final item = filteredItems[i];
                       if (item is JourneySectionHeader) {
-                        yearOffsets[item.year] = positions[i].dy - _kTopPadding;
+                        yearOffsets[item.year] =
+                            positions[i].dy - _topPadding(phase2);
                       }
                     }
                     return Stack(
@@ -1073,13 +1080,13 @@ class _TimelineBodyState extends State<_TimelineBody>
             final positions = computeTimelinePositions(
               count: widget.items.length,
               width: width,
-              topPadding: _kTopPadding,
+              topPadding: _topPadding(widget.phase2),
               nodeSpacing: _kNodeSpacing,
               headerIndices: headerIndices,
             );
             final totalHeight = timelineHeight(
               count: widget.items.length,
-              topPadding: _kTopPadding,
+              topPadding: _topPadding(widget.phase2),
               nodeSpacing: _kNodeSpacing,
               bottomPadding: _kBottomPadding,
             );
@@ -1166,6 +1173,15 @@ class _TimelineBodyState extends State<_TimelineBody>
                       JourneySideQuests(
                         center: positions.first,
                         canvasWidth: width,
+                      ),
+                    // M337: the Quokka guide beside the next node.
+                    if (widget.phase2 &&
+                        widget.items.isNotEmpty &&
+                        widget.items.first is JourneyNext)
+                      JourneyQuokkaGuide(
+                        center: positions.first,
+                        canvasWidth: width,
+                        goal: (widget.items.first as JourneyNext).goal,
                       ),
                   ],
                 ),
@@ -2054,16 +2070,23 @@ class _JourneyRevealPresenter implements CelebrationPresenter {
     bool still = false,
   }) async {
     if (!_state.mounted) return MomentOutcome.skipAll;
-    return showCelebrationMoment(
-      _context,
-      moment,
-      still: still,
-      onShare:
-          () => showShareCardSheet(
-            _context,
-            newCodes: moment.codes.isEmpty ? _request.newCodes : moment.codes,
-          ),
-    );
+    // M337: the guide celebrates while the moment plays.
+    final celebrating = _state.ref.read(quokkaCelebratingProvider.notifier);
+    celebrating.state = true;
+    try {
+      return await showCelebrationMoment(
+        _context,
+        moment,
+        still: still,
+        onShare:
+            () => showShareCardSheet(
+              _context,
+              newCodes: moment.codes.isEmpty ? _request.newCodes : moment.codes,
+            ),
+      );
+    } finally {
+      celebrating.state = false;
+    }
   }
 
   @override

@@ -18,6 +18,7 @@ import '../legal/terms_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../sharing/share_token_service.dart';
 import 'celebration_mode_tile.dart';
+import 'journey_settings_tiles.dart';
 
 /// Privacy & account settings screen (ADR-042).
 ///
@@ -295,6 +296,9 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                   if (ref.watch(journeyFlagsProvider).phase1) ...[
                     _SectionHeader('Celebrations'),
                     const CelebrationModeTile(),
+                    // M337: the Journey Quokka guide (phase 2).
+                    if (ref.watch(journeyFlagsProvider).phase2)
+                      const QuokkaGuideSwitch(),
                   ],
                   if (kMapSharingEnabled || _shareToken != null) ...[
                     _SectionHeader('Sharing'),
