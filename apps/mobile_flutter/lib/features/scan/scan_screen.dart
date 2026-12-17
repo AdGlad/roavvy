@@ -188,13 +188,12 @@ BatchResult resolveBatch(
       final existing = accum[code];
       accum[code] = existing == null ? a : existing.merge(a);
 
-      final regionCode =
-          regionResolver != null
-              ? regionBucketCache.putIfAbsent(
-                key,
-                () => regionResolver(bucketLat, bucketLng),
-              )
-              : null;
+      final regionCode = regionResolver != null
+          ? regionBucketCache.putIfAbsent(
+              key,
+              () => regionResolver(bucketLat, bucketLng),
+            )
+          : null;
       photoDates.add(
         PhotoDateRecord(
           countryCode: code,
@@ -470,15 +469,14 @@ List<TripRecord> _applyTripGps(
     ..sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
 
   return trips.map((trip) {
-    final inWindow =
-        sorted
-            .where(
-              (g) =>
-                  g.countryCode == trip.countryCode &&
-                  !g.capturedAt.isBefore(trip.startedOn) &&
-                  !g.capturedAt.isAfter(trip.endedOn),
-            )
-            .toList();
+    final inWindow = sorted
+        .where(
+          (g) =>
+              g.countryCode == trip.countryCode &&
+              !g.capturedAt.isBefore(trip.startedOn) &&
+              !g.capturedAt.isAfter(trip.endedOn),
+        )
+        .toList();
 
     if (inWindow.isEmpty) return trip;
 
@@ -902,10 +900,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                     muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
                     color: Colors.white,
                   ),
-                  onPressed:
-                      () =>
-                          ref.read(globeAudioMutedProvider.notifier).state =
-                              !muted,
+                  onPressed: () =>
+                      ref.read(globeAudioMutedProvider.notifier).state = !muted,
                 ),
                 _ScanControlButton(
                   key: const Key('scan-skip'),
@@ -925,17 +921,16 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           left: 0,
           right: 0,
           bottom: 0,
-          child:
-              result != null
-                  ? JourneyResultPanel(
-                    result: result,
-                    onDismiss: _dismissResult,
-                    onHighlights: _highlights == null ? null : _openHighlights,
-                    onOpenSettings: _openSettings,
-                  )
-                  : _presentationSkipped && _scanning
-                  ? ScanProgressPanel(onCancel: _stopScan)
-                  : const SizedBox.shrink(),
+          child: result != null
+              ? JourneyResultPanel(
+                  result: result,
+                  onDismiss: _dismissResult,
+                  onHighlights: _highlights == null ? null : _openHighlights,
+                  onOpenSettings: _openSettings,
+                )
+              : _presentationSkipped && _scanning
+              ? ScanProgressPanel(onCancel: _stopScan)
+              : const SizedBox.shrink(),
         ),
       ],
     );
@@ -1045,31 +1040,29 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         .read(globeOverlayProvider.notifier)
         .showScan(
           liveSource,
-          initialCollectedCodes:
-              _forceFullScan
-                  ? const []
-                  : _existingEntriesAtScanStart.map((e) => e.isoCode).toList(),
+          initialCollectedCodes: _forceFullScan
+              ? const []
+              : _existingEntriesAtScanStart.map((e) => e.isoCode).toList(),
           // M254: on the home globe (autoStart), the result panel shows over
           // the globe after its finale. The legacy full-screen scan keeps
           // its hand-off to the summary screen.
-          onScanComplete:
-              widget.autoStart
-                  ? _showResult
-                  : () {
-                    ref.read(globeOverlayProvider.notifier).hide();
-                    final factory = buildSummary;
-                    if (factory != null && mounted) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted) {
-                          nav.push(
-                            MaterialPageRoute<void>(builder: (_) => factory()),
-                          );
-                        }
-                      });
-                    } else if (mounted) {
-                      nav.pop();
-                    }
-                  },
+          onScanComplete: widget.autoStart
+              ? _showResult
+              : () {
+                  ref.read(globeOverlayProvider.notifier).hide();
+                  final factory = buildSummary;
+                  if (factory != null && mounted) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) {
+                        nav.push(
+                          MaterialPageRoute<void>(builder: (_) => factory()),
+                        );
+                      }
+                    });
+                  } else if (mounted) {
+                    nav.pop();
+                  }
+                },
         );
     _publishStats(
       ScanProgressSnapshot(countries: _existingEntriesAtScanStart.length),
@@ -1151,8 +1144,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       // M119: WHS accumulator keyed by siteId; merged across all batches.
       final whsAccum = <String, VisitedHeritageSite>{};
       // Snapshot of already-visited siteIds for new-discovery detection.
-      final preScanHeritageSiteIds =
-          (await _heritageRepo.loadAll()).map((s) => s.siteId).toSet();
+      final preScanHeritageSiteIds = (await _heritageRepo.loadAll())
+          .map((s) => s.siteId)
+          .toSet();
 
       // M186 T1: existing curated heroes from prior scans, snapshotted once
       // — a re-scan's newly-discovered countries (already visited before,
@@ -1164,10 +1158,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         ).getHeroesForRank1(),
       );
 
-      final scanStream =
-          widget.scanStarter != null
-              ? widget.scanStarter!(limit: 100000)
-              : startPhotoScan(limit: 100000, sinceDate: sinceDate);
+      final scanStream = widget.scanStarter != null
+          ? widget.scanStarter!(limit: 100000)
+          : startPhotoScan(limit: 100000, sinceDate: sinceDate);
       _crumb('native-scan-stream-opened');
       await for (final event in scanStream) {
         if (_cancelled) break;
@@ -1208,8 +1201,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           );
           for (final entry in batchResult.accum.entries) {
             final existing = accum[entry.key];
-            accum[entry.key] =
-                existing == null ? entry.value : existing.merge(entry.value);
+            accum[entry.key] = existing == null
+                ? entry.value
+                : existing.merge(entry.value);
           }
           allPhotoDates.addAll(batchResult.photoDates);
           allPhotoGps.addAll(batchResult.photoGps);
@@ -1221,10 +1215,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
           // M119: WHS lookup — fast in-memory, no isolate needed (ADR-163).
           if (batchResult.photoGps.isNotEmpty) {
-            final gpsRecords =
-                batchResult.photoGps
-                    .map((r) => (r.lat, r.lng, r.countryCode))
-                    .toList();
+            final gpsRecords = batchResult.photoGps
+                .map((r) => (r.lat, r.lng, r.countryCode))
+                .toList();
             final whsMatches = WorldHeritageLookupService.findBatch(gpsRecords);
             for (int i = 0; i < whsMatches.length; i++) {
               final match = whsMatches[i];
@@ -1249,20 +1242,18 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 );
               } else {
                 whsAccum[siteId] = existing.copyWith(
-                  firstSeen:
-                      gps.capturedAt.isBefore(existing.firstSeen)
-                          ? gps.capturedAt
-                          : existing.firstSeen,
-                  lastSeen:
-                      gps.capturedAt.isAfter(existing.lastSeen)
-                          ? gps.capturedAt
-                          : existing.lastSeen,
+                  firstSeen: gps.capturedAt.isBefore(existing.firstSeen)
+                      ? gps.capturedAt
+                      : existing.firstSeen,
+                  lastSeen: gps.capturedAt.isAfter(existing.lastSeen)
+                      ? gps.capturedAt
+                      : existing.lastSeen,
                   photoCount: existing.photoCount + 1,
                   confidence:
                       (existing.confidence == 'strong' ||
-                              match.confidence == 'strong')
-                          ? 'strong'
-                          : 'nearby',
+                          match.confidence == 'strong')
+                      ? 'strong'
+                      : 'nearby',
                   nearestDistanceKm: math.min(
                     existing.nearestDistanceKm,
                     match.distanceKm,
@@ -1279,8 +1270,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           // T5 (ADR-130, M121): only codes NOT in preScanCodes are genuinely new.
           // The guard ensures full-scan and incremental-scan both animate the
           // globe only to new discoveries. Build _DiscoveryEntry with accum data.
-          final existingEntryCodes =
-              _liveNewEntries.map((e) => e.isoCode).toSet();
+          final existingEntryCodes = _liveNewEntries
+              .map((e) => e.isoCode)
+              .toSet();
           for (final entry in batchResult.accum.entries) {
             final code = entry.key;
             if (!preScanCodes.contains(code) &&
@@ -1296,11 +1288,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   representativeAssetId:
                       existingHeroesByCountry[code] ??
                       firstRepresentativeAssetId(batchResult.photoDates, code),
-                  heritageSiteNames:
-                      whsAccum.values
-                          .where((s) => s.countryCode == code)
-                          .map((s) => s.name)
-                          .toList(),
+                  heritageSiteNames: whsAccum.values
+                      .where((s) => s.countryCode == code)
+                      .map((s) => s.name)
+                      .toList(),
                 ),
               );
             }
@@ -1355,10 +1346,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
               // home globe (autoStart) the copy of every photo so far, every
               // batch, was pure main-thread cost.
               if (!widget.autoStart) {
-                _liveHeatPoints =
-                    allPhotoGps
-                        .map((g) => PhotoLocation('', g.lat, g.lng))
-                        .toList();
+                _liveHeatPoints = allPhotoGps
+                    .map((g) => PhotoLocation('', g.lat, g.lng))
+                    .toList();
               }
             });
           }
@@ -1371,8 +1361,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           // trips in batchTrips except the last are "stable" (the scan has
           // moved past them and they won't grow further). The last trip is
           // still open — more photos might extend it.
-          final newStableCount =
-              batchTrips.length > 1 ? batchTrips.length - 1 : 0;
+          final newStableCount = batchTrips.length > 1
+              ? batchTrips.length - 1
+              : 0;
 
           for (var i = liveStableTripCount; i < newStableCount; i++) {
             final trip = batchTrips[i];
@@ -1452,8 +1443,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             );
             liveSeenAchievementIds = nowUnlocked;
             for (final id in newlyUnlocked) {
-              final achievement =
-                  kAchievements.where((a) => a.id == id).firstOrNull;
+              final achievement = kAchievements
+                  .where((a) => a.id == id)
+                  .firstOrNull;
               if (achievement != null) {
                 liveSource.addEvent(
                   AchievementUnlockedEvent(
@@ -1475,18 +1467,17 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         }
       }
 
-      final inferred =
-          accum.entries
-              .map(
-                (e) => InferredCountryVisit(
-                  countryCode: e.key,
-                  inferredAt: preScanTimestamp,
-                  photoCount: e.value.photoCount,
-                  firstSeen: e.value.firstSeen,
-                  lastSeen: e.value.lastSeen,
-                ),
-              )
-              .toList();
+      final inferred = accum.entries
+          .map(
+            (e) => InferredCountryVisit(
+              countryCode: e.key,
+              inferredAt: preScanTimestamp,
+              photoCount: e.value.photoCount,
+              firstSeen: e.value.firstSeen,
+              lastSeen: e.value.lastSeen,
+            ),
+          )
+          .toList();
 
       // Full scan merges with fresh photo counts; incremental upsert-merges
       // accumulate counts. Neither path deletes countries not found in this run
@@ -1509,33 +1500,35 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       // overwrite previously-stored GPS coordinates with null (ADR-157 fix).
       // On an incremental scan allPhotoGps only contains new photos, so trips
       // not covered by this batch would lose their GPS without this fallback.
+      final preScanTrips = await _tripRepo.loadAll();
+      // M330: trip ids before this scan, so scan XP rewards only discovery.
+      final preScanTripIds = {for (final t in preScanTrips) t.id};
       final existingGps = {
-        for (final t in await _tripRepo.loadAll())
+        for (final t in preScanTrips)
           if (t.firstLat != null || t.lastLat != null) t.id: t,
       };
       final rawTrips = inferTrips(allDates);
       // M109: enrich inferred trips with GPS endpoints from scan (ADR-157).
       final withGps = _applyTripGps(rawTrips, allPhotoGps);
-      final inferredTrips =
-          withGps.map((t) {
-            // If this scan batch already provided GPS, use it.
-            if (t.firstLat != null || t.lastLat != null) return t;
-            // Otherwise preserve previously-stored GPS from the database.
-            final prev = existingGps[t.id];
-            if (prev == null) return t;
-            return TripRecord(
-              id: t.id,
-              countryCode: t.countryCode,
-              startedOn: t.startedOn,
-              endedOn: t.endedOn,
-              photoCount: t.photoCount,
-              isManual: t.isManual,
-              firstLat: prev.firstLat,
-              firstLng: prev.firstLng,
-              lastLat: prev.lastLat,
-              lastLng: prev.lastLng,
-            );
-          }).toList();
+      final inferredTrips = withGps.map((t) {
+        // If this scan batch already provided GPS, use it.
+        if (t.firstLat != null || t.lastLat != null) return t;
+        // Otherwise preserve previously-stored GPS from the database.
+        final prev = existingGps[t.id];
+        if (prev == null) return t;
+        return TripRecord(
+          id: t.id,
+          countryCode: t.countryCode,
+          startedOn: t.startedOn,
+          endedOn: t.endedOn,
+          photoCount: t.photoCount,
+          isManual: t.isManual,
+          firstLat: prev.firstLat,
+          firstLng: prev.firstLng,
+          lastLat: prev.lastLat,
+          lastLng: prev.lastLng,
+        );
+      }).toList();
       await _tripRepo.upsertAll(inferredTrips);
       await _regionRepo.upsertAll(inferRegionVisits(allDates, inferredTrips));
 
@@ -1552,10 +1545,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
       // M119: persist WHS visits and compute newly discovered sites.
       await _heritageRepo.upsertAll(whsAccum.values.toList());
-      final newlyDiscoveredHeritageSites =
-          whsAccum.values
-              .where((s) => !preScanHeritageSiteIds.contains(s.siteId))
-              .toList();
+      final newlyDiscoveredHeritageSites = whsAccum.values
+          .where((s) => !preScanHeritageSiteIds.contains(s.siteId))
+          .toList();
       // Invalidate heritage provider so map layer refreshes.
       if (mounted) ref.invalidate(visitedHeritageProvider);
 
@@ -1563,12 +1555,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       final priorIds = (await _achievementRepo.loadAll()).toSet();
       final tripCount = (await _tripRepo.loadAll()).length;
       final thisYear = DateTime.now().year;
-      final thisYearCount =
-          effective.where((v) => v.firstSeen?.year == thisYear).length;
+      final thisYearCount = effective
+          .where((v) => v.firstSeen?.year == thisYear)
+          .length;
       // M119: pass heritage counts for WHS achievements (ADR-166).
       final heritageCount = await _heritageRepo.loadVisitedCount();
-      final heritageByCategory =
-          await _heritageRepo.loadVisitedCountByCategory();
+      final heritageByCategory = await _heritageRepo
+          .loadVisitedCountByCategory();
       final unlockedIds = AchievementEngine.evaluate(
         effective,
         tripCount: tripCount,
@@ -1604,26 +1597,27 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       _ScanResult? scanResult;
       if (effective.isNotEmpty) {
         final postScanCodes = effective.map((v) => v.countryCode).toSet();
-        final newCodes =
-            (postScanCodes.difference(preScanCodes)).toList()..sort();
-        scanResult =
-            newCodes.isEmpty ? _NothingNew() : _NewCountriesFound(newCodes);
+        final newCodes = (postScanCodes.difference(preScanCodes)).toList()
+          ..sort();
+        scanResult = newCodes.isEmpty
+            ? _NothingNew()
+            : _NewCountriesFound(newCodes);
       }
 
       // M254: the outcome for the result panel, tied to this scan.
       final allCodes = [for (final v in effective) v.countryCode]..sort();
       _pendingResult = JourneyResult(
-        kind:
-            effective.isEmpty
-                ? JourneyResultKind.zero
-                : preScanCodes.isEmpty
-                ? JourneyResultKind.firstScan
-                : scanResult is _NewCountriesFound
-                ? JourneyResultKind.newCountries
-                : JourneyResultKind.unchanged,
+        kind: effective.isEmpty
+            ? JourneyResultKind.zero
+            : preScanCodes.isEmpty
+            ? JourneyResultKind.firstScan
+            : scanResult is _NewCountriesFound
+            ? JourneyResultKind.newCountries
+            : JourneyResultKind.unchanged,
         totalCodes: allCodes,
-        newCodes:
-            scanResult is _NewCountriesFound ? scanResult.newCodes : const [],
+        newCodes: scanResult is _NewCountriesFound
+            ? scanResult.newCodes
+            : const [],
         limitedAccess: _permission == PhotoPermissionStatus.limited,
         stoppedEarly: _stopRequested,
       );
@@ -1647,16 +1641,28 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         ref.invalidate(countryTripCountsProvider);
         ref.invalidate(earliestVisitYearProvider);
 
-        // Award XP: scan completion + any new countries (fire-and-forget).
+        // Award XP (fire-and-forget). M330: the scan itself earns XP only
+        // when it found a new trip or country; a repeat scan earns 0.
         final xpNotifier = ref.read(xpNotifierProvider.notifier);
+        final newTripCount = inferredTrips
+            .where((t) => !preScanTripIds.contains(t.id))
+            .length;
+        final newCountryCount = scanResult is _NewCountriesFound
+            ? scanResult.newCodes.length
+            : 0;
         unawaited(
           xpNotifier.award(
             XpEvent(
               id: '${preScanTimestamp.microsecondsSinceEpoch}-scan',
               reason: XpReason.scanCompleted,
-              amount: 25,
+              amount: scanXpFor(
+                newTripCount: newTripCount,
+                newCountryCount: newCountryCount,
+              ),
               awardedAt: preScanTimestamp,
             ),
+            source:
+                'scan(newTrips=$newTripCount,newCountries=$newCountryCount)',
           ),
         );
         if (scanResult is _NewCountriesFound) {
@@ -1666,13 +1672,18 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 XpEvent(
                   id: '${preScanTimestamp.microsecondsSinceEpoch}-country-$i',
                   reason: XpReason.newCountry,
-                  amount: 50,
+                  amount: xpAmountFor(XpReason.newCountry),
                   awardedAt: preScanTimestamp,
                 ),
+                source: 'scan:${scanResult.newCodes[i]}',
               ),
             );
           }
         }
+        // M330: +100 once per region achievement unlocked by this scan.
+        unawaited(
+          xpNotifier.awardRegionBonuses(newlyUnlockedIds, source: 'scan'),
+        );
 
         // M132: wire the buildSummary factory before marking scan complete.
         // By the time onScanComplete fires (after replay drains), buildSummary
@@ -1680,50 +1691,47 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         if (scanResult is _NewCountriesFound) {
           final newCodesList = scanResult.newCodes;
           final newCodesSet = newCodesList.toSet();
-          final newCountries =
-              effective
-                  .where((v) => newCodesSet.contains(v.countryCode))
-                  .toList();
-          final newTripIds =
-              inferredTrips
-                  .where((t) => newCodesSet.contains(t.countryCode))
-                  .map((t) => t.id)
-                  .toList();
-          final heritageNames =
-              newlyDiscoveredHeritageSites.map((s) => s.name).toList();
+          final newCountries = effective
+              .where((v) => newCodesSet.contains(v.countryCode))
+              .toList();
+          final newTripIds = inferredTrips
+              .where((t) => newCodesSet.contains(t.countryCode))
+              .map((t) => t.id)
+              .toList();
+          final heritageNames = newlyDiscoveredHeritageSites
+              .map((s) => s.name)
+              .toList();
           final achievementIds = newlyUnlockedIds.toList();
           final tripCount = inferredTrips.length;
-          buildSummary =
-              () => ScanSummaryScreen(
-                newCountries: newCountries,
-                newAchievementIds: achievementIds,
-                newCodes: newCodesList,
-                newTripIds: newTripIds,
-                newHeritageSiteNames: heritageNames,
-                totalTripCount: tripCount,
-                isFirstImport: preScanCodes.isEmpty,
-                onDone: () {
-                  nav.pop(); // pop ScanSummaryScreen
-                  nav.pop(); // pop ScanScreen (opaque:false — stays on stack otherwise, blocks all touches)
-                  widget.onScanComplete?.call();
-                },
-              );
+          buildSummary = () => ScanSummaryScreen(
+            newCountries: newCountries,
+            newAchievementIds: achievementIds,
+            newCodes: newCodesList,
+            newTripIds: newTripIds,
+            newHeritageSiteNames: heritageNames,
+            totalTripCount: tripCount,
+            isFirstImport: preScanCodes.isEmpty,
+            onDone: () {
+              nav.pop(); // pop ScanSummaryScreen
+              nav.pop(); // pop ScanScreen (opaque:false — stays on stack otherwise, blocks all touches)
+              widget.onScanComplete?.call();
+            },
+          );
         } else if (scanResult is _NothingNew) {
           final achievementIds = newlyUnlockedIds.toList();
           final tripCount = inferredTrips.length;
-          buildSummary =
-              () => ScanSummaryScreen(
-                newCountries: const [],
-                newAchievementIds: achievementIds,
-                newCodes: const [],
-                lastScanAt: preScanTimestamp,
-                totalTripCount: tripCount,
-                onDone: () {
-                  nav.pop(); // pop ScanSummaryScreen
-                  nav.pop(); // pop ScanScreen (opaque:false — stays on stack otherwise, blocks all touches)
-                  widget.onScanComplete?.call();
-                },
-              );
+          buildSummary = () => ScanSummaryScreen(
+            newCountries: const [],
+            newAchievementIds: achievementIds,
+            newCodes: const [],
+            lastScanAt: preScanTimestamp,
+            totalTripCount: tripCount,
+            onDone: () {
+              nav.pop(); // pop ScanSummaryScreen
+              nav.pop(); // pop ScanScreen (opaque:false — stays on stack otherwise, blocks all touches)
+              widget.onScanComplete?.call();
+            },
+          );
         }
         // else: effective.isEmpty — no geotagged photos; onScanComplete just pops.
         _highlights = buildSummary;
@@ -1801,8 +1809,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         final newlyUnlocked = nowUnlocked.difference(liveSeenAchievementIds);
         liveSeenAchievementIds = nowUnlocked;
         for (final id in newlyUnlocked) {
-          final achievement =
-              kAchievements.where((a) => a.id == id).firstOrNull;
+          final achievement = kAchievements
+              .where((a) => a.id == id)
+              .firstOrNull;
           if (achievement != null) {
             liveSource.addEvent(
               AchievementUnlockedEvent(
@@ -1868,12 +1877,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     List<EffectiveVisitedCountry> effective,
   ) async {
     final countryCount = effective.length;
-    final continentCount =
-        effective
-            .map((v) => kCountryContinent[v.countryCode])
-            .whereType<String>()
-            .toSet()
-            .length;
+    final continentCount = effective
+        .map((v) => kCountryContinent[v.countryCode])
+        .whereType<String>()
+        .toSet()
+        .length;
     final ctx = MerchUnlockContext(
       countryCount: countryCount,
       continentCount: continentCount,
@@ -1939,16 +1947,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   Future<void> _openReview() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder:
-            (_) => ReviewScreen(
-              initialVisits: _effectiveVisits,
-              repository: _repo,
-              syncService: _syncService,
-              uid: ref.read(currentUidProvider),
-              achievementRepo: _achievementRepo,
-              tripRepo: _tripRepo,
-              xpNotifier: ref.read(xpNotifierProvider.notifier),
-            ),
+        builder: (_) => ReviewScreen(
+          initialVisits: _effectiveVisits,
+          repository: _repo,
+          syncService: _syncService,
+          uid: ref.read(currentUidProvider),
+          achievementRepo: _achievementRepo,
+          tripRepo: _tripRepo,
+          xpNotifier: ref.read(xpNotifierProvider.notifier),
+        ),
       ),
     );
     // Reload after review — ReviewScreen writes its delta on Save.
@@ -1975,130 +1982,124 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             ),
         ],
       ),
-      body:
-          _loading
-              ? const Center(child: CircularProgressIndicator())
-              : Padding(
-                padding: const EdgeInsets.all(16),
-                child:
-                    kIsWeb
-                        ? _WebFallbackView(effectiveVisits: _effectiveVisits)
-                        : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _PermissionPanel(
-                              status: _permission,
-                              onRequestPermission: _requestPermission,
-                              onOpenSettings: _openSettings,
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Padding(
+              padding: const EdgeInsets.all(16),
+              child: kIsWeb
+                  ? _WebFallbackView(effectiveVisits: _effectiveVisits)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _PermissionPanel(
+                          status: _permission,
+                          onRequestPermission: _requestPermission,
+                          onOpenSettings: _openSettings,
+                        ),
+                        const SizedBox(height: 12),
+                        // Scan mode selector — only visible after the first scan (M122: compact).
+                        if (_hasCompletedFirstScan) ...[
+                          SegmentedButton<bool>(
+                            style: SegmentedButton.styleFrom(
+                              minimumSize: const Size(0, 32),
+                              textStyle: Theme.of(
+                                context,
+                              ).textTheme.labelMedium,
                             ),
-                            const SizedBox(height: 12),
-                            // Scan mode selector — only visible after the first scan (M122: compact).
-                            if (_hasCompletedFirstScan) ...[
-                              SegmentedButton<bool>(
-                                style: SegmentedButton.styleFrom(
-                                  minimumSize: const Size(0, 32),
-                                  textStyle:
-                                      Theme.of(context).textTheme.labelMedium,
-                                ),
-                                segments: const [
-                                  ButtonSegment(
-                                    value: false,
-                                    label: Text('New'),
-                                    icon: Icon(Icons.update),
-                                  ),
-                                  ButtonSegment(
-                                    value: true,
-                                    label: Text('All'),
-                                    icon: Icon(Icons.refresh),
-                                  ),
-                                ],
-                                selected: {_forceFullScan},
-                                onSelectionChanged:
-                                    _scanning
-                                        ? null
-                                        : (s) => setState(
-                                          () => _forceFullScan = s.first,
-                                        ),
+                            segments: const [
+                              ButtonSegment(
+                                value: false,
+                                label: Text('New'),
+                                icon: Icon(Icons.update),
                               ),
-                              if (_lastScanAt != null && !_forceFullScan)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 3),
-                                  child: Text(
-                                    'Last scanned: ${_fmtDate(_lastScanAt!)}',
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.labelSmall?.copyWith(
+                              ButtonSegment(
+                                value: true,
+                                label: Text('All'),
+                                icon: Icon(Icons.refresh),
+                              ),
+                            ],
+                            selected: {_forceFullScan},
+                            onSelectionChanged: _scanning
+                                ? null
+                                : (s) =>
+                                      setState(() => _forceFullScan = s.first),
+                          ),
+                          if (_lastScanAt != null && !_forceFullScan)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(
+                                'Last scanned: ${_fmtDate(_lastScanAt!)}',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
                                       color: Theme.of(context)
                                           .colorScheme
                                           .onSurface
                                           .withValues(alpha: 0.5),
                                     ),
-                                  ),
-                                ),
-                              const SizedBox(height: 8),
-                            ],
-                            FilledButton.tonal(
-                              onPressed:
-                                  (_permission?.canScan == true && !_scanning)
-                                      ? _scan
-                                      : null,
-                              child: const Text('Scan my photo library'),
+                              ),
                             ),
-                            const SizedBox(height: 12),
-                            if (_error != null) _ErrorView(message: _error!),
-                            // Scanning pill: shown immediately when scan starts before first batch arrives.
-                            if (_scanning &&
-                                (_scanProgress?.processed ?? 0) == 0 &&
-                                _existingEntriesAtScanStart.isNotEmpty)
-                              const _ScanningPill(),
-                            // M78: Unified persistent view — globe + country list + stamps always visible
-                            // when the user has data. _ScanningView controls its own progress indicator
-                            // via isScanning; existingCodes drives pre-population at rest.
-                            if (_effectiveVisits.isNotEmpty || _scanning)
-                              Expanded(
-                                child: _ScanningView(
-                                  progress: _scanProgress,
-                                  liveNewEntries: List.unmodifiable(
-                                    _liveNewEntries,
-                                  ),
-                                  existingEntries:
-                                      _scanning
-                                          ? _existingEntriesAtScanStart
-                                          : _effectiveVisits
-                                              .map(
-                                                (v) => _DiscoveryEntry(
-                                                  isoCode: v.countryCode,
-                                                  photoCount: v.photoCount,
-                                                  firstSeenYear:
-                                                      v.firstSeen?.year,
-                                                ),
-                                              )
-                                              .toList(),
-                                  isScanning: _scanning,
-                                  liveHeritageCount: _liveHeritageCount,
-                                  achievementsUnlocked: List.unmodifiable(
-                                    _achievementsUnlockedInOrder,
-                                  ),
-                                  liveTripCount: _liveTripCount,
-                                  liveHeritageSites: _liveHeritageSites,
-                                  liveHeatPoints: _liveHeatPoints,
-                                  liveMontageAssetIds: _liveMontageQueue,
-                                  liveYearBanner: _liveYearBanner,
-                                  liveLandmarkRibbon: _liveLandmarkRibbon,
-                                ),
-                              )
-                            // No data yet paths:
-                            else if (_hasCompletedFirstScan) ...[
-                              const SizedBox(height: 16),
-                              const _EmptyResultsHint(),
-                            ] else ...[
-                              const SizedBox(height: 16),
-                              const _NoScanYetHint(),
-                            ],
-                          ],
+                          const SizedBox(height: 8),
+                        ],
+                        FilledButton.tonal(
+                          onPressed:
+                              (_permission?.canScan == true && !_scanning)
+                              ? _scan
+                              : null,
+                          child: const Text('Scan my photo library'),
                         ),
-              ),
+                        const SizedBox(height: 12),
+                        if (_error != null) _ErrorView(message: _error!),
+                        // Scanning pill: shown immediately when scan starts before first batch arrives.
+                        if (_scanning &&
+                            (_scanProgress?.processed ?? 0) == 0 &&
+                            _existingEntriesAtScanStart.isNotEmpty)
+                          const _ScanningPill(),
+                        // M78: Unified persistent view — globe + country list + stamps always visible
+                        // when the user has data. _ScanningView controls its own progress indicator
+                        // via isScanning; existingCodes drives pre-population at rest.
+                        if (_effectiveVisits.isNotEmpty || _scanning)
+                          Expanded(
+                            child: _ScanningView(
+                              progress: _scanProgress,
+                              liveNewEntries: List.unmodifiable(
+                                _liveNewEntries,
+                              ),
+                              existingEntries: _scanning
+                                  ? _existingEntriesAtScanStart
+                                  : _effectiveVisits
+                                        .map(
+                                          (v) => _DiscoveryEntry(
+                                            isoCode: v.countryCode,
+                                            photoCount: v.photoCount,
+                                            firstSeenYear: v.firstSeen?.year,
+                                          ),
+                                        )
+                                        .toList(),
+                              isScanning: _scanning,
+                              liveHeritageCount: _liveHeritageCount,
+                              achievementsUnlocked: List.unmodifiable(
+                                _achievementsUnlockedInOrder,
+                              ),
+                              liveTripCount: _liveTripCount,
+                              liveHeritageSites: _liveHeritageSites,
+                              liveHeatPoints: _liveHeatPoints,
+                              liveMontageAssetIds: _liveMontageQueue,
+                              liveYearBanner: _liveYearBanner,
+                              liveLandmarkRibbon: _liveLandmarkRibbon,
+                            ),
+                          )
+                        // No data yet paths:
+                        else if (_hasCompletedFirstScan) ...[
+                          const SizedBox(height: 16),
+                          const _EmptyResultsHint(),
+                        ] else ...[
+                          const SizedBox(height: 16),
+                          const _NoScanYetHint(),
+                        ],
+                      ],
+                    ),
+            ),
     );
   }
 }
@@ -2537,8 +2538,9 @@ class _ScanningViewState extends ConsumerState<_ScanningView>
     // are added mid-scan, and the header disappears entirely on completion
     // (isScanning flips false) so there's no "stuck bar" moment to bridge.
     final hasEstimate = estimatedTotal != null && estimatedTotal > 0;
-    final fraction =
-        hasEstimate ? (processed / estimatedTotal).clamp(0.0, 0.99) : null;
+    final fraction = hasEstimate
+        ? (processed / estimatedTotal).clamp(0.0, 0.99)
+        : null;
     final percentComplete = hasEstimate ? processed / estimatedTotal : null;
 
     String headline;
@@ -2799,8 +2801,8 @@ class _YearChapterCard extends StatelessWidget {
       tween: Tween(begin: 0.0, end: 1.0),
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
-      builder:
-          (context, opacity, child) => Opacity(opacity: opacity, child: child),
+      builder: (context, opacity, child) =>
+          Opacity(opacity: opacity, child: child),
       child: card,
     );
   }
@@ -2836,12 +2838,11 @@ class _ScanStatsBar extends StatelessWidget {
     final theme = Theme.of(context);
     final allEntries = [...existingEntries, ...liveNewEntries];
     final countriesCount = allEntries.length;
-    final continentsCount =
-        allEntries
-            .map((e) => kCountryContinent[e.isoCode])
-            .whereType<String>()
-            .toSet()
-            .length;
+    final continentsCount = allEntries
+        .map((e) => kCountryContinent[e.isoCode])
+        .whereType<String>()
+        .toSet()
+        .length;
     final totalHeritage = WorldHeritageLookupService.totalSiteCount;
 
     final parts = <String>[
@@ -2854,8 +2855,9 @@ class _ScanStatsBar extends StatelessWidget {
     ];
 
     final showProgress = liveHeritageCount > 0 && totalHeritage > 0;
-    final heritageProgress =
-        showProgress ? liveHeritageCount / totalHeritage : 0.0;
+    final heritageProgress = showProgress
+        ? liveHeritageCount / totalHeritage
+        : 0.0;
 
     return AnimatedOpacity(
       opacity: visible && countriesCount > 0 ? 1.0 : 0.0,
@@ -2880,16 +2882,15 @@ class _ScanStatsBar extends StatelessWidget {
                   tween: Tween(begin: 0.0, end: heritageProgress),
                   duration: const Duration(milliseconds: 400),
                   curve: Curves.easeOut,
-                  builder:
-                      (context, value, _) => LinearProgressIndicator(
-                        value: value,
-                        minHeight: 3,
-                        backgroundColor: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.12,
-                        ),
-                        color: Colors.amber[400],
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: 3,
+                    backgroundColor: theme.colorScheme.onSurface.withValues(
+                      alpha: 0.12,
+                    ),
+                    color: Colors.amber[400],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
             ],
@@ -3223,14 +3224,13 @@ class _ScanGlobeWidgetState extends ConsumerState<_ScanGlobeWidget>
         // keyed on list identity + zoom bucket + radius, so even a cheap
         // per-frame call would just hit that cache — this placement simply
         // avoids paying for the lookup at all on every tick.
-        final heatmap =
-            widget.photoLocations.isEmpty
-                ? null
-                : GlobeHeatmapData.of(
-                  widget.photoLocations,
-                  _projection.scale,
-                  canvasSize.shortestSide / 2,
-                );
+        final heatmap = widget.photoLocations.isEmpty
+            ? null
+            : GlobeHeatmapData.of(
+                widget.photoLocations,
+                _projection.scale,
+                canvasSize.shortestSide / 2,
+              );
 
         return AnimatedBuilder(
           animation: Listenable.merge([
@@ -3242,26 +3242,23 @@ class _ScanGlobeWidgetState extends ConsumerState<_ScanGlobeWidget>
             final isIdle =
                 (_travelCtrl == null || !_travelCtrl!.isAnimating) &&
                 (_zoomOutCtrl == null || !_zoomOutCtrl!.isAnimating);
-            final displayProjection =
-                (isIdle && !reduceMotion)
-                    ? GlobeProjection(
-                      rotLat: _projection.rotLat,
-                      rotLng: _projection.rotLng + _spinCtrl.value * 0.3,
-                      scale: _projection.scale,
-                    )
-                    : _projection;
+            final displayProjection = (isIdle && !reduceMotion)
+                ? GlobeProjection(
+                    rotLat: _projection.rotLat,
+                    rotLng: _projection.rotLng + _spinCtrl.value * 0.3,
+                    scale: _projection.scale,
+                  )
+                : _projection;
             final pulseValue = reduceMotion ? 0.0 : _pulseCtrl.value;
-            final heritagePulseValue =
-                reduceMotion ? 0.0 : _heritagePulseCtrl.value;
+            final heritagePulseValue = reduceMotion
+                ? 0.0
+                : _heritagePulseCtrl.value;
 
             return Stack(
               children: [
                 GestureDetector(
-                  onTapUp:
-                      (details) => _handleGlobeTap(
-                        details.localPosition,
-                        displayProjection,
-                      ),
+                  onTapUp: (details) =>
+                      _handleGlobeTap(details.localPosition, displayProjection),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: CustomPaint(
@@ -3365,14 +3362,14 @@ class _HeritageTooltip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final categoryLabel =
-        category == 'natural'
-            ? 'Natural'
-            : category == 'mixed'
-            ? 'Mixed'
-            : 'Cultural';
-    final categoryColor =
-        category == 'natural' ? Colors.green[400]! : Colors.amber[400]!;
+    final categoryLabel = category == 'natural'
+        ? 'Natural'
+        : category == 'mixed'
+        ? 'Mixed'
+        : 'Cultural';
+    final categoryColor = category == 'natural'
+        ? Colors.green[400]!
+        : Colors.amber[400]!;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -3479,10 +3476,9 @@ class _DiscoveryFeedState extends State<_DiscoveryFeed> {
       );
     }
 
-    final newestCode =
-        widget.liveNewEntries.isNotEmpty
-            ? widget.liveNewEntries.last.isoCode
-            : null;
+    final newestCode = widget.liveNewEntries.isNotEmpty
+        ? widget.liveNewEntries.last.isoCode
+        : null;
     final newCodes = widget.liveNewEntries.map((e) => e.isoCode).toSet();
 
     return ListView.builder(
@@ -3619,10 +3615,9 @@ class _ScanPhotoThumbnailState extends State<_ScanPhotoThumbnail> {
       child: SizedBox(
         width: widget.width,
         height: widget.height,
-        child:
-            _bytes != null
-                ? Image.memory(_bytes!, fit: widget.fit, gaplessPlayback: true)
-                : widget.fallback,
+        child: _bytes != null
+            ? Image.memory(_bytes!, fit: widget.fit, gaplessPlayback: true)
+            : widget.fallback,
       ),
     );
   }
@@ -3662,12 +3657,11 @@ class _ScanMontageState extends State<_ScanMontage>
   @override
   void initState() {
     super.initState();
-    _reduceMotion =
-        WidgetsBinding
-            .instance
-            .platformDispatcher
-            .accessibilityFeatures
-            .reduceMotion;
+    _reduceMotion = WidgetsBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .reduceMotion;
     if (!_reduceMotion) {
       // Slow continuous drift rather than restarting per-image — a ~1s hold
       // is too short for its own noticeable Ken-Burns arc.
@@ -3729,11 +3723,10 @@ class _ScanMontageState extends State<_ScanMontage>
     if (kenBurnsCtrl != null) {
       image = AnimatedBuilder(
         animation: kenBurnsCtrl,
-        builder:
-            (context, child) => Transform.scale(
-              scale: 1.0 + kenBurnsCtrl.value * 0.04,
-              child: child,
-            ),
+        builder: (context, child) => Transform.scale(
+          scale: 1.0 + kenBurnsCtrl.value * 0.04,
+          child: child,
+        ),
         child: image,
       );
     }
@@ -3749,9 +3742,9 @@ class _ScanMontageState extends State<_ScanMontage>
             _reduceMotion
                 ? image
                 : AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 600),
-                  child: KeyedSubtree(key: ValueKey(assetId), child: image),
-                ),
+                    duration: const Duration(milliseconds: 600),
+                    child: KeyedSubtree(key: ValueKey(assetId), child: image),
+                  ),
             // Dark scrim — ambient mood, never competes with the globe or
             // headline copy above it.
             const ColoredBox(color: Color(0x73000000)),
@@ -3793,10 +3786,9 @@ class _DiscoveryChipState extends State<_DiscoveryChip>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration:
-          widget.reduceMotion || !widget.isNew
-              ? Duration.zero
-              : const Duration(milliseconds: 200),
+      duration: widget.reduceMotion || !widget.isNew
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
     );
     _opacity = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     // Slide in from above (newest-first list, new items prepend at top).
@@ -3819,10 +3811,9 @@ class _DiscoveryChipState extends State<_DiscoveryChip>
     final entry = widget.entry;
     final flag = _flagEmoji(entry.isoCode);
     final name = kCountryNames[entry.isoCode] ?? entry.isoCode;
-    final textColor =
-        widget.isNew
-            ? theme.colorScheme.onSurface
-            : theme.colorScheme.onSurface.withValues(alpha: 0.4);
+    final textColor = widget.isNew
+        ? theme.colorScheme.onSurface
+        : theme.colorScheme.onSurface.withValues(alpha: 0.4);
 
     final chip = Row(
       children: [

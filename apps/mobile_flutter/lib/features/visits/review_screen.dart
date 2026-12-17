@@ -69,9 +69,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
   @override
   void initState() {
     super.initState();
-    _items =
-        widget.initialVisits.map(_ReviewItem.fromEffective).toList()
-          ..sort((a, b) => a.countryCode.compareTo(b.countryCode));
+    _items = widget.initialVisits.map(_ReviewItem.fromEffective).toList()
+      ..sort((a, b) => a.countryCode.compareTo(b.countryCode));
   }
 
   void _remove(int index) {
@@ -107,10 +106,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
     try {
       // Snapshot prior achievement IDs before writing the delta.
       final achievementRepo = widget.achievementRepo;
-      final priorIds =
-          achievementRepo != null
-              ? (await achievementRepo.loadAll()).toSet()
-              : const <String>{};
+      final priorIds = achievementRepo != null
+          ? (await achievementRepo.loadAll()).toSet()
+          : const <String>{};
 
       var newlyAddedCount = 0;
       for (final item in _items) {
@@ -135,9 +133,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
               XpEvent(
                 id: '${now.microsecondsSinceEpoch}-review-$i',
                 reason: XpReason.newCountry,
-                amount: 50,
+                amount: xpAmountFor(XpReason.newCountry),
                 awardedAt: now,
               ),
+              source: 'review:manualAdd',
             ),
           );
         }
@@ -151,6 +150,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
         newlyUnlockedIds = unlockedIds.difference(priorIds);
         if (newlyUnlockedIds.isNotEmpty) {
           await achievementRepo.upsertAll(newlyUnlockedIds, now);
+          // M330: +100 once per region achievement unlocked here.
+          if (xpNotifier != null) {
+            unawaited(
+              xpNotifier.awardRegionBonuses(newlyUnlockedIds, source: 'review'),
+            );
+          }
         }
       }
 
@@ -186,14 +191,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
-            child:
-                _saving
-                    ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                    : const Text('Save'),
+            child: _saving
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Save'),
           ),
         ],
       ),
@@ -202,37 +206,36 @@ class _ReviewScreenState extends State<ReviewScreen> {
         tooltip: 'Add country',
         child: const Icon(Icons.add),
       ),
-      body:
-          active.isEmpty && removed.isEmpty
-              ? const Center(child: Text('No countries yet. Tap + to add one.'))
-              : ListView(
-                children: [
-                  if (active.isNotEmpty) ...[
-                    _SectionHeader(
-                      '${active.length} ${active.length == 1 ? 'country' : 'countries'} visited',
-                    ),
-                    ...active.map((item) {
-                      final index = _items.indexOf(item);
-                      return _VisitTile(
-                        item: item,
-                        onRemove: () => _remove(index),
-                      );
-                    }),
-                  ],
-                  if (removed.isNotEmpty) ...[
-                    const _SectionHeader(
-                      'Removed (will not re-appear after scan)',
-                    ),
-                    ...removed.map((item) {
-                      final index = _items.indexOf(item);
-                      return _RemovedTile(
-                        item: item,
-                        onUndo: () => _undoRemove(index),
-                      );
-                    }),
-                  ],
+      body: active.isEmpty && removed.isEmpty
+          ? const Center(child: Text('No countries yet. Tap + to add one.'))
+          : ListView(
+              children: [
+                if (active.isNotEmpty) ...[
+                  _SectionHeader(
+                    '${active.length} ${active.length == 1 ? 'country' : 'countries'} visited',
+                  ),
+                  ...active.map((item) {
+                    final index = _items.indexOf(item);
+                    return _VisitTile(
+                      item: item,
+                      onRemove: () => _remove(index),
+                    );
+                  }),
                 ],
-              ),
+                if (removed.isNotEmpty) ...[
+                  const _SectionHeader(
+                    'Removed (will not re-appear after scan)',
+                  ),
+                  ...removed.map((item) {
+                    final index = _items.indexOf(item);
+                    return _RemovedTile(
+                      item: item,
+                      onUndo: () => _undoRemove(index),
+                    );
+                  }),
+                ],
+              ],
+            ),
     );
   }
 }

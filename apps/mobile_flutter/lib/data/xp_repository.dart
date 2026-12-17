@@ -23,11 +23,31 @@ class XpRepository {
         );
   }
 
+  /// Inserts [event] unless an event with the same id already exists.
+  ///
+  /// Returns true when the event was inserted. Used for once-only awards
+  /// whose id is a deterministic key (M330).
+  Future<bool> awardIfAbsent(XpEvent event) {
+    return _db.transaction(() async {
+      if (await hasEvent(event.id)) return false;
+      await award(event);
+      return true;
+    });
+  }
+
+  /// Whether an XP event with [id] has been recorded.
+  Future<bool> hasEvent(String id) async {
+    final row = await (_db.select(
+      _db.xpEvents,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row != null;
+  }
+
   /// Returns all XP events, ordered by [awardedAt] ascending.
   Future<List<XpEvent>> loadAll() async {
-    final rows =
-        await (_db.select(_db.xpEvents)
-          ..orderBy([(t) => OrderingTerm.asc(t.awardedAt)])).get();
+    final rows = await (_db.select(
+      _db.xpEvents,
+    )..orderBy([(t) => OrderingTerm.asc(t.awardedAt)])).get();
     return rows.map(_rowToEvent).toList();
   }
 

@@ -3,10 +3,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../../core/providers.dart';
+import '../xp/xp_event.dart';
 import 'journey_share_card.dart';
 
 /// Renders [JourneyShareCard] off-screen at 1080×1920 (pixelRatio: 3)
@@ -21,6 +24,12 @@ class JourneyShareExporter {
     required int sinceYear,
     required List<TripRecord> trips,
   }) async {
+    // M330: resolve XP before any await, while [context] is mounted.
+    final xp = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(xpNotifierProvider.notifier);
+
     // 1. Key for the off-screen RepaintBoundary.
     final key = GlobalKey();
 
@@ -28,25 +37,24 @@ class JourneyShareExporter {
     final overlay = Overlay.of(context);
     late final OverlayEntry entry;
     entry = OverlayEntry(
-      builder:
-          (_) => Positioned(
-            left: -4000,
-            top: -4000,
-            width: 360,
-            height: 640,
-            child: RepaintBoundary(
-              key: key,
-              child: Material(
-                type: MaterialType.transparency,
-                child: JourneyShareCard(
-                  countryCount: countryCount,
-                  continentCount: continentCount,
-                  sinceYear: sinceYear,
-                  trips: trips,
-                ),
-              ),
+      builder: (_) => Positioned(
+        left: -4000,
+        top: -4000,
+        width: 360,
+        height: 640,
+        child: RepaintBoundary(
+          key: key,
+          child: Material(
+            type: MaterialType.transparency,
+            child: JourneyShareCard(
+              countryCount: countryCount,
+              continentCount: continentCount,
+              sinceYear: sinceYear,
+              trips: trips,
             ),
           ),
+        ),
+      ),
     );
     overlay.insert(entry);
 
@@ -79,5 +87,12 @@ class JourneyShareExporter {
 
     // 9. Share via platform sheet.
     await Share.shareXFiles([XFile(file.path)], subject: 'My Roavvy Journey');
+
+    // 10. M330: share XP, once per Journey card per day.
+    await xp.awardOnce(
+      key: XpAwardKeys.shareJourney(DateTime.now()),
+      reason: XpReason.share,
+      source: 'journey:shareCard',
+    );
   }
 }
