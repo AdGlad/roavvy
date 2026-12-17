@@ -6,6 +6,8 @@ import '../xp/xp_event.dart';
 import 'data/journey_seen_store.dart';
 import 'journey_flags.dart';
 import 'model/journey_model.dart';
+import 'model/trip_unit_title.dart';
+import 'records_providers.dart';
 
 /// Local store of trip / achievement ids already shown on Journey.
 final journeySeenStoreProvider = Provider<JourneySeenStore>(
@@ -86,6 +88,14 @@ final journeyModelProvider = Provider<AsyncValue<JourneyModel>>((ref) {
   final xp = _readXp(ref);
   final phase1 = ref.watch(journeyFlagsProvider).phase1;
   final goals = phase1 ? ref.watch(journeyGoalsProvider) : null;
+  // Phase 2 (M334): multi-country trip units with generated titles.
+  final phase2 = phase1 && ref.watch(journeyFlagsProvider).phase2;
+  final unitGap = phase2 ? ref.watch(journeyTripUnitGapDaysProvider) : null;
+  // Phase 2 (M335): records and surprise badges on the path.
+  final records =
+      phase2 ? ref.watch(personalRecordsProvider).valueOrNull : null;
+  final surprises =
+      phase2 ? ref.watch(surpriseBadgesProvider).valueOrNull : null;
 
   return tripsAsync.whenData((trips) {
     // Placement uses the id set (as before); rows only add dates.
@@ -105,6 +115,10 @@ final journeyModelProvider = Provider<AsyncValue<JourneyModel>>((ref) {
       seenIds: seen,
       goals: goals,
       allAchievements: phase1,
+      tripUnitGapDays: unitGap,
+      unitTitle: phase2 ? TripUnitTitler().call : null,
+      records: records,
+      surprises: surprises,
       heritageVisits: [
         for (final h in heritage ?? const <VisitedHeritageSite>[])
           JourneyHeritageVisit(firstSeen: h.firstSeen, category: h.category),

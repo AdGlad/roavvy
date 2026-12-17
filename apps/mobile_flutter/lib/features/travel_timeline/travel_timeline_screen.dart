@@ -9,7 +9,13 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
 import '../../core/analytics/app_analytics.dart';
+import '../celebration/celebration_event.dart';
+import '../celebration/celebration_moment_view.dart';
+import '../celebration/celebration_queue.dart';
+import '../commerce_entry/commerce_entry.dart';
 import '../journey/journey_feedback.dart';
+import '../journey/journey_reveal.dart';
+import '../share_card/share_card_sheet.dart';
 import '../journey/journey_flags.dart';
 import '../journey/data/journey_seen_store.dart';
 import '../journey/journey_providers.dart';
@@ -17,6 +23,14 @@ import '../journey/model/journey_model.dart';
 import '../journey/widgets/journey_header.dart';
 import '../journey/widgets/journey_milestone_nodes.dart';
 import '../journey/widgets/journey_next_node.dart';
+import '../journey/widgets/journey_reveal_drop.dart';
+import '../journey/widgets/journey_record_node.dart';
+import '../journey/quokka_guide.dart';
+import '../journey/widgets/journey_quokka_guide.dart';
+import '../journey/widgets/journey_sections.dart';
+import '../journey/widgets/journey_seasons.dart';
+import '../journey/widgets/journey_side_quests.dart';
+import '../journey/seasons_providers.dart';
 import '../journey/widgets/journey_sparkle.dart';
 import '../journey/widgets/journey_tokens.dart';
 import '../map/xp_level_bar.dart';
@@ -33,6 +47,10 @@ const _kNodeRadiusRepeat = 28.0; // repeat-visit trip node
 const _kAchievementRadius = 38.0;
 const _kNodeSpacing = 130.0;
 const _kTopPadding = 56.0;
+
+/// Phase 2 leaves room above the next node for the Quokka guide's hint
+/// bubble (M337).
+double _topPadding(bool phase2) => phase2 ? 104.0 : _kTopPadding;
 const _kBottomPadding = 96.0;
 
 // Keep a single shared radius for the painter's path routing.
@@ -92,6 +110,11 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   bool _wasActive = true;
   late final JourneySeenStore _seenStore;
 
+  // M332 (phase 2): the post-scan reveal. Ids in [_revealHidden] are not
+  // drawn until their beat drops them in.
+  bool _revealing = false;
+  Set<String> _revealHidden = const {};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -119,18 +142,13 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     });
   }
 
-  static Iterable<String> _idsOf(JourneyItem item) => switch (item) {
-    JourneyTrip(:final trip) => [trip.id],
-    JourneyMilestone(:final achievement) => [achievement.id],
-    JourneyCluster(:final milestones) => milestones.map(
-      (m) => m.achievement.id,
-    ),
-    _ => const <String>[],
-  };
+  static Iterable<String> _idsOf(JourneyItem item) => journeyItemIds(item);
 
   /// Adds new finds now on screen to [_inView]; one beat per batch.
   void _checkNewInView() {
     if (!ref.read(journeyFlagsProvider).phase1) return;
+    // The reveal plays its own beats.
+    if (_revealing) return;
     if (_newIds.isEmpty || !TickerMode.valuesOf(context).enabled) return;
     final offset = _scrollCtrl.hasClients ? _scrollCtrl.offset : 0.0;
     final top = offset - _kNodeRadius;
@@ -199,6 +217,161 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     super.dispose();
   }
 
+  // ── M332 post-scan reveal ─────────────────────────────────────────────────
+
+  void _maybeStartReveal(JourneyRevealRequest? request) {
+    if (request == null || _revealing) return;
+    final flags = ref.read(journeyFlagsProvider);
+    if (!flags.phase1 || !flags.phase2) {
+      // Not ours to play: clear it after this build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(journeyRevealProvider.notifier).state = null;
+      });
+      return;
+    }
+    if (!TickerMode.valuesOf(context).enabled) return;
+    _revealing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_runReveal(request));
+    });
+  }
+
+  /// Drops the scan's new nodes in one by one (a stamp beat each), then plays
+  /// the queued moments over the path through [CelebrationQueue].
+  Future<void> _runReveal(JourneyRevealRequest request) async {
+    ref.read(journeyRevealProvider.notifier).state = null;
+    final queue = ref.read(celebrationQueueProvider);
+    final sequence = queue.drain(offerCommerce: request.offerCommerce);
+    try {
+      // The scan has just saved: wait briefly for the new trips to load.
+      var model = ref.read(journeyModelProvider).valueOrNull;
+      for (var i = 0; i < 20; i++) {
+        final ready =
+            model != null &&
+            model.items.any(
+              (it) => journeyItemIds(it).any(request.ids.contains),
+            );
+        if (ready) break;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (!mounted) return;
+        model = ref.read(journeyModelProvider).valueOrNull;
+      }
+      if (!mounted) return;
+      setState(() {
+        _activeContinent = null;
+        _firstVisitOnly = false;
+        _revealHidden = sequence.beats.isEmpty ? const {} : {...request.ids};
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      await _scrollToNewest(request.ids);
+      if (!mounted) return;
+      await queue.play(sequence, _JourneyRevealPresenter(this, request));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _revealHidden = const {};
+          _revealing = false;
+        });
+        _scheduleNewCheck();
+      } else {
+        _revealing = false;
+      }
+    }
+  }
+
+  Future<void> _scrollToNewest(Set<String> ids) async {
+    if (!_scrollCtrl.hasClients) return;
+    var target = 0.0;
+    for (
+      var i = 0;
+      i < _layoutItems.length && i < _layoutPositions.length;
+      i++
+    ) {
+      if (_idsOf(_layoutItems[i]).any(ids.contains)) {
+        target = _layoutPositions[i].dy - _viewportHeight * 0.35;
+        break;
+      }
+    }
+    target = target.clamp(0.0, _scrollCtrl.position.maxScrollExtent);
+    if (MediaQuery.of(context).disableAnimations) {
+      _scrollCtrl.jumpTo(target);
+    } else {
+      await _scrollCtrl.animateTo(
+        target,
+        duration: JourneyTokens.backToNow,
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  /// One stamp beat per drop group (M329 beat, honouring Full / Calm / Off).
+  Future<void> _dropIn(
+    List<CelebrationBeat> beats,
+    JourneyRevealRequest r,
+  ) async {
+    final groups = revealDropGroups(
+      request: r,
+      beats: beats,
+      items: _layoutItems,
+    );
+    final reduce = MediaQuery.of(context).disableAnimations;
+    final step =
+        reduce
+            ? const Duration(milliseconds: 300)
+            : JourneyTokens.nodeDropIn + const Duration(milliseconds: 250);
+    for (final g in groups) {
+      if (!mounted) return;
+      setState(() {
+        _revealHidden = {..._revealHidden}..removeAll(g);
+        _inView.addAll(g.where(_newIds.contains));
+      });
+      ref.read(journeyFeedbackProvider).newFindBeat();
+      await Future<void>.delayed(step);
+    }
+    if (mounted) setState(() => _revealHidden = const {});
+  }
+
+  /// Year-band chip (M334): scrolls to that year's first badge or record.
+  void _scrollToSection(int year, JourneyChipKind kind) {
+    ref.read(journeyFeedbackProvider).nodeTap();
+    if (kind == JourneyChipKind.season) {
+      // M340: the season chips open the seasonal-goal sheet.
+      unawaited(showSeasonGoalSheet(context));
+      return;
+    }
+    if (!_scrollCtrl.hasClients) return;
+    final headerIdx = _layoutItems.indexWhere(
+      (it) => it is JourneySectionHeader && it.year == year,
+    );
+    if (headerIdx < 0) return;
+    // Newest first: the section is the items above its header.
+    for (var i = headerIdx - 1; i >= 0; i--) {
+      final it = _layoutItems[i];
+      if (it is JourneySectionHeader) break;
+      final match = switch (kind) {
+        JourneyChipKind.badges =>
+          it is JourneyMilestone || it is JourneyCluster,
+        JourneyChipKind.records => it is JourneyRecord,
+        JourneyChipKind.season => false,
+      };
+      if (!match || i >= _layoutPositions.length) continue;
+      final target = (_layoutPositions[i].dy - _viewportHeight * 0.4).clamp(
+        0.0,
+        _scrollCtrl.position.maxScrollExtent,
+      );
+      _scrollCtrl.animateTo(
+        target,
+        duration:
+            MediaQuery.of(context).disableAnimations
+                ? const Duration(milliseconds: 1)
+                : JourneyTokens.backToNow,
+        curve: Curves.easeOutCubic,
+      );
+      return;
+    }
+  }
+
   void _openGoal(JourneyNext next) {
     final goal = next.goal;
     if (goal == null) return;
@@ -249,8 +422,26 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   Widget build(BuildContext context) {
     final modelAsync = ref.watch(journeyModelProvider);
     final phase1 = ref.watch(journeyFlagsProvider).phase1;
+    final phase2 = phase1 && ref.watch(journeyFlagsProvider).phase2;
     final mode = ref.watch(celebrationModeProvider);
+    // M334 / M340: "4 of the last 5 years" on the newest year band, a ●/○
+    // season chip on every band, the seasonal goal's arc and year-end card.
+    // All hidden with Settings → Travel seasons off.
+    String? seasonChip;
+    var seasonsByYear = const <int, SeasonYear>{};
+    SeasonGoalProgress? goalProgress;
+    var showGoalArc = false;
+    if (phase2 && !(ref.watch(seasonsHiddenProvider).valueOrNull ?? true)) {
+      final seasons = ref.watch(travelSeasonsProvider).valueOrNull;
+      if (seasons != null && !seasons.isEmpty) {
+        seasonChip = SeasonsCopy.lastYears(seasons.lastYears);
+        seasonsByYear = {for (final y in seasons.years) y.year: y};
+      }
+      goalProgress = ref.watch(seasonGoalProgressProvider).valueOrNull;
+      showGoalArc = ref.watch(seasonGoalArcProvider).valueOrNull ?? true;
+    }
     final reduceMotion = MediaQuery.of(context).disableAnimations;
+    _maybeStartReveal(ref.watch(journeyRevealProvider));
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -286,6 +477,8 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                 xp: model.xp,
               ),
               const Divider(height: 1, thickness: 1),
+              if (goalProgress != null && goalProgress.isYearOver)
+                JourneySeasonResultCard(progress: goalProgress),
               _FilterBar(
                 activeContinent: _activeContinent,
                 firstVisitOnly: _firstVisitOnly,
@@ -304,7 +497,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                     final positions = computeTimelinePositions(
                       count: filteredItems.length,
                       width: width,
-                      topPadding: _kTopPadding,
+                      topPadding: _topPadding(phase2),
                       nodeSpacing: _kNodeSpacing,
                       headerIndices: headerIndices,
                     );
@@ -319,7 +512,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                       _nowThreshold = journeyBackToNowThreshold(
                         items: filteredItems,
                         positions: positions,
-                        topPadding: _kTopPadding,
+                        topPadding: _topPadding(phase2),
                         fallback: constraints.maxHeight * 2,
                       );
                     }
@@ -327,7 +520,8 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                     for (int i = 0; i < filteredItems.length; i++) {
                       final item = filteredItems[i];
                       if (item is JourneySectionHeader) {
-                        yearOffsets[item.year] = positions[i].dy - _kTopPadding;
+                        yearOffsets[item.year] =
+                            positions[i].dy - _topPadding(phase2);
                       }
                     }
                     return Stack(
@@ -347,8 +541,20 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                               mode.sparkles && !reduceMotion
                                   ? _inView
                                   : const {},
+                          hiddenIds: _revealHidden,
+                          phase2: phase2,
+                          seasonChip: seasonChip,
+                          seasonsByYear: seasonsByYear,
+                          seasonArc:
+                              showGoalArc &&
+                                      goalProgress != null &&
+                                      !goalProgress.isYearOver
+                                  ? goalProgress
+                                  : null,
+                          onChipTap: _scrollToSection,
                         ),
-                        if (yearOffsets.length >= 3)
+                        // M334 retires the year jump index for year bands.
+                        if (!phase2 && yearOffsets.length >= 3)
                           Positioned(
                             right: 4,
                             top: 0,
@@ -762,9 +968,24 @@ class _TimelineBody extends StatefulWidget {
     required this.onClusterTap,
     this.animateEntry = false,
     this.sparkleIds = const {},
+    this.hiddenIds = const {},
+    this.phase2 = false,
+    this.seasonChip,
+    this.seasonsByYear = const {},
+    this.seasonArc,
+    this.onChipTap,
   });
 
   final List<JourneyItem> items;
+
+  /// Phase 2 (M334): year bands and trip units.
+  final bool phase2;
+  final String? seasonChip;
+
+  /// M340: each band's season, and the goal arc on the next node.
+  final Map<int, SeasonYear> seasonsByYear;
+  final SeasonGoalProgress? seasonArc;
+  final void Function(int year, JourneyChipKind kind)? onChipTap;
   final ScrollController scrollController;
   final ValueChanged<JourneyNext> onNextTap;
   final bool phase1;
@@ -776,6 +997,9 @@ class _TimelineBody extends StatefulWidget {
 
   /// Phase 1: new-find ids that should sparkle (once each).
   final Set<String> sparkleIds;
+
+  /// Phase 2 reveal (M332): nodes not yet dropped in.
+  final Set<String> hiddenIds;
 
   @override
   State<_TimelineBody> createState() => _TimelineBodyState();
@@ -886,19 +1110,22 @@ class _TimelineBodyState extends State<_TimelineBody>
             final positions = computeTimelinePositions(
               count: widget.items.length,
               width: width,
-              topPadding: _kTopPadding,
+              topPadding: _topPadding(widget.phase2),
               nodeSpacing: _kNodeSpacing,
               headerIndices: headerIndices,
             );
             final totalHeight = timelineHeight(
               count: widget.items.length,
-              topPadding: _kTopPadding,
+              topPadding: _topPadding(widget.phase2),
               nodeSpacing: _kNodeSpacing,
               bottomPadding: _kBottomPadding,
             );
 
             final cs = Theme.of(context).colorScheme;
             final pathShadow = cs.primary.withValues(alpha: 0.12);
+            final firstHeader = widget.items.indexWhere(
+              (it) => it is JourneySectionHeader,
+            );
             final staggerMs =
                 (widget.items.length * 40).clamp(1, 800).toDouble();
 
@@ -937,6 +1164,16 @@ class _TimelineBodyState extends State<_TimelineBody>
                             onMilestoneTap: widget.onMilestoneTap,
                             onClusterTap: widget.onClusterTap,
                             sparkleIds: widget.sparkleIds,
+                            hiddenIds: widget.hiddenIds,
+                            phase2: widget.phase2,
+                            seasonChip:
+                                i == firstHeader ? widget.seasonChip : null,
+                            seasonYear: switch (widget.items[i]) {
+                              JourneySectionHeader(:final year) =>
+                                widget.seasonsByYear[year],
+                              _ => null,
+                            },
+                            onChipTap: widget.onChipTap,
                           );
                         }
                         final delayFraction = (i * 40.0 / staggerMs).clamp(
@@ -964,6 +1201,31 @@ class _TimelineBodyState extends State<_TimelineBody>
                         );
                       }(),
                     ],
+                    // M336: side quests beside the next node.
+                    if (widget.phase2 &&
+                        widget.items.isNotEmpty &&
+                        widget.items.first is JourneyNext)
+                      JourneySideQuests(
+                        center: positions.first,
+                        canvasWidth: width,
+                      ),
+                    // M340: the seasonal goal's arc around the next node.
+                    if (widget.seasonArc != null &&
+                        widget.items.isNotEmpty &&
+                        widget.items.first is JourneyNext)
+                      JourneySeasonArc(
+                        center: positions.first,
+                        progress: widget.seasonArc!,
+                      ),
+                    // M337: the Quokka guide beside the next node.
+                    if (widget.phase2 &&
+                        widget.items.isNotEmpty &&
+                        widget.items.first is JourneyNext)
+                      JourneyQuokkaGuide(
+                        center: positions.first,
+                        canvasWidth: width,
+                        goal: (widget.items.first as JourneyNext).goal,
+                      ),
                   ],
                 ),
               ),
@@ -989,9 +1251,22 @@ class _PositionedNode extends StatelessWidget {
     this.nodeProgress = 1.0,
     this.springy = false,
     this.sparkleIds = const {},
+    this.hiddenIds = const {},
+    this.phase2 = false,
+    this.seasonChip,
+    this.seasonYear,
+    this.onChipTap,
   });
 
   final JourneyItem item;
+
+  /// Phase 2 (M334): year bands and trip units.
+  final bool phase2;
+  final String? seasonChip;
+
+  /// M340: this band's season (●/○ chip).
+  final SeasonYear? seasonYear;
+  final void Function(int year, JourneyChipKind kind)? onChipTap;
   final Offset center;
   final double width;
   final double nodeProgress;
@@ -1001,6 +1276,9 @@ class _PositionedNode extends StatelessWidget {
 
   /// Phase 1: new-find ids that sparkle once (M329).
   final Set<String> sparkleIds;
+
+  /// Phase 2 reveal: ids not yet dropped in (M332).
+  final Set<String> hiddenIds;
   final ValueChanged<JourneyNext> onNextTap;
   final bool phase1;
   final ValueChanged<Achievement> onMilestoneTap;
@@ -1015,6 +1293,21 @@ class _PositionedNode extends StatelessWidget {
         center: center,
         canvasWidth: width,
         onTap: () => onMilestoneTap(it.achievement),
+      ),
+      JourneySectionHeader() when phase2 => JourneyYearBand(
+        header: it,
+        center: center,
+        seasonChip: seasonChip,
+        seasonMarker: seasonMarkerLabel(seasonYear),
+        seasonMarkerSemantics:
+            seasonYear == null ? null : seasonMarkerSemantics(seasonYear!),
+        onChipTap: onChipTap,
+      ),
+      JourneyTripUnit() => JourneyTripUnitNode(
+        unit: it,
+        center: center,
+        canvasWidth: width,
+        onTripTap: (t) => showJourneyTripSheet(context, t),
       ),
       JourneyCluster() => JourneyClusterNode(
         cluster: it,
@@ -1053,10 +1346,22 @@ class _PositionedNode extends StatelessWidget {
         canvasWidth: width,
         onTap: () => onNextTap(it),
       ),
-      // Reserved types: the model does not emit them yet.
+      JourneyRecord(:final record?, :final isNew) => JourneyRecordNode(
+        record: record,
+        center: center,
+        canvasWidth: width,
+        isNew: isNew,
+        onTap: () => showJourneyRecordSheet(context, record),
+      ),
+      // Reserved forms: a next item without a goal, an id-only record.
       JourneyNext() || JourneyRecord() => const SizedBox.shrink(),
     };
-    final withSparkle = _withSparkle(child);
+    final ids = journeyItemIds(item);
+    final withSparkle = JourneyRevealDrop(
+      hidden: ids.isNotEmpty && ids.every(hiddenIds.contains),
+      center: center,
+      child: _withSparkle(child),
+    );
     if (nodeProgress >= 1.0) return withSparkle;
     final scale =
         springy ? Curves.easeOutBack.transform(nodeProgress) : nodeProgress;
@@ -1098,6 +1403,52 @@ class _PositionedNode extends StatelessWidget {
 }
 
 // ── Trip node ─────────────────────────────────────────────────────────────────
+
+/// Record details (M335), with the holder trips; a trip opens its sheet.
+void showJourneyRecordSheet(BuildContext context, PersonalRecord record) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  container.read(journeyFeedbackProvider).achievementTap();
+  _logJourney(context, (a) => a.journeyNodeTap('record'));
+  final model = container.read(journeyModelProvider).valueOrNull;
+  final byId = {for (final t in model?.trips ?? const <TripRecord>[]) t.id: t};
+  final holders = [
+    for (final id in record.tripIds)
+      if (byId[id] != null) byId[id]!,
+  ];
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder:
+        (sheetContext) => JourneyRecordSheet(
+          record: record,
+          holderTrips: holders,
+          onTripTap: (t) {
+            Navigator.of(sheetContext).pop();
+            showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => TripDetailSheet(trip: t, isFirstVisit: false),
+            );
+          },
+        ),
+  );
+}
+
+/// Opens a trip's sheet from a unit card (M334), like a trip node tap.
+void showJourneyTripSheet(BuildContext context, JourneyTrip t) {
+  ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(journeyFeedbackProvider).nodeTap();
+  _logJourney(context, (a) => a.journeyNodeTap('trip_unit'));
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => TripDetailSheet(trip: t.trip, isFirstVisit: t.isFirstVisit),
+  );
+}
 
 class _TripNode extends StatefulWidget {
   const _TripNode({
@@ -1740,6 +2091,67 @@ class _EmptyTimeline extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ── Reveal presenter ──────────────────────────────────────────────────────────
+
+/// Plays a [CelebrationSequence] on Journey (M332): beats drop the new nodes
+/// in, moments and the summary play full-screen over the path, and the tee
+/// offer comes last behind its own gates.
+class _JourneyRevealPresenter implements CelebrationPresenter {
+  _JourneyRevealPresenter(this._state, this._request);
+
+  final _TravelTimelineScreenState _state;
+  final JourneyRevealRequest _request;
+
+  BuildContext get _context => _state.context;
+
+  @override
+  Future<void> showBeats(List<CelebrationBeat> beats) async {
+    if (!_state.mounted) return;
+    await _state._dropIn(beats, _request);
+  }
+
+  @override
+  Future<MomentOutcome> showMoment(
+    CelebrationMoment moment, {
+    bool still = false,
+  }) async {
+    if (!_state.mounted) return MomentOutcome.skipAll;
+    // M337: the guide celebrates while the moment plays.
+    final celebrating = _state.ref.read(quokkaCelebratingProvider.notifier);
+    celebrating.state = true;
+    try {
+      return await showCelebrationMoment(
+        _context,
+        moment,
+        still: still,
+        onShare:
+            () => showShareCardSheet(
+              _context,
+              newCodes: moment.codes.isEmpty ? _request.newCodes : moment.codes,
+            ),
+      );
+    } finally {
+      celebrating.state = false;
+    }
+  }
+
+  @override
+  Future<MomentOutcome> showSummary(List<CelebrationMoment> moments) async {
+    if (!_state.mounted) return MomentOutcome.skipAll;
+    return showCelebrationSummary(_context, moments);
+  }
+
+  @override
+  Future<void> showCommerce() async {
+    if (!_state.mounted) return;
+    await CommerceEntry.maybeShowWearIt(
+      _context,
+      _request.newCodes,
+      isFirstImport: _request.isFirstImport,
     );
   }
 }

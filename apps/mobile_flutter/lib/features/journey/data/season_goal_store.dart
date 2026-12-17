@@ -15,6 +15,7 @@ class SeasonGoalStore {
   static const kGoalYearKey = 'season_goal_year_v1';
   static const kGoalTargetKey = 'season_goal_target_v1';
   static const kSeasonsHiddenKey = 'seasons_hidden_v1';
+  static const kGoalArcKey = 'season_goal_arc_v1';
 
   /// The current goal, or null when none is set (or stored data is invalid).
   Future<SeasonGoal?> loadGoal() async {
@@ -44,4 +45,12 @@ class SeasonGoalStore {
 
   Future<void> setSeasonsHidden(bool hidden) async =>
       (await _prefs()).setBool(kSeasonsHiddenKey, hidden);
+
+  /// Whether the goal's progress arc shows on the Journey next node
+  /// (default: shown).
+  Future<bool> showGoalArc() async =>
+      (await _prefs()).getBool(kGoalArcKey) ?? true;
+
+  Future<void> setShowGoalArc(bool show) async =>
+      (await _prefs()).setBool(kGoalArcKey, show);
 }

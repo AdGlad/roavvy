@@ -1,5 +1,6 @@
 // lib/features/world_leap/presentation/screens/world_leap_screen.dart
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import 'package:mobile_flutter/features/world_leap/presentation/widgets/quokka_w
 import 'package:mobile_flutter/features/world_leap/presentation/widgets/world_leap_hud.dart';
 import 'package:mobile_flutter/features/world_leap/presentation/widgets/world_leap_score_panel.dart';
 import 'package:mobile_flutter/features/world_leap/world_leap_config.dart';
+import '../../../journey/side_quests.dart';
 import 'world_leap_result_screen.dart';
 
 // ── Landing particle burst ────────────────────────────────────────────────────
@@ -649,6 +651,36 @@ class _WorldLeapScreenState extends ConsumerState<WorldLeapScreen>
               } else if (_prevState is! WorldLeapStateLanded &&
                   newState is WorldLeapStateLanded) {
                 _shakeController.forward(from: 0);
+              }
+              // M336: a run played to its end is a Journey side quest
+              // (+10 XP, at most 30 a day). Only a live transition counts,
+              // not a finished run reopened from cache.
+              final wasPlaying =
+                  _prevState != null &&
+                  _prevState is! WorldLeapStateLoading &&
+                  _prevState is! WorldLeapStateIdle &&
+                  _prevState is! WorldLeapStateFailed &&
+                  _prevState is! WorldLeapStateComplete &&
+                  _prevState is! WorldLeapStateLocked &&
+                  _prevState is! WorldLeapStateError;
+              if (wasPlaying &&
+                  (newState is WorldLeapStateFailed ||
+                      newState is WorldLeapStateComplete)) {
+                final run =
+                    newState is WorldLeapStateFailed
+                        ? newState.run
+                        : (newState as WorldLeapStateComplete).run;
+                final container = ProviderScope.containerOf(
+                  context,
+                  listen: false,
+                );
+                unawaited(
+                  rewardWorldLeapRun(
+                    container,
+                    runId: run.id,
+                    score: run.totalScore,
+                  ),
+                );
               }
               _prevState = newState;
 

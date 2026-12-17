@@ -108,11 +108,28 @@ final class JourneySectionHeader extends JourneyItem {
     required this.year,
     required this.countryCount,
     required this.continentCount,
+    this.badgeCount = 0,
+    this.recordCount = 0,
   });
 
   final int year;
   final int countryCount;
   final int continentCount;
+
+  /// Badges placed in this year's section (phase 2 chip row, M334).
+  final int badgeCount;
+
+  /// Records placed in this year's section (phase 2 chip row, M335).
+  final int recordCount;
+
+  JourneySectionHeader copyWith({int? badgeCount, int? recordCount}) =>
+      JourneySectionHeader(
+        year: year,
+        countryCount: countryCount,
+        continentCount: continentCount,
+        badgeCount: badgeCount ?? this.badgeCount,
+        recordCount: recordCount ?? this.recordCount,
+      );
 
   @override
   String get analyticsType => 'section_header';
@@ -140,6 +157,38 @@ final class JourneyTrip extends JourneyItem {
 
   @override
   String get analyticsType => 'trip';
+}
+
+/// Several back-to-back trips (gaps of a few days at most) across two or more
+/// countries, shown as one card with a plain-language title (M334).
+final class JourneyTripUnit extends JourneyItem {
+  const JourneyTripUnit({
+    required this.trips,
+    required this.start,
+    required this.end,
+    required this.title,
+  });
+
+  /// Member trips, oldest first.
+  final List<JourneyTrip> trips;
+  final DateTime start;
+  final DateTime end;
+  final String title;
+
+  bool get isNew => trips.any((t) => t.isNew);
+
+  /// Distinct countries, in visiting order.
+  List<String> get countryCodes {
+    final out = <String>[];
+    for (final t in trips) {
+      final cc = t.trip.countryCode.toUpperCase();
+      if (!out.contains(cc)) out.add(cc);
+    }
+    return out;
+  }
+
+  @override
+  String get analyticsType => 'trip_unit';
 }
 
 /// One achievement node, placed where its threshold was crossed.
@@ -171,11 +220,22 @@ final class JourneyCluster extends JourneyItem {
   String get analyticsType => 'cluster';
 }
 
-/// A personal record node (reserved).
+/// A personal record node (M335): the current holder of one record, placed
+/// at the trip that holds it (for a year record, that year's latest trip).
 final class JourneyRecord extends JourneyItem {
-  const JourneyRecord({required this.recordId});
+  const JourneyRecord({
+    required this.recordId,
+    this.record,
+    this.isNew = false,
+  });
 
   final String recordId;
+
+  /// The record itself; null only for the reserved id-only form.
+  final PersonalRecord? record;
+
+  /// True when the holder trip is a new find.
+  final bool isNew;
 
   @override
   String get analyticsType => 'record';
@@ -245,6 +305,10 @@ class JourneyModel {
     List<NextGoal>? goals,
     bool allAchievements = false,
     List<JourneyHeritageVisit> heritageVisits = const [],
+    int? tripUnitGapDays,
+    String Function(List<TripRecord> trips)? unitTitle,
+    Map<String, PersonalRecord>? records,
+    Map<String, SurpriseUnlock>? surprises,
   }) {
     final unlockedAt = <String, DateTime?>{
       for (final u in unlocks) u.achievementId: u.unlockedAt,
@@ -271,12 +335,28 @@ class JourneyModel {
               unlockedAt: unlockedAt,
               newIds: newIds,
             );
+    var grouped =
+        tripUnitGapDays == null
+            ? pathItems
+            : applyTripUnits(
+              pathItems,
+              gapDays: tripUnitGapDays,
+              title: unitTitle ?? defaultTripUnitTitle,
+            );
+    if (records != null || surprises != null) {
+      grouped = placeRecordsAndSurprises(
+        grouped,
+        records: records ?? const {},
+        surprises: surprises ?? const {},
+        newIds: newIds,
+      );
+    }
     return JourneyModel(
       trips: trips,
       items: [
         if (trips.isNotEmpty && goals != null && goals.isNotEmpty)
           JourneyNext.fromGoals(goals),
-        ...pathItems,
+        ...grouped,
       ],
       stats: computeJourneyStats(trips, now: now),
       xp: xp,
@@ -545,6 +625,214 @@ List<JourneyItem> buildJourneyItemsAllAchievements({
   return chronological.reversed.toList();
 }
 
+// ── Trip units (M334) ─────────────────────────────────────────────────────────
+
+/// Default gap (days) between trips that still join one unit.
+const kDefaultTripUnitGapDays = 3;
+
+/// Splits [trips] into runs of back-to-back trips: each next trip starts at
+/// most [gapDays] days after the run's latest end (overlaps join too).
+/// Returns runs oldest first, each oldest first; single trips are runs of
+/// one.
+List<List<TripRecord>> groupTripRuns(
+  Iterable<TripRecord> trips, {
+  int gapDays = kDefaultTripUnitGapDays,
+}) {
+  final sorted = [...trips]..sort((a, b) {
+    final c = a.startedOn.compareTo(b.startedOn);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  });
+  final runs = <List<TripRecord>>[];
+  DateTime? runEnd;
+  for (final t in sorted) {
+    final startDay = DateTime(
+      t.startedOn.year,
+      t.startedOn.month,
+      t.startedOn.day,
+    );
+    if (runEnd != null &&
+        runs.isNotEmpty &&
+        startDay.difference(runEnd).inDays <= gapDays) {
+      runs.last.add(t);
+    } else {
+      runs.add([t]);
+      runEnd = null;
+    }
+    final endDay = DateTime(t.endedOn.year, t.endedOn.month, t.endedOn.day);
+    if (runEnd == null || endDay.isAfter(runEnd)) runEnd = endDay;
+  }
+  return runs;
+}
+
+/// Fallback unit title (tests, no generator): never a single country name.
+String defaultTripUnitTitle(List<TripRecord> trips) {
+  final n = {for (final t in trips) t.countryCode.toUpperCase()}.length;
+  return '$n countries in a row';
+}
+
+/// Phase 2 (M334): folds runs of back-to-back trips across two or more
+/// countries into one [JourneyTripUnit], placed where the run's newest trip
+/// was. Runs within one country stay plain trip nodes. A year header left
+/// with nothing in its section (a unit that crossed the new year) is
+/// dropped. Headers also get their section's badge count.
+List<JourneyItem> applyTripUnits(
+  List<JourneyItem> items, {
+  int gapDays = kDefaultTripUnitGapDays,
+  String Function(List<TripRecord> trips) title = defaultTripUnitTitle,
+}) {
+  final tripItems = {
+    for (final it in items)
+      if (it is JourneyTrip) it.trip.id: it,
+  };
+  final runs = groupTripRuns(
+    tripItems.values.map((t) => t.trip),
+    gapDays: gapDays,
+  );
+  final unitOf = <String, int>{};
+  final units = <JourneyTripUnit>[];
+  for (final run in runs) {
+    final countries = {for (final t in run) t.countryCode.toUpperCase()};
+    if (countries.length < 2) continue;
+    var end = run.first.endedOn;
+    for (final t in run) {
+      if (t.endedOn.isAfter(end)) end = t.endedOn;
+    }
+    for (final t in run) {
+      unitOf[t.id] = units.length;
+    }
+    units.add(
+      JourneyTripUnit(
+        trips: [for (final t in run) tripItems[t.id]!],
+        start: run.first.startedOn,
+        end: end,
+        title: title(run),
+      ),
+    );
+  }
+
+  final grouped = <JourneyItem>[];
+  final emitted = <int>{};
+  for (final it in items) {
+    if (it is JourneyTrip) {
+      final u = unitOf[it.trip.id];
+      if (u != null) {
+        if (emitted.add(u)) grouped.add(units[u]);
+        continue;
+      }
+    }
+    grouped.add(it);
+  }
+
+  return annotateSections(grouped);
+}
+
+/// Newest first, a year header closes the section made of the items above
+/// it. Drops headers whose section is empty and sets each header's badge and
+/// record counts (M334 chip row).
+List<JourneyItem> annotateSections(List<JourneyItem> items) {
+  final out = <JourneyItem>[];
+  var sectionHasContent = false;
+  var badges = 0;
+  var records = 0;
+  for (final it in items) {
+    switch (it) {
+      case JourneySectionHeader():
+        if (sectionHasContent) {
+          out.add(it.copyWith(badgeCount: badges, recordCount: records));
+        }
+        sectionHasContent = false;
+        badges = 0;
+        records = 0;
+      case JourneyNext():
+        out.add(it);
+      case JourneyMilestone():
+        badges++;
+        sectionHasContent = true;
+        out.add(it);
+      case JourneyCluster(:final milestones):
+        badges += milestones.length;
+        sectionHasContent = true;
+        out.add(it);
+      case JourneyRecord():
+        records++;
+        sectionHasContent = true;
+        out.add(it);
+      default:
+        sectionHasContent = true;
+        out.add(it);
+    }
+  }
+  return out;
+}
+
+// ── Records and surprise badges (M335) ────────────────────────────────────────
+
+/// Phase 2 (M335): puts each current record holder ([JourneyRecord]) and
+/// each unlocked surprise badge (a [JourneyMilestone]) on the path, just
+/// after (above, newest first) the trip or unit holding its latest trip.
+/// Ones whose trips are not on the path (filtered out, deleted) are left
+/// off. Section counts are refreshed.
+List<JourneyItem> placeRecordsAndSurprises(
+  List<JourneyItem> items, {
+  Map<String, PersonalRecord> records = const {},
+  Map<String, SurpriseUnlock> surprises = const {},
+  Set<String> newIds = const {},
+}) {
+  int? indexOfTrip(String id) {
+    for (var i = 0; i < items.length; i++) {
+      final it = items[i];
+      if (it is JourneyTrip && it.trip.id == id) return i;
+      if (it is JourneyTripUnit && it.trips.any((t) => t.trip.id == id)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  final before = <int, List<JourneyItem>>{};
+  // Records in PersonalRecordIds.all order, so a trip's records stack the
+  // same way every time.
+  final orderedRecords = [
+    for (final id in PersonalRecordIds.all)
+      if (records[id] != null) records[id]!,
+    for (final r in records.values)
+      if (!PersonalRecordIds.all.contains(r.id)) r,
+  ];
+  for (final r in orderedRecords) {
+    if (r.tripIds.isEmpty) continue;
+    final idx = indexOfTrip(r.tripIds.last);
+    if (idx == null) continue;
+    (before[idx] ??= []).add(
+      JourneyRecord(
+        recordId: r.id,
+        record: r,
+        isNew: newIds.contains(r.tripIds.last),
+      ),
+    );
+  }
+  for (final badge in kSurpriseBadges) {
+    final s = surprises[badge.id];
+    if (s == null || s.tripIds.isEmpty) continue;
+    final idx = indexOfTrip(s.tripIds.last);
+    if (idx == null) continue;
+    (before[idx] ??= []).add(
+      JourneyMilestone(
+        achievement: badge,
+        unlockedAt: s.unlockedAt,
+        isNew: newIds.contains(s.tripIds.last),
+      ),
+    );
+  }
+  if (before.isEmpty) return items;
+  final out = <JourneyItem>[];
+  for (var i = 0; i < items.length; i++) {
+    final extra = before[i];
+    if (extra != null) out.addAll(extra.reversed);
+    out.add(items[i]);
+  }
+  return annotateSections(out);
+}
+
 /// Header stats: distinct countries, visited continents and earliest year.
 JourneyStats computeJourneyStats(List<TripRecord> trips, {DateTime? now}) {
   final countries = <String>{};
@@ -583,13 +871,16 @@ List<JourneyItem> filterJourneyItems(
   bool firstVisitOnly = false,
 }) {
   if (activeContinent == null && !firstVisitOnly) return items;
+  bool keep(JourneyTrip t) {
+    final cc = t.trip.countryCode.toUpperCase();
+    if (!_matchesContinent(cc, activeContinent)) return false;
+    if (firstVisitOnly && !t.isFirstVisit) return false;
+    return true;
+  }
+
   return items.where((item) {
-    if (item is JourneyTrip) {
-      final cc = item.trip.countryCode.toUpperCase();
-      if (!_matchesContinent(cc, activeContinent)) return false;
-      if (firstVisitOnly && !item.isFirstVisit) return false;
-      return true;
-    }
+    if (item is JourneyTrip) return keep(item);
+    if (item is JourneyTripUnit) return item.trips.any(keep);
     return true;
   }).toList();
 }

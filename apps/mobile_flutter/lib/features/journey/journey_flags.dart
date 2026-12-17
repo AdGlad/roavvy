@@ -49,3 +49,22 @@ final journeyFlagsProvider = Provider<JourneyFlags>((ref) {
     );
   }
 });
+
+/// Remote Config key for the trip-unit gap (M334): trips at most this many
+/// days apart join one multi-country unit.
+const kJourneyTripUnitGapDaysKey = 'journey_trip_unit_gap_days';
+
+/// The trip-unit gap in days: 3 by default; Remote Config may tune it
+/// (1–14; anything else falls back to 3).
+final journeyTripUnitGapDaysProvider = Provider<int>((ref) {
+  final sub = RemoteConfigService.onUpdate.stream.listen(
+    (_) => ref.invalidateSelf(),
+  );
+  ref.onDispose(sub.cancel);
+  try {
+    final v = FirebaseRemoteConfig.instance.getInt(kJourneyTripUnitGapDaysKey);
+    return v <= 0 || v > 14 ? 3 : v;
+  } catch (_) {
+    return 3;
+  }
+});

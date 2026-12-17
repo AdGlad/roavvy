@@ -16,6 +16,7 @@ List<String> _chrono(List<JourneyItem> items) => [
         'C:${milestones.map((m) => m.achievement.id).join('+')}',
       JourneyNext() => 'next',
       JourneyRecord() => 'record',
+      JourneyTripUnit() => 'unit',
     },
 ];
 

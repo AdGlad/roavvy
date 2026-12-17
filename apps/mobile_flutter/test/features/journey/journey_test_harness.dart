@@ -36,6 +36,7 @@ class RecordingLogger implements IAnalyticsLogger {
 Widget journeyApp({
   required List<TripRecord> trips,
   bool phase1 = true,
+  bool phase2 = false,
   Set<String> unlocked = const {},
   List<JourneyUnlock> rows = const [],
   Set<String>? seenIds,
@@ -49,7 +50,9 @@ Widget journeyApp({
   final codes = {for (final t in trips) t.countryCode.toUpperCase()};
   return ProviderScope(
     overrides: [
-      journeyFlagsProvider.overrideWithValue(JourneyFlags(phase1: phase1)),
+      journeyFlagsProvider.overrideWithValue(
+        JourneyFlags(phase1: phase1, phase2: phase2),
+      ),
       tripListProvider.overrideWith((ref) async => trips),
       unlockedAchievementIdsProvider.overrideWith((ref) async => unlocked),
       journeyUnlockRowsProvider.overrideWith((ref) async => rows),

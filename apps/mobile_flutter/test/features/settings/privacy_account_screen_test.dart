@@ -12,6 +12,7 @@ import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/data/achievement_repository.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/data/visit_repository.dart';
+import 'package:mobile_flutter/features/journey/journey_flags.dart';
 import 'package:mobile_flutter/features/settings/privacy_account_screen.dart';
 import 'package:shared_models/shared_models.dart';
 
@@ -31,6 +32,8 @@ Widget _pumpScreen(
     overrides: [
       commerceBuildProvider.overrideWithValue(commerce),
       commerceRemoteSwitchProvider.overrideWithValue(true),
+      // Phase 2 adds Journey switches; these tests cover the rest.
+      journeyFlagsProvider.overrideWithValue(const JourneyFlags(phase1: true)),
       visitRepositoryProvider.overrideWithValue(repo),
       achievementRepositoryProvider.overrideWithValue(
         AchievementRepository(_makeDb()),

@@ -33,7 +33,7 @@ const Map<XpReason, int> kXpAwardAmounts = {
 };
 
 /// Per-calendar-day XP caps. Reasons not listed are uncapped per day.
-/// Reserved for M336; nothing enforces it until side quests are awarded.
+/// Enforced by `XpNotifier.awardCapped` (M336).
 const Map<XpReason, int> kXpDailyCaps = {XpReason.sideQuest: 30};
 
 /// XP for [reason] from [kXpAwardAmounts].
@@ -64,6 +64,10 @@ abstract final class XpAwardKeys {
 
   /// Sharing from the Map: once per calendar day.
   static String shareMap(DateTime when) => 'share:map:${_day(when)}';
+
+  /// Slot [slot] of [reason]'s daily cap on [when]'s local day (M336).
+  static String dailySlot(XpReason reason, DateTime when, int slot) =>
+      'cap:${reason.name}:${_day(when)}:$slot';
 
   /// Region achievement bonus: once per achievement id.
   static String regionCompleted(String achievementId) =>
