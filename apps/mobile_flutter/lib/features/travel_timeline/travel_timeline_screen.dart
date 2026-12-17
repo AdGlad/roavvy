@@ -24,6 +24,7 @@ import '../journey/widgets/journey_header.dart';
 import '../journey/widgets/journey_milestone_nodes.dart';
 import '../journey/widgets/journey_next_node.dart';
 import '../journey/widgets/journey_reveal_drop.dart';
+import '../journey/widgets/journey_record_node.dart';
 import '../journey/widgets/journey_sections.dart';
 import '../journey/seasons_providers.dart';
 import '../journey/widgets/journey_sparkle.dart';
@@ -1270,7 +1271,14 @@ class _PositionedNode extends StatelessWidget {
         canvasWidth: width,
         onTap: () => onNextTap(it),
       ),
-      // Reserved types: the model does not emit them yet.
+      JourneyRecord(:final record?, :final isNew) => JourneyRecordNode(
+        record: record,
+        center: center,
+        canvasWidth: width,
+        isNew: isNew,
+        onTap: () => showJourneyRecordSheet(context, record),
+      ),
+      // Reserved forms: a next item without a goal, an id-only record.
       JourneyNext() || JourneyRecord() => const SizedBox.shrink(),
     };
     final ids = journeyItemIds(item);
@@ -1320,6 +1328,37 @@ class _PositionedNode extends StatelessWidget {
 }
 
 // ── Trip node ─────────────────────────────────────────────────────────────────
+
+/// Record details (M335), with the holder trips; a trip opens its sheet.
+void showJourneyRecordSheet(BuildContext context, PersonalRecord record) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  container.read(journeyFeedbackProvider).achievementTap();
+  _logJourney(context, (a) => a.journeyNodeTap('record'));
+  final model = container.read(journeyModelProvider).valueOrNull;
+  final byId = {for (final t in model?.trips ?? const <TripRecord>[]) t.id: t};
+  final holders = [
+    for (final id in record.tripIds)
+      if (byId[id] != null) byId[id]!,
+  ];
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder:
+        (sheetContext) => JourneyRecordSheet(
+          record: record,
+          holderTrips: holders,
+          onTripTap: (t) {
+            Navigator.of(sheetContext).pop();
+            showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => TripDetailSheet(trip: t, isFirstVisit: false),
+            );
+          },
+        ),
+  );
+}
 
 /// Opens a trip's sheet from a unit card (M334), like a trip node tap.
 void showJourneyTripSheet(BuildContext context, JourneyTrip t) {

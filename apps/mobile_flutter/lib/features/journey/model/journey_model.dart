@@ -220,11 +220,22 @@ final class JourneyCluster extends JourneyItem {
   String get analyticsType => 'cluster';
 }
 
-/// A personal record node (reserved).
+/// A personal record node (M335): the current holder of one record, placed
+/// at the trip that holds it (for a year record, that year's latest trip).
 final class JourneyRecord extends JourneyItem {
-  const JourneyRecord({required this.recordId});
+  const JourneyRecord({
+    required this.recordId,
+    this.record,
+    this.isNew = false,
+  });
 
   final String recordId;
+
+  /// The record itself; null only for the reserved id-only form.
+  final PersonalRecord? record;
+
+  /// True when the holder trip is a new find.
+  final bool isNew;
 
   @override
   String get analyticsType => 'record';
@@ -296,6 +307,8 @@ class JourneyModel {
     List<JourneyHeritageVisit> heritageVisits = const [],
     int? tripUnitGapDays,
     String Function(List<TripRecord> trips)? unitTitle,
+    Map<String, PersonalRecord>? records,
+    Map<String, SurpriseUnlock>? surprises,
   }) {
     final unlockedAt = <String, DateTime?>{
       for (final u in unlocks) u.achievementId: u.unlockedAt,
@@ -322,7 +335,7 @@ class JourneyModel {
               unlockedAt: unlockedAt,
               newIds: newIds,
             );
-    final grouped =
+    var grouped =
         tripUnitGapDays == null
             ? pathItems
             : applyTripUnits(
@@ -330,6 +343,14 @@ class JourneyModel {
               gapDays: tripUnitGapDays,
               title: unitTitle ?? defaultTripUnitTitle,
             );
+    if (records != null || surprises != null) {
+      grouped = placeRecordsAndSurprises(
+        grouped,
+        records: records ?? const {},
+        surprises: surprises ?? const {},
+        newIds: newIds,
+      );
+    }
     return JourneyModel(
       trips: trips,
       items: [
@@ -702,16 +723,26 @@ List<JourneyItem> applyTripUnits(
     grouped.add(it);
   }
 
-  // Newest first: a header closes the section made of the items above it.
+  return annotateSections(grouped);
+}
+
+/// Newest first, a year header closes the section made of the items above
+/// it. Drops headers whose section is empty and sets each header's badge and
+/// record counts (M334 chip row).
+List<JourneyItem> annotateSections(List<JourneyItem> items) {
   final out = <JourneyItem>[];
   var sectionHasContent = false;
   var badges = 0;
-  for (final it in grouped) {
+  var records = 0;
+  for (final it in items) {
     switch (it) {
       case JourneySectionHeader():
-        if (sectionHasContent) out.add(it.copyWith(badgeCount: badges));
+        if (sectionHasContent) {
+          out.add(it.copyWith(badgeCount: badges, recordCount: records));
+        }
         sectionHasContent = false;
         badges = 0;
+        records = 0;
       case JourneyNext():
         out.add(it);
       case JourneyMilestone():
@@ -722,12 +753,84 @@ List<JourneyItem> applyTripUnits(
         badges += milestones.length;
         sectionHasContent = true;
         out.add(it);
+      case JourneyRecord():
+        records++;
+        sectionHasContent = true;
+        out.add(it);
       default:
         sectionHasContent = true;
         out.add(it);
     }
   }
   return out;
+}
+
+// ── Records and surprise badges (M335) ────────────────────────────────────────
+
+/// Phase 2 (M335): puts each current record holder ([JourneyRecord]) and
+/// each unlocked surprise badge (a [JourneyMilestone]) on the path, just
+/// after (above, newest first) the trip or unit holding its latest trip.
+/// Ones whose trips are not on the path (filtered out, deleted) are left
+/// off. Section counts are refreshed.
+List<JourneyItem> placeRecordsAndSurprises(
+  List<JourneyItem> items, {
+  Map<String, PersonalRecord> records = const {},
+  Map<String, SurpriseUnlock> surprises = const {},
+  Set<String> newIds = const {},
+}) {
+  int? indexOfTrip(String id) {
+    for (var i = 0; i < items.length; i++) {
+      final it = items[i];
+      if (it is JourneyTrip && it.trip.id == id) return i;
+      if (it is JourneyTripUnit && it.trips.any((t) => t.trip.id == id)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  final before = <int, List<JourneyItem>>{};
+  // Records in PersonalRecordIds.all order, so a trip's records stack the
+  // same way every time.
+  final orderedRecords = [
+    for (final id in PersonalRecordIds.all)
+      if (records[id] != null) records[id]!,
+    for (final r in records.values)
+      if (!PersonalRecordIds.all.contains(r.id)) r,
+  ];
+  for (final r in orderedRecords) {
+    if (r.tripIds.isEmpty) continue;
+    final idx = indexOfTrip(r.tripIds.last);
+    if (idx == null) continue;
+    (before[idx] ??= []).add(
+      JourneyRecord(
+        recordId: r.id,
+        record: r,
+        isNew: newIds.contains(r.tripIds.last),
+      ),
+    );
+  }
+  for (final badge in kSurpriseBadges) {
+    final s = surprises[badge.id];
+    if (s == null || s.tripIds.isEmpty) continue;
+    final idx = indexOfTrip(s.tripIds.last);
+    if (idx == null) continue;
+    (before[idx] ??= []).add(
+      JourneyMilestone(
+        achievement: badge,
+        unlockedAt: s.unlockedAt,
+        isNew: newIds.contains(s.tripIds.last),
+      ),
+    );
+  }
+  if (before.isEmpty) return items;
+  final out = <JourneyItem>[];
+  for (var i = 0; i < items.length; i++) {
+    final extra = before[i];
+    if (extra != null) out.addAll(extra.reversed);
+    out.add(items[i]);
+  }
+  return annotateSections(out);
 }
 
 /// Header stats: distinct countries, visited continents and earliest year.
