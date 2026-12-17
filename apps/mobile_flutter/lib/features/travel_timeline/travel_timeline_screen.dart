@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +13,7 @@ import '../../core/analytics/app_analytics.dart';
 import '../journey/journey_flags.dart';
 import '../journey/journey_providers.dart';
 import '../journey/model/journey_model.dart';
+import '../journey/widgets/journey_milestone_nodes.dart';
 import '../journey/widgets/journey_next_node.dart';
 import 'country_scene_icons.dart';
 import 'journey_share_exporter.dart';
@@ -99,6 +101,34 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     );
   }
 
+  void _openAchievement(Achievement a) {
+    HapticFeedback.mediumImpact();
+    unawaited(ref.read(journeyAnalyticsProvider).journeyNodeTap('milestone'));
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AchievementDetailSheet(achievement: a),
+    );
+  }
+
+  void _openCluster(JourneyCluster cluster) {
+    HapticFeedback.selectionClick();
+    unawaited(ref.read(journeyAnalyticsProvider).journeyNodeTap('cluster'));
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder:
+          (sheetContext) => JourneyClusterSheet(
+            cluster: cluster,
+            onOpen: (a) {
+              Navigator.of(sheetContext).pop();
+              _openAchievement(a);
+            },
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final modelAsync = ref.watch(journeyModelProvider);
@@ -167,6 +197,9 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                           items: filteredItems,
                           scrollController: _scrollCtrl,
                           onNextTap: _openGoal,
+                          phase1: phase1,
+                          onMilestoneTap: _openAchievement,
+                          onClusterTap: _openCluster,
                         ),
                         if (yearOffsets.length >= 3)
                           Positioned(
@@ -504,11 +537,17 @@ class _TimelineBody extends StatefulWidget {
     required this.items,
     required this.scrollController,
     required this.onNextTap,
+    required this.phase1,
+    required this.onMilestoneTap,
+    required this.onClusterTap,
   });
 
   final List<JourneyItem> items;
   final ScrollController scrollController;
   final ValueChanged<JourneyNext> onNextTap;
+  final bool phase1;
+  final ValueChanged<Achievement> onMilestoneTap;
+  final ValueChanged<JourneyCluster> onClusterTap;
 
   @override
   State<_TimelineBody> createState() => _TimelineBodyState();
@@ -628,6 +667,9 @@ class _TimelineBodyState extends State<_TimelineBody>
                           width: width,
                           nodeProgress: nodeProgress,
                           onNextTap: widget.onNextTap,
+                          phase1: widget.phase1,
+                          onMilestoneTap: widget.onMilestoneTap,
+                          onClusterTap: widget.onClusterTap,
                         );
                       }(),
                     ],
@@ -650,6 +692,9 @@ class _PositionedNode extends StatelessWidget {
     required this.center,
     required this.width,
     required this.onNextTap,
+    required this.phase1,
+    required this.onMilestoneTap,
+    required this.onClusterTap,
     this.nodeProgress = 1.0,
   });
 
@@ -658,10 +703,26 @@ class _PositionedNode extends StatelessWidget {
   final double width;
   final double nodeProgress;
   final ValueChanged<JourneyNext> onNextTap;
+  final bool phase1;
+  final ValueChanged<Achievement> onMilestoneTap;
+  final ValueChanged<JourneyCluster> onClusterTap;
 
   @override
   Widget build(BuildContext context) {
-    final child = switch (item) {
+    final it = item;
+    final child = switch (it) {
+      JourneyMilestone() when phase1 => JourneyMilestoneNode(
+        milestone: it,
+        center: center,
+        canvasWidth: width,
+        onTap: () => onMilestoneTap(it.achievement),
+      ),
+      JourneyCluster() => JourneyClusterNode(
+        cluster: it,
+        center: center,
+        canvasWidth: width,
+        onTap: () => onClusterTap(it),
+      ),
       JourneyTrip(:final trip, :final isFirstVisit) => _TripNode(
         trip: trip,
         isFirstVisit: isFirstVisit,
@@ -688,12 +749,10 @@ class _PositionedNode extends StatelessWidget {
         goal: goal,
         center: center,
         canvasWidth: width,
-        onTap: () => onNextTap(item as JourneyNext),
+        onTap: () => onNextTap(it),
       ),
       // Reserved types: the model does not emit them yet.
-      JourneyNext() ||
-      JourneyCluster() ||
-      JourneyRecord() => const SizedBox.shrink(),
+      JourneyNext() || JourneyRecord() => const SizedBox.shrink(),
     };
     if (nodeProgress >= 1.0) return child;
     return Opacity(

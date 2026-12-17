@@ -18,6 +18,17 @@ class JourneyUnlock {
   final DateTime? unlockedAt;
 }
 
+/// One visited UNESCO site, for placing heritage badges at the trip where the
+/// site was first photographed (M327).
+class JourneyHeritageVisit {
+  const JourneyHeritageVisit({required this.firstSeen, required this.category});
+
+  final DateTime firstSeen;
+
+  /// `cultural`, `natural` or `mixed`.
+  final String category;
+}
+
 /// The slice of the user's XP state the path needs. Mirrors `XpState` without
 /// importing the app layer, so this file stays pure Dart.
 class JourneyXp {
@@ -147,11 +158,14 @@ final class JourneyMilestone extends JourneyItem {
   String get analyticsType => 'milestone';
 }
 
-/// Several achievements collapsed into one node (reserved, M327).
+/// Several achievements unlocked on the same trip (or day) collapsed into one
+/// node (M327). At most one per year section.
 final class JourneyCluster extends JourneyItem {
   const JourneyCluster(this.milestones);
 
   final List<JourneyMilestone> milestones;
+
+  bool get isNew => milestones.any((m) => m.isNew);
 
   @override
   String get analyticsType => 'cluster';
@@ -215,6 +229,9 @@ class JourneyModel {
   /// * [seenIds] — ids already shown on Journey; `null` means "unknown", in
   ///   which case nothing is flagged new.
   /// * [now] — used only for [JourneyStats.sinceYear] when there are no trips.
+  /// * [allAchievements] — place every unlocked category, with clusters
+  ///   (M327, phase 1). Off: only country-count badges, as before.
+  /// * [heritageVisits] — UNESCO first-seen dates, to place heritage badges.
   /// * [goals] — ranked next goals (M326, `NextGoalEngine.rank`). When given
   ///   and there are trips, a [JourneyNext] heads the path. Callers pass it
   ///   only with Journey v2 phase 1 on.
@@ -226,6 +243,8 @@ class JourneyModel {
     Set<String>? seenIds,
     DateTime? now,
     List<NextGoal>? goals,
+    bool allAchievements = false,
+    List<JourneyHeritageVisit> heritageVisits = const [],
   }) {
     final unlockedAt = <String, DateTime?>{
       for (final u in unlocks) u.achievementId: u.unlockedAt,
@@ -239,11 +258,19 @@ class JourneyModel {
         if (!seenIds.contains(id)) newIds.add(id);
       }
     }
-    final pathItems = buildJourneyItems(
-      trips: trips,
-      unlockedAt: unlockedAt,
-      newIds: newIds,
-    );
+    final pathItems =
+        allAchievements
+            ? buildJourneyItemsAllAchievements(
+              trips: trips,
+              unlockedAt: unlockedAt,
+              newIds: newIds,
+              heritageVisits: heritageVisits,
+            )
+            : buildJourneyItems(
+              trips: trips,
+              unlockedAt: unlockedAt,
+              newIds: newIds,
+            );
     return JourneyModel(
       trips: trips,
       items: [
@@ -347,6 +374,174 @@ List<JourneyItem> buildJourneyItems({
   }
 
   // Newest at top.
+  return chronological.reversed.toList();
+}
+
+/// Phase 1 builder (M327): every unlocked achievement category on the path.
+///
+/// Placement, per achievement:
+/// * the trip whose running totals first reach the target (countries,
+///   continents, continent / region explorers, trips, passport stamps,
+///   countries first visited in one year, UNESCO sites by first-seen date) —
+///   used when the unlock time is missing or later than that trip, i.e. the
+///   unlock was back-filled by a scan;
+/// * otherwise [unlockedAt]: the latest trip that started on or before it;
+/// * otherwise (no crossing trip and no date) the badge is left off.
+///
+/// Badges anchored to the same trip form a group; one badge is a
+/// [JourneyMilestone], two or more a [JourneyCluster]. There is at most one
+/// cluster per year: further multi-badge groups in that year merge into it,
+/// placed at the latest such group, so trips stay the main line.
+List<JourneyItem> buildJourneyItemsAllAchievements({
+  required List<TripRecord> trips,
+  required Map<String, DateTime?> unlockedAt,
+  Set<String> newIds = const {},
+  List<JourneyHeritageVisit> heritageVisits = const [],
+}) {
+  final sorted = [...trips]..sort((a, b) => a.startedOn.compareTo(b.startedOn));
+  final unlocked = [
+    for (final a in kAchievements)
+      if (unlockedAt.containsKey(a.id)) a,
+  ];
+  final heritage = [...heritageVisits]
+    ..sort((a, b) => a.firstSeen.compareTo(b.firstSeen));
+
+  // ── Crossing trip per achievement ───────────────────────────────────────
+  final crossing = <String, int>{}; // achievement id → index in sorted
+  final codes = <String>{};
+  final firstVisitsByYear = <int, int>{};
+  var heritageIdx = 0;
+  final heritageByCategory = <String, int>{};
+  for (var i = 0; i < sorted.length; i++) {
+    final t = sorted[i];
+    final cc = t.countryCode.toUpperCase();
+    if (codes.add(cc)) {
+      firstVisitsByYear.update(
+        t.startedOn.year,
+        (n) => n + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    final tripEnd = DateTime(
+      t.endedOn.year,
+      t.endedOn.month,
+      t.endedOn.day + 1,
+    );
+    while (heritageIdx < heritage.length &&
+        heritage[heritageIdx].firstSeen.isBefore(tripEnd)) {
+      heritageByCategory.update(
+        heritage[heritageIdx].category,
+        (n) => n + 1,
+        ifAbsent: () => 1,
+      );
+      heritageIdx++;
+    }
+    final progress = AchievementProgress.fromCountryCodes(
+      codes,
+      tripCount: i + 1,
+      thisYearCount: firstVisitsByYear[t.startedOn.year] ?? 0,
+      heritageCount: heritageIdx,
+      heritageByCategory: heritageByCategory,
+    );
+    for (final a in unlocked) {
+      if (crossing.containsKey(a.id)) continue;
+      if (progress.remaining(a) == 0) crossing[a.id] = i;
+    }
+  }
+
+  // ── Anchor each achievement to a trip index ─────────────────────────────
+  int? byDate(DateTime d) {
+    int? idx;
+    for (var i = 0; i < sorted.length; i++) {
+      if (!sorted[i].startedOn.isAfter(d)) idx = i;
+    }
+    return idx ?? (sorted.isEmpty ? null : 0);
+  }
+
+  final groups = <int, List<Achievement>>{}; // trip index → badges
+  for (final a in unlocked) {
+    final at = unlockedAt[a.id];
+    final cross = crossing[a.id];
+    int? anchor;
+    if (cross != null && (at == null || at.isAfter(sorted[cross].endedOn))) {
+      anchor = cross;
+    } else if (at != null) {
+      anchor = byDate(at);
+    } else {
+      anchor = cross;
+    }
+    if (anchor == null) continue;
+    (groups[anchor] ??= []).add(a);
+  }
+
+  // ── At most one cluster per year ────────────────────────────────────────
+  final clusterAt = <int, List<Achievement>>{}; // trip index → cluster badges
+  final multiByYear = <int, List<int>>{};
+  for (final e in groups.entries) {
+    if (e.value.length >= 2) {
+      (multiByYear[sorted[e.key].startedOn.year] ??= []).add(e.key);
+    }
+  }
+  for (final idxs in multiByYear.values) {
+    idxs.sort();
+    final at = idxs.last;
+    clusterAt[at] = [for (final i in idxs) ...groups[i]!];
+    for (final i in idxs) {
+      groups.remove(i);
+    }
+  }
+
+  JourneyMilestone milestone(Achievement a) => JourneyMilestone(
+    achievement: a,
+    unlockedAt: unlockedAt[a.id],
+    isNew: newIds.contains(a.id),
+  );
+
+  // ── Interleave ──────────────────────────────────────────────────────────
+  final yearCountries = <int, Set<String>>{};
+  final yearContinents = <int, Set<String>>{};
+  for (final trip in sorted) {
+    final y = trip.startedOn.year;
+    final cc = trip.countryCode.toUpperCase();
+    (yearCountries[y] ??= {}).add(cc);
+    (yearContinents[y] ??= {}).add(kCountryContinent[cc] ?? 'Other');
+  }
+  final chronological = <JourneyItem>[];
+  final seen = <String>{};
+  int? lastYear;
+  for (var i = 0; i < sorted.length; i++) {
+    final trip = sorted[i];
+    final year = trip.startedOn.year;
+    if (year != lastYear) {
+      chronological.add(
+        JourneySectionHeader(
+          year: year,
+          countryCount: yearCountries[year]?.length ?? 0,
+          continentCount: yearContinents[year]?.length ?? 0,
+        ),
+      );
+      lastYear = year;
+    }
+    final cc = trip.countryCode.toUpperCase();
+    final isFirst = seen.add(cc);
+    chronological.add(
+      JourneyTrip(
+        trip: trip,
+        isFirstVisit: isFirst,
+        runningUniqueCount: seen.length,
+        isNew: newIds.contains(trip.id),
+      ),
+    );
+    for (final a in groups[i] ?? const <Achievement>[]) {
+      chronological.add(milestone(a));
+    }
+    final cluster = clusterAt[i];
+    if (cluster != null) {
+      chronological.add(
+        JourneyCluster([for (final a in cluster) milestone(a)]),
+      );
+    }
+  }
   return chronological.reversed.toList();
 }
 

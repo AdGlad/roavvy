@@ -104,6 +104,11 @@ final journeyModelProvider = Provider<AsyncValue<JourneyModel>>((ref) {
       heritageSiteCount: heritage?.length ?? 0,
       seenIds: seen,
       goals: goals,
+      allAchievements: phase1,
+      heritageVisits: [
+        for (final h in heritage ?? const <VisitedHeritageSite>[])
+          JourneyHeritageVisit(firstSeen: h.firstSeen, category: h.category),
+      ],
     );
   });
 });
