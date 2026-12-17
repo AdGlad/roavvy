@@ -215,7 +215,10 @@ class NotificationService {
       _kAchievementNotificationId,
       title,
       body,
-      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
+      const NotificationDetails(
+        android: _kAndroidDetails,
+        iOS: DarwinNotificationDetails(),
+      ),
       payload: _kStatsTab.payload,
     );
   }
@@ -236,7 +239,10 @@ class NotificationService {
       _kExclusiveDesignNotificationId,
       'New exclusive design unlocked!',
       'Design your "$designLabel" shirt now.',
-      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
+      const NotificationDetails(
+        android: _kAndroidDetails,
+        iOS: DarwinNotificationDetails(),
+      ),
       payload: _kShopTab.payload,
     );
   }
@@ -259,7 +265,10 @@ class NotificationService {
       title,
       body,
       tz.TZDateTime.from(deliverAt, tz.local),
-      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
+      const NotificationDetails(
+        android: _kAndroidDetails,
+        iOS: DarwinNotificationDetails(),
+      ),
       payload: 'memoryPulse:$tripId',
       androidScheduleMode: AndroidScheduleMode.inexact,
       uiLocalNotificationDateInterpretation:
@@ -295,7 +304,7 @@ class NotificationService {
         a.body,
         tz.TZDateTime.from(a.deliverAt, tz.local),
         const NotificationDetails(
-        android: _kAndroidDetails,
+          android: _kAndroidDetails,
           iOS: DarwinNotificationDetails(
             interruptionLevel: InterruptionLevel.active,
           ),
@@ -322,7 +331,10 @@ class NotificationService {
       'Your $reviewYear in Travel is ready 🌍',
       'See every country, trip, and highlight from last year.',
       tz.TZDateTime.from(deliverAt, tz.local),
-      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
+      const NotificationDetails(
+        android: _kAndroidDetails,
+        iOS: DarwinNotificationDetails(),
+      ),
       payload: 'yearInReview:$reviewYear',
       androidScheduleMode: AndroidScheduleMode.inexact,
       uiLocalNotificationDateInterpretation:
@@ -371,7 +383,10 @@ class NotificationService {
       'Time to explore',
       'Scan your recent photos to discover new countries.',
       tz.TZDateTime.now(tz.UTC).add(const Duration(days: 30)),
-      const NotificationDetails(android: _kAndroidDetails, iOS: DarwinNotificationDetails()),
+      const NotificationDetails(
+        android: _kAndroidDetails,
+        iOS: DarwinNotificationDetails(),
+      ),
       payload: _kScanTab.payload,
       androidScheduleMode: AndroidScheduleMode.inexact,
       uiLocalNotificationDateInterpretation:

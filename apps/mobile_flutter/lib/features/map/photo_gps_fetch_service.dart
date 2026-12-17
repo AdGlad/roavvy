@@ -77,7 +77,8 @@ class PhotoGpsFetchService {
         double? lng = entity.longitude;
         // Android 10+: MediaStore no longer exposes GPS columns, so these read
         // as 0 — photo_manager reads the EXIF location via latlngAsync().
-        if (Platform.isAndroid && (lat == null || lat == 0.0) &&
+        if (Platform.isAndroid &&
+            (lat == null || lat == 0.0) &&
             (lng == null || lng == 0.0)) {
           final ll = await entity.latlngAsync();
           lat = ll?.latitude;
