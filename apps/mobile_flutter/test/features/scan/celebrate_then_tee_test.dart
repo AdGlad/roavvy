@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/features/map/country_visual_state.dart';
+import 'package:mobile_flutter/features/celebration/celebration_moment_view.dart';
+import 'package:mobile_flutter/features/journey/journey_flags.dart';
 import 'package:mobile_flutter/features/map/discovery_overlay.dart';
 import 'package:mobile_flutter/features/merch/shopify_pricing_repository.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tees.dart';
@@ -128,6 +130,8 @@ Future<bool> _scanThenCelebrate(
   WidgetTester tester, {
   required bool commerce,
   bool isFirstImport = false,
+  bool queue = false,
+  List<String>? momentsSeen,
 }) async {
   // Each audio player opens its own event channel; none exists in tests.
   final onError = FlutterError.onError;
@@ -144,6 +148,10 @@ Future<bool> _scanThenCelebrate(
         ..._overrides(commerce: commerce, log: []),
         xpNotifierProvider.overrideWith((_) => _StubXpNotifier()),
         memoryPulseServiceProvider.overrideWithValue(_ShownToday()),
+        // M332: the celebration queue runs behind journey_v2_phase2.
+        journeyFlagsProvider.overrideWithValue(
+          JourneyFlags(phase1: queue, phase2: queue),
+        ),
       ],
       child: MaterialApp(
         home: ScanSummaryScreen(
@@ -181,11 +189,20 @@ Future<bool> _scanThenCelebrate(
   );
   overlay.onDone();
   final sheet = find.byKey(const Key('wear-it-sheet'));
-  for (var i = 0; i < 30 && sheet.evaluate().isEmpty && !done; i++) {
+  final moment = find.byType(CelebrationMomentView);
+  for (var i = 0; i < 40 && sheet.evaluate().isEmpty && !done; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump(const Duration(milliseconds: 200));
+    if (moment.evaluate().isNotEmpty) {
+      momentsSeen?.add(
+        tester.widget<CelebrationMomentView>(moment).moment.headline,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const Key('celebration-continue')));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
   }
   // Let the celebration's delayed effects (confetti, messages) run out.
   await tester.pump(const Duration(seconds: 10));
@@ -229,6 +246,35 @@ void main() {
     tester,
   ) async {
     final done = await _scanThenCelebrate(tester, commerce: false);
+    expect(find.byKey(const Key('wear-it-sheet')), findsNothing);
+    expect(done, isTrue);
+  });
+
+  testWidgets('queue on: the celebration, the new-continent moment, then '
+      'the tee last', (tester) async {
+    final moments = <String>[];
+    await _scanThenCelebrate(
+      tester,
+      commerce: true,
+      queue: true,
+      momentsSeen: moments,
+    );
+    expect(moments, ['NEW CONTINENT · EUROPE']);
+    expect(find.byKey(const Key('wear-it-sheet')), findsOneWidget);
+    expect(find.text('Wear Portugal'), findsOneWidget);
+  });
+
+  testWidgets('queue on, commerce off: the moment, then the map', (
+    tester,
+  ) async {
+    final moments = <String>[];
+    final done = await _scanThenCelebrate(
+      tester,
+      commerce: false,
+      queue: true,
+      momentsSeen: moments,
+    );
+    expect(moments, ['NEW CONTINENT · EUROPE']);
     expect(find.byKey(const Key('wear-it-sheet')), findsNothing);
     expect(done, isTrue);
   });
