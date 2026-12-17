@@ -19,6 +19,7 @@ class Achievement {
     this.merch,
     this.continentScope,
     this.regionScope,
+    this.hidden = false,
   });
 
   /// Stable identifier used for persistence and Firestore sync.
@@ -66,6 +67,12 @@ class Achievement {
   /// [MerchContext] filters visited countries to only those in this region
   /// when generating merchandise options (ADR-152).
   final String? regionScope;
+
+  /// True for surprise badges (M335, ADR-197): never listed, teased or shown
+  /// with progress until unlocked. Defaults to false, so every existing
+  /// achievement is unaffected. Hidden badges live in [kSurpriseBadges], not
+  /// [kAchievements], and are evaluated by [SurpriseBadgeEngine].
+  final bool hidden;
 
   @override
   bool operator ==(Object other) =>

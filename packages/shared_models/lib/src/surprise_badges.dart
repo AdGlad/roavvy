@@ -1,0 +1,208 @@
+import 'achievement.dart';
+import 'personal_records.dart';
+import 'trip_record.dart';
+
+/// Stable ids for surprise badges (M335, ADR-197). Never change once shipped.
+abstract final class SurpriseBadgeIds {
+  static const newYearAbroad = 'surprise_new_year_abroad';
+  static const threeCountriesOneDay = 'surprise_three_countries_one_day';
+  static const islandHopper = 'surprise_island_hopper';
+  static const samePlaceTenYears = 'surprise_same_place_ten_years';
+}
+
+/// Hidden achievements, shown only once earned (M335).
+///
+/// Kept out of [kAchievements] so existing galleries, progress bars and the
+/// count-based [AchievementEngine] are unchanged. The birthday badge from the
+/// spec is omitted: Roavvy does not know the user's birthday.
+///
+/// Three of four (all but "same place, 10 years apart") can be earned with a
+/// single journey.
+const List<Achievement> kSurpriseBadges = [
+  Achievement(
+    id: SurpriseBadgeIds.newYearAbroad,
+    title: 'New Year Abroad',
+    description: 'Saw in the New Year on a trip.',
+    category: AchievementCategory.trips,
+    progressTarget: 1,
+    hidden: true,
+  ),
+  Achievement(
+    id: SurpriseBadgeIds.threeCountriesOneDay,
+    title: 'Border Dash',
+    description: 'Were in 3 countries on the same day.',
+    category: AchievementCategory.trips,
+    progressTarget: 3,
+    hidden: true,
+  ),
+  Achievement(
+    id: SurpriseBadgeIds.islandHopper,
+    title: 'Island Hopper',
+    description: 'Visited 3 island nations in one calendar year.',
+    category: AchievementCategory.trips,
+    progressTarget: 3,
+    hidden: true,
+  ),
+  Achievement(
+    id: SurpriseBadgeIds.samePlaceTenYears,
+    title: 'Return Ticket',
+    description: 'Went back to a country 10 years after your first visit.',
+    category: AchievementCategory.trips,
+    progressTarget: 10,
+    hidden: true,
+  ),
+];
+
+/// Sovereign island nations (ISO 3166-1 alpha-2) for the Island Hopper badge.
+/// Deliberately small and conventional: states commonly called island
+/// nations. Countries that share a large island with a neighbour across a
+/// land border are left out (Haiti, Dominican Republic, Timor-Leste, Papua
+/// New Guinea, Brunei), except the UK, Ireland and Indonesia, which are
+/// conventionally counted. Australia is treated as a continent, not an island.
+const Set<String> kIslandNations = {
+  // Atlantic / Europe
+  'IS', 'IE', 'GB', 'MT', 'CY', 'CV', 'ST',
+  // Caribbean
+  'AG', 'BS', 'BB', 'CU', 'DM', 'GD', 'JM', 'KN', 'LC', 'VC', 'TT',
+  // Indian Ocean
+  'MG', 'MU', 'SC', 'MV', 'KM', 'LK',
+  // Asia
+  'JP', 'PH', 'SG', 'TW', 'BH', 'ID',
+  // Pacific / Oceania
+  'NZ', 'FJ', 'KI', 'MH', 'FM', 'NR', 'PW', 'WS', 'SB', 'TO', 'TV',
+  'VU',
+};
+
+/// One unlocked surprise badge with the date and trips that earned it.
+class SurpriseUnlock {
+  const SurpriseUnlock({
+    required this.badgeId,
+    required this.unlockedAt,
+    required this.tripIds,
+  });
+
+  final String badgeId;
+
+  /// When the qualifying moment happened (the earliest one, if several).
+  final DateTime unlockedAt;
+
+  /// Trips that satisfied the rule.
+  final List<String> tripIds;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SurpriseUnlock &&
+      other.badgeId == badgeId &&
+      other.unlockedAt == unlockedAt &&
+      other.tripIds.length == tripIds.length &&
+      Iterable.generate(tripIds.length)
+          .every((i) => other.tripIds[i] == tripIds[i]);
+
+  @override
+  int get hashCode => Object.hash(badgeId, unlockedAt, Object.hashAll(tripIds));
+
+  @override
+  String toString() => 'SurpriseUnlock($badgeId, $unlockedAt, $tripIds)';
+}
+
+/// Evaluates [kSurpriseBadges] against trips (M335, ADR-034: pure, offline).
+///
+/// Dateless trips (see [isDatedTrip]) are ignored. Each badge reports its
+/// earliest qualifying moment, so the result is stable as history back-fills.
+abstract final class SurpriseBadgeEngine {
+  /// Unlocked badges keyed by badge id.
+  ///
+  /// [homeCountryCode], when known, excludes trips in that country from
+  /// "New Year abroad". Roavvy has no home country today, so by default every
+  /// trip counts as abroad.
+  static Map<String, SurpriseUnlock> evaluate(
+    Iterable<TripRecord> trips, {
+    String? homeCountryCode,
+  }) {
+    final ordered = chronologicalTrips(trips);
+    final out = <String, SurpriseUnlock>{};
+
+    // New Year abroad: a trip covering 31 Dec and 1 Jan.
+    for (final t in ordered) {
+      if (t.countryCode == homeCountryCode) continue;
+      if (t.endedOn.year > t.startedOn.year) {
+        out[SurpriseBadgeIds.newYearAbroad] = SurpriseUnlock(
+          badgeId: SurpriseBadgeIds.newYearAbroad,
+          unlockedAt: DateTime.utc(t.startedOn.year + 1),
+          tripIds: [t.id],
+        );
+        break;
+      }
+    }
+
+    // Three countries in one day: border crossings happen at trip
+    // boundaries, so a country is "on" a day when one of its trips starts or
+    // ends that day.
+    final byDay = <DateTime, Map<String, String>>{}; // day → country → trip
+    for (final t in ordered) {
+      for (final d in {calendarDate(t.startedOn), calendarDate(t.endedOn)}) {
+        (byDay[d] ??= {}).putIfAbsent(t.countryCode, () => t.id);
+      }
+    }
+    final days = byDay.keys.toList()..sort();
+    for (final d in days) {
+      final countries = byDay[d]!;
+      if (countries.length >= 3) {
+        out[SurpriseBadgeIds.threeCountriesOneDay] = SurpriseUnlock(
+          badgeId: SurpriseBadgeIds.threeCountriesOneDay,
+          unlockedAt: d,
+          tripIds: countries.values.toList(),
+        );
+        break;
+      }
+    }
+
+    // Island hopper: 3 distinct island nations in one calendar year. Unlocks
+    // when the third island is reached, earliest year first.
+    final islandsByYear = <int, Map<String, String>>{};
+    SurpriseUnlock? island;
+    for (final t in ordered) {
+      if (!kIslandNations.contains(t.countryCode)) continue;
+      for (final y in tripYears(t)) {
+        final seen = islandsByYear[y] ??= {};
+        if (seen.containsKey(t.countryCode)) continue;
+        seen[t.countryCode] = t.id;
+        if (seen.length == 3) {
+          final jan1 = DateTime.utc(y);
+          final at = t.startedOn.isBefore(jan1) ? jan1 : t.startedOn;
+          if (island == null || at.isBefore(island.unlockedAt)) {
+            island = SurpriseUnlock(
+              badgeId: SurpriseBadgeIds.islandHopper,
+              unlockedAt: at,
+              tripIds: seen.values.toList(),
+            );
+          }
+        }
+      }
+    }
+    if (island != null) out[SurpriseBadgeIds.islandHopper] = island;
+
+    // Same place, 10 years apart: a trip starting at least 10 calendar years
+    // after the first trip to the same country.
+    final firstVisit = <String, TripRecord>{};
+    for (final t in ordered) {
+      final first = firstVisit[t.countryCode];
+      if (first == null) {
+        firstVisit[t.countryCode] = t;
+        continue;
+      }
+      final s = first.startedOn;
+      final tenYearsOn = DateTime.utc(s.year + 10, s.month, s.day);
+      if (!calendarDate(t.startedOn).isBefore(tenYearsOn)) {
+        out[SurpriseBadgeIds.samePlaceTenYears] = SurpriseUnlock(
+          badgeId: SurpriseBadgeIds.samePlaceTenYears,
+          unlockedAt: t.startedOn,
+          tripIds: [first.id, t.id],
+        );
+        break; // chronological, so this is the earliest qualifying return
+      }
+    }
+
+    return out;
+  }
+}
