@@ -97,14 +97,22 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
 
     setState(() => _saving = true);
 
-    final id = _isEditMode ? widget.existingTrip!.id : 'manual_${_randomHex()}';
+    final existing = widget.existingTrip;
+    final id = existing?.id ?? 'manual_${_randomHex()}';
+    // Editing dates marks the trip as the user's (isManual) but keeps what
+    // the scan knew about it: its photo count and GPS endpoints, which the
+    // Journey trip sheet and records use.
     final trip = TripRecord(
       id: id,
       countryCode: widget.countryCode,
       startedOn: DateTime.utc(start.year, start.month, start.day),
       endedOn: DateTime.utc(end.year, end.month, end.day),
-      photoCount: 0,
+      photoCount: existing?.photoCount ?? 0,
       isManual: true,
+      firstLat: existing?.firstLat,
+      firstLng: existing?.firstLng,
+      lastLat: existing?.lastLat,
+      lastLng: existing?.lastLng,
     );
 
     await ref.read(tripRepositoryProvider).upsertAll([trip]);

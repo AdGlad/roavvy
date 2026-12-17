@@ -245,5 +245,44 @@ void main() {
       expect(trips, hasLength(1));
       expect(trips.first.id, original.id);
     });
+
+    testWidgets('editing an inferred trip keeps its photos and GPS', (
+      tester,
+    ) async {
+      final repo = TripRepository(_makeDb());
+      final original = TripRecord(
+        id: 'GB_2024-01-01T00:00:00.000Z',
+        countryCode: 'GB',
+        startedOn: DateTime.utc(2024, 1, 1),
+        endedOn: DateTime.utc(2024, 1, 5),
+        photoCount: 42,
+        isManual: false,
+        firstLat: 51.5,
+        firstLng: -0.1,
+        lastLat: 55.9,
+        lastLng: -3.2,
+      );
+      await repo.upsertAll([original]);
+
+      await tester.pumpWidget(
+        _wrap(
+          TripEditSheet(
+            countryCode: 'GB',
+            existingTrip: original,
+            initialStartDate: _t0,
+            initialEndDate: _t1,
+          ),
+          tripRepo: repo,
+        ),
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final saved = (await repo.loadAll()).single;
+      expect(saved.photoCount, 42);
+      expect(saved.isManual, isTrue);
+      expect(saved.firstLat, 51.5);
+      expect(saved.lastLng, -3.2);
+    });
   });
 }
