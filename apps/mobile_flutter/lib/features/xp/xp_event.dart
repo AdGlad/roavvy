@@ -43,8 +43,8 @@ int xpAmountFor(XpReason reason) => kXpAwardAmounts[reason] ?? 0;
 /// country; otherwise 0, which ends re-scan farming (M330).
 int scanXpFor({required int newTripCount, required int newCountryCount}) =>
     (newTripCount > 0 || newCountryCount > 0)
-    ? xpAmountFor(XpReason.scanCompleted)
-    : 0;
+        ? xpAmountFor(XpReason.scanCompleted)
+        : 0;
 
 /// Deterministic award keys. Each key is used as the XP event id, so the
 /// `xp_events` primary key itself records "already awarded" (M330).
@@ -160,9 +160,8 @@ XpState xpStateFromTotal(int totalXp) {
   final levelStart = kXpThresholds[level - 1];
   final levelEnd = isMaxLevel ? null : kXpThresholds[level];
 
-  final progressFraction = isMaxLevel
-      ? 1.0
-      : (totalXp - levelStart) / (levelEnd! - levelStart);
+  final progressFraction =
+      isMaxLevel ? 1.0 : (totalXp - levelStart) / (levelEnd! - levelStart);
 
   final xpToNextLevel = isMaxLevel ? 0 : levelEnd! - totalXp;
 
