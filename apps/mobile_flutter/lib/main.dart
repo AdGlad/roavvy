@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
 import 'app.dart';
+import 'core/analytics/app_analytics.dart';
 import 'core/commerce/commerce_flag.dart';
 import 'features/commerce_entry/commerce_entry.dart';
 import 'core/notification_service.dart';
@@ -154,6 +155,9 @@ Future<void> main() async {
         // background inside initialise() and can never block startup.
         await RemoteConfigService.initialise();
         _stage('remote-config-initialised');
+
+        // M325: analytics stay off until the user consents (ADR-197).
+        unawaited(AppAnalytics.instance.applyStoredConsent());
 
         // On web we only serve the public landing page — SQLite is not available
         // without a WASM worker, and the landing page needs neither the DB nor

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -6,7 +8,9 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
-import '../../core/providers.dart';
+import '../../core/analytics/app_analytics.dart';
+import '../journey/journey_providers.dart';
+import '../journey/model/journey_model.dart';
 import 'country_scene_icons.dart';
 import 'journey_share_exporter.dart';
 import 'timeline_painter.dart';
@@ -26,175 +30,16 @@ const _kNodeRadius = _kNodeRadiusFirst;
 
 final _kMonthYear = DateFormat('MMM yyyy');
 
-// ── Data model ────────────────────────────────────────────────────────────────
+// ── Analytics ─────────────────────────────────────────────────────────────────
 
-sealed class _TimelineItem {}
-
-final class _TripItem extends _TimelineItem {
-  _TripItem({
-    required this.trip,
-    required this.isFirstVisit,
-    required this.runningUniqueCount,
-  });
-
-  final TripRecord trip;
-  final bool isFirstVisit;
-  final int runningUniqueCount;
-}
-
-final class _AchievementItem extends _TimelineItem {
-  _AchievementItem(this.achievement);
-  final Achievement achievement;
-}
-
-final class _YearHeaderItem extends _TimelineItem {
-  _YearHeaderItem({
-    required this.year,
-    required this.countryCount,
-    required this.continentCount,
-  });
-
-  final int year;
-  final int countryCount;
-  final int continentCount;
-}
-
-// ── Provider ──────────────────────────────────────────────────────────────────
-
-/// Builds the interleaved list of year headers + trips + achievement milestones,
-/// newest item first (top of screen).
-List<_TimelineItem> _buildTimeline(
-  List<TripRecord> trips,
-  Set<String> unlockedIds,
+/// Fire-and-forget Journey analytics from widgets that are not Consumers.
+/// A no-op until the user consents (ADR-197).
+void _logJourney(
+  BuildContext context,
+  Future<void> Function(JourneyAnalytics a) log,
 ) {
-  // Work chronologically (oldest first) to track running unique-country count.
-  final sorted = [...trips]..sort((a, b) => a.startedOn.compareTo(b.startedOn));
-
-  final seen = <String>{};
-  final chronological = <_TimelineItem>[];
-
-  // Country achievements sorted by threshold ascending.
-  final countryAchievements =
-      kAchievements
-          .where(
-            (a) =>
-                a.category == AchievementCategory.countries &&
-                unlockedIds.contains(a.id),
-          )
-          .toList()
-        ..sort((a, b) => a.progressTarget.compareTo(b.progressTarget));
-
-  // Precompute per-year stats for headers.
-  final yearCountries = <int, Set<String>>{};
-  final yearContinents = <int, Set<String>>{};
-  for (final trip in sorted) {
-    final y = trip.startedOn.year;
-    final cc = trip.countryCode.toUpperCase();
-    (yearCountries[y] ??= {}).add(cc);
-    (yearContinents[y] ??= {}).add(kCountryContinent[cc] ?? 'Other');
-  }
-
-  int nextAchIdx = 0;
-  int? lastYear;
-
-  for (final trip in sorted) {
-    final cc = trip.countryCode.toUpperCase();
-    final year = trip.startedOn.year;
-
-    // Inject a year header whenever the year changes.
-    if (year != lastYear) {
-      chronological.add(
-        _YearHeaderItem(
-          year: year,
-          countryCount: yearCountries[year]?.length ?? 0,
-          continentCount: yearContinents[year]?.length ?? 0,
-        ),
-      );
-      lastYear = year;
-    }
-
-    final isFirst = !seen.contains(cc);
-    if (isFirst) seen.add(cc);
-    final runningCount = seen.length;
-
-    chronological.add(
-      _TripItem(
-        trip: trip,
-        isFirstVisit: isFirst,
-        runningUniqueCount: runningCount,
-      ),
-    );
-
-    // Flush any achievement milestones just crossed.
-    while (nextAchIdx < countryAchievements.length &&
-        runningCount >= countryAchievements[nextAchIdx].progressTarget) {
-      chronological.add(_AchievementItem(countryAchievements[nextAchIdx]));
-      nextAchIdx++;
-    }
-  }
-
-  // Newest at top.
-  return chronological.reversed.toList();
-}
-
-// ── Stats DTO ─────────────────────────────────────────────────────────────────
-
-class _TimelineStats {
-  const _TimelineStats({
-    required this.countryCount,
-    required this.visitedContinents,
-    required this.sinceYear,
-  });
-
-  final int countryCount;
-  final Set<String> visitedContinents;
-  final int sinceYear;
-}
-
-_TimelineStats _computeStats(List<TripRecord> trips) {
-  final countries = <String>{};
-  final continents = <String>{};
-  int earliest = DateTime.now().year;
-  for (final t in trips) {
-    final cc = t.countryCode.toUpperCase();
-    countries.add(cc);
-    final c = kCountryContinent[cc];
-    if (c != null) continents.add(c);
-    if (t.startedOn.year < earliest) earliest = t.startedOn.year;
-  }
-  return _TimelineStats(
-    countryCount: countries.length,
-    visitedContinents: continents,
-    sinceYear: earliest,
-  );
-}
-
-// ── Filter helpers ────────────────────────────────────────────────────────────
-
-bool _matchesContinent(String countryCode, String? activeContinent) {
-  if (activeContinent == null) return true;
-  final continent = kCountryContinent[countryCode.toUpperCase()];
-  if (activeContinent == 'Americas') {
-    return continent == 'North America' || continent == 'South America';
-  }
-  return continent == activeContinent;
-}
-
-List<_TimelineItem> _filterItems(
-  List<_TimelineItem> items,
-  String? activeContinent,
-  bool firstVisitOnly,
-) {
-  if (activeContinent == null && !firstVisitOnly) return items;
-  return items.where((item) {
-    if (item is _TripItem) {
-      final cc = item.trip.countryCode.toUpperCase();
-      if (!_matchesContinent(cc, activeContinent)) return false;
-      if (firstVisitOnly && !item.isFirstVisit) return false;
-      return true;
-    }
-    return true;
-  }).toList();
+  final container = ProviderScope.containerOf(context, listen: false);
+  unawaited(log(container.read(journeyAnalyticsProvider)));
 }
 
 // ── Screen ────────────────────────────────────────────────────────────────────
@@ -216,6 +61,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   void initState() {
     super.initState();
     _scrollCtrl = ScrollController();
+    unawaited(ref.read(journeyAnalyticsProvider).journeyOpen());
   }
 
   @override
@@ -226,8 +72,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tripsAsync = ref.watch(tripListProvider);
-    final achievementsAsync = ref.watch(unlockedAchievementIdsProvider);
+    final modelAsync = ref.watch(journeyModelProvider);
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -236,20 +81,19 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: tripsAsync.when(
+      body: modelAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Could not load trips: $e')),
-        data: (trips) {
-          if (trips.isEmpty) {
+        data: (model) {
+          if (model.isEmpty) {
             return const _EmptyTimeline();
           }
-          final stats = _computeStats(trips);
-          final unlockedIds = achievementsAsync.valueOrNull ?? {};
-          final items = _buildTimeline(trips, unlockedIds);
-          final filteredItems = _filterItems(
-            items,
-            _activeContinent,
-            _firstVisitOnly,
+          final stats = model.stats;
+          final trips = model.trips;
+          final filteredItems = filterJourneyItems(
+            model.items,
+            activeContinent: _activeContinent,
+            firstVisitOnly: _firstVisitOnly,
           );
           return Column(
             children: [
@@ -268,7 +112,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                     final width = constraints.maxWidth;
                     final headerIndices = {
                       for (int i = 0; i < filteredItems.length; i++)
-                        if (filteredItems[i] is _YearHeaderItem) i,
+                        if (filteredItems[i] is JourneySectionHeader) i,
                     };
                     final positions = computeTimelinePositions(
                       count: filteredItems.length,
@@ -280,7 +124,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                     final yearOffsets = <int, double>{};
                     for (int i = 0; i < filteredItems.length; i++) {
                       final item = filteredItems[i];
-                      if (item is _YearHeaderItem) {
+                      if (item is JourneySectionHeader) {
                         yearOffsets[item.year] = positions[i].dy - _kTopPadding;
                       }
                     }
@@ -327,7 +171,7 @@ const _kAllContinents = [
 class _TimelineStatsHeader extends StatefulWidget {
   const _TimelineStatsHeader({required this.stats, required this.trips});
 
-  final _TimelineStats stats;
+  final JourneyStats stats;
   final List<TripRecord> trips;
 
   @override
@@ -340,6 +184,7 @@ class _TimelineStatsHeaderState extends State<_TimelineStatsHeader> {
   Future<void> _share() async {
     if (_isSharing) return;
     setState(() => _isSharing = true);
+    _logJourney(context, (a) => a.journeyShare());
     try {
       await JourneyShareExporter.export(
         context: context,
@@ -623,7 +468,7 @@ class _YearJumpIndex extends StatelessWidget {
 class _TimelineBody extends StatefulWidget {
   const _TimelineBody({required this.items, required this.scrollController});
 
-  final List<_TimelineItem> items;
+  final List<JourneyItem> items;
   final ScrollController scrollController;
 
   @override
@@ -681,7 +526,7 @@ class _TimelineBodyState extends State<_TimelineBody>
             final width = constraints.maxWidth;
             final headerIndices = {
               for (int i = 0; i < widget.items.length; i++)
-                if (widget.items[i] is _YearHeaderItem) i,
+                if (widget.items[i] is JourneySectionHeader) i,
             };
             final positions = computeTimelinePositions(
               count: widget.items.length,
@@ -767,7 +612,7 @@ class _PositionedNode extends StatelessWidget {
     this.nodeProgress = 1.0,
   });
 
-  final _TimelineItem item;
+  final JourneyItem item;
   final Offset center;
   final double width;
   final double nodeProgress;
@@ -775,18 +620,18 @@ class _PositionedNode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = switch (item) {
-      _TripItem(:final trip, :final isFirstVisit) => _TripNode(
+      JourneyTrip(:final trip, :final isFirstVisit) => _TripNode(
         trip: trip,
         isFirstVisit: isFirstVisit,
         center: center,
         canvasWidth: width,
       ),
-      _AchievementItem(:final achievement) => _AchievementNode(
+      JourneyMilestone(:final achievement) => _AchievementNode(
         achievement: achievement,
         center: center,
         canvasWidth: width,
       ),
-      _YearHeaderItem(
+      JourneySectionHeader(
         :final year,
         :final countryCount,
         :final continentCount,
@@ -797,6 +642,10 @@ class _PositionedNode extends StatelessWidget {
           continentCount: continentCount,
           center: center,
         ),
+      // Reserved types (M326+): the model does not emit them yet.
+      JourneyNext() ||
+      JourneyCluster() ||
+      JourneyRecord() => const SizedBox.shrink(),
     };
     if (nodeProgress >= 1.0) return child;
     return Opacity(
@@ -856,17 +705,19 @@ class _TripNodeState extends State<_TripNode> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
-      onTap:
-          () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder:
-                (_) => TripDetailSheet(
-                  trip: widget.trip,
-                  isFirstVisit: isFirstVisit,
-                ),
-          ),
+      onTap: () {
+        _logJourney(context, (a) => a.journeyNodeTap('trip'));
+        showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder:
+              (_) => TripDetailSheet(
+                trip: widget.trip,
+                isFirstVisit: isFirstVisit,
+              ),
+        );
+      },
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -992,13 +843,15 @@ class _AchievementNodeState extends State<_AchievementNode> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
-      onTap:
-          () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (_) => AchievementDetailSheet(achievement: achievement),
-          ),
+      onTap: () {
+        _logJourney(context, (a) => a.journeyNodeTap('milestone'));
+        showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => AchievementDetailSheet(achievement: achievement),
+        );
+      },
       child: Stack(
         clipBehavior: Clip.none,
         children: [
