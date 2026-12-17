@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/experiments/experiment_service.dart';
+
 // Quokka guide state (M337, ADR-197): the store, providers, the small mood
 // state machine and the hint copy. The widget is `JourneyQuokkaGuide`.
 
@@ -108,6 +110,12 @@ class QuokkaGuideHiddenNotifier extends StateNotifier<bool?> {
     } catch (_) {}
   }
 }
+
+/// M343 `exp_quokka`: false in the `off` variant, which hides the guide and
+/// its Settings switch without touching the user's stored choice.
+final quokkaExperimentOnProvider = Provider<bool>(
+  (ref) => ref.watch(experimentAssignmentsProvider).quokka == QuokkaVariant.on,
+);
 
 /// True while a celebration moment plays over Journey (the guide
 /// celebrates with it).

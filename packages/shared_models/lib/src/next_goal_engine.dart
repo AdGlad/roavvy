@@ -4,6 +4,18 @@ import 'achievement_progress.dart';
 /// What kind of thing a [NextGoal] points at.
 enum NextGoalKind { achievement, level }
 
+/// How [NextGoalEngine.rank] weighs goals (M343 experiment
+/// `exp_next_goal_ranking`).
+enum NextGoalRanking {
+  /// The default: goals reachable without a new trip weigh more
+  /// ([NextGoalEngine.kNoTravelWeight] vs [NextGoalEngine.kTravelWeight]).
+  reachableFirst,
+
+  /// Every goal weighs the same, so the closest goal (highest progress)
+  /// ranks first whether or not it needs a new trip.
+  closestFirst,
+}
+
 /// The level-up candidate passed to [NextGoalEngine.rank].
 ///
 /// Kept independent of the app's XP types so this package stays pure.
@@ -75,7 +87,8 @@ class NextGoal {
 ///
 /// * score = progress fraction × reachability weight;
 /// * goals reachable without a new trip weigh [kNoTravelWeight], goals that
-///   need one weigh [kTravelWeight];
+///   need one weigh [kTravelWeight] (with [NextGoalRanking.closestFirst]
+///   every goal weighs [kNoTravelWeight]);
 /// * ties break on the smallest remaining amount, then on catalogue order;
 /// * the level-up goal is always a candidate (unless at the top level);
 /// * already-unlocked and impossible goals are left out.
@@ -98,7 +111,11 @@ class NextGoalEngine {
     required Set<String> unlocked,
     required AchievementProgress progress,
     LevelGoalInput? level,
+    NextGoalRanking ranking = NextGoalRanking.reachableFirst,
   }) {
+    final travelWeight = ranking == NextGoalRanking.closestFirst
+        ? kNoTravelWeight
+        : kTravelWeight;
     final goals = <(NextGoal, int)>[];
     for (final (i, a) in achievements.indexed) {
       if (unlocked.contains(a.id)) continue;
@@ -117,7 +134,7 @@ class NextGoalEngine {
           target: a.progressTarget,
           progress: fraction,
           needsTravel: travel,
-          score: fraction * (travel ? kTravelWeight : kNoTravelWeight),
+          score: fraction * (travel ? travelWeight : kNoTravelWeight),
           achievement: a,
         ),
         i,

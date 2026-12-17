@@ -85,6 +85,43 @@ void main() {
       expect(goals.first.needsTravel, isFalse);
     });
 
+    test('closestFirst (M343) ranks by progress alone', () {
+      // The reachable-first case below, re-ranked: countries_5 at 80% now
+      // beats whs_5 at 60% because needing a trip no longer weighs less.
+      final p = AchievementProgress.fromCountryCodes(
+        ['FR', 'IT', 'ES', 'PT'],
+        heritageCount: 3,
+      );
+      final goals = NextGoalEngine.rank(
+        achievements: [_a('countries_5'), _a('whs_5')],
+        unlocked: const {},
+        progress: p,
+        ranking: NextGoalRanking.closestFirst,
+      );
+      expect(goals.map((g) => g.id), ['countries_5', 'whs_5']);
+      expect(goals.first.score, closeTo(0.8, 1e-9));
+    });
+
+    test('reachableFirst is the default ranking', () {
+      final p = AchievementProgress.fromCountryCodes(
+        ['FR', 'IT', 'ES', 'PT'],
+        heritageCount: 3,
+      );
+      final explicit = NextGoalEngine.rank(
+        achievements: [_a('countries_5'), _a('whs_5')],
+        unlocked: const {},
+        progress: p,
+        ranking: NextGoalRanking.reachableFirst,
+      );
+      final implicit = NextGoalEngine.rank(
+        achievements: [_a('countries_5'), _a('whs_5')],
+        unlocked: const {},
+        progress: p,
+      );
+      expect(implicit.map((g) => g.id), explicit.map((g) => g.id));
+      expect(implicit.first.id, 'whs_5');
+    });
+
     test('a goal that needs travel loses to a reachable one', () {
       // countries_5 at 80% needs travel → 0.48; whs_5 at 60% does not → 0.6.
       final p = AchievementProgress.fromCountryCodes(

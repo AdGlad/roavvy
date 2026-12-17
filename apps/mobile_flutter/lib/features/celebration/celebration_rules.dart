@@ -1,6 +1,7 @@
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/experiments/experiment_service.dart';
 import '../../core/remote_config_service.dart';
 
 // Remote Config keys for the celebration tier rules (M332, ADR-197). M343
@@ -48,6 +49,7 @@ class CelebrationTierRules {
     this.levelUpIsMoment = true,
     this.recordIsMoment = true,
     this.surpriseIsMoment = false,
+    this.milestoneOnly = false,
   });
 
   /// Built from raw Remote Config values; anything malformed falls back to
@@ -59,6 +61,7 @@ class CelebrationTierRules {
     bool? levelUpIsMoment,
     bool? recordIsMoment,
     bool? surpriseIsMoment,
+    bool milestoneOnly = false,
   }) {
     const d = CelebrationTierRules();
     return CelebrationTierRules(
@@ -69,6 +72,7 @@ class CelebrationTierRules {
       levelUpIsMoment: levelUpIsMoment ?? d.levelUpIsMoment,
       recordIsMoment: recordIsMoment ?? d.recordIsMoment,
       surpriseIsMoment: surpriseIsMoment ?? d.surpriseIsMoment,
+      milestoneOnly: milestoneOnly,
     );
   }
 
@@ -78,6 +82,10 @@ class CelebrationTierRules {
   final bool levelUpIsMoment;
   final bool recordIsMoment;
   final bool surpriseIsMoment;
+
+  /// M343 `exp_celebration_tiers = milestone_only`: only country-count
+  /// milestones play; no beats and no other moments. Off by default.
+  final bool milestoneOnly;
 
   /// The highest threshold crossed going from [before] to [after] countries,
   /// or null. Crossing several in one scan (a first import) celebrates only
@@ -104,8 +112,12 @@ class CelebrationTierRules {
 }
 
 /// The tier rules from Remote Config, re-read when fresh values activate.
-/// Falls back to the defaults when Remote Config is unavailable.
+/// Falls back to the defaults when Remote Config is unavailable. The M343
+/// celebration-tiers experiment sets [CelebrationTierRules.milestoneOnly].
 final celebrationTierRulesProvider = Provider<CelebrationTierRules>((ref) {
+  final milestoneOnly =
+      ref.watch(experimentAssignmentsProvider).celebrationTiers ==
+      CelebrationTiersVariant.milestoneOnly;
   final sub = RemoteConfigService.onUpdate.stream.listen(
     (_) => ref.invalidateSelf(),
   );
@@ -119,8 +131,9 @@ final celebrationTierRulesProvider = Provider<CelebrationTierRules>((ref) {
       levelUpIsMoment: rc.getBool(kCelebrationLevelUpMomentKey),
       recordIsMoment: rc.getBool(kCelebrationRecordMomentKey),
       surpriseIsMoment: rc.getBool(kCelebrationSurpriseMomentKey),
+      milestoneOnly: milestoneOnly,
     );
   } catch (_) {
-    return const CelebrationTierRules();
+    return CelebrationTierRules(milestoneOnly: milestoneOnly);
   }
 });

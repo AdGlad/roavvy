@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/world_leap/application/world_leap_analytics_service.dart'
     show IAnalyticsLogger;
+import 'trip_cycle.dart';
 
 /// Stores the user's analytics consent (M325, ADR-197).
 ///
@@ -103,6 +104,18 @@ class AppAnalytics implements IAnalyticsLogger {
       debugPrint('[analytics] logEvent failed: $e');
     }
   }
+
+  /// Sets an anonymous user property (M343: trip-cycle state, experiment
+  /// variants). A no-op without consent, like [logEvent].
+  Future<void> setUserProperty(String name, String value) async {
+    if (!_enabled) return;
+    if (kDebugMode) debugPrint('[analytics] user property $name=$value');
+    try {
+      await _analytics()?.setUserProperty(name: name, value: value);
+    } catch (e) {
+      debugPrint('[analytics] setUserProperty failed: $e');
+    }
+  }
 }
 
 // ── Journey / celebration events (ADR-197) ────────────────────────────────────
@@ -170,5 +183,9 @@ class AnalyticsConsentNotifier extends AsyncNotifier<bool> {
   Future<void> set(bool consented) async {
     state = AsyncData(consented);
     await ref.read(appAnalyticsProvider).setConsent(consented);
+    // M343: set the trip-cycle and experiment properties straight away.
+    if (consented) {
+      await ref.read(journeyExperimentTelemetryProvider).onConsentGranted();
+    }
   }
 }
