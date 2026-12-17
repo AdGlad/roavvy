@@ -277,6 +277,10 @@ class RuleBasedTitleGenerator implements TitleGenerationService {
     return TitleGenerationResult(title: title, source: TitleSource.fallback);
   }
 
+  /// Synchronous form of [generate], for callers that title items while
+  /// building a list (Journey trip units, M334).
+  String titleFor(TitleGenerationRequest request) => _compute(request);
+
   String _compute(TitleGenerationRequest request) {
     final codes = request.countryCodes;
     if (codes.isEmpty)

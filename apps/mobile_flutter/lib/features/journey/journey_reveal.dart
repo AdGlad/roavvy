@@ -40,9 +40,10 @@ class JourneyRevealRequest {
 /// null) by Journey; the shell listens to switch tabs.
 final journeyRevealProvider = StateProvider<JourneyRevealRequest?>((_) => null);
 
-/// The node ids carried by a path item (trip, milestone, cluster).
+/// The node ids carried by a path item (trip, unit, milestone, cluster).
 Iterable<String> journeyItemIds(JourneyItem item) => switch (item) {
   JourneyTrip(:final trip) => [trip.id],
+  JourneyTripUnit(:final trips) => [for (final t in trips) t.trip.id],
   JourneyMilestone(:final achievement) => [achievement.id],
   JourneyCluster(:final milestones) => [
     for (final m in milestones) m.achievement.id,
@@ -71,6 +72,7 @@ List<Set<String>> revealDropGroups({
   for (final it in items.reversed) {
     final trips = switch (it) {
       JourneyTrip() => [it],
+      JourneyTripUnit(:final trips) => trips,
       _ => const <JourneyTrip>[],
     };
     for (final t in trips) {

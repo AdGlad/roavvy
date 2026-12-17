@@ -22,6 +22,7 @@ String _describe(JourneyItem i) => switch (i) {
   JourneyNext() => 'next',
   JourneyCluster() => 'cluster',
   JourneyRecord() => 'record',
+  JourneyTripUnit() => 'unit',
 };
 
 void main() {

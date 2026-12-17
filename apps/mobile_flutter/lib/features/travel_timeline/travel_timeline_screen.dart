@@ -24,6 +24,8 @@ import '../journey/widgets/journey_header.dart';
 import '../journey/widgets/journey_milestone_nodes.dart';
 import '../journey/widgets/journey_next_node.dart';
 import '../journey/widgets/journey_reveal_drop.dart';
+import '../journey/widgets/journey_sections.dart';
+import '../journey/seasons_providers.dart';
 import '../journey/widgets/journey_sparkle.dart';
 import '../journey/widgets/journey_tokens.dart';
 import '../map/xp_level_bar.dart';
@@ -321,6 +323,40 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     if (mounted) setState(() => _revealHidden = const {});
   }
 
+  /// Year-band chip (M334): scrolls to that year's first badge or record.
+  void _scrollToSection(int year, JourneyChipKind kind) {
+    ref.read(journeyFeedbackProvider).nodeTap();
+    if (!_scrollCtrl.hasClients) return;
+    final headerIdx = _layoutItems.indexWhere(
+      (it) => it is JourneySectionHeader && it.year == year,
+    );
+    if (headerIdx < 0) return;
+    // Newest first: the section is the items above its header.
+    for (var i = headerIdx - 1; i >= 0; i--) {
+      final it = _layoutItems[i];
+      if (it is JourneySectionHeader) break;
+      final match = switch (kind) {
+        JourneyChipKind.badges =>
+          it is JourneyMilestone || it is JourneyCluster,
+        JourneyChipKind.records => it is JourneyRecord,
+      };
+      if (!match || i >= _layoutPositions.length) continue;
+      final target = (_layoutPositions[i].dy - _viewportHeight * 0.4).clamp(
+        0.0,
+        _scrollCtrl.position.maxScrollExtent,
+      );
+      _scrollCtrl.animateTo(
+        target,
+        duration:
+            MediaQuery.of(context).disableAnimations
+                ? const Duration(milliseconds: 1)
+                : JourneyTokens.backToNow,
+        curve: Curves.easeOutCubic,
+      );
+      return;
+    }
+  }
+
   void _openGoal(JourneyNext next) {
     final goal = next.goal;
     if (goal == null) return;
@@ -371,7 +407,16 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   Widget build(BuildContext context) {
     final modelAsync = ref.watch(journeyModelProvider);
     final phase1 = ref.watch(journeyFlagsProvider).phase1;
+    final phase2 = phase1 && ref.watch(journeyFlagsProvider).phase2;
     final mode = ref.watch(celebrationModeProvider);
+    // M334: "4 of the last 5 years" on the newest year band.
+    String? seasonChip;
+    if (phase2 && !(ref.watch(seasonsHiddenProvider).valueOrNull ?? true)) {
+      final seasons = ref.watch(travelSeasonsProvider).valueOrNull;
+      if (seasons != null && !seasons.isEmpty) {
+        seasonChip = SeasonsCopy.lastYears(seasons.lastYears);
+      }
+    }
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     _maybeStartReveal(ref.watch(journeyRevealProvider));
 
@@ -471,8 +516,12 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                                   ? _inView
                                   : const {},
                           hiddenIds: _revealHidden,
+                          phase2: phase2,
+                          seasonChip: seasonChip,
+                          onChipTap: _scrollToSection,
                         ),
-                        if (yearOffsets.length >= 3)
+                        // M334 retires the year jump index for year bands.
+                        if (!phase2 && yearOffsets.length >= 3)
                           Positioned(
                             right: 4,
                             top: 0,
@@ -887,9 +936,17 @@ class _TimelineBody extends StatefulWidget {
     this.animateEntry = false,
     this.sparkleIds = const {},
     this.hiddenIds = const {},
+    this.phase2 = false,
+    this.seasonChip,
+    this.onChipTap,
   });
 
   final List<JourneyItem> items;
+
+  /// Phase 2 (M334): year bands and trip units.
+  final bool phase2;
+  final String? seasonChip;
+  final void Function(int year, JourneyChipKind kind)? onChipTap;
   final ScrollController scrollController;
   final ValueChanged<JourneyNext> onNextTap;
   final bool phase1;
@@ -1027,6 +1084,9 @@ class _TimelineBodyState extends State<_TimelineBody>
 
             final cs = Theme.of(context).colorScheme;
             final pathShadow = cs.primary.withValues(alpha: 0.12);
+            final firstHeader = widget.items.indexWhere(
+              (it) => it is JourneySectionHeader,
+            );
             final staggerMs =
                 (widget.items.length * 40).clamp(1, 800).toDouble();
 
@@ -1066,6 +1126,10 @@ class _TimelineBodyState extends State<_TimelineBody>
                             onClusterTap: widget.onClusterTap,
                             sparkleIds: widget.sparkleIds,
                             hiddenIds: widget.hiddenIds,
+                            phase2: widget.phase2,
+                            seasonChip:
+                                i == firstHeader ? widget.seasonChip : null,
+                            onChipTap: widget.onChipTap,
                           );
                         }
                         final delayFraction = (i * 40.0 / staggerMs).clamp(
@@ -1119,9 +1183,17 @@ class _PositionedNode extends StatelessWidget {
     this.springy = false,
     this.sparkleIds = const {},
     this.hiddenIds = const {},
+    this.phase2 = false,
+    this.seasonChip,
+    this.onChipTap,
   });
 
   final JourneyItem item;
+
+  /// Phase 2 (M334): year bands and trip units.
+  final bool phase2;
+  final String? seasonChip;
+  final void Function(int year, JourneyChipKind kind)? onChipTap;
   final Offset center;
   final double width;
   final double nodeProgress;
@@ -1148,6 +1220,18 @@ class _PositionedNode extends StatelessWidget {
         center: center,
         canvasWidth: width,
         onTap: () => onMilestoneTap(it.achievement),
+      ),
+      JourneySectionHeader() when phase2 => JourneyYearBand(
+        header: it,
+        center: center,
+        seasonChip: seasonChip,
+        onChipTap: onChipTap,
+      ),
+      JourneyTripUnit() => JourneyTripUnitNode(
+        unit: it,
+        center: center,
+        canvasWidth: width,
+        onTripTap: (t) => showJourneyTripSheet(context, t),
       ),
       JourneyCluster() => JourneyClusterNode(
         cluster: it,
@@ -1236,6 +1320,21 @@ class _PositionedNode extends StatelessWidget {
 }
 
 // ── Trip node ─────────────────────────────────────────────────────────────────
+
+/// Opens a trip's sheet from a unit card (M334), like a trip node tap.
+void showJourneyTripSheet(BuildContext context, JourneyTrip t) {
+  ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(journeyFeedbackProvider).nodeTap();
+  _logJourney(context, (a) => a.journeyNodeTap('trip_unit'));
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => TripDetailSheet(trip: t.trip, isFirstVisit: t.isFirstVisit),
+  );
+}
 
 class _TripNode extends StatefulWidget {
   const _TripNode({
