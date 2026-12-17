@@ -113,6 +113,7 @@ const kEventJourneyShare = 'journey_share';
 const kEventJourneyNextTap = 'journey_next_tap';
 const kEventCelebrationShown = 'celebration_shown';
 const kEventCelebrationSkipped = 'celebration_skipped';
+const kEventJourneySideQuestTap = 'journey_sidequest_tap';
 
 /// Typed helpers for the Journey v2 events. Parameters carry no personal or
 /// location data: node *type*, goal *id* (an achievement id such as
@@ -139,6 +140,10 @@ class JourneyAnalytics {
 
   Future<void> celebrationSkipped(String tier) =>
       _logger.logEvent(kEventCelebrationSkipped, {'tier': tier});
+
+  /// [quest] is `heritage` or `world_leap` (M336).
+  Future<void> journeySideQuestTap(String quest) =>
+      _logger.logEvent(kEventJourneySideQuestTap, {'quest': quest});
 }
 
 // ── Providers ─────────────────────────────────────────────────────────────────

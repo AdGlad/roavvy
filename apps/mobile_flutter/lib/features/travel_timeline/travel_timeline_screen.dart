@@ -26,6 +26,7 @@ import '../journey/widgets/journey_next_node.dart';
 import '../journey/widgets/journey_reveal_drop.dart';
 import '../journey/widgets/journey_record_node.dart';
 import '../journey/widgets/journey_sections.dart';
+import '../journey/widgets/journey_side_quests.dart';
 import '../journey/seasons_providers.dart';
 import '../journey/widgets/journey_sparkle.dart';
 import '../journey/widgets/journey_tokens.dart';
@@ -1158,6 +1159,14 @@ class _TimelineBodyState extends State<_TimelineBody>
                         );
                       }(),
                     ],
+                    // M336: side quests beside the next node.
+                    if (widget.phase2 &&
+                        widget.items.isNotEmpty &&
+                        widget.items.first is JourneyNext)
+                      JourneySideQuests(
+                        center: positions.first,
+                        canvasWidth: width,
+                      ),
                   ],
                 ),
               ),

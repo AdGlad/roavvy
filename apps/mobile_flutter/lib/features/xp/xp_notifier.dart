@@ -37,6 +37,15 @@ class XpNotifier extends StateNotifier<XpState> {
   /// Zero-amount events are not recorded. Safe to call with `unawaited()` —
   /// never throws to the caller.
   Future<void> award(XpEvent event, {String source = 'unknown'}) async {
+    // Daily-capped reasons (side quests, M336) always go through the cap.
+    if (kXpDailyCaps.containsKey(event.reason)) {
+      await awardCapped(
+        reason: event.reason,
+        source: source,
+        at: event.awardedAt.toLocal(),
+      );
+      return;
+    }
     if (event.amount <= 0) {
       _log(event.reason, 0, source, note: 'skipped (nothing to award)');
       return;
@@ -126,5 +135,45 @@ class XpNotifier extends StateNotifier<XpState> {
   void dispose() {
     _xpEarnedController.close();
     super.dispose();
+  }
+}
+
+/// Daily-capped awards (M336). An extension, so test doubles implementing
+/// [XpNotifier] get it for free through their [XpNotifier.awardOnce].
+extension XpDailyCap on XpNotifier {
+  /// Awards [reason] within its per-day cap ([kXpDailyCaps], M336): the day
+  /// has `cap ~/ amount` slots, each an [awardOnce] key, so the XP table
+  /// itself enforces the cap (restarts and double taps cannot exceed it).
+  /// Uncapped reasons are awarded once per call. Returns the XP awarded
+  /// (0 once today's cap is reached). Never throws.
+  Future<int> awardCapped({
+    required XpReason reason,
+    required String source,
+    DateTime? at,
+  }) async {
+    final amount = xpAmountFor(reason);
+    if (amount <= 0) return 0;
+    final when = at ?? DateTime.now();
+    final cap = kXpDailyCaps[reason];
+    if (cap == null) {
+      return awardOnce(
+        key: '${reason.name}:${when.microsecondsSinceEpoch}',
+        reason: reason,
+        source: source,
+        at: when,
+      );
+    }
+    final slots = cap ~/ amount;
+    for (var i = 0; i < slots; i++) {
+      final got = await awardOnce(
+        key: XpAwardKeys.dailySlot(reason, when, i),
+        reason: reason,
+        source: source,
+        at: when,
+      );
+      if (got > 0) return got;
+    }
+    debugPrint('[xp] +0 ${reason.name} source=$source daily cap reached');
+    return 0;
   }
 }
