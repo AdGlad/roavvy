@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/features/celebration/celebration_queue.dart';
+import 'package:mobile_flutter/features/journey/journey_flags.dart';
+import 'package:mobile_flutter/features/journey/journey_reveal.dart';
 import 'package:mobile_flutter/features/scan/scan_summary_screen.dart';
 import 'package:mobile_flutter/features/xp/xp_event.dart';
 import 'package:mobile_flutter/features/xp/xp_notifier.dart';
@@ -51,6 +54,7 @@ Future<void> pumpSummary(
   VoidCallback? onDone,
   DateTime? lastScanAt,
   bool commerce = false,
+  bool? phase2,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -60,6 +64,10 @@ Future<void> pumpSummary(
         // Legacy merch CTAs are behind ROAVVY_LEGACY_MERCH (M216).
         legacyMerchBuildProvider.overrideWithValue(true),
         commerceRemoteSwitchProvider.overrideWithValue(true),
+        if (phase2 != null)
+          journeyFlagsProvider.overrideWithValue(
+            JourneyFlags(phase1: phase2, phase2: phase2),
+          ),
       ],
       child: MaterialApp(
         home: ScanSummaryScreen(
@@ -327,6 +335,47 @@ void main() {
       await pumpSummary(tester, newCountries: [_country('DE'), _country('FR')]);
       expect(find.textContaining('Germany'), findsOneWidget);
       expect(find.textContaining('France'), findsOneWidget);
+    });
+  });
+
+  group('ScanSummaryScreen — Journey reveal (M332)', () {
+    testWidgets('no "See it on your Journey" with phase 2 off', (tester) async {
+      await pumpSummary(
+        tester,
+        newCountries: [_country('JP')],
+        newCodes: ['JP'],
+        phase2: false,
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('scan-see-journey')), findsNothing);
+    });
+
+    testWidgets('"See it on your Journey" leaves the scan and posts a reveal', (
+      tester,
+    ) async {
+      var done = 0;
+      await pumpSummary(
+        tester,
+        newCountries: [_country('JP')],
+        newCodes: ['JP'],
+        phase2: true,
+        onDone: () => done++,
+      );
+      await tester.pump();
+      final button = find.byKey(const Key('scan-see-journey'));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(done, 1);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ScanSummaryScreen)),
+      );
+      final request = container.read(journeyRevealProvider);
+      expect(request, isNotNull);
+      expect(request!.newCodes, ['JP']);
+      expect(container.read(celebrationQueueProvider).pending, isNotEmpty);
     });
   });
 }

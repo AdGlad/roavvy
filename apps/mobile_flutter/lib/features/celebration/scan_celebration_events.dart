@@ -8,6 +8,12 @@ import 'celebration_event.dart';
 /// the countries it found. A continent counts as new when none of
 /// [previousCodes] is on it. [levelUp] is the new level when the scan
 /// crossed one not yet celebrated.
+///
+/// [perCountryBeats] (the Journey reveal, M332) emits one `newCountries`
+/// event per country, in [newCodes] order, each moving the count by one, so
+/// every country gets its own stamp beat. Each new continent is still a
+/// moment exactly once; a scan crossing two count thresholds (say 5 and 10)
+/// gets a moment for each, under the planner's cap.
 List<CelebrationEvent> buildScanCelebrationEvents({
   required Iterable<String> previousCodes,
   required List<String> newCodes,
@@ -15,6 +21,7 @@ List<CelebrationEvent> buildScanCelebrationEvents({
   List<String> newAchievementIds = const [],
   ({int level, String label})? levelUp,
   JourneyRewardsDiff rewards = const JourneyRewardsDiff(),
+  bool perCountryBeats = false,
 }) {
   final before = previousCodes.toSet()..removeAll(newCodes);
   final events = <CelebrationEvent>[];
@@ -36,14 +43,37 @@ List<CelebrationEvent> buildScanCelebrationEvents({
         newContinents.add(continent);
       }
     }
-    events.add(
-      CelebrationEvent.newCountries(
-        codes: newCodes,
-        countBefore: before.length,
-        countAfter: before.length + newCodes.toSet().length,
-        newContinents: newContinents,
-      ),
-    );
+    if (perCountryBeats) {
+      final unique = <String>[];
+      for (final c in newCodes) {
+        if (!unique.contains(c)) unique.add(c);
+      }
+      final announced = <String>{};
+      for (var i = 0; i < unique.length; i++) {
+        final continent = kCountryContinent[unique[i]];
+        final isNewContinent =
+            continent != null &&
+            newContinents.contains(continent) &&
+            announced.add(continent);
+        events.add(
+          CelebrationEvent.newCountries(
+            codes: [unique[i]],
+            countBefore: before.length + i,
+            countAfter: before.length + i + 1,
+            newContinents: isNewContinent ? [continent] : const [],
+          ),
+        );
+      }
+    } else {
+      events.add(
+        CelebrationEvent.newCountries(
+          codes: newCodes,
+          countBefore: before.length,
+          countAfter: before.length + newCodes.toSet().length,
+          newContinents: newContinents,
+        ),
+      );
+    }
   }
   if (newAchievementIds.isNotEmpty) {
     events.add(CelebrationEvent.achievementUnlocked(newAchievementIds));

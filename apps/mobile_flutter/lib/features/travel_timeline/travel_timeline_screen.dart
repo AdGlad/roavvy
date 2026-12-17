@@ -9,7 +9,13 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
 import '../../core/analytics/app_analytics.dart';
+import '../celebration/celebration_event.dart';
+import '../celebration/celebration_moment_view.dart';
+import '../celebration/celebration_queue.dart';
+import '../commerce_entry/commerce_entry.dart';
 import '../journey/journey_feedback.dart';
+import '../journey/journey_reveal.dart';
+import '../share_card/share_card_sheet.dart';
 import '../journey/journey_flags.dart';
 import '../journey/data/journey_seen_store.dart';
 import '../journey/journey_providers.dart';
@@ -17,6 +23,7 @@ import '../journey/model/journey_model.dart';
 import '../journey/widgets/journey_header.dart';
 import '../journey/widgets/journey_milestone_nodes.dart';
 import '../journey/widgets/journey_next_node.dart';
+import '../journey/widgets/journey_reveal_drop.dart';
 import '../journey/widgets/journey_sparkle.dart';
 import '../journey/widgets/journey_tokens.dart';
 import '../map/xp_level_bar.dart';
@@ -92,6 +99,11 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   bool _wasActive = true;
   late final JourneySeenStore _seenStore;
 
+  // M332 (phase 2): the post-scan reveal. Ids in [_revealHidden] are not
+  // drawn until their beat drops them in.
+  bool _revealing = false;
+  Set<String> _revealHidden = const {};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -119,18 +131,13 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     });
   }
 
-  static Iterable<String> _idsOf(JourneyItem item) => switch (item) {
-    JourneyTrip(:final trip) => [trip.id],
-    JourneyMilestone(:final achievement) => [achievement.id],
-    JourneyCluster(:final milestones) => milestones.map(
-      (m) => m.achievement.id,
-    ),
-    _ => const <String>[],
-  };
+  static Iterable<String> _idsOf(JourneyItem item) => journeyItemIds(item);
 
   /// Adds new finds now on screen to [_inView]; one beat per batch.
   void _checkNewInView() {
     if (!ref.read(journeyFlagsProvider).phase1) return;
+    // The reveal plays its own beats.
+    if (_revealing) return;
     if (_newIds.isEmpty || !TickerMode.valuesOf(context).enabled) return;
     final offset = _scrollCtrl.hasClients ? _scrollCtrl.offset : 0.0;
     final top = offset - _kNodeRadius;
@@ -199,6 +206,121 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     super.dispose();
   }
 
+  // ── M332 post-scan reveal ─────────────────────────────────────────────────
+
+  void _maybeStartReveal(JourneyRevealRequest? request) {
+    if (request == null || _revealing) return;
+    final flags = ref.read(journeyFlagsProvider);
+    if (!flags.phase1 || !flags.phase2) {
+      // Not ours to play: clear it after this build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(journeyRevealProvider.notifier).state = null;
+      });
+      return;
+    }
+    if (!TickerMode.valuesOf(context).enabled) return;
+    _revealing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_runReveal(request));
+    });
+  }
+
+  /// Drops the scan's new nodes in one by one (a stamp beat each), then plays
+  /// the queued moments over the path through [CelebrationQueue].
+  Future<void> _runReveal(JourneyRevealRequest request) async {
+    ref.read(journeyRevealProvider.notifier).state = null;
+    final queue = ref.read(celebrationQueueProvider);
+    final sequence = queue.drain(offerCommerce: request.offerCommerce);
+    try {
+      // The scan has just saved: wait briefly for the new trips to load.
+      var model = ref.read(journeyModelProvider).valueOrNull;
+      for (var i = 0; i < 20; i++) {
+        final ready =
+            model != null &&
+            model.items.any(
+              (it) => journeyItemIds(it).any(request.ids.contains),
+            );
+        if (ready) break;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (!mounted) return;
+        model = ref.read(journeyModelProvider).valueOrNull;
+      }
+      if (!mounted) return;
+      setState(() {
+        _activeContinent = null;
+        _firstVisitOnly = false;
+        _revealHidden = sequence.beats.isEmpty ? const {} : {...request.ids};
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      await _scrollToNewest(request.ids);
+      if (!mounted) return;
+      await queue.play(sequence, _JourneyRevealPresenter(this, request));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _revealHidden = const {};
+          _revealing = false;
+        });
+        _scheduleNewCheck();
+      } else {
+        _revealing = false;
+      }
+    }
+  }
+
+  Future<void> _scrollToNewest(Set<String> ids) async {
+    if (!_scrollCtrl.hasClients) return;
+    var target = 0.0;
+    for (
+      var i = 0;
+      i < _layoutItems.length && i < _layoutPositions.length;
+      i++
+    ) {
+      if (_idsOf(_layoutItems[i]).any(ids.contains)) {
+        target = _layoutPositions[i].dy - _viewportHeight * 0.35;
+        break;
+      }
+    }
+    target = target.clamp(0.0, _scrollCtrl.position.maxScrollExtent);
+    if (MediaQuery.of(context).disableAnimations) {
+      _scrollCtrl.jumpTo(target);
+    } else {
+      await _scrollCtrl.animateTo(
+        target,
+        duration: JourneyTokens.backToNow,
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  /// One stamp beat per drop group (M329 beat, honouring Full / Calm / Off).
+  Future<void> _dropIn(
+    List<CelebrationBeat> beats,
+    JourneyRevealRequest r,
+  ) async {
+    final groups = revealDropGroups(
+      request: r,
+      beats: beats,
+      items: _layoutItems,
+    );
+    final reduce = MediaQuery.of(context).disableAnimations;
+    final step =
+        reduce
+            ? const Duration(milliseconds: 300)
+            : JourneyTokens.nodeDropIn + const Duration(milliseconds: 250);
+    for (final g in groups) {
+      if (!mounted) return;
+      setState(() {
+        _revealHidden = {..._revealHidden}..removeAll(g);
+        _inView.addAll(g.where(_newIds.contains));
+      });
+      ref.read(journeyFeedbackProvider).newFindBeat();
+      await Future<void>.delayed(step);
+    }
+    if (mounted) setState(() => _revealHidden = const {});
+  }
+
   void _openGoal(JourneyNext next) {
     final goal = next.goal;
     if (goal == null) return;
@@ -251,6 +373,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     final phase1 = ref.watch(journeyFlagsProvider).phase1;
     final mode = ref.watch(celebrationModeProvider);
     final reduceMotion = MediaQuery.of(context).disableAnimations;
+    _maybeStartReveal(ref.watch(journeyRevealProvider));
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -347,6 +470,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                               mode.sparkles && !reduceMotion
                                   ? _inView
                                   : const {},
+                          hiddenIds: _revealHidden,
                         ),
                         if (yearOffsets.length >= 3)
                           Positioned(
@@ -762,6 +886,7 @@ class _TimelineBody extends StatefulWidget {
     required this.onClusterTap,
     this.animateEntry = false,
     this.sparkleIds = const {},
+    this.hiddenIds = const {},
   });
 
   final List<JourneyItem> items;
@@ -776,6 +901,9 @@ class _TimelineBody extends StatefulWidget {
 
   /// Phase 1: new-find ids that should sparkle (once each).
   final Set<String> sparkleIds;
+
+  /// Phase 2 reveal (M332): nodes not yet dropped in.
+  final Set<String> hiddenIds;
 
   @override
   State<_TimelineBody> createState() => _TimelineBodyState();
@@ -937,6 +1065,7 @@ class _TimelineBodyState extends State<_TimelineBody>
                             onMilestoneTap: widget.onMilestoneTap,
                             onClusterTap: widget.onClusterTap,
                             sparkleIds: widget.sparkleIds,
+                            hiddenIds: widget.hiddenIds,
                           );
                         }
                         final delayFraction = (i * 40.0 / staggerMs).clamp(
@@ -989,6 +1118,7 @@ class _PositionedNode extends StatelessWidget {
     this.nodeProgress = 1.0,
     this.springy = false,
     this.sparkleIds = const {},
+    this.hiddenIds = const {},
   });
 
   final JourneyItem item;
@@ -1001,6 +1131,9 @@ class _PositionedNode extends StatelessWidget {
 
   /// Phase 1: new-find ids that sparkle once (M329).
   final Set<String> sparkleIds;
+
+  /// Phase 2 reveal: ids not yet dropped in (M332).
+  final Set<String> hiddenIds;
   final ValueChanged<JourneyNext> onNextTap;
   final bool phase1;
   final ValueChanged<Achievement> onMilestoneTap;
@@ -1056,7 +1189,12 @@ class _PositionedNode extends StatelessWidget {
       // Reserved types: the model does not emit them yet.
       JourneyNext() || JourneyRecord() => const SizedBox.shrink(),
     };
-    final withSparkle = _withSparkle(child);
+    final ids = journeyItemIds(item);
+    final withSparkle = JourneyRevealDrop(
+      hidden: ids.isNotEmpty && ids.every(hiddenIds.contains),
+      center: center,
+      child: _withSparkle(child),
+    );
     if (nodeProgress >= 1.0) return withSparkle;
     final scale =
         springy ? Curves.easeOutBack.transform(nodeProgress) : nodeProgress;
@@ -1740,6 +1878,60 @@ class _EmptyTimeline extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ── Reveal presenter ──────────────────────────────────────────────────────────
+
+/// Plays a [CelebrationSequence] on Journey (M332): beats drop the new nodes
+/// in, moments and the summary play full-screen over the path, and the tee
+/// offer comes last behind its own gates.
+class _JourneyRevealPresenter implements CelebrationPresenter {
+  _JourneyRevealPresenter(this._state, this._request);
+
+  final _TravelTimelineScreenState _state;
+  final JourneyRevealRequest _request;
+
+  BuildContext get _context => _state.context;
+
+  @override
+  Future<void> showBeats(List<CelebrationBeat> beats) async {
+    if (!_state.mounted) return;
+    await _state._dropIn(beats, _request);
+  }
+
+  @override
+  Future<MomentOutcome> showMoment(
+    CelebrationMoment moment, {
+    bool still = false,
+  }) async {
+    if (!_state.mounted) return MomentOutcome.skipAll;
+    return showCelebrationMoment(
+      _context,
+      moment,
+      still: still,
+      onShare:
+          () => showShareCardSheet(
+            _context,
+            newCodes: moment.codes.isEmpty ? _request.newCodes : moment.codes,
+          ),
+    );
+  }
+
+  @override
+  Future<MomentOutcome> showSummary(List<CelebrationMoment> moments) async {
+    if (!_state.mounted) return MomentOutcome.skipAll;
+    return showCelebrationSummary(_context, moments);
+  }
+
+  @override
+  Future<void> showCommerce() async {
+    if (!_state.mounted) return;
+    await CommerceEntry.maybeShowWearIt(
+      _context,
+      _request.newCodes,
+      isFirstImport: _request.isFirstImport,
     );
   }
 }

@@ -14,6 +14,7 @@ import '../celebration/celebration_queue.dart';
 import '../celebration/rewards_seen_store.dart';
 import '../celebration/scan_celebration_events.dart';
 import '../journey/journey_flags.dart';
+import '../journey/journey_reveal.dart';
 import '../memory/memory_pulse_card.dart';
 import '../map/country_visual_state.dart';
 import '../map/country_celebration_carousel.dart';
@@ -236,6 +237,49 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
   /// lets [CelebrationQueue] merge them (beats, at most 3 moments, a summary,
   /// commerce last) and plays them through [_ScanCelebrationPresenter].
   Future<void> _playCelebrationQueue() async {
+    final events = await _buildCelebrationEvents();
+    if (events == null) return;
+    final queue = ref.read(celebrationQueueProvider)..add(events);
+    final sequence = queue.drain(offerCommerce: widget.newCodes.isNotEmpty);
+    await queue.play(sequence, _ScanCelebrationPresenter(this));
+
+    if (!mounted) return;
+    if (widget.newCodes.isNotEmpty) {
+      await _maybeShowMemoryPulseTray();
+      if (!mounted) return;
+    }
+    widget.onDone();
+  }
+
+  /// M332 reveal: queues this scan's events (one beat per new country) on
+  /// the app-wide [CelebrationQueue], leaves the scan flow and asks the shell
+  /// to open Journey, which drops the new nodes in and plays the moments
+  /// over the path.
+  Future<void> _seeOnJourney() async {
+    if (widget.newCodes.isNotEmpty) {
+      await ref
+          .read(recentDiscoveriesProvider.notifier)
+          .addAll(widget.newCodes);
+    }
+    final events = await _buildCelebrationEvents(perCountryBeats: true);
+    if (events == null || !mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    container.read(celebrationQueueProvider).add(events);
+    widget.onDone();
+    container.read(journeyRevealProvider.notifier).state = JourneyRevealRequest(
+      tripIds: widget.newTripIds,
+      achievementIds: widget.newAchievementIds,
+      newCodes: widget.newCodes,
+      offerCommerce: widget.newCodes.isNotEmpty,
+      isFirstImport: widget.isFirstImport,
+    );
+  }
+
+  /// This scan's celebration events from local data, or null when the screen
+  /// went away while loading.
+  Future<List<CelebrationEvent>?> _buildCelebrationEvents({
+    bool perCountryBeats = false,
+  }) async {
     final allVisits = ref.read(effectiveVisitsProvider).valueOrNull ?? const [];
     final allCodes = [for (final v in allVisits) v.countryCode];
 
@@ -267,27 +311,17 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
     } catch (e) {
       debugPrint('[celebration] rewards unavailable: $e');
     }
-    if (!mounted) return;
+    if (!mounted) return null;
 
-    final queue = ref.read(celebrationQueueProvider)..add(
-      buildScanCelebrationEvents(
-        previousCodes: allCodes,
-        newCodes: widget.newCodes,
-        newTripIds: widget.newTripIds,
-        newAchievementIds: widget.newAchievementIds,
-        levelUp: levelUp,
-        rewards: rewards,
-      ),
+    return buildScanCelebrationEvents(
+      previousCodes: allCodes,
+      newCodes: widget.newCodes,
+      newTripIds: widget.newTripIds,
+      newAchievementIds: widget.newAchievementIds,
+      levelUp: levelUp,
+      rewards: rewards,
+      perCountryBeats: perCountryBeats,
     );
-    final sequence = queue.drain(offerCommerce: widget.newCodes.isNotEmpty);
-    await queue.play(sequence, _ScanCelebrationPresenter(this));
-
-    if (!mounted) return;
-    if (widget.newCodes.isNotEmpty) {
-      await _maybeShowMemoryPulseTray();
-      if (!mounted) return;
-    }
-    widget.onDone();
   }
 
   /// Pushes the country celebration for [widget.newCodes]: [DiscoveryOverlay]
@@ -428,6 +462,10 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
                   newHeritageSiteNames: widget.newHeritageSiteNames,
                   totalTripCount: widget.totalTripCount,
                   onDone: _handleDone,
+                  onSeeJourney:
+                      ref.watch(journeyFlagsProvider).phase2
+                          ? _seeOnJourney
+                          : null,
                 ),
       ),
     );
@@ -445,6 +483,7 @@ class _NewDiscoveriesState extends ConsumerStatefulWidget {
     this.newTripIds = const [],
     this.newHeritageSiteNames = const [],
     this.totalTripCount,
+    this.onSeeJourney,
   });
 
   final List<EffectiveVisitedCountry> newCountries;
@@ -454,6 +493,9 @@ class _NewDiscoveriesState extends ConsumerStatefulWidget {
   final List<String> newHeritageSiteNames;
   final int? totalTripCount;
   final Future<void> Function() onDone;
+
+  /// "See it on your Journey" (M332, journey_v2_phase2); null hides it.
+  final Future<void> Function()? onSeeJourney;
 
   @override
   ConsumerState<_NewDiscoveriesState> createState() =>
@@ -706,6 +748,16 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
                 label: const Text('Celebrate'),
               ),
             ),
+            if (widget.onSeeJourney != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: OutlinedButton.icon(
+                  key: const Key('scan-see-journey'),
+                  onPressed: widget.onSeeJourney,
+                  icon: const Icon(Icons.route_outlined),
+                  label: const Text('See it on your Journey'),
+                ),
+              ),
           ],
         ),
         // Confetti overlay — fills full stack area so particles can fall down

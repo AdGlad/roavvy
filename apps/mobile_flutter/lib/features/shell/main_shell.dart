@@ -15,6 +15,7 @@ import '../memory/app_open_tracker.dart';
 // ignore: unused_import — kept for Journal tab reinstatement
 import '../journal/journal_screen.dart';
 import '../journal/trip_detail_screen.dart';
+import '../journey/journey_reveal.dart';
 import '../map/country_profile_screen.dart';
 import '../map/map_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
@@ -280,6 +281,12 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    // M332: a post-scan reveal opens Journey (Journey consumes the request).
+    ref.listen(journeyRevealProvider, (_, next) {
+      if (next != null && _selected != AppTab.journey) {
+        setState(() => _selected = AppTab.journey);
+      }
+    });
     final overlay = ref.watch(globeOverlayProvider);
     final commerce = ref.watch(commerceEnabledProvider);
     // No cart reads at all when commerce is off (ADR-180).
