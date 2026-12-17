@@ -2369,3 +2369,71 @@ assets, never generated; emblems are downloaded on demand)
 - Android needs a Play photo-permission declaration (`READ_MEDIA_IMAGES`)
   because the scan reads the whole library.
 - Scene labels and AI titles differ slightly from iOS.
+
+## ADR-197 — Journey is a forward path with tiered celebrations
+
+**Status:** Proposed (2026-12-17, M325–M344 plan)
+
+**Context:**
+- Research into Duolingo's path, celebrations and rewards
+  (`docs/research/duolingo-ux-for-roavvy-journey.md`) found that the path
+  draws people in because it always shows **one next step** and **reacts
+  immediately** to progress.
+- Roavvy's Journey has the look (M147–M154) but only looks backwards:
+  - no next node, no progress shown;
+  - only about 15 of 54 achievements appear;
+  - no reaction to new finds.
+- Duolingo's strongest published numbers come from daily-habit mechanics
+  (streaks, leagues). Travel happens in episodes, and the main critique of
+  Duolingo is streak anxiety and leaderboard unfairness.
+- Celebration, unlock and level-up sheets are scattered across scan, Map
+  and Stats. Re-scanning earns XP. The app has no production analytics.
+
+**Decision:**
+1. **One model for the path.** `JourneyModel` (pure Dart) turns trips,
+   unlock rows, `XpState`, heritage visits and a local seen set into an
+   ordered list of `JourneyItem`s. The screen, the reveal and the tests all
+   use it.
+2. **Exactly one next goal.** `NextGoalEngine` in shared_models (offline
+   rules, ADR-034) ranks goals by closeness and favours goals reachable
+   without a new trip.
+3. **One celebration queue, two tiers.** `CelebrationQueue` is the only
+   place celebrations are decided.
+   - A routine event is a *beat* (under 1 s, light haptic).
+   - A milestone is a full-screen *moment*: a new continent, a country
+     count of 5, 10, 25, 50, 100 or 150, a level-up, or a record.
+   - A scan's events merge into one sequence of at most 3 moments.
+   - One tap skips everything.
+   - It plays from local data before sync.
+   - Commerce (ADR-094) comes last, behind the ADR-180 gates.
+   - Tier rules come from Remote Config.
+4. **No loss mechanics on travel.**
+   - No breakable travel streaks, loss notifications or paid freezes.
+   - Seasons are forgiving ("4 of the last 5 years").
+   - The daily habit stays in the side quests (Heritage Challenge, World
+     Leap), and their XP is capped.
+5. **XP rewards discovery.**
+   - Scan XP is given only when something new is found.
+   - Sharing XP is given once per trip.
+   - `regionCompleted` is awarded.
+   - Repeatable sources are capped, and existing totals are never reduced.
+6. **Records and surprises are achievement rules**, in the shared_models
+   engine, so the app and the web agree.
+7. **Analytics.** `firebase_analytics` sits behind `IAnalyticsLogger`.
+   - Events carry no personal or location data.
+   - Collection waits for consent.
+   - Each phase ships behind a Remote Config flag (`journey_v2_phase1`,
+     `_phase2`, `_phase3`).
+8. **Celebration animations become content later** (Phase 3). They are
+   downloaded and engine-levelled like the signature packs (ADR-188), using
+   existing or licensed art only, never generated.
+
+**Consequences:**
+- Journey, scan and Map share one celebration path. The old sheets
+  (achievement unlock, level-up, discovery) become queue presenters.
+- The App Store privacy label changes for analytics, and again for
+  companions in Phase 3. Both need the owner's action.
+- Rules move into shared_models (next goal, records, seasons), so they are
+  tested once and reusable by web stats (M283–M292).
+- More motion and sound: Settings gains Celebrations Full / Calm / Off,
+  and every effect respects silent mode and Reduce Motion.
