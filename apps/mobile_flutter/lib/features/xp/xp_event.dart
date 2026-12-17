@@ -1,5 +1,74 @@
 /// Reason an XP award was made.
-enum XpReason { newCountry, regionCompleted, scanCompleted, share }
+///
+/// Stored by name in the `xp_events` table, so values may be added but never
+/// renamed or removed.
+enum XpReason {
+  newCountry,
+  regionCompleted,
+  scanCompleted,
+  share,
+
+  /// M335 personal records — reserved by M330, not yet awarded.
+  recordSet,
+
+  /// Surprise badges — reserved by M330, not yet awarded.
+  surpriseBadge,
+
+  /// M336 side quests — reserved by M330, not yet awarded (daily cap 30).
+  sideQuest,
+}
+
+// ── Award table (M330 "Fair XP", ADR-197) ─────────────────────────────────────
+
+/// XP awarded per [XpReason]. Level thresholds ([kXpThresholds]) are
+/// unaffected by this table.
+const Map<XpReason, int> kXpAwardAmounts = {
+  XpReason.newCountry: 50,
+  XpReason.regionCompleted: 100,
+  XpReason.scanCompleted: 25,
+  XpReason.share: 30,
+  XpReason.recordSet: 40,
+  XpReason.surpriseBadge: 60,
+  XpReason.sideQuest: 10,
+};
+
+/// Per-calendar-day XP caps. Reasons not listed are uncapped per day.
+/// Reserved for M336; nothing enforces it until side quests are awarded.
+const Map<XpReason, int> kXpDailyCaps = {XpReason.sideQuest: 30};
+
+/// XP for [reason] from [kXpAwardAmounts].
+int xpAmountFor(XpReason reason) => kXpAwardAmounts[reason] ?? 0;
+
+/// Scan XP: +25 only when the scan found at least one new trip or new
+/// country; otherwise 0, which ends re-scan farming (M330).
+int scanXpFor({required int newTripCount, required int newCountryCount}) =>
+    (newTripCount > 0 || newCountryCount > 0)
+        ? xpAmountFor(XpReason.scanCompleted)
+        : 0;
+
+/// Deterministic award keys. Each key is used as the XP event id, so the
+/// `xp_events` primary key itself records "already awarded" (M330).
+abstract final class XpAwardKeys {
+  static String _day(DateTime when) {
+    final d = when.toLocal();
+    final m = d.month.toString().padLeft(2, '0');
+    final dd = d.day.toString().padLeft(2, '0');
+    return '${d.year}-$m-$dd';
+  }
+
+  /// Sharing one trip from the Journey trip sheet: once per trip id.
+  static String shareTrip(String tripId) => 'share:trip:$tripId';
+
+  /// Sharing the Journey card: once per calendar day.
+  static String shareJourney(DateTime when) => 'share:journey:${_day(when)}';
+
+  /// Sharing from the Map: once per calendar day.
+  static String shareMap(DateTime when) => 'share:map:${_day(when)}';
+
+  /// Region achievement bonus: once per achievement id.
+  static String regionCompleted(String achievementId) =>
+      'region:$achievementId';
+}
 
 /// An individual XP award event.
 class XpEvent {

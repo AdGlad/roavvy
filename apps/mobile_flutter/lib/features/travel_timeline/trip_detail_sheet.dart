@@ -6,7 +6,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/country_names.dart';
+import '../../core/providers.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../xp/share_xp.dart';
+import '../xp/xp_event.dart';
 import 'country_scene_icons.dart';
 
 final _kDayMonthYear = DateFormat('d MMM yyyy');
@@ -155,9 +158,18 @@ class _TripDetailContent extends ConsumerWidget {
                     label: 'Share',
                     icon: Icons.share_outlined,
                     onTap: () async {
-                      await Share.share(
+                      final xp = ref.read(xpNotifierProvider.notifier);
+                      final result = await Share.share(
                         'I visited $countryName on $dateStr via Roavvy',
                       );
+                      // M330: share XP once per trip, if not dismissed.
+                      if (shareEarnsXp(result)) {
+                        await xp.awardOnce(
+                          key: XpAwardKeys.shareTrip(trip.id),
+                          reason: XpReason.share,
+                          source: 'journey:tripSheet',
+                        );
+                      }
                     },
                   ),
                 ),
