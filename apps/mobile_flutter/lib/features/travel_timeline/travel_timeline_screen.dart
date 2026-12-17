@@ -9,8 +9,10 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
 import '../../core/analytics/app_analytics.dart';
+import '../journey/journey_flags.dart';
 import '../journey/journey_providers.dart';
 import '../journey/model/journey_model.dart';
+import '../journey/widgets/journey_next_node.dart';
 import 'country_scene_icons.dart';
 import 'journey_share_exporter.dart';
 import 'timeline_painter.dart';
@@ -45,7 +47,17 @@ void _logJourney(
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 class TravelTimelineScreen extends ConsumerStatefulWidget {
-  const TravelTimelineScreen({super.key});
+  const TravelTimelineScreen({
+    super.key,
+    this.onNavigateToScan,
+    this.onNavigateToStats,
+  });
+
+  /// Opens the existing scan entry (phase 1 empty state, M326).
+  final VoidCallback? onNavigateToScan;
+
+  /// Switches to the Stats tab ("See all badges" in the goal sheet, M326).
+  final VoidCallback? onNavigateToStats;
 
   @override
   ConsumerState<TravelTimelineScreen> createState() =>
@@ -70,9 +82,27 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     super.dispose();
   }
 
+  void _openGoal(JourneyNext next) {
+    final goal = next.goal;
+    if (goal == null) return;
+    unawaited(ref.read(journeyAnalyticsProvider).journeyNextTap(goal.id));
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: false,
+      builder:
+          (_) => JourneyGoalSheet(
+            goal: goal,
+            alternatives: next.alternatives,
+            onSeeAllBadges: widget.onNavigateToStats,
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final modelAsync = ref.watch(journeyModelProvider);
+    final phase1 = ref.watch(journeyFlagsProvider).phase1;
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -86,6 +116,9 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
         error: (e, _) => Center(child: Text('Could not load trips: $e')),
         data: (model) {
           if (model.isEmpty) {
+            if (phase1) {
+              return JourneyEmptyNext(onScan: widget.onNavigateToScan);
+            }
             return const _EmptyTimeline();
           }
           final stats = model.stats;
@@ -133,6 +166,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                         _TimelineBody(
                           items: filteredItems,
                           scrollController: _scrollCtrl,
+                          onNextTap: _openGoal,
                         ),
                         if (yearOffsets.length >= 3)
                           Positioned(
@@ -466,10 +500,15 @@ class _YearJumpIndex extends StatelessWidget {
 // ── Timeline body ─────────────────────────────────────────────────────────────
 
 class _TimelineBody extends StatefulWidget {
-  const _TimelineBody({required this.items, required this.scrollController});
+  const _TimelineBody({
+    required this.items,
+    required this.scrollController,
+    required this.onNextTap,
+  });
 
   final List<JourneyItem> items;
   final ScrollController scrollController;
+  final ValueChanged<JourneyNext> onNextTap;
 
   @override
   State<_TimelineBody> createState() => _TimelineBodyState();
@@ -588,6 +627,7 @@ class _TimelineBodyState extends State<_TimelineBody>
                           center: positions[i],
                           width: width,
                           nodeProgress: nodeProgress,
+                          onNextTap: widget.onNextTap,
                         );
                       }(),
                     ],
@@ -609,6 +649,7 @@ class _PositionedNode extends StatelessWidget {
     required this.item,
     required this.center,
     required this.width,
+    required this.onNextTap,
     this.nodeProgress = 1.0,
   });
 
@@ -616,6 +657,7 @@ class _PositionedNode extends StatelessWidget {
   final Offset center;
   final double width;
   final double nodeProgress;
+  final ValueChanged<JourneyNext> onNextTap;
 
   @override
   Widget build(BuildContext context) {
@@ -642,7 +684,13 @@ class _PositionedNode extends StatelessWidget {
           continentCount: continentCount,
           center: center,
         ),
-      // Reserved types (M326+): the model does not emit them yet.
+      JourneyNext(:final goal?) => JourneyNextNode(
+        goal: goal,
+        center: center,
+        canvasWidth: width,
+        onTap: () => onNextTap(item as JourneyNext),
+      ),
+      // Reserved types: the model does not emit them yet.
       JourneyNext() ||
       JourneyCluster() ||
       JourneyRecord() => const SizedBox.shrink(),

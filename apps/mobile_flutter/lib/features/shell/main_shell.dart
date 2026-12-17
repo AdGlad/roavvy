@@ -328,7 +328,12 @@ class _MainShellState extends ConsumerState<MainShell> {
                   ),
                   // Journal — kept for possible reinstatement:
                   // AppTab.journal => JournalScreen(onNavigateToScan: () => _goToScan(autoStart: true, forceFullScan: true)),
-                  AppTab.journey => const TravelTimelineScreen(),
+                  AppTab.journey => TravelTimelineScreen(
+                    onNavigateToScan:
+                        () => _goToScan(autoStart: true, forceFullScan: true),
+                    onNavigateToStats:
+                        () => setState(() => _selected = AppTab.stats),
+                  ),
                   AppTab.stats => const StatsScreen(),
                   AppTab.shop => CommerceEntry.shopTab(),
                   AppTab.play => const WorldLeapLobbyScreen(),

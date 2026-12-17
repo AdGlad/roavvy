@@ -29,6 +29,8 @@ class NextAchievementsCarousel extends StatefulWidget {
     required this.thisYearCount,
     required this.unlockedIds,
     this.heritageCount = 0,
+    this.countryCodes,
+    this.heritageByCategory = const {},
   });
 
   final int countryCount;
@@ -38,6 +40,13 @@ class NextAchievementsCarousel extends StatefulWidget {
   final int heritageCount;
   final Set<String> unlockedIds;
 
+  /// Visited country codes. When given, continent- and region-scoped badges
+  /// measure the countries in their scope (M326: same maths as Journey).
+  final Iterable<String>? countryCodes;
+
+  /// UNESCO category → visited site count, for the per-category badges.
+  final Map<String, int> heritageByCategory;
+
   @override
   State<NextAchievementsCarousel> createState() =>
       _NextAchievementsCarouselState();
@@ -46,13 +55,27 @@ class NextAchievementsCarousel extends StatefulWidget {
 class _NextAchievementsCarouselState extends State<NextAchievementsCarousel> {
   _AchievementFilter _filter = _AchievementFilter.all;
 
-  int _currentProgress(Achievement a) => switch (a.category) {
-    AchievementCategory.countries => widget.countryCount,
-    AchievementCategory.continents => widget.continentCount,
-    AchievementCategory.trips => widget.tripCount,
-    AchievementCategory.thisYear => widget.thisYearCount,
-    AchievementCategory.heritageSites => widget.heritageCount,
-  };
+  // Shared with the Journey next-goal engine (M326) so both screens agree.
+  AchievementProgress get _progress {
+    final codes = widget.countryCodes;
+    if (codes != null) {
+      return AchievementProgress.fromCountryCodes(
+        codes,
+        tripCount: widget.tripCount,
+        thisYearCount: widget.thisYearCount,
+        heritageCount: widget.heritageCount,
+        heritageByCategory: widget.heritageByCategory,
+      );
+    }
+    return AchievementProgress(
+      countryCount: widget.countryCount,
+      continentCount: widget.continentCount,
+      tripCount: widget.tripCount,
+      thisYearCount: widget.thisYearCount,
+      heritageCount: widget.heritageCount,
+      heritageByCategory: widget.heritageByCategory,
+    );
+  }
 
   bool _matchesFilter(Achievement a) => switch (_filter) {
     _AchievementFilter.all => true,
@@ -68,11 +91,12 @@ class _NextAchievementsCarouselState extends State<NextAchievementsCarousel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final progress = _progress;
 
     final allUnmet =
         kAchievements
             .where((a) => !widget.unlockedIds.contains(a.id))
-            .map((a) => (a, a.progressTarget - _currentProgress(a)))
+            .map((a) => (a, progress.remaining(a)))
             .where((t) => t.$2 > 0)
             .toList()
           ..sort((a, b) => a.$2.compareTo(b.$2));
@@ -204,7 +228,7 @@ class _NextAchievementsCarouselState extends State<NextAchievementsCarousel> {
                 final (achievement, remaining) = filtered[index];
                 return _NextAchievementCard(
                   achievement: achievement,
-                  current: _currentProgress(achievement),
+                  current: progress.current(achievement),
                   remaining: remaining,
                 );
               },

@@ -60,14 +60,32 @@ sealed class JourneyItem {
   String get analyticsType;
 }
 
-/// The single forward goal at the top of the path (reserved, M326).
+/// The single forward goal at the top of the path (M326).
+///
+/// Emitted only with Journey v2 phase 1 on, when there are trips and at least
+/// one goal. [goal] is the top-ranked goal; [alternatives] are the next few
+/// for the goal sheet.
 final class JourneyNext extends JourneyItem {
-  const JourneyNext({required this.goalId, required this.progress});
+  const JourneyNext({
+    required this.goalId,
+    required this.progress,
+    this.goal,
+    this.alternatives = const [],
+  });
+
+  JourneyNext.fromGoals(List<NextGoal> goals)
+    : goalId = goals.first.id,
+      progress = goals.first.progress,
+      goal = goals.first,
+      alternatives = goals.skip(1).take(3).toList();
 
   final String goalId;
 
   /// 0.0–1.0.
   final double progress;
+
+  final NextGoal? goal;
+  final List<NextGoal> alternatives;
 
   @override
   String get analyticsType => 'next';
@@ -197,6 +215,9 @@ class JourneyModel {
   /// * [seenIds] — ids already shown on Journey; `null` means "unknown", in
   ///   which case nothing is flagged new.
   /// * [now] — used only for [JourneyStats.sinceYear] when there are no trips.
+  /// * [goals] — ranked next goals (M326, `NextGoalEngine.rank`). When given
+  ///   and there are trips, a [JourneyNext] heads the path. Callers pass it
+  ///   only with Journey v2 phase 1 on.
   static JourneyModel build({
     required List<TripRecord> trips,
     required Iterable<JourneyUnlock> unlocks,
@@ -204,6 +225,7 @@ class JourneyModel {
     int heritageSiteCount = 0,
     Set<String>? seenIds,
     DateTime? now,
+    List<NextGoal>? goals,
   }) {
     final unlockedAt = <String, DateTime?>{
       for (final u in unlocks) u.achievementId: u.unlockedAt,
@@ -217,13 +239,18 @@ class JourneyModel {
         if (!seenIds.contains(id)) newIds.add(id);
       }
     }
+    final pathItems = buildJourneyItems(
+      trips: trips,
+      unlockedAt: unlockedAt,
+      newIds: newIds,
+    );
     return JourneyModel(
       trips: trips,
-      items: buildJourneyItems(
-        trips: trips,
-        unlockedAt: unlockedAt,
-        newIds: newIds,
-      ),
+      items: [
+        if (trips.isNotEmpty && goals != null && goals.isNotEmpty)
+          JourneyNext.fromGoals(goals),
+        ...pathItems,
+      ],
       stats: computeJourneyStats(trips, now: now),
       xp: xp,
       heritageSiteCount: heritageSiteCount,

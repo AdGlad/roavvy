@@ -15,6 +15,8 @@ export 'src/achievement.dart';
 export 'src/continent_map.dart';
 export 'src/continent_subregion_map.dart';
 export 'src/achievement_engine.dart';
+export 'src/achievement_progress.dart';
+export 'src/next_goal_engine.dart';
 export 'src/photo_date_record.dart';
 export 'src/trip_record.dart';
 export 'src/trip_inference.dart';
