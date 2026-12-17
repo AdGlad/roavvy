@@ -32,3 +32,4 @@ export 'src/personal_records.dart'
     hide calendarDate, chronologicalTrips, tripYears;
 export 'src/surprise_badges.dart';
 export 'src/journey_rewards_diff.dart';
+export 'src/travel_seasons.dart';
