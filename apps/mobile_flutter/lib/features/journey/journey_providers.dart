@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_models/shared_models.dart';
 
 import '../../core/providers.dart';
 import '../xp/xp_event.dart';
 import 'data/journey_seen_store.dart';
+import 'journey_flags.dart';
 import 'model/journey_model.dart';
 
 /// Local store of trip / achievement ids already shown on Journey.
@@ -33,6 +35,43 @@ final journeySeenIdsProvider = FutureProvider<Set<String>>((ref) async {
       .loadSeen(currentIds: {for (final t in trips) t.id, ...unlocked});
 });
 
+/// Ranked next goals for the Journey next node (M326). Empty until the inputs
+/// load; every input is optional so a failing one never blocks the path.
+final journeyGoalsProvider = Provider<List<NextGoal>>((ref) {
+  final visits = ref.watch(effectiveVisitsProvider).valueOrNull;
+  final trips = ref.watch(tripListProvider).valueOrNull;
+  final unlocked = ref.watch(unlockedAchievementIdsProvider).valueOrNull;
+  final heritage = ref.watch(visitedHeritageProvider).valueOrNull;
+  if (visits == null || trips == null || unlocked == null) return const [];
+  final year = DateTime.now().year;
+  final byCategory = <String, int>{};
+  for (final s in heritage ?? const <VisitedHeritageSite>[]) {
+    byCategory.update(s.category, (n) => n + 1, ifAbsent: () => 1);
+  }
+  final progress = AchievementProgress.fromCountryCodes(
+    visits.map((v) => v.countryCode),
+    tripCount: trips.length,
+    thisYearCount: visits.where((v) => v.firstSeen?.year == year).length,
+    heritageCount: heritage?.length ?? 0,
+    heritageByCategory: byCategory,
+  );
+  final xp = _readXp(ref);
+  return NextGoalEngine.rank(
+    achievements: kAchievements,
+    unlocked: unlocked,
+    progress: progress,
+    level:
+        xp.level < kLevelLabels.length
+            ? LevelGoalInput(
+              nextLevel: xp.level + 1,
+              nextLevelLabel: kLevelLabels[xp.level],
+              xpToNextLevel: xp.xpToNextLevel,
+              progressFraction: xp.progressFraction,
+            )
+            : null,
+  );
+});
+
 /// The Journey path (M325, ADR-197).
 ///
 /// Loading / error follow [tripListProvider] exactly, as the screen did before
@@ -45,6 +84,8 @@ final journeyModelProvider = Provider<AsyncValue<JourneyModel>>((ref) {
   final heritage = ref.watch(visitedHeritageProvider).valueOrNull;
   final seen = ref.watch(journeySeenIdsProvider).valueOrNull;
   final xp = _readXp(ref);
+  final phase1 = ref.watch(journeyFlagsProvider).phase1;
+  final goals = phase1 ? ref.watch(journeyGoalsProvider) : null;
 
   return tripsAsync.whenData((trips) {
     // Placement uses the id set (as before); rows only add dates.
@@ -62,6 +103,12 @@ final journeyModelProvider = Provider<AsyncValue<JourneyModel>>((ref) {
       xp: xp,
       heritageSiteCount: heritage?.length ?? 0,
       seenIds: seen,
+      goals: goals,
+      allAchievements: phase1,
+      heritageVisits: [
+        for (final h in heritage ?? const <VisitedHeritageSite>[])
+          JourneyHeritageVisit(firstSeen: h.firstSeen, category: h.category),
+      ],
     );
   });
 });

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../journey/widgets/journey_tokens.dart';
 
 const _onboardingImages = [
   'assets/onboarding/paris.jpg',
@@ -97,10 +98,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               currentPage: _page,
               imagePath: _images[1],
               title: 'Your photos never leave your phone',
-              body:
-                  'Roavvy reads only location and date from your photos — '
-                  'not the images themselves. Nothing is uploaded. '
-                  'Your travel data stays on your device.',
+              body: kPhotoPrivacyNote,
               ctaLabel: 'Got it',
               onCta: _advance,
               skipLabel: 'Skip',

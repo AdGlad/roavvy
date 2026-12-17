@@ -50,14 +50,8 @@ class _XpLevelBarState extends ConsumerState<XpLevelBar> {
     }
   }
 
-  void _showProgression(BuildContext context, XpState xp) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _XpProgressionSheet(xp: xp),
-    );
-  }
+  void _showProgression(BuildContext context, XpState xp) =>
+      showXpProgressionSheet(context, xp);
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +170,17 @@ class _XpLevelBarState extends ConsumerState<XpLevelBar> {
 }
 
 // ── XP Progression Sheet ───────────────────────────────────────────────────────
+
+/// Opens the levels sheet. Shared by the Map XP bar and the Journey header
+/// (M328).
+Future<void> showXpProgressionSheet(BuildContext context, XpState xp) {
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (_) => _XpProgressionSheet(xp: xp),
+  );
+}
 
 /// Bottom sheet showing all 8 XP levels, the user's current level highlighted,
 /// XP thresholds, and how many XP remain to the next level.

@@ -9,8 +9,18 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
 import '../../core/analytics/app_analytics.dart';
+import '../journey/journey_feedback.dart';
+import '../journey/journey_flags.dart';
+import '../journey/data/journey_seen_store.dart';
 import '../journey/journey_providers.dart';
 import '../journey/model/journey_model.dart';
+import '../journey/widgets/journey_header.dart';
+import '../journey/widgets/journey_milestone_nodes.dart';
+import '../journey/widgets/journey_next_node.dart';
+import '../journey/widgets/journey_sparkle.dart';
+import '../journey/widgets/journey_tokens.dart';
+import '../map/xp_level_bar.dart';
+import '../celebration/celebration_mode.dart';
 import 'country_scene_icons.dart';
 import 'journey_share_exporter.dart';
 import 'timeline_painter.dart';
@@ -45,7 +55,17 @@ void _logJourney(
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 class TravelTimelineScreen extends ConsumerStatefulWidget {
-  const TravelTimelineScreen({super.key});
+  const TravelTimelineScreen({
+    super.key,
+    this.onNavigateToScan,
+    this.onNavigateToStats,
+  });
+
+  /// Opens the existing scan entry (phase 1 empty state, M326).
+  final VoidCallback? onNavigateToScan;
+
+  /// Switches to the Stats tab ("See all badges" in the goal sheet, M326).
+  final VoidCallback? onNavigateToStats;
 
   @override
   ConsumerState<TravelTimelineScreen> createState() =>
@@ -57,22 +77,180 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   bool _firstVisitOnly = false;
   late final ScrollController _scrollCtrl;
 
+  // M328 (phase 1): collapsing header and back-to-now pill.
+  bool _collapsed = false;
+  bool _showNow = false;
+  double _nowThreshold = double.infinity;
+
+  // M329 (phase 1): new finds that have scrolled into view this visit. They
+  // sparkle once, get one beat, and are marked seen when the tab is left.
+  final Set<String> _inView = {};
+  Set<String> _newIds = const {};
+  List<JourneyItem> _layoutItems = const [];
+  List<Offset> _layoutPositions = const [];
+  double _viewportHeight = 0;
+  bool _wasActive = true;
+  late final JourneySeenStore _seenStore;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = TickerMode.valuesOf(context).enabled;
+    if (_wasActive && !active) _markViewed();
+    if (!_wasActive && active) _scheduleNewCheck();
+    _wasActive = active;
+  }
+
+  /// Tab exit: everything new the user has seen stops being new (M329).
+  void _markViewed() {
+    if (_inView.isEmpty) return;
+    final ids = {..._inView};
+    _inView.clear();
+    unawaited(
+      _seenStore.markViewed(ids).then((_) {
+        if (mounted) ref.invalidate(journeySeenIdsProvider);
+      }),
+    );
+  }
+
+  void _scheduleNewCheck() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _checkNewInView();
+    });
+  }
+
+  static Iterable<String> _idsOf(JourneyItem item) => switch (item) {
+    JourneyTrip(:final trip) => [trip.id],
+    JourneyMilestone(:final achievement) => [achievement.id],
+    JourneyCluster(:final milestones) => milestones.map(
+      (m) => m.achievement.id,
+    ),
+    _ => const <String>[],
+  };
+
+  /// Adds new finds now on screen to [_inView]; one beat per batch.
+  void _checkNewInView() {
+    if (!ref.read(journeyFlagsProvider).phase1) return;
+    if (_newIds.isEmpty || !TickerMode.valuesOf(context).enabled) return;
+    final offset = _scrollCtrl.hasClients ? _scrollCtrl.offset : 0.0;
+    final top = offset - _kNodeRadius;
+    final bottom = offset + _viewportHeight + _kNodeRadius;
+    final added = <String>{};
+    for (
+      var i = 0;
+      i < _layoutItems.length && i < _layoutPositions.length;
+      i++
+    ) {
+      final dy = _layoutPositions[i].dy;
+      if (dy < top || dy > bottom) continue;
+      for (final id in _idsOf(_layoutItems[i])) {
+        if (_newIds.contains(id) && !_inView.contains(id)) added.add(id);
+      }
+    }
+    if (added.isEmpty) return;
+    ref.read(journeyFeedbackProvider).newFindBeat();
+    setState(() => _inView.addAll(added));
+  }
+
   @override
   void initState() {
     super.initState();
-    _scrollCtrl = ScrollController();
+    _scrollCtrl = ScrollController()..addListener(_onScroll);
+    // Read now: dispose() may need it after ref is gone.
+    _seenStore = ref.read(journeySeenStoreProvider);
     unawaited(ref.read(journeyAnalyticsProvider).journeyOpen());
+  }
+
+  void _onScroll() {
+    if (!_scrollCtrl.hasClients) return;
+    if (!ref.read(journeyFlagsProvider).phase1) return;
+    _checkNewInView();
+    final offset = _scrollCtrl.offset;
+    var collapsed = _collapsed;
+    if (!collapsed && offset > kJourneyCollapseAt) collapsed = true;
+    if (collapsed && offset < kJourneyExpandAt) collapsed = false;
+    final showNow = offset > _nowThreshold;
+    if (collapsed != _collapsed || showNow != _showNow) {
+      setState(() {
+        _collapsed = collapsed;
+        _showNow = showNow;
+      });
+    }
+  }
+
+  void _backToNow() {
+    ref.read(journeyFeedbackProvider).nodeTap();
+    if (!_scrollCtrl.hasClients) return;
+    if (MediaQuery.of(context).disableAnimations) {
+      _scrollCtrl.jumpTo(0);
+    } else {
+      _scrollCtrl.animateTo(
+        0,
+        duration: JourneyTokens.backToNow,
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   @override
   void dispose() {
+    if (_inView.isNotEmpty) unawaited(_seenStore.markViewed({..._inView}));
     _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  void _openGoal(JourneyNext next) {
+    final goal = next.goal;
+    if (goal == null) return;
+    ref.read(journeyFeedbackProvider).nodeTap();
+    unawaited(ref.read(journeyAnalyticsProvider).journeyNextTap(goal.id));
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: false,
+      builder:
+          (_) => JourneyGoalSheet(
+            goal: goal,
+            alternatives: next.alternatives,
+            onSeeAllBadges: widget.onNavigateToStats,
+          ),
+    );
+  }
+
+  void _openAchievement(Achievement a) {
+    ref.read(journeyFeedbackProvider).achievementTap();
+    unawaited(ref.read(journeyAnalyticsProvider).journeyNodeTap('milestone'));
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AchievementDetailSheet(achievement: a),
+    );
+  }
+
+  void _openCluster(JourneyCluster cluster) {
+    ref.read(journeyFeedbackProvider).achievementTap();
+    unawaited(ref.read(journeyAnalyticsProvider).journeyNodeTap('cluster'));
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder:
+          (sheetContext) => JourneyClusterSheet(
+            cluster: cluster,
+            onOpen: (a) {
+              Navigator.of(sheetContext).pop();
+              _openAchievement(a);
+            },
+          ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final modelAsync = ref.watch(journeyModelProvider);
+    final phase1 = ref.watch(journeyFlagsProvider).phase1;
+    final mode = ref.watch(celebrationModeProvider);
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -86,6 +264,9 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
         error: (e, _) => Center(child: Text('Could not load trips: $e')),
         data: (model) {
           if (model.isEmpty) {
+            if (phase1) {
+              return JourneyEmptyNext(onScan: widget.onNavigateToScan);
+            }
             return const _EmptyTimeline();
           }
           final stats = model.stats;
@@ -97,7 +278,13 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
           );
           return Column(
             children: [
-              _TimelineStatsHeader(stats: stats, trips: trips),
+              _TimelineStatsHeader(
+                stats: stats,
+                trips: trips,
+                phase1: phase1,
+                collapsed: phase1 && _collapsed,
+                xp: model.xp,
+              ),
               const Divider(height: 1, thickness: 1),
               _FilterBar(
                 activeContinent: _activeContinent,
@@ -121,6 +308,21 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                       nodeSpacing: _kNodeSpacing,
                       headerIndices: headerIndices,
                     );
+                    if (phase1) {
+                      _newIds = model.newIds;
+                      _layoutItems = filteredItems;
+                      _layoutPositions = positions;
+                      _viewportHeight = constraints.maxHeight;
+                      if (_newIds.difference(_inView).isNotEmpty) {
+                        _scheduleNewCheck();
+                      }
+                      _nowThreshold = journeyBackToNowThreshold(
+                        items: filteredItems,
+                        positions: positions,
+                        topPadding: _kTopPadding,
+                        fallback: constraints.maxHeight * 2,
+                      );
+                    }
                     final yearOffsets = <int, double>{};
                     for (int i = 0; i < filteredItems.length; i++) {
                       final item = filteredItems[i];
@@ -133,6 +335,18 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                         _TimelineBody(
                           items: filteredItems,
                           scrollController: _scrollCtrl,
+                          onNextTap: _openGoal,
+                          phase1: phase1,
+                          onMilestoneTap: _openAchievement,
+                          onClusterTap: _openCluster,
+                          // M329: draw in only when something changed since
+                          // the last view; never with Reduce Motion.
+                          animateEntry:
+                              model.newIds.isNotEmpty && !reduceMotion,
+                          sparkleIds:
+                              mode.sparkles && !reduceMotion
+                                  ? _inView
+                                  : const {},
                         ),
                         if (yearOffsets.length >= 3)
                           Positioned(
@@ -142,6 +356,16 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                             child: _YearJumpIndex(
                               yearOffsets: yearOffsets,
                               scrollController: _scrollCtrl,
+                              fontSize: phase1 ? 11 : 9,
+                            ),
+                          ),
+                        if (phase1)
+                          Positioned(
+                            right: 16,
+                            bottom: 16,
+                            child: JourneyBackToNowPill(
+                              visible: _showNow,
+                              onTap: _backToNow,
                             ),
                           ),
                       ],
@@ -169,10 +393,21 @@ const _kAllContinents = [
 ];
 
 class _TimelineStatsHeader extends StatefulWidget {
-  const _TimelineStatsHeader({required this.stats, required this.trips});
+  const _TimelineStatsHeader({
+    required this.stats,
+    required this.trips,
+    this.phase1 = false,
+    this.collapsed = false,
+    this.xp = JourneyXp.zero,
+  });
 
   final JourneyStats stats;
   final List<TripRecord> trips;
+
+  /// Phase 1: 12 pt chips, collapses to [JourneyCollapsedBar] (M328).
+  final bool phase1;
+  final bool collapsed;
+  final JourneyXp xp;
 
   @override
   State<_TimelineStatsHeader> createState() => _TimelineStatsHeaderState();
@@ -200,21 +435,66 @@ class _TimelineStatsHeaderState extends State<_TimelineStatsHeader> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.phase1) return _buildExpanded(context);
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return AnimatedSize(
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      alignment: Alignment.topCenter,
+      child:
+          widget.collapsed
+              ? JourneyCollapsedBar(
+                xp: widget.xp,
+                onLevelsTap: () {
+                  ProviderScope.containerOf(
+                    context,
+                    listen: false,
+                  ).read(journeyFeedbackProvider).nodeTap();
+                  showXpProgressionSheet(context, journeyXpState(widget.xp));
+                },
+                onShare: _isSharing ? null : _share,
+              )
+              : _buildExpanded(context),
+    );
+  }
+
+  Widget _buildExpanded(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
+    final chipFont = widget.phase1 ? JourneyTokens.minLabel : null;
 
-    final chipsRow = Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        _StatChip(label: '${widget.stats.countryCount} countries', icon: '🌍'),
-        _StatChip(
-          label: '${widget.stats.visitedContinents.length} continents',
-          icon: '🗺️',
-        ),
-        _StatChip(label: 'Since ${widget.stats.sinceYear}', icon: '📅'),
-      ],
-    );
+    final chips = [
+      _StatChip(
+        label: '${widget.stats.countryCount} countries',
+        icon: '🌍',
+        fontSize: chipFont,
+      ),
+      _StatChip(
+        label: '${widget.stats.visitedContinents.length} continents',
+        icon: '🗺️',
+        fontSize: chipFont,
+      ),
+      _StatChip(
+        label: 'Since ${widget.stats.sinceYear}',
+        icon: '📅',
+        fontSize: chipFont,
+      ),
+    ];
+    // Phase 1: a Wrap, so 12 pt chips and large Dynamic Type never clip
+    // (M328). In landscape the row is wide enough to stay on one line.
+    final Widget chipsRow =
+        widget.phase1
+            ? Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              spacing: 8,
+              runSpacing: 6,
+              children: chips,
+            )
+            : Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: chips,
+            );
 
     final shareButton = OutlinedButton.icon(
       onPressed: _isSharing ? null : _share,
@@ -283,10 +563,11 @@ class _TimelineStatsHeaderState extends State<_TimelineStatsHeader> {
 }
 
 class _StatChip extends StatelessWidget {
-  const _StatChip({required this.label, required this.icon});
+  const _StatChip({required this.label, required this.icon, this.fontSize});
 
   final String label;
   final String icon;
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -307,6 +588,7 @@ class _StatChip extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: cs.onSurface,
               fontWeight: FontWeight.w600,
+              fontSize: fontSize,
             ),
           ),
         ],
@@ -426,10 +708,15 @@ class _YearJumpIndex extends StatelessWidget {
   const _YearJumpIndex({
     required this.yearOffsets,
     required this.scrollController,
+    this.fontSize = 9,
   });
 
   final Map<int, double> yearOffsets;
   final ScrollController scrollController;
+
+  /// 11 pt in phase 1 until the year section headers replace the index
+  /// (M334).
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -453,7 +740,7 @@ class _YearJumpIndex extends StatelessWidget {
                   color: Theme.of(
                     context,
                   ).colorScheme.onSurface.withValues(alpha: 0.5),
-                  fontSize: 9,
+                  fontSize: fontSize,
                 ),
               ),
             ),
@@ -466,10 +753,29 @@ class _YearJumpIndex extends StatelessWidget {
 // ── Timeline body ─────────────────────────────────────────────────────────────
 
 class _TimelineBody extends StatefulWidget {
-  const _TimelineBody({required this.items, required this.scrollController});
+  const _TimelineBody({
+    required this.items,
+    required this.scrollController,
+    required this.onNextTap,
+    required this.phase1,
+    required this.onMilestoneTap,
+    required this.onClusterTap,
+    this.animateEntry = false,
+    this.sparkleIds = const {},
+  });
 
   final List<JourneyItem> items;
   final ScrollController scrollController;
+  final ValueChanged<JourneyNext> onNextTap;
+  final bool phase1;
+  final ValueChanged<Achievement> onMilestoneTap;
+  final ValueChanged<JourneyCluster> onClusterTap;
+
+  /// Phase 1: play the draw-in (content changed since the last view).
+  final bool animateEntry;
+
+  /// Phase 1: new-find ids that should sparkle (once each).
+  final Set<String> sparkleIds;
 
   @override
   State<_TimelineBody> createState() => _TimelineBodyState();
@@ -477,29 +783,51 @@ class _TimelineBody extends StatefulWidget {
 
 class _TimelineBodyState extends State<_TimelineBody>
     with TickerProviderStateMixin {
-  // Only animate on the very first build — skip on scroll restore.
+  // Legacy (phase 1 off): only animate on the very first build per session.
   static bool _hasAnimated = false;
+
+  // Phase 1 (M329): at most this many nodes stagger; the rest land together.
+  static const _kMaxStaggered = 20;
 
   late final AnimationController _pathCtrl;
   late final AnimationController _staggerCtrl;
   late final Animation<double> _pathAnim;
+  bool _played = false;
+
+  int get _staggerSteps =>
+      (widget.items.length - 1).clamp(0, _kMaxStaggered - 1);
 
   @override
   void initState() {
     super.initState();
-    final staggerMs = (widget.items.length * 40).clamp(1, 800);
+    final phase1 = widget.phase1;
+    final staggerMs =
+        phase1
+            ? JourneyTokens.nodeDropIn.inMilliseconds +
+                JourneyTokens.nodeStagger.inMilliseconds * _staggerSteps
+            : (widget.items.length * 40).clamp(1, 800);
 
     _pathCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration:
+          phase1
+              ? JourneyTokens.pathDrawIn
+              : const Duration(milliseconds: 1200),
     );
     _staggerCtrl = AnimationController(
       vsync: this,
       duration: Duration(milliseconds: staggerMs),
     );
-    _pathAnim = CurvedAnimation(parent: _pathCtrl, curve: Curves.easeInOut);
+    _pathAnim = CurvedAnimation(
+      parent: _pathCtrl,
+      curve: phase1 ? Curves.easeOut : Curves.easeInOut,
+    );
 
-    if (!_hasAnimated) {
+    if (phase1) {
+      _pathCtrl.value = 1.0;
+      _staggerCtrl.value = 1.0;
+      _maybePlay();
+    } else if (!_hasAnimated) {
       _pathCtrl.forward();
       _staggerCtrl.forward();
       _hasAnimated = true;
@@ -507,6 +835,33 @@ class _TimelineBodyState extends State<_TimelineBody>
       _pathCtrl.value = 1.0;
       _staggerCtrl.value = 1.0;
     }
+  }
+
+  @override
+  void didUpdateWidget(_TimelineBody old) {
+    super.didUpdateWidget(old);
+    if (widget.phase1) _maybePlay();
+  }
+
+  /// Phase 1: play the draw-in once, only when content changed.
+  void _maybePlay() {
+    if (_played || !widget.animateEntry) return;
+    _played = true;
+    _pathCtrl.forward(from: 0);
+    _staggerCtrl.forward(from: 0);
+  }
+
+  /// Phase 1 node entry progress for item [i] (350 ms each, 60 ms apart).
+  double _phase1NodeProgress(int i) {
+    final total = _staggerCtrl.duration!.inMilliseconds.toDouble();
+    final start =
+        (i.clamp(0, _staggerSteps) * JourneyTokens.nodeStagger.inMilliseconds) /
+        total;
+    final end = (start + JourneyTokens.nodeDropIn.inMilliseconds / total).clamp(
+      0.0,
+      1.0,
+    );
+    return Interval(start, end).transform(_staggerCtrl.value);
   }
 
   @override
@@ -570,6 +925,20 @@ class _TimelineBodyState extends State<_TimelineBody>
                     // Nodes with staggered entry
                     for (int i = 0; i < widget.items.length; i++) ...[
                       () {
+                        if (widget.phase1) {
+                          return _PositionedNode(
+                            item: widget.items[i],
+                            center: positions[i],
+                            width: width,
+                            nodeProgress: _phase1NodeProgress(i),
+                            springy: true,
+                            onNextTap: widget.onNextTap,
+                            phase1: true,
+                            onMilestoneTap: widget.onMilestoneTap,
+                            onClusterTap: widget.onClusterTap,
+                            sparkleIds: widget.sparkleIds,
+                          );
+                        }
                         final delayFraction = (i * 40.0 / staggerMs).clamp(
                           0.0,
                           1.0,
@@ -588,6 +957,10 @@ class _TimelineBodyState extends State<_TimelineBody>
                           center: positions[i],
                           width: width,
                           nodeProgress: nodeProgress,
+                          onNextTap: widget.onNextTap,
+                          phase1: widget.phase1,
+                          onMilestoneTap: widget.onMilestoneTap,
+                          onClusterTap: widget.onClusterTap,
                         );
                       }(),
                     ],
@@ -609,7 +982,13 @@ class _PositionedNode extends StatelessWidget {
     required this.item,
     required this.center,
     required this.width,
+    required this.onNextTap,
+    required this.phase1,
+    required this.onMilestoneTap,
+    required this.onClusterTap,
     this.nodeProgress = 1.0,
+    this.springy = false,
+    this.sparkleIds = const {},
   });
 
   final JourneyItem item;
@@ -617,14 +996,40 @@ class _PositionedNode extends StatelessWidget {
   final double width;
   final double nodeProgress;
 
+  /// Phase 1: spring-like drop-in (easeOutBack) instead of easeOut.
+  final bool springy;
+
+  /// Phase 1: new-find ids that sparkle once (M329).
+  final Set<String> sparkleIds;
+  final ValueChanged<JourneyNext> onNextTap;
+  final bool phase1;
+  final ValueChanged<Achievement> onMilestoneTap;
+  final ValueChanged<JourneyCluster> onClusterTap;
+
   @override
   Widget build(BuildContext context) {
-    final child = switch (item) {
-      JourneyTrip(:final trip, :final isFirstVisit) => _TripNode(
+    final it = item;
+    final child = switch (it) {
+      JourneyMilestone() when phase1 => JourneyMilestoneNode(
+        milestone: it,
+        center: center,
+        canvasWidth: width,
+        onTap: () => onMilestoneTap(it.achievement),
+      ),
+      JourneyCluster() => JourneyClusterNode(
+        cluster: it,
+        center: center,
+        canvasWidth: width,
+        onTap: () => onClusterTap(it),
+      ),
+      JourneyTrip(:final trip, :final isFirstVisit, :final isNew) => _TripNode(
         trip: trip,
         isFirstVisit: isFirstVisit,
         center: center,
         canvasWidth: width,
+        minLabel: phase1 ? JourneyTokens.minLabel : null,
+        isNew: phase1 && isNew,
+        phase1: phase1,
       ),
       JourneyMilestone(:final achievement) => _AchievementNode(
         achievement: achievement,
@@ -642,19 +1047,52 @@ class _PositionedNode extends StatelessWidget {
           continentCount: continentCount,
           center: center,
         ),
-      // Reserved types (M326+): the model does not emit them yet.
-      JourneyNext() ||
-      JourneyCluster() ||
-      JourneyRecord() => const SizedBox.shrink(),
-    };
-    if (nodeProgress >= 1.0) return child;
-    return Opacity(
-      opacity: nodeProgress,
-      child: Transform.scale(
-        scale: 0.6 + 0.4 * nodeProgress,
-        origin: center,
-        child: child,
+      JourneyNext(:final goal?) => JourneyNextNode(
+        goal: goal,
+        center: center,
+        canvasWidth: width,
+        onTap: () => onNextTap(it),
       ),
+      // Reserved types: the model does not emit them yet.
+      JourneyNext() || JourneyRecord() => const SizedBox.shrink(),
+    };
+    final withSparkle = _withSparkle(child);
+    if (nodeProgress >= 1.0) return withSparkle;
+    final scale =
+        springy ? Curves.easeOutBack.transform(nodeProgress) : nodeProgress;
+    return Opacity(
+      opacity: nodeProgress.clamp(0.0, 1.0),
+      child: Transform.scale(
+        scale: 0.6 + 0.4 * scale,
+        origin: center,
+        child: withSparkle,
+      ),
+    );
+  }
+
+  Widget _withSparkle(Widget child) {
+    final it = item;
+    final ids = switch (it) {
+      JourneyTrip(:final trip) => [trip.id],
+      JourneyMilestone(:final achievement) => [achievement.id],
+      JourneyCluster(:final milestones) => [
+        for (final m in milestones) m.achievement.id,
+      ],
+      _ => const <String>[],
+    };
+    if (!ids.any(sparkleIds.contains)) return child;
+    final r =
+        it is JourneyTrip ? _kNodeRadiusFirst : JourneyTokens.milestoneRadius;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          left: center.dx - r * 2,
+          top: center.dy - r * 2,
+          child: JourneySparkle(radius: r, play: true),
+        ),
+      ],
     );
   }
 }
@@ -667,12 +1105,24 @@ class _TripNode extends StatefulWidget {
     required this.isFirstVisit,
     required this.center,
     required this.canvasWidth,
+    this.minLabel,
+    this.isNew = false,
+    this.phase1 = false,
   });
 
   final TripRecord trip;
   final bool isFirstVisit;
   final Offset center;
   final double canvasWidth;
+
+  /// Phase 1 new find: 3 px gold rim and a NEW chip (M329).
+  final bool isNew;
+
+  /// Phase 1: selection haptic on tap (Celebrations setting honoured).
+  final bool phase1;
+
+  /// Phase 1 minimum label size (12 pt); null keeps the old sizes.
+  final double? minLabel;
 
   @override
   State<_TripNode> createState() => _TripNodeState();
@@ -706,6 +1156,12 @@ class _TripNodeState extends State<_TripNode> {
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
       onTap: () {
+        if (widget.phase1) {
+          ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(journeyFeedbackProvider).nodeTap();
+        }
         _logJourney(context, (a) => a.journeyNodeTap('trip'));
         showModalBottomSheet<void>(
           context: context,
@@ -721,6 +1177,29 @@ class _TripNodeState extends State<_TripNode> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          // M329: 3 px gold rim for a new find.
+          if (widget.isNew)
+            Positioned(
+              key: const ValueKey('journey_new_rim'),
+              left: center.dx - radius - 4,
+              top: center.dy - radius - 4,
+              child: IgnorePointer(
+                child: Container(
+                  width: radius * 2 + 8,
+                  height: radius * 2 + 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: JourneyTokens.gold, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: JourneyTokens.gold.withValues(alpha: 0.45),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           // 3-D node circle
           Positioned(
             left: center.dx - radius,
@@ -759,18 +1238,23 @@ class _TripNodeState extends State<_TripNode> {
           Positioned(
             left: labelLeft,
             right: labelRight,
-            top: center.dy - 24,
+            top: center.dy - (widget.isNew ? 44 : 24),
             width: labelWidth,
             child: Column(
               crossAxisAlignment:
                   isLeft ? CrossAxisAlignment.start : CrossAxisAlignment.end,
               children: [
+                if (widget.isNew) ...[
+                  const JourneyNewChip(),
+                  const SizedBox(height: 4),
+                ],
                 Text(
                   countryName,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: cs.onSurface,
                     fontWeight:
                         isFirstVisit ? FontWeight.w700 : FontWeight.normal,
+                    fontSize: widget.minLabel != null ? 13 : null,
                   ),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
@@ -779,7 +1263,7 @@ class _TripNodeState extends State<_TripNode> {
                   date,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: cs.onSurface.withValues(alpha: 0.55),
-                    fontSize: 10,
+                    fontSize: widget.minLabel ?? 10,
                   ),
                 ),
               ],

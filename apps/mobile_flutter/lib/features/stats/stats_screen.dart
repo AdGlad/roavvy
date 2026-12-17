@@ -121,8 +121,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
     final tripCountAsync = ref.watch(tripCountProvider);
     final continentCountAsync = ref.watch(continentCountProvider);
     final thisYearCountAsync = ref.watch(thisYearCountryCountProvider);
-    final heritageCount =
-        ref.watch(visitedHeritageProvider).valueOrNull?.length ?? 0;
+    final heritageSites = ref.watch(visitedHeritageProvider).valueOrNull;
+    final heritageCount = heritageSites?.length ?? 0;
+    final heritageByCategory = <String, int>{};
+    for (final site in heritageSites ?? const <Never>[]) {
+      heritageByCategory.update(site.category, (n) => n + 1, ifAbsent: () => 1);
+    }
     final challengeAggregate =
         ref.watch(challengeAggregateProvider).valueOrNull;
 
@@ -240,6 +244,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
                     thisYearCount: thisYearCount,
                     heritageCount: heritageCount,
                     unlockedIds: unlockedIds,
+                    countryCodes: visits?.map((v) => v.countryCode),
+                    heritageByCategory: heritageByCategory,
                   ),
                 ),
               ),
