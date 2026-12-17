@@ -27,6 +27,7 @@ import '../studio_v2_commerce/signature_tees/signature_tees.dart'
         signatureCatalogProvider,
         signaturePackSyncProvider;
 import '../studio_v2_commerce/signature_tees/tee_reorder.dart';
+import '../studio_v2_commerce/signature_tees/trip_tee_row.dart';
 import '../studio_v2_commerce/signature_tees/wear_it.dart';
 import '../studio_v2_commerce/signature_tees/wear_it_sheet.dart';
 
@@ -255,6 +256,28 @@ abstract final class CommerceEntry {
           },
         ),
       );
+
+  /// The trip memory sheet's single compact tee row (M333): the journey's
+  /// two-country tee when there is one, else [trip]'s country tee. Hidden
+  /// when commerce is off or neither has a design. [beforeOpen] runs first
+  /// (e.g. to close the sheet) and returns the context to open from.
+  static Widget tripTeeRow(
+    TripRecord trip, {
+    BuildContext Function(BuildContext context)? beforeOpen,
+  }) => CommerceGate(
+    child: Consumer(
+      builder: (context, ref, _) {
+        final trips = ref.watch(tripListProvider).valueOrNull ?? const [];
+        final cc = trip.countryCode.toUpperCase();
+        return TripTeeRow(
+          countryCode: cc,
+          pair: journeyPairFor(trips, trip),
+          onOpenCountry: (c) => openSignatureTee(beforeOpen?.call(c) ?? c, cc),
+          onOpenPair: (c, p) => openPairTee(beforeOpen?.call(c) ?? c, p),
+        );
+      },
+    ),
+  );
 
   /// The "Your (country) tees" card for a visited country (country page,
   /// trip sheet): every signature design, in a row. Hidden when commerce is

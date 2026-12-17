@@ -60,6 +60,9 @@ class RemoteConfigService {
       // M325 / ADR-197: Journey v2 phase 1. Off in prod, on in dev until the
       // console value says otherwise.
       kJourneyV2Phase1Key: journeyV2Phase1Default(AppEnv.current),
+      // M333 / ADR-197: Journey v2 phase 2 (trip memory sheet). Off in prod,
+      // on in dev.
+      kJourneyV2Phase2Key: journeyV2Phase2Default(AppEnv.current),
     });
 
     // Background fetch — never blocks startup. Notify listeners when fresh

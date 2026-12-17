@@ -11,12 +11,21 @@ const kJourneyV2Phase1Key = 'journey_v2_phase1';
 /// prod, on in dev.
 bool journeyV2Phase1Default(AppEnv env) => !env.isProd;
 
-/// The Journey v2 rollout flags. Nothing is gated on them yet (M325 only
-/// exposes them); later phases add `phase2` / `phase3`.
+/// Remote Config key for Journey v2 phase 2 (M333 trip memory sheet onward,
+/// ADR-197).
+const kJourneyV2Phase2Key = 'journey_v2_phase2';
+
+/// Default for [kJourneyV2Phase2Key] when Remote Config has no value: off in
+/// prod, on in dev.
+bool journeyV2Phase2Default(AppEnv env) => !env.isProd;
+
+/// The Journey v2 rollout flags. [phase2] gates the trip memory sheet
+/// (M333); a later phase adds `phase3`.
 class JourneyFlags {
-  const JourneyFlags({required this.phase1});
+  const JourneyFlags({required this.phase1, this.phase2 = false});
 
   final bool phase1;
+  final bool phase2;
 }
 
 /// Reads [JourneyFlags] from Remote Config and re-reads them whenever fresh
@@ -28,10 +37,15 @@ final journeyFlagsProvider = Provider<JourneyFlags>((ref) {
   );
   ref.onDispose(sub.cancel);
   try {
+    final rc = FirebaseRemoteConfig.instance;
     return JourneyFlags(
-      phase1: FirebaseRemoteConfig.instance.getBool(kJourneyV2Phase1Key),
+      phase1: rc.getBool(kJourneyV2Phase1Key),
+      phase2: rc.getBool(kJourneyV2Phase2Key),
     );
   } catch (_) {
-    return JourneyFlags(phase1: journeyV2Phase1Default(AppEnv.current));
+    return JourneyFlags(
+      phase1: journeyV2Phase1Default(AppEnv.current),
+      phase2: journeyV2Phase2Default(AppEnv.current),
+    );
   }
 });
