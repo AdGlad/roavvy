@@ -64,6 +64,9 @@ class RemoteConfigService {
       // M333 / ADR-197: Journey v2 phase 2 (trip memory sheet). Off in prod,
       // on in dev.
       kJourneyV2Phase2Key: journeyV2Phase2Default(AppEnv.current),
+      // M339 / ADR-197: Journey v2 phase 3 (Year in Travel). Off in prod, on
+      // in dev.
+      kJourneyV2Phase3Key: journeyV2Phase3Default(AppEnv.current),
       // M332 / ADR-197: celebration tier rules (country thresholds, moment
       // cap, which events are moments). Tuned remotely by M343.
       ...kCelebrationRemoteConfigDefaults,

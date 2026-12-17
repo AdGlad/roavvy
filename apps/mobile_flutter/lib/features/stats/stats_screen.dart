@@ -11,6 +11,7 @@ import 'widgets/achievement_gallery.dart';
 import 'widgets/achievement_timeline.dart';
 import 'widgets/daily_challenge_card.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../journey/year_in_travel_screen.dart';
 import 'widgets/merch_moments_section.dart';
 import 'widgets/next_achievements_carousel.dart';
 import 'widgets/deepest_region_card.dart';
@@ -230,6 +231,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
                   ),
                 ),
               ),
+
+            // ── Year in Travel (M339, Dec–Jan, journey_v2_phase3) ─────────
+            const SliverToBoxAdapter(
+              child: YearInTravelEntryCard(
+                margin: EdgeInsets.fromLTRB(16, 0, 16, 20),
+              ),
+            ),
 
             // ── Next Achievements Carousel ────────────────────────────────
             SliverToBoxAdapter(

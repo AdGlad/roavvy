@@ -19,13 +19,26 @@ const kJourneyV2Phase2Key = 'journey_v2_phase2';
 /// prod, on in dev.
 bool journeyV2Phase2Default(AppEnv env) => !env.isProd;
 
+/// Remote Config key for Journey v2 phase 3 (M339 Year in Travel onward,
+/// ADR-197).
+const kJourneyV2Phase3Key = 'journey_v2_phase3';
+
+/// Default for [kJourneyV2Phase3Key] when Remote Config has no value: off in
+/// prod, on in dev.
+bool journeyV2Phase3Default(AppEnv env) => !env.isProd;
+
 /// The Journey v2 rollout flags. [phase2] gates the trip memory sheet
-/// (M333); a later phase adds `phase3`.
+/// (M333); [phase3] gates the Year in Travel recap (M339).
 class JourneyFlags {
-  const JourneyFlags({required this.phase1, this.phase2 = false});
+  const JourneyFlags({
+    required this.phase1,
+    this.phase2 = false,
+    this.phase3 = false,
+  });
 
   final bool phase1;
   final bool phase2;
+  final bool phase3;
 }
 
 /// Reads [JourneyFlags] from Remote Config and re-reads them whenever fresh
@@ -41,11 +54,13 @@ final journeyFlagsProvider = Provider<JourneyFlags>((ref) {
     return JourneyFlags(
       phase1: rc.getBool(kJourneyV2Phase1Key),
       phase2: rc.getBool(kJourneyV2Phase2Key),
+      phase3: rc.getBool(kJourneyV2Phase3Key),
     );
   } catch (_) {
     return JourneyFlags(
       phase1: journeyV2Phase1Default(AppEnv.current),
       phase2: journeyV2Phase2Default(AppEnv.current),
+      phase3: journeyV2Phase3Default(AppEnv.current),
     );
   }
 });

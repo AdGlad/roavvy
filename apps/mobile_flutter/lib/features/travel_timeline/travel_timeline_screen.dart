@@ -33,6 +33,7 @@ import '../journey/widgets/journey_side_quests.dart';
 import '../journey/seasons_providers.dart';
 import '../journey/widgets/journey_sparkle.dart';
 import '../journey/widgets/journey_tokens.dart';
+import '../journey/year_in_travel_screen.dart';
 import '../map/xp_level_bar.dart';
 import '../celebration/celebration_mode.dart';
 import 'country_scene_icons.dart';
@@ -477,6 +478,8 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                 xp: model.xp,
               ),
               const Divider(height: 1, thickness: 1),
+              // M339: "Your 2026 in travel" from 1 Dec to 31 Jan (phase 3).
+              const YearInTravelEntryCard(),
               if (goalProgress != null && goalProgress.isYearOver)
                 JourneySeasonResultCard(progress: goalProgress),
               _FilterBar(
