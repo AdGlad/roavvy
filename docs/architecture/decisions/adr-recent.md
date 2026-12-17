@@ -2261,7 +2261,8 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 
 ## ADR-194 — Flag emblems: line-art symbols with a detail layer
 
-**Status:** Proposed (2026-12-16, M311–M316 plan)
+**Status:** Accepted, amended by ADR-196 (art is sourced from existing
+assets, never generated; emblems are downloaded on demand)
 
 **Context:**
 - The owner wants the flag painted inside a national symbol (eagle, Eiffel
@@ -2290,6 +2291,55 @@ Each tee design is a Signature pack: JSON that the Design Lab writes and the eng
 - Symbol art becomes a reviewed asset set (generate → QA sheet → owner
   approval → Storage), like the signature packs.
 - AI-generated art: style only, no trademarks or logos in prompts.
+
+## ADR-196 — Emblem tees from existing art, downloaded on demand; tee-colour backdrops; looser spiral tie-dye
+
+**Status:** Accepted (2026-12-17; shipped in 1.2.3 (32) and 1.2.4 (33))
+
+**Context:**
+- ADR-194 planned to generate symbol line art. The owner ruled that out:
+  Roavvy already holds national emblem art (app silhouettes, SVG/PNG sets,
+  Firestore/Storage), and images must never be generated.
+- Many countries have several emblems (Seychelles: tortoise, coco de mer).
+  Bundling them all would add about 11 MB to the app.
+- Order screens showed every shirt on one background, so dark shirts were
+  hard to see.
+- Spiral Tie-Dye twisted the flag so far it was unreadable.
+
+**Decision:**
+1. **Emblem art is sourced, not made.** `scripts/build_emblem_set.py`
+   collects existing SVG and PNG art into one aligned set
+   (`tools/emblems/assets/<CC>/<slug>.svg`). Line art is used where it
+   exists; otherwise the clip stage traces the contour from the mask.
+   Empty or unusable sources are listed for review, never replaced with
+   generated art.
+2. **One Flag Emblem tee per emblem.** Each emblem is its own design, with
+   its own pack id `flag_emblem__<slug>` (lower_snake_case, `__` separator).
+   Each country's default emblem comes first.
+3. **Emblems are content, downloaded on demand.** Storage holds
+   `emblems/index.json` and `emblems/<CC>/<slug>.svg`, published by
+   `scripts/publish-emblems.sh dev|prod [--yes]`. They are public to read,
+   and clients cannot write. `EmblemStore` keeps the index and each emblem
+   on disk after its first use. Only each country's default emblem is
+   bundled (`assets/emblems/`, 1.5 MB) for a first, offline launch.
+4. **Mockup backdrop follows the shirt colour.** `cartMockupBackdrop(colour)`:
+   a light stone background behind dark shirts (black, navy, blue, red,
+   dark heather) and charcoal behind light ones. It is used in the cart,
+   order history and post-purchase screens, with contain fit.
+5. **Spiral tie-dye is loose.** The twist is about 0.25–0.5 turns at the
+   centre and fades quickly (`(1-r)^3.2`), so the flag stays readable. Fold
+   creases are feathered streaks radiating outwards, and the band rings and
+   arm gaps are faint (owner reference: a classic spiral tee). Amends
+   ADR-184 §1.
+
+**Consequences:**
+- New emblems, and emblem swaps, ship without an app release. A new
+  drawing behaviour (such as the tie-dye change) still needs one, because
+  the WearRaster/engine code is in the binary.
+- Pack JSON is unchanged by the tie-dye change, so recipe locks hold.
+  Older apps draw the tighter spiral until they update.
+- `wear_raster_test` now checks that a centred disc stays readable, instead
+  of checking that it is thrown into arms.
 
 ## ADR-195 — Android on Google Play: one Flutter codebase
 
