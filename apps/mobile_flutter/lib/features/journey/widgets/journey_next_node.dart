@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../model/goal_copy.dart';
@@ -174,10 +173,7 @@ class JourneyNextNode extends StatelessWidget {
             label: 'Next goal: ${goalLabel(goal)}, $pct percent',
             child: GestureDetector(
               key: const Key('journey_next_node'),
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onTap();
-              },
+              onTap: onTap,
               child: JourneyNextDisc(
                 progress: goal.progress,
                 child: ExcludeSemantics(

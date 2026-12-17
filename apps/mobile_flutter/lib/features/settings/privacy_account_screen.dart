@@ -13,9 +13,11 @@ import '../../core/analytics/app_analytics.dart';
 import '../../core/env/app_env.dart';
 import '../../core/providers.dart';
 import '../account/account_deletion_service.dart';
+import '../journey/journey_flags.dart';
 import '../legal/terms_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../sharing/share_token_service.dart';
+import 'celebration_mode_tile.dart';
 
 /// Privacy & account settings screen (ADR-042).
 ///
@@ -289,6 +291,11 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                                 .read(showPhotoThumbnailsProvider.notifier)
                                 .state = v,
                   ),
+                  // M329: Journey celebrations (phase 1 only).
+                  if (ref.watch(journeyFlagsProvider).phase1) ...[
+                    _SectionHeader('Celebrations'),
+                    const CelebrationModeTile(),
+                  ],
                   if (kMapSharingEnabled || _shareToken != null) ...[
                     _SectionHeader('Sharing'),
                     _shareToken != null

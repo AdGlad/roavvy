@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_flutter/core/analytics/app_analytics.dart';
@@ -41,6 +42,8 @@ Widget journeyApp({
   RecordingLogger? logger,
   VoidCallback? onScan,
   VoidCallback? onStats,
+  bool realSeenStore = false,
+  ValueListenable<bool>? tabActive,
   List<Override> extra = const [],
 }) {
   final codes = {for (final t in trips) t.countryCode.toUpperCase()};
@@ -50,9 +53,12 @@ Widget journeyApp({
       tripListProvider.overrideWith((ref) async => trips),
       unlockedAchievementIdsProvider.overrideWith((ref) async => unlocked),
       journeyUnlockRowsProvider.overrideWith((ref) async => rows),
-      journeySeenIdsProvider.overrideWith(
-        (ref) async => seenIds ?? {...trips.map((t) => t.id), ...unlocked},
-      ),
+      // With [realSeenStore] the real JourneySeenStore runs on mocked
+      // SharedPreferences, so markViewed round-trips.
+      if (!realSeenStore)
+        journeySeenIdsProvider.overrideWith(
+          (ref) async => seenIds ?? {...trips.map((t) => t.id), ...unlocked},
+        ),
       effectiveVisitsProvider.overrideWith(
         (ref) async => [
           for (final c in codes)
@@ -69,9 +75,15 @@ Widget journeyApp({
       ...extra,
     ],
     child: MaterialApp(
-      home: TravelTimelineScreen(
-        onNavigateToScan: onScan,
-        onNavigateToStats: onStats,
+      // [tabActive] mimics MainShell's TickerMode per tab.
+      home: ValueListenableBuilder<bool>(
+        valueListenable: tabActive ?? ValueNotifier(true),
+        builder:
+            (_, active, child) => TickerMode(enabled: active, child: child!),
+        child: TravelTimelineScreen(
+          onNavigateToScan: onScan,
+          onNavigateToStats: onStats,
+        ),
       ),
     ),
   );

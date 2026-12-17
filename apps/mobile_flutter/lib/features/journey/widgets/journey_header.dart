@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../xp/xp_event.dart';
 import '../model/journey_model.dart';
@@ -67,10 +66,7 @@ class JourneyCollapsedBar extends StatelessWidget {
                   child: GestureDetector(
                     key: const Key('journey_xp_bar'),
                     behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      onLevelsTap();
-                    },
+                    onTap: onLevelsTap,
                     child: ExcludeSemantics(
                       child: Row(
                         children: [
