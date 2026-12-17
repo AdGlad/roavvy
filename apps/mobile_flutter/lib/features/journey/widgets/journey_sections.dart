@@ -11,7 +11,7 @@ import 'journey_milestone_nodes.dart';
 import 'journey_tokens.dart';
 
 /// What a year-band chip points at (M334); tapping scrolls the path to it.
-enum JourneyChipKind { badges, records }
+enum JourneyChipKind { badges, records, season }
 
 // ── Year section band ─────────────────────────────────────────────────────────
 
@@ -26,11 +26,17 @@ class JourneyYearBand extends StatelessWidget {
     required this.header,
     required this.center,
     this.seasonChip,
+    this.seasonMarker,
+    this.seasonMarkerSemantics,
     this.onChipTap,
   });
 
   final JourneySectionHeader header;
   final Offset center;
+
+  /// This year's season, e.g. "● 3 new places" or "○" (M340); null hides it.
+  final String? seasonMarker;
+  final String? seasonMarkerSemantics;
 
   /// e.g. "4 of the last 5 years"; null hides it (seasons hidden).
   final String? seasonChip;
@@ -65,12 +71,25 @@ class JourneyYearBand extends StatelessWidget {
           label: '${h.badgeCount} ${h.badgeCount == 1 ? 'badge' : 'badges'}',
           onTap: () => onChipTap?.call(h.year, JourneyChipKind.badges),
         ),
+      if (seasonMarker != null)
+        Semantics(
+          label: seasonMarkerSemantics,
+          excludeSemantics: seasonMarkerSemantics != null,
+          child: _BandChip(
+            key: ValueKey('journey_band_marker_${h.year}'),
+            icon: Icons.wb_sunny_outlined,
+            colour: cs.tertiary,
+            label: seasonMarker!,
+            onTap: () => onChipTap?.call(h.year, JourneyChipKind.season),
+          ),
+        ),
       if (seasonChip != null)
         _BandChip(
           key: ValueKey('journey_band_season_${h.year}'),
-          icon: Icons.wb_sunny_outlined,
+          icon: Icons.calendar_today_outlined,
           colour: cs.primary,
           label: seasonChip!,
+          onTap: () => onChipTap?.call(h.year, JourneyChipKind.season),
         ),
     ];
     return Stack(

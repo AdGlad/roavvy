@@ -21,7 +21,7 @@ final seasonRegionVisitsProvider = FutureProvider<List<RegionVisit>>((
 /// was visited, "N of the last 5 years", current and best run. Computed by
 /// the pure [TravelSeasonsEngine] from [tripListProvider].
 ///
-/// No UI reads this yet: the Journey year headers and profile will.
+/// Read by the Journey year bands (M340 UI); the profile is still to come.
 final travelSeasonsProvider = FutureProvider<TravelSeasons>((ref) async {
   final trips = await ref.watch(tripListProvider.future);
   final regions = await ref.watch(seasonRegionVisitsProvider.future);
@@ -52,4 +52,10 @@ final seasonGoalProgressProvider = FutureProvider<SeasonGoalProgress?>((
 /// [SeasonGoalStore.setSeasonsHidden].
 final seasonsHiddenProvider = FutureProvider<bool>(
   (ref) => ref.watch(seasonGoalStoreProvider).seasonsHidden(),
+);
+
+/// Whether the seasonal goal's arc shows on the Journey next node (M340).
+/// Invalidate after [SeasonGoalStore.setShowGoalArc].
+final seasonGoalArcProvider = FutureProvider<bool>(
+  (ref) => ref.watch(seasonGoalStoreProvider).showGoalArc(),
 );

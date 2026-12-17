@@ -299,6 +299,9 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                     // M337: the Journey Quokka guide (phase 2).
                     if (ref.watch(journeyFlagsProvider).phase2)
                       const QuokkaGuideSwitch(),
+                    // M340: travel seasons can be hidden.
+                    if (ref.watch(journeyFlagsProvider).phase2)
+                      const TravelSeasonsSwitch(),
                   ],
                   if (kMapSharingEnabled || _shareToken != null) ...[
                     _SectionHeader('Sharing'),

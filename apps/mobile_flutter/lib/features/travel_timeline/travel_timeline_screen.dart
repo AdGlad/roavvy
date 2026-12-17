@@ -28,6 +28,7 @@ import '../journey/widgets/journey_record_node.dart';
 import '../journey/quokka_guide.dart';
 import '../journey/widgets/journey_quokka_guide.dart';
 import '../journey/widgets/journey_sections.dart';
+import '../journey/widgets/journey_seasons.dart';
 import '../journey/widgets/journey_side_quests.dart';
 import '../journey/seasons_providers.dart';
 import '../journey/widgets/journey_sparkle.dart';
@@ -334,6 +335,11 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   /// Year-band chip (M334): scrolls to that year's first badge or record.
   void _scrollToSection(int year, JourneyChipKind kind) {
     ref.read(journeyFeedbackProvider).nodeTap();
+    if (kind == JourneyChipKind.season) {
+      // M340: the season chips open the seasonal-goal sheet.
+      unawaited(showSeasonGoalSheet(context));
+      return;
+    }
     if (!_scrollCtrl.hasClients) return;
     final headerIdx = _layoutItems.indexWhere(
       (it) => it is JourneySectionHeader && it.year == year,
@@ -347,6 +353,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
         JourneyChipKind.badges =>
           it is JourneyMilestone || it is JourneyCluster,
         JourneyChipKind.records => it is JourneyRecord,
+        JourneyChipKind.season => false,
       };
       if (!match || i >= _layoutPositions.length) continue;
       final target = (_layoutPositions[i].dy - _viewportHeight * 0.4).clamp(
@@ -417,13 +424,21 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
     final phase1 = ref.watch(journeyFlagsProvider).phase1;
     final phase2 = phase1 && ref.watch(journeyFlagsProvider).phase2;
     final mode = ref.watch(celebrationModeProvider);
-    // M334: "4 of the last 5 years" on the newest year band.
+    // M334 / M340: "4 of the last 5 years" on the newest year band, a ●/○
+    // season chip on every band, the seasonal goal's arc and year-end card.
+    // All hidden with Settings → Travel seasons off.
     String? seasonChip;
+    var seasonsByYear = const <int, SeasonYear>{};
+    SeasonGoalProgress? goalProgress;
+    var showGoalArc = false;
     if (phase2 && !(ref.watch(seasonsHiddenProvider).valueOrNull ?? true)) {
       final seasons = ref.watch(travelSeasonsProvider).valueOrNull;
       if (seasons != null && !seasons.isEmpty) {
         seasonChip = SeasonsCopy.lastYears(seasons.lastYears);
+        seasonsByYear = {for (final y in seasons.years) y.year: y};
       }
+      goalProgress = ref.watch(seasonGoalProgressProvider).valueOrNull;
+      showGoalArc = ref.watch(seasonGoalArcProvider).valueOrNull ?? true;
     }
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     _maybeStartReveal(ref.watch(journeyRevealProvider));
@@ -462,6 +477,8 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                 xp: model.xp,
               ),
               const Divider(height: 1, thickness: 1),
+              if (goalProgress != null && goalProgress.isYearOver)
+                JourneySeasonResultCard(progress: goalProgress),
               _FilterBar(
                 activeContinent: _activeContinent,
                 firstVisitOnly: _firstVisitOnly,
@@ -527,6 +544,13 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                           hiddenIds: _revealHidden,
                           phase2: phase2,
                           seasonChip: seasonChip,
+                          seasonsByYear: seasonsByYear,
+                          seasonArc:
+                              showGoalArc &&
+                                      goalProgress != null &&
+                                      !goalProgress.isYearOver
+                                  ? goalProgress
+                                  : null,
                           onChipTap: _scrollToSection,
                         ),
                         // M334 retires the year jump index for year bands.
@@ -947,6 +971,8 @@ class _TimelineBody extends StatefulWidget {
     this.hiddenIds = const {},
     this.phase2 = false,
     this.seasonChip,
+    this.seasonsByYear = const {},
+    this.seasonArc,
     this.onChipTap,
   });
 
@@ -955,6 +981,10 @@ class _TimelineBody extends StatefulWidget {
   /// Phase 2 (M334): year bands and trip units.
   final bool phase2;
   final String? seasonChip;
+
+  /// M340: each band's season, and the goal arc on the next node.
+  final Map<int, SeasonYear> seasonsByYear;
+  final SeasonGoalProgress? seasonArc;
   final void Function(int year, JourneyChipKind kind)? onChipTap;
   final ScrollController scrollController;
   final ValueChanged<JourneyNext> onNextTap;
@@ -1138,6 +1168,11 @@ class _TimelineBodyState extends State<_TimelineBody>
                             phase2: widget.phase2,
                             seasonChip:
                                 i == firstHeader ? widget.seasonChip : null,
+                            seasonYear: switch (widget.items[i]) {
+                              JourneySectionHeader(:final year) =>
+                                widget.seasonsByYear[year],
+                              _ => null,
+                            },
                             onChipTap: widget.onChipTap,
                           );
                         }
@@ -1173,6 +1208,14 @@ class _TimelineBodyState extends State<_TimelineBody>
                       JourneySideQuests(
                         center: positions.first,
                         canvasWidth: width,
+                      ),
+                    // M340: the seasonal goal's arc around the next node.
+                    if (widget.seasonArc != null &&
+                        widget.items.isNotEmpty &&
+                        widget.items.first is JourneyNext)
+                      JourneySeasonArc(
+                        center: positions.first,
+                        progress: widget.seasonArc!,
                       ),
                     // M337: the Quokka guide beside the next node.
                     if (widget.phase2 &&
@@ -1211,6 +1254,7 @@ class _PositionedNode extends StatelessWidget {
     this.hiddenIds = const {},
     this.phase2 = false,
     this.seasonChip,
+    this.seasonYear,
     this.onChipTap,
   });
 
@@ -1219,6 +1263,9 @@ class _PositionedNode extends StatelessWidget {
   /// Phase 2 (M334): year bands and trip units.
   final bool phase2;
   final String? seasonChip;
+
+  /// M340: this band's season (●/○ chip).
+  final SeasonYear? seasonYear;
   final void Function(int year, JourneyChipKind kind)? onChipTap;
   final Offset center;
   final double width;
@@ -1251,6 +1298,9 @@ class _PositionedNode extends StatelessWidget {
         header: it,
         center: center,
         seasonChip: seasonChip,
+        seasonMarker: seasonMarkerLabel(seasonYear),
+        seasonMarkerSemantics:
+            seasonYear == null ? null : seasonMarkerSemantics(seasonYear!),
         onChipTap: onChipTap,
       ),
       JourneyTripUnit() => JourneyTripUnitNode(

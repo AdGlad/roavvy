@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/features/journey/data/season_goal_store.dart';
 import 'package:mobile_flutter/features/journey/quokka_guide.dart';
 import 'package:mobile_flutter/features/settings/journey_settings_tiles.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,5 +30,19 @@ void main() {
     await tester.tap(tile);
     await tester.pump();
     expect(prefs.getBool(QuokkaGuideStore.kHiddenKey), isFalse);
+  });
+
+  testWidgets('Travel seasons switch stores seasonsHidden (M340)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const TravelSeasonsSwitch()));
+    await tester.pump();
+    final tile = find.byKey(const Key('settings-travel-seasons'));
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    await tester.tap(tile);
+    await tester.pump();
+    await tester.pump();
+    expect(await SeasonGoalStore().seasonsHidden(), isTrue);
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
   });
 }
