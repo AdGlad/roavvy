@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/providers.dart';
+import '../xp/share_xp.dart';
 import '../xp/xp_event.dart';
 import 'journey_share_card.dart';
 
@@ -37,24 +38,25 @@ class JourneyShareExporter {
     final overlay = Overlay.of(context);
     late final OverlayEntry entry;
     entry = OverlayEntry(
-      builder: (_) => Positioned(
-        left: -4000,
-        top: -4000,
-        width: 360,
-        height: 640,
-        child: RepaintBoundary(
-          key: key,
-          child: Material(
-            type: MaterialType.transparency,
-            child: JourneyShareCard(
-              countryCount: countryCount,
-              continentCount: continentCount,
-              sinceYear: sinceYear,
-              trips: trips,
+      builder:
+          (_) => Positioned(
+            left: -4000,
+            top: -4000,
+            width: 360,
+            height: 640,
+            child: RepaintBoundary(
+              key: key,
+              child: Material(
+                type: MaterialType.transparency,
+                child: JourneyShareCard(
+                  countryCount: countryCount,
+                  continentCount: continentCount,
+                  sinceYear: sinceYear,
+                  trips: trips,
+                ),
+              ),
             ),
           ),
-        ),
-      ),
     );
     overlay.insert(entry);
 
@@ -86,13 +88,17 @@ class JourneyShareExporter {
     await file.writeAsBytes(bytes);
 
     // 9. Share via platform sheet.
-    await Share.shareXFiles([XFile(file.path)], subject: 'My Roavvy Journey');
+    final result = await Share.shareXFiles([
+      XFile(file.path),
+    ], subject: 'My Roavvy Journey');
 
-    // 10. M330: share XP, once per Journey card per day.
-    await xp.awardOnce(
-      key: XpAwardKeys.shareJourney(DateTime.now()),
-      reason: XpReason.share,
-      source: 'journey:shareCard',
-    );
+    // 10. M330: share XP, once per Journey card per day, if not dismissed.
+    if (shareEarnsXp(result)) {
+      await xp.awardOnce(
+        key: XpAwardKeys.shareJourney(DateTime.now()),
+        reason: XpReason.share,
+        source: 'journey:shareCard',
+      );
+    }
   }
 }

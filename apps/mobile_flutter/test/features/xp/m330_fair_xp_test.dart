@@ -1,8 +1,10 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/data/xp_repository.dart';
+import 'package:mobile_flutter/features/xp/share_xp.dart';
 import 'package:mobile_flutter/features/xp/xp_event.dart';
 import 'package:mobile_flutter/features/xp/xp_notifier.dart';
 
@@ -113,6 +115,27 @@ void main() {
       expect([a, b, c], [30, 0, 30]);
       expect(await repo.totalXp(), 60);
       expect(notifier.state.totalXp, 60);
+    });
+
+    test('a dismissed share earns nothing; success/unavailable do', () {
+      // Matches the Map share, which awards whenever the sheet returns.
+      expect(
+        shareEarnsXp(const ShareResult('', ShareResultStatus.dismissed)),
+        isFalse,
+      );
+      expect(
+        shareEarnsXp(const ShareResult('x', ShareResultStatus.success)),
+        isTrue,
+      );
+      expect(
+        shareEarnsXp(
+          const ShareResult(
+            'dev.fluttercommunity.plus/share/unavailable',
+            ShareResultStatus.unavailable,
+          ),
+        ),
+        isTrue,
+      );
     });
 
     test('journey card share is once per day, separate from map', () async {

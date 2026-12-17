@@ -8,6 +8,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/country_names.dart';
 import '../../core/providers.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../xp/share_xp.dart';
 import '../xp/xp_event.dart';
 import 'country_scene_icons.dart';
 
@@ -158,15 +159,17 @@ class _TripDetailContent extends ConsumerWidget {
                     icon: Icons.share_outlined,
                     onTap: () async {
                       final xp = ref.read(xpNotifierProvider.notifier);
-                      await Share.share(
+                      final result = await Share.share(
                         'I visited $countryName on $dateStr via Roavvy',
                       );
-                      // M330: share XP once per trip.
-                      await xp.awardOnce(
-                        key: XpAwardKeys.shareTrip(trip.id),
-                        reason: XpReason.share,
-                        source: 'journey:tripSheet',
-                      );
+                      // M330: share XP once per trip, if not dismissed.
+                      if (shareEarnsXp(result)) {
+                        await xp.awardOnce(
+                          key: XpAwardKeys.shareTrip(trip.id),
+                          reason: XpReason.share,
+                          source: 'journey:tripSheet',
+                        );
+                      }
                     },
                   ),
                 ),
@@ -392,11 +395,15 @@ class _FlagHero extends StatelessWidget {
           SvgPicture.asset(
             'assets/flags/svg/${cc.toLowerCase()}.svg',
             fit: BoxFit.cover,
-            placeholderBuilder: (_) => Container(
-              color: cs.surfaceContainerHighest,
-              alignment: Alignment.center,
-              child: Text(flagEmoji(cc), style: const TextStyle(fontSize: 64)),
-            ),
+            placeholderBuilder:
+                (_) => Container(
+                  color: cs.surfaceContainerHighest,
+                  alignment: Alignment.center,
+                  child: Text(
+                    flagEmoji(cc),
+                    style: const TextStyle(fontSize: 64),
+                  ),
+                ),
           ),
           // Gradient overlay
           Positioned.fill(
