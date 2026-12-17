@@ -77,6 +77,7 @@ class _JourneyQuokkaGuideState extends ConsumerState<JourneyQuokkaGuide> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(quokkaExperimentOnProvider)) return const SizedBox.shrink();
     final hidden = ref.watch(quokkaGuideHiddenProvider);
     if (hidden != false) return const SizedBox.shrink();
     final celebrating = ref.watch(quokkaCelebratingProvider);

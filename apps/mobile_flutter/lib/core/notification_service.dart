@@ -204,6 +204,28 @@ class NotificationService {
     return settings?.isEnabled != null;
   }
 
+  /// Whether notifications are currently allowed, or null when unknown (not
+  /// initialised, never asked on iOS). Used for the M343 opt-out guard rail.
+  Future<bool?> notificationsEnabled() async {
+    if (!_initialized) return null;
+    try {
+      final android =
+          _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
+      if (android != null) return await android.areNotificationsEnabled();
+      final impl =
+          _plugin
+              .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin
+              >();
+      return (await impl?.checkPermissions())?.isEnabled;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Fires an immediate local notification for an achievement unlock.
   /// Tapping it switches to the Stats tab.
   Future<void> scheduleAchievementUnlock({

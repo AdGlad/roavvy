@@ -11,6 +11,8 @@ class QuokkaGuideSwitch extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // M343: the `off` arm of exp_quokka has no guide to switch.
+    if (!ref.watch(quokkaExperimentOnProvider)) return const SizedBox.shrink();
     final hidden = ref.watch(quokkaGuideHiddenProvider) ?? false;
     return SwitchListTile(
       key: const Key('settings-quokka-guide'),

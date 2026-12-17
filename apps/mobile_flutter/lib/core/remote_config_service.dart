@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../features/celebration/celebration_rules.dart';
 import '../features/journey/journey_flags.dart';
 import 'env/app_env.dart';
+import 'experiments/experiment_service.dart';
 
 /// Wraps Firebase Remote Config initialisation and periodic refresh.
 ///
@@ -67,6 +68,9 @@ class RemoteConfigService {
       // M332 / ADR-197: celebration tier rules (country thresholds, moment
       // cap, which events are moments). Tuned remotely by M343.
       ...kCelebrationRemoteConfigDefaults,
+      // M343 / ADR-197: experiment variants (Firebase A/B Testing sets
+      // these). Defaults are today's behaviour.
+      ...kExperimentRemoteConfigDefaults,
     });
 
     // Background fetch — never blocks startup. Notify listeners when fresh

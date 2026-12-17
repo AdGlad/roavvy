@@ -212,6 +212,13 @@ CelebrationSequence planCelebrations(
     }
   }
 
+  // M343 milestone-only variant: country-count milestones are the only
+  // celebrations. Nothing earned changes; only what plays.
+  if (rules.milestoneOnly) {
+    beats.clear();
+    moments.removeWhere((m) => m.kind != CelebrationMomentKind.countryCount);
+  }
+
   // Stable sort: importance, then rank; equal items keep event order.
   final indexed =
       moments.indexed.toList()..sort((a, b) {

@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../../core/analytics/trip_cycle.dart';
 import '../../core/country_names.dart';
 import '../../core/flag_colours.dart';
 import '../../core/globe_overlay.dart';
@@ -1680,6 +1681,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             );
           }
         }
+        // M343: scan_completed + trip-cycle state (consent-gated).
+        unawaited(
+          ref
+              .read(journeyExperimentTelemetryProvider)
+              .onScanCompleted(
+                foundNew: newTripCount > 0 || newCountryCount > 0,
+              ),
+        );
         // M330: +100 once per region achievement unlocked by this scan.
         unawaited(
           xpNotifier.awardRegionBonuses(newlyUnlockedIds, source: 'scan'),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../../core/experiments/experiment_service.dart';
 import '../../core/providers.dart';
 import '../xp/xp_event.dart';
 import 'data/journey_seen_store.dart';
@@ -59,6 +60,8 @@ final journeyGoalsProvider = Provider<List<NextGoal>>((ref) {
   );
   final xp = _readXp(ref);
   return NextGoalEngine.rank(
+    // M343 `exp_next_goal_ranking`; reachable-first by default.
+    ranking: ref.watch(experimentAssignmentsProvider).nextGoalRanking,
     achievements: kAchievements,
     unlocked: unlocked,
     progress: progress,

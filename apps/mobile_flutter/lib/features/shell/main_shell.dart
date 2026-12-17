@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/analytics/trip_cycle.dart';
 import '../../core/app_tab.dart';
 import '../../core/globe_overlay.dart';
 import '../../core/notification_service.dart';
@@ -109,6 +110,10 @@ class _MainShellState extends ConsumerState<MainShell> {
     NotificationService.instance.pendingMemoryCountryCode.addListener(
       _onPendingMemoryCountryCode,
     );
+    // M343: trip-cycle state, experiment properties, return-after-scan.
+    // Before AppOpenTracker.recordNow(): the first M343 open reads its
+    // previous value to seed existing users.
+    unawaited(ref.read(journeyExperimentTelemetryProvider).onAppOpen());
     AppOpenTracker.recordNow();
   }
 
@@ -152,6 +157,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     // Always reschedule — the timer may have been paused while backgrounded.
     _scheduleMidnightRefresh();
     CommerceEntry.keepDesignsFresh(ref, resumed: true);
+    unawaited(ref.read(journeyExperimentTelemetryProvider).onAppOpen());
     // Re-fetch Remote Config so the purchase killswitch propagates within ~60 s.
     unawaited(
       RemoteConfigService.refresh().then((_) {
