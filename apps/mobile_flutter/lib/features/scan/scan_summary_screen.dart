@@ -179,15 +179,17 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
 
     if (widget.newCodes.isNotEmpty) {
       // Fire newCountry Rovy trigger.
-      final firstName = widget.newCountries.isNotEmpty
-          ? (kCountryNames[widget.newCountries.first.countryCode] ??
-                widget.newCountries.first.countryCode)
-          : null;
+      final firstName =
+          widget.newCountries.isNotEmpty
+              ? (kCountryNames[widget.newCountries.first.countryCode] ??
+                  widget.newCountries.first.countryCode)
+              : null;
       _postRovyMessage(
         RovyMessage(
-          text: firstName != null
-              ? 'Nice! You added $firstName to your map!'
-              : 'New country added to your map!',
+          text:
+              firstName != null
+                  ? 'Nice! You added $firstName to your map!'
+                  : 'New country added to your map!',
           trigger: RovyTrigger.newCountry,
           emoji: '🗺️',
         ),
@@ -267,17 +269,16 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
     }
     if (!mounted) return;
 
-    final queue = ref.read(celebrationQueueProvider)
-      ..add(
-        buildScanCelebrationEvents(
-          previousCodes: allCodes,
-          newCodes: widget.newCodes,
-          newTripIds: widget.newTripIds,
-          newAchievementIds: widget.newAchievementIds,
-          levelUp: levelUp,
-          rewards: rewards,
-        ),
-      );
+    final queue = ref.read(celebrationQueueProvider)..add(
+      buildScanCelebrationEvents(
+        previousCodes: allCodes,
+        newCodes: widget.newCodes,
+        newTripIds: widget.newTripIds,
+        newAchievementIds: widget.newAchievementIds,
+        levelUp: levelUp,
+        rewards: rewards,
+      ),
+    );
     final sequence = queue.drain(offerCommerce: widget.newCodes.isNotEmpty);
     await queue.play(sequence, _ScanCelebrationPresenter(this));
 
@@ -301,12 +302,13 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: DiscoveryOverlay.routeName),
-          builder: (_) => DiscoveryOverlay(
-            isoCode: codes.first,
-            xpEarned: 50,
-            firstVisited: firstVisitedByCode[codes.first],
-            onDone: () => Navigator.of(context).pop(),
-          ),
+          builder:
+              (_) => DiscoveryOverlay(
+                isoCode: codes.first,
+                xpEarned: 50,
+                firstVisited: firstVisitedByCode[codes.first],
+                onDone: () => Navigator.of(context).pop(),
+              ),
         ),
       );
     } else {
@@ -315,11 +317,12 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
           settings: const RouteSettings(
             name: CountryCelebrationCarousel.routeName,
           ),
-          builder: (_) => CountryCelebrationCarousel(
-            codes: codes,
-            firstVisitedByCode: firstVisitedByCode,
-            onDone: () => Navigator.of(context).pop(),
-          ),
+          builder:
+              (_) => CountryCelebrationCarousel(
+                codes: codes,
+                firstVisitedByCode: firstVisitedByCode,
+                onDone: () => Navigator.of(context).pop(),
+              ),
         ),
       );
     }
@@ -367,31 +370,32 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.24),
-                borderRadius: BorderRadius.circular(2),
-              ),
+      builder:
+          (_) => Padding(
+            padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.24),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                MemoryPulseCard(
+                  memories: memories.take(3).toList(),
+                  onViewTrip: (_) => Navigator.of(context).pop(),
+                  service: service,
+                ),
+                const SizedBox(height: 8),
+              ],
             ),
-            MemoryPulseCard(
-              memories: memories.take(3).toList(),
-              onViewTrip: (_) => Navigator.of(context).pop(),
-              service: service,
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+          ),
     );
   }
 
@@ -410,20 +414,21 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: widget.newCountries.isEmpty
-            ? _NothingNewState(
-                onDone: () => _handleCaughtUp(),
-                lastScanAt: widget.lastScanAt,
-              )
-            : _NewDiscoveriesState(
-                newCountries: widget.newCountries,
-                newAchievementIds: widget.newAchievementIds,
-                newCodes: widget.newCodes,
-                newTripIds: widget.newTripIds,
-                newHeritageSiteNames: widget.newHeritageSiteNames,
-                totalTripCount: widget.totalTripCount,
-                onDone: _handleDone,
-              ),
+        child:
+            widget.newCountries.isEmpty
+                ? _NothingNewState(
+                  onDone: () => _handleCaughtUp(),
+                  lastScanAt: widget.lastScanAt,
+                )
+                : _NewDiscoveriesState(
+                  newCountries: widget.newCountries,
+                  newAchievementIds: widget.newAchievementIds,
+                  newCodes: widget.newCodes,
+                  newTripIds: widget.newTripIds,
+                  newHeritageSiteNames: widget.newHeritageSiteNames,
+                  totalTripCount: widget.totalTripCount,
+                  onDone: _handleDone,
+                ),
       ),
     );
   }
@@ -679,10 +684,11 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                 child: TextButton(
-                  onPressed: () => CommerceEntry.openCountryMerch(
-                    context,
-                    preSelectedCodes: widget.newCodes,
-                  ),
+                  onPressed:
+                      () => CommerceEntry.openCountryMerch(
+                        context,
+                        preSelectedCodes: widget.newCodes,
+                      ),
                   child: const Text('Get a poster with your new discoveries →'),
                 ),
               ),
@@ -754,9 +760,8 @@ class _FlagTimelineList extends StatelessWidget {
         final isFirstOnContinent =
             continent != null && seenContinents.add(continent);
 
-        final semanticLabel = isFirstOnContinent
-            ? '$name. First country in $continent.'
-            : name;
+        final semanticLabel =
+            isFirstOnContinent ? '$name. First country in $continent.' : name;
 
         final card = Semantics(
           label: semanticLabel,
@@ -810,9 +815,10 @@ class _FlagTimelineList extends StatelessWidget {
           ),
         );
 
-        final opacity = rowOpacities != null && i < rowOpacities!.length
-            ? rowOpacities![i]
-            : null;
+        final opacity =
+            rowOpacities != null && i < rowOpacities!.length
+                ? rowOpacities![i]
+                : null;
         if (opacity == null) return card;
 
         return FadeTransition(opacity: opacity, child: card);
@@ -842,10 +848,11 @@ class _BestShotSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final countryName = kCountryNames[hero.countryCode] ?? hero.countryCode;
     final fallbackColor = _continentFallback(hero.countryCode);
-    final labels = [
-      if (hero.primaryScene != null) hero.primaryScene!,
-      if (hero.mood.isNotEmpty) hero.mood.first,
-    ].take(2).toList();
+    final labels =
+        [
+          if (hero.primaryScene != null) hero.primaryScene!,
+          if (hero.mood.isNotEmpty) hero.mood.first,
+        ].take(2).toList();
 
     return Padding(
       padding: const EdgeInsets.only(top: 24),
@@ -899,27 +906,30 @@ class _BestShotSection extends ConsumerWidget {
                         if (labels.isNotEmpty)
                           Wrap(
                             spacing: 4,
-                            children: labels
-                                .map(
-                                  (l) => Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.2,
+                            children:
+                                labels
+                                    .map(
+                                      (l) => Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.2,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          l,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(color: Colors.white),
+                                        ),
                                       ),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      l,
-                                      style: theme.textTheme.labelSmall
-                                          ?.copyWith(color: Colors.white),
-                                    ),
-                                  ),
-                                )
-                                .toList(),
+                                    )
+                                    .toList(),
                           ),
                       ],
                     ),
@@ -978,24 +988,26 @@ class _AchievementsSection extends StatelessWidget {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: achievementIds.map((id) {
-            final achievement = achievementById[id];
-            final title = achievement?.title ?? id;
-            return Semantics(
-              label: '$title achievement unlocked. Tap to view.',
-              child: ActionChip(
-                avatar: const Icon(Icons.emoji_events_outlined, size: 16),
-                label: Text(title),
-                onPressed: achievement == null
-                    ? null
-                    : () => AchievementUnlockSheet.show(
-                        context,
-                        achievement: achievement,
-                        unlockedAt: now,
-                      ),
-              ),
-            );
-          }).toList(),
+          children:
+              achievementIds.map((id) {
+                final achievement = achievementById[id];
+                final title = achievement?.title ?? id;
+                return Semantics(
+                  label: '$title achievement unlocked. Tap to view.',
+                  child: ActionChip(
+                    avatar: const Icon(Icons.emoji_events_outlined, size: 16),
+                    label: Text(title),
+                    onPressed:
+                        achievement == null
+                            ? null
+                            : () => AchievementUnlockSheet.show(
+                              context,
+                              achievement: achievement,
+                              unlockedAt: now,
+                            ),
+                  ),
+                );
+              }).toList(),
         ),
       ],
     );
@@ -1027,19 +1039,20 @@ class _HeritageSitesSection extends StatelessWidget {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: siteNames
-              .map(
-                (name) => Chip(
-                  avatar: const Icon(
-                    Icons.account_balance_outlined,
-                    size: 16,
-                    color: Colors.amber,
-                  ),
-                  label: Text(name, overflow: TextOverflow.ellipsis),
-                  backgroundColor: Colors.amber.withValues(alpha: 0.12),
-                ),
-              )
-              .toList(),
+          children:
+              siteNames
+                  .map(
+                    (name) => Chip(
+                      avatar: const Icon(
+                        Icons.account_balance_outlined,
+                        size: 16,
+                        color: Colors.amber,
+                      ),
+                      label: Text(name, overflow: TextOverflow.ellipsis),
+                      backgroundColor: Colors.amber.withValues(alpha: 0.12),
+                    ),
+                  )
+                  .toList(),
         ),
       ],
     );
@@ -1152,10 +1165,11 @@ class _ScanCelebrationPresenter implements CelebrationPresenter {
       _context,
       moment,
       still: still,
-      onShare: () => showShareCardSheet(
-        _context,
-        newCodes: moment.codes.isEmpty ? shareCodes : moment.codes,
-      ),
+      onShare:
+          () => showShareCardSheet(
+            _context,
+            newCodes: moment.codes.isEmpty ? shareCodes : moment.codes,
+          ),
     );
   }
 

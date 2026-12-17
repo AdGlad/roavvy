@@ -29,9 +29,8 @@ class RemoteConfigService {
         fetchTimeout: const Duration(seconds: 10),
         // Debug/emulator: fetch on every call. Production: honour the 1-hour
         // minimum enforced by the Firebase SDK to avoid quota exhaustion.
-        minimumFetchInterval: kDebugMode
-            ? Duration.zero
-            : const Duration(hours: 1),
+        minimumFetchInterval:
+            kDebugMode ? Duration.zero : const Duration(hours: 1),
       ),
     );
     await rc.setDefaults({
