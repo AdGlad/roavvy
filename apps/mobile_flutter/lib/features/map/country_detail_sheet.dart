@@ -40,7 +40,7 @@ Color _continentFallbackColor(String? continent) {
 /// [onAdd] is called when the user confirms adding an unvisited country.
 /// Null means no add button (used for already-visited countries).
 ///
-/// When [tripFilter] is non-null (set by [JournalScreen]), the Photos tab
+/// When [tripFilter] is non-null, the Photos tab
 /// shows only photos taken during that trip's date range. (ADR-082)
 class CountryDetailSheet extends ConsumerStatefulWidget {
   const CountryDetailSheet({

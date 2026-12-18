@@ -251,10 +251,10 @@ final levelUpRepositoryProvider = Provider<LevelUpRepository>(
   (_) => LevelUpRepository(),
 );
 
-/// All trips from local SQLite, for [JournalScreen]. (ADR-081)
+/// All trips from local SQLite. (ADR-081)
 ///
 /// Invalidated after [VisitRepository.clearAll] and after scan save so the
-/// journal updates without requiring a sign-out.
+/// trip lists update without requiring a sign-out.
 final tripListProvider = FutureProvider<List<TripRecord>>(
   (ref) => ref.watch(tripRepositoryProvider).loadAll(),
 );
