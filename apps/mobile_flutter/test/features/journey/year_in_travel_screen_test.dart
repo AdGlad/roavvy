@@ -11,6 +11,7 @@ import 'package:mobile_flutter/features/journey/recap/recap_beat.dart';
 import 'package:mobile_flutter/features/journey/recap/recap_script.dart';
 import 'package:mobile_flutter/features/journey/year_in_travel_providers.dart';
 import 'package:mobile_flutter/features/journey/year_in_travel_screen.dart';
+import 'package:mobile_flutter/features/journey/year_recap_flags.dart';
 import 'package:mobile_flutter/features/share_card/share_card_data.dart';
 import 'package:mobile_flutter/features/share_card/year_in_travel_style.dart';
 import 'package:shared_models/shared_models.dart';
@@ -46,6 +47,7 @@ Widget _app({
   List<RecapHaptic>? haptics,
   List<String>? sounds,
   MediaQueryData? media,
+  bool recapV2 = true,
 }) {
   Widget app = ProviderScope(
     overrides: [
@@ -54,6 +56,7 @@ Widget _app({
       ),
       tripListProvider.overrideWith((ref) async => trips ?? _trips),
       journeyTripUnitGapDaysProvider.overrideWithValue(3),
+      yearRecapV2Provider.overrideWithValue(recapV2),
       recapTimingProvider.overrideWithValue(const RecapTiming()),
       // The guess experiment (M349) is covered in recap_interactions_test.
       recapGuessEnabledProvider.overrideWithValue(false),
@@ -135,8 +138,8 @@ void main() {
         await tester.tap(find.byKey(const Key('yit_next')));
         await _step(tester);
       }
-      expect(_slide(_n - 1, ' Your persona'), findsOneWidget);
-      // The M350 Share slide ends the story.
+      // M351 Next, then the M350 Share slide ends the story.
+      expect(_slide(_n - 1, ' Next year'), findsOneWidget);
       await tester.tap(find.byKey(const Key('yit_next')));
       await _step(tester);
       expect(_slide(_n, ' Share your year'), findsOneWidget);
@@ -285,8 +288,12 @@ void main() {
       expect(paintT(), 1);
       await tester.tap(find.byKey(const Key('yit_next')));
       await tester.pump();
+      // The slide's switcher (the header's year chips have their own).
       final switcher = tester.widget<AnimatedSwitcher>(
-        find.byType(AnimatedSwitcher),
+        find.descendant(
+          of: find.byKey(const Key('yit_slide_area')),
+          matching: find.byType(AnimatedSwitcher),
+        ).first,
       );
       expect(switcher.duration, const Duration(milliseconds: 200));
       await _step(tester);
@@ -413,11 +420,22 @@ void main() {
     ) async {
       await tester.pumpWidget(_app(child: const YearInTravelEntryCard()));
       await tester.pumpAndSettle();
-      expect(find.text('Your 2026 in travel'), findsOneWidget);
+      // M351: December says "so far" with year_recap_v2 on.
+      expect(find.text('Your 2026 in Travel… so far'), findsOneWidget);
       await tester.tap(find.byKey(const Key('year_in_travel_entry')));
       await _load(tester);
       await _step(tester);
       expect(find.byType(YearInTravelScreen), findsOneWidget);
+    });
+
+    testWidgets('December without year_recap_v2 keeps the M339 title', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(recapV2: false, child: const YearInTravelEntryCard()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Your 2026 in travel'), findsOneWidget);
     });
 
     testWidgets('January recaps last year', (tester) async {

@@ -12,20 +12,24 @@ import 'model/year_in_travel.dart';
 import 'model/year_in_travel_copy.dart';
 import 'journey_flags.dart' show recapGuessEnabledProvider, recapTimingProvider;
 import 'recap/recap_analytics.dart';
+import 'recap/recap_archive.dart' show RecapYearChips;
 import 'recap/recap_assets.dart';
 import 'recap/recap_beat.dart';
 import 'recap/recap_choices_store.dart';
 import 'recap/recap_photos.dart';
 import 'recap/recap_player.dart';
 import 'recap/recap_script.dart';
+import 'recap/recap_season.dart' show RecapSeasonCopy, recapSoFar;
 import 'recap/recap_share_reward.dart';
 import 'recap/recap_theme.dart';
 import 'recap/slides/recap_flip_flags.dart';
 import 'recap/slides/recap_guess_slide.dart';
+import 'recap/slides/recap_next_slide.dart';
 import 'recap/slides/recap_photo_picker.dart';
 import 'recap/slides/recap_share_slide.dart';
 import 'recap/slides/recap_trip_of_year_slide.dart';
 import 'year_in_travel_providers.dart';
+import 'year_recap_flags.dart';
 import 'year_recap_launcher.dart';
 
 export '../share_card/year_in_travel_style.dart' show yearSlideKindOf;
@@ -289,8 +293,18 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
       },
       onComplete: analytics.recapComplete,
       title: YearInTravelCopy.entryTitle(data.year),
+      header: RecapYearChips(year: data.year),
       onIndexChanged: (i) => setState(() => _index = i),
       slideBuilder: (context, index, handle) {
+        // M351: the Next slide is interactive, drawn as widgets.
+        if (script[index].kind == RecapSlideKind.next) {
+          return Semantics(
+            label:
+                'Slide ${index + 1} of ${script.length}: '
+                '${cardOf[index]?.label ?? 'Next year'}.',
+            child: RecapNextSlide(data: data, handle: handle),
+          );
+        }
         final shared = cardOf[index];
         // M349 interactive slides.
         switch (script[index].kind) {
@@ -517,7 +531,7 @@ String recapSlideFact(
       '${countries(d.isHomeYear ? d.allTimeCountryCount : d.countryCount)} so far.',
     YearSlideKind.persona =>
       'You travel like ${d.persona.title}, ${d.personaReason}.',
-    YearSlideKind.nextYear => 'Planning ${d.year + 1}?',
+    YearSlideKind.nextYear => 'Make ${d.year + 1} yours.',
   };
 }
 
@@ -572,6 +586,12 @@ class YearInTravelEntryCard extends ConsumerWidget {
     final year = ref.watch(yearInTravelEntryYearProvider);
     if (year == null) return const SizedBox.shrink();
     final persona = ref.watch(yearInTravelProvider(year)).valueOrNull?.persona;
+    // M351: "… so far" in December (year_recap_v2).
+    final title =
+        ref.watch(yearRecapV2Provider) &&
+                recapSoFar(ref.watch(yearInTravelClockProvider)())
+            ? RecapSeasonCopy.soFarTitle(year)
+            : YearInTravelCopy.entryTitle(year);
     return Padding(
       padding: margin,
       child: Material(
@@ -607,7 +627,7 @@ class YearInTravelEntryCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        YearInTravelCopy.entryTitle(year),
+                        title,
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w800,

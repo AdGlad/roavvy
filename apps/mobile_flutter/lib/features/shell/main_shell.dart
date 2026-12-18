@@ -17,6 +17,7 @@ import '../memory/app_open_tracker.dart';
 import '../journal/journal_screen.dart';
 import '../journal/trip_detail_screen.dart';
 import '../journey/journey_reveal.dart';
+import '../journey/recap/recap_notifications.dart';
 import '../journey/year_recap_flags.dart';
 import '../journey/year_recap_launcher.dart';
 import '../map/country_profile_screen.dart';
@@ -90,6 +91,8 @@ class _MainShellState extends ConsumerState<MainShell> {
         _goToScan(autoStart: true, forceFullScan: true);
       _handleLaunchNotification();
       _onPendingYearRecap();
+      // M351: the 1 Dec / 1 Jan Year in Travel notifications (year_recap_v2).
+      unawaited(refreshRecapNotifications(ref.read));
       // New tee designs without an app update (M243).
       CommerceEntry.keepDesignsFresh(ref);
       // Schedule the full anniversary batch on every app open so notifications
@@ -166,6 +169,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     // Always reschedule — the timer may have been paused while backgrounded.
     _scheduleMidnightRefresh();
     CommerceEntry.keepDesignsFresh(ref, resumed: true);
+    unawaited(refreshRecapNotifications(ref.read));
     unawaited(ref.read(journeyExperimentTelemetryProvider).onAppOpen());
     // Re-fetch Remote Config so the purchase killswitch propagates within ~60 s.
     unawaited(

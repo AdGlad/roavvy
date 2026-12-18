@@ -49,22 +49,26 @@ class YearRecapRouteArgs {
 ///
 /// Logs `recap_open` (M352; consent-gated) with the source, how many years
 /// back the recap is, and whether the year is still in progress.
+///
+/// [replace] swaps the current route for the recap (the archive's year
+/// chips in the recap header, M351) instead of pushing on top of it.
 Future<void> openYearRecap(
   BuildContext context,
   int year,
-  YearRecapSource source,
-) {
+  YearRecapSource source, {
+  bool replace = false,
+}) {
   _logRecapOpen(context, year, source);
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      settings: RouteSettings(
-        name: kYearRecapRouteName,
-        arguments: YearRecapRouteArgs(year: year, source: source),
-      ),
-      builder: (_) => YearInTravelScreen(year: year),
+  final nav = Navigator.of(context);
+  final route = MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    settings: RouteSettings(
+      name: kYearRecapRouteName,
+      arguments: YearRecapRouteArgs(year: year, source: source),
     ),
+    builder: (_) => YearInTravelScreen(year: year),
   );
+  return replace ? nav.pushReplacement(route) : nav.push(route);
 }
 
 void _logRecapOpen(BuildContext context, int year, YearRecapSource source) {

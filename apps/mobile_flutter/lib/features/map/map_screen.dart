@@ -23,6 +23,7 @@ import '../cards/card_type_picker_screen.dart';
 import '../settings/privacy_account_screen.dart';
 import '../share_card/share_card_sheet.dart';
 import '../memory/memory_pulse_card.dart';
+import '../journey/recap/recap_season.dart' show RecapSeasonCopy, recapSoFar;
 import '../journey/year_in_travel_providers.dart';
 import '../journey/year_recap_flags.dart';
 import '../journey/year_recap_launcher.dart';
@@ -1141,6 +1142,9 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
       _dismissed = dismissed;
       _prefLoaded = true;
     });
+    // With year_recap_v2 on the app shell schedules the recap notifications
+    // at local time (M351); this legacy UTC one would replace them.
+    if (ref.read(yearRecapV2Provider)) return;
     // Schedule next notification once per year (guard prevents duplicate scheduling).
     final nextYear = DateTime.now().year + 1;
     final alreadyScheduled =
@@ -1219,7 +1223,9 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
           Expanded(
             child: Text(
               oneRecap
-                  ? 'Your $_reviewYear in Travel'
+                  ? (recapSoFar(now)
+                      ? RecapSeasonCopy.soFarTitle(_reviewYear)
+                      : 'Your $_reviewYear in Travel')
                   : '$_reviewYear in Review — see your year in travel',
               style: TextStyle(
                 color: yirOnSurface,

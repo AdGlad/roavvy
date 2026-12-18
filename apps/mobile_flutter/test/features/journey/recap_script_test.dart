@@ -37,6 +37,7 @@ void main() {
           RecapSlideKind.progress,
           RecapSlideKind.records,
           RecapSlideKind.persona,
+          RecapSlideKind.next,
           RecapSlideKind.share,
         ],
       );
@@ -71,7 +72,7 @@ void main() {
           RecapSlideKind.intro,
           RecapSlideKind.map,
           RecapSlideKind.persona,
-          RecapSlideKind.nextYear,
+          RecapSlideKind.next,
           RecapSlideKind.share,
         ],
       );
@@ -127,18 +128,23 @@ void main() {
         ],
       );
       expect(s.last.kind, RecapSlideKind.share);
-      // Only the interactive slides (M349 guess/trip, M350 share) wait.
+      // Only the interactive slides (M349 guess/trip, M351 next, M350 share)
+      // wait.
       for (final x in s) {
         expect(x.waitsForInput, x.kind.interactive);
       }
+      expect(RecapSlideKind.next.interactive, isTrue);
       expect(RecapSlideKind.share.interactive, isTrue);
       expect(RecapSlideKind.guess.interactive, isTrue);
       expect(RecapSlideKind.tripOfYear.interactive, isTrue);
       expect(RecapSlideKind.map.interactive, isFalse);
       // Every non-interactive kind has a painted card; interactive slides
-      // are widgets.
+      // are widgets (the M351 Next slide also has a card, for Share all).
       for (final x in s) {
-        expect(yearSlideKindOf(x.kind) != null, !x.kind.interactive);
+        expect(
+          yearSlideKindOf(x.kind) != null,
+          !x.kind.interactive || x.kind == RecapSlideKind.next,
+        );
       }
     });
 

@@ -34,7 +34,8 @@ enum RecapSlideKind {
   /// The home-year look-ahead slide (M339).
   nextYear,
 
-  /// Next-year goal (M351). No renderer yet.
+  /// Next-year goal (M351): season goal, next goal, Quokka. Waits for
+  /// input.
   next,
 
   /// Share slide (M350): pick a card, share, then Done.
@@ -56,8 +57,8 @@ extension RecapSlideKindX on RecapSlideKind {
     RecapSlideKind.map ||
     RecapSlideKind.persona ||
     RecapSlideKind.nextYear ||
+    RecapSlideKind.next ||
     RecapSlideKind.share => true,
-    _ => false,
   };
 
   /// True for slides that ask before they tell: the player waits on them
@@ -65,6 +66,7 @@ extension RecapSlideKindX on RecapSlideKind {
   bool get interactive => switch (this) {
     RecapSlideKind.guess ||
     RecapSlideKind.tripOfYear ||
+    RecapSlideKind.next ||
     RecapSlideKind.share => true,
     _ => false,
   };
@@ -272,7 +274,7 @@ class RecapScript {
             RecapSlideKind.intro,
             RecapSlideKind.map,
             RecapSlideKind.persona,
-            RecapSlideKind.nextYear,
+            RecapSlideKind.next,
             RecapSlideKind.share,
           ]
           : [

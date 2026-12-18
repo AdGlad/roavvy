@@ -109,7 +109,8 @@ void main() {
     tester,
   ) async {
     await _pump(tester, oneRecap: true);
-    expect(find.text('Your 2026 in Travel'), findsOneWidget);
+    // M351: in December the recap is "so far".
+    expect(find.text('Your 2026 in Travel… so far'), findsOneWidget);
     expect(find.textContaining('in Review'), findsNothing);
 
     await tester.tap(find.byKey(const Key('year_recap_banner_view')));
