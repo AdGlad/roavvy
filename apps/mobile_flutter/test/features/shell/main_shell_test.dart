@@ -57,7 +57,7 @@ Widget _pumpShell({
         (ref) => Future<List<MemoryAnniversaryPhoto>>.value([]),
       ),
       if (oneRecap != null) yearRecapV2Provider.overrideWithValue(oneRecap),
-      yearInTravelGlobeProvider.overrideWithValue(null),
+      recapWorldMapProvider.overrideWithValue(null),
     ],
     child: MaterialApp(
       navigatorObservers: [if (observer != null) observer],

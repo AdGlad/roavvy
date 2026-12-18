@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/features/journey/model/year_in_travel.dart';
 import 'package:mobile_flutter/features/journey/recap/recap_script.dart';
-import 'package:mobile_flutter/features/journey/year_in_travel_screen.dart'
-    show yearSlideKindOf;
 import 'package:mobile_flutter/features/share_card/year_in_travel_style.dart';
 import 'package:shared_models/shared_models.dart';
 
@@ -26,19 +24,36 @@ void main() {
   ], 2026);
 
   group('RecapScript', () {
-    test('a travel year plays six slides in the M339 order', () {
+    test('a travel year plays the M348 slides in order', () {
       final s = RecapScript.build(travel);
       expect(
         [for (final x in s) x.kind],
         [
           RecapSlideKind.intro,
           RecapSlideKind.firstVisits,
+          RecapSlideKind.route,
           RecapSlideKind.biggestTrip,
+          RecapSlideKind.numbers,
+          RecapSlideKind.progress,
           RecapSlideKind.records,
-          RecapSlideKind.map,
           RecapSlideKind.persona,
         ],
       );
+      // The reserved M349–M351 slots are in the plan order, unrendered.
+      expect(RecapScript.kindsFor(travel), [
+        RecapSlideKind.intro,
+        RecapSlideKind.guess,
+        RecapSlideKind.firstVisits,
+        RecapSlideKind.route,
+        RecapSlideKind.biggestTrip,
+        RecapSlideKind.tripOfYear,
+        RecapSlideKind.numbers,
+        RecapSlideKind.progress,
+        RecapSlideKind.records,
+        RecapSlideKind.persona,
+        RecapSlideKind.next,
+        RecapSlideKind.share,
+      ]);
       // Same set as the slide renderer's own list.
       expect([
         for (final x in s) yearSlideKindOf(x.kind),
@@ -58,12 +73,24 @@ void main() {
       );
     });
 
-    test('durations: 5 s by default, map 7 s', () {
+    test('a year without records skips the records slide', () {
+      final quiet = YearInTravelData.build([
+        _trip('a', 'FR', DateTime(2024, 5, 1), 30),
+        _trip('b', 'FR', DateTime(2026, 4, 1), 2),
+      ], 2026);
+      expect(quiet.records, isEmpty);
+      expect(
+        RecapScript.build(quiet).map((x) => x.kind),
+        isNot(contains(RecapSlideKind.records)),
+      );
+    });
+
+    test('durations: 5 s by default, map and route 7 s', () {
       final s = RecapScript.build(travel);
       for (final x in s) {
         expect(
           x.duration,
-          x.kind == RecapSlideKind.map
+          x.kind == RecapSlideKind.map || x.kind == RecapSlideKind.route
               ? const Duration(milliseconds: 7000)
               : const Duration(milliseconds: 5000),
         );
@@ -74,7 +101,7 @@ void main() {
       final s = RecapScript.build(travel, timing: RecapTiming.fromRemote(3000));
       expect(s.first.duration, const Duration(milliseconds: 3000));
       expect(
-        s.firstWhere((x) => x.kind == RecapSlideKind.map).duration,
+        s.firstWhere((x) => x.kind == RecapSlideKind.route).duration,
         const Duration(milliseconds: 5000),
       );
     });

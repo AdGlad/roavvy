@@ -31,7 +31,7 @@ abstract final class RecapColors {
 
   /// Your numbers and progress.
   static const numbersTeal = Color(0xFF17504A);
-  static const numbersLift = Color(0xFF1E6159);
+  static const numbersLift = Color(0xFF18534D);
   static const mint = Color(0xFF9ED9CF);
 
   /// Records hexagons.
@@ -48,7 +48,7 @@ abstract final class RecapColors {
   static const soft = Color(0xCCFFFFFF);
 
   /// Tiles and empty bars on dark grounds.
-  static const tile = Color(0x24FFFFFF);
+  static const tile = Color(0x1AFFFFFF);
 
   /// The scrim over a full-bleed photo: black at 60%.
   static const scrim = Color(0x99000000);
@@ -60,9 +60,9 @@ abstract final class RecapColors {
   static Color persona(TravellerPersona p) => switch (p) {
     TravellerPersona.collector => const Color(0xFF5B2A86),
     TravellerPersona.trailblazer => const Color(0xFF7A3414),
-    TravellerPersona.deepDiver => const Color(0xFF0E4C7A),
+    TravellerPersona.deepDiver => const Color(0xFF0C446E),
     TravellerPersona.returner => const Color(0xFF7E2048),
-    TravellerPersona.weekender => const Color(0xFF2C5A1F),
+    TravellerPersona.weekender => const Color(0xFF214717),
     TravellerPersona.homeYear => const Color(0xFF2B2F6B),
   };
 }
@@ -207,6 +207,9 @@ List<(String, Color, Color)> recapTextPairs() {
         out.add(('$name text', g.text, bg));
         if (c != RecapChapter.next) {
           out.add(('$name soft', RecapColors.soft, bg));
+          // Stat tiles, chips and the persona reason sit on a light lift.
+          final tile = Color.alphaBlend(RecapColors.tile, bg);
+          out.add(('$name soft on tile', RecapColors.soft, tile));
         }
       }
     }
@@ -224,8 +227,8 @@ List<(String, Color, Color)> recapTextPairs() {
     ..add(('white on records hex', RecapColors.white, RecapColors.recordsFill))
     ..add(('gold on records hex', RecapColors.gold, RecapColors.recordsFill))
     ..add(('navy on gold chip', RecapColors.navy, RecapColors.gold))
-    ..add(('white on photo scrim', RecapColors.white, recapScrimOnWhite))
-    ..add(('soft on photo scrim', RecapColors.soft, recapScrimOnWhite))
-    ..add(('gold on photo scrim', RecapColors.gold, recapScrimOnWhite));
+    // The trips chapter's accent is white (plan): only white text sits on
+    // a photo.
+    ..add(('white on photo scrim', RecapColors.white, recapScrimOnWhite));
   return out;
 }

@@ -105,8 +105,7 @@ abstract final class RecapStamp {
     final total = totalMs(n, callout: callout);
     if (total == 0) return const [];
     return [
-      for (var i = 0; i < circles(n); i++)
-        (i * staggerMs + flagMs) / total,
+      for (var i = 0; i < circles(n); i++) (i * staggerMs + flagMs) / total,
     ];
   }
 
@@ -131,8 +130,7 @@ List<String> recapCompareChips(YearInTravelData d) {
   final p = d.previous;
   if (p == null) return const [];
   final chips = <String>[];
-  String signed(int n, String one, String many) =>
-      '+$n ${n == 1 ? one : many}';
+  String signed(int n, String one, String many) => '+$n ${n == 1 ? one : many}';
   final dc = d.countryCount - p.countryCount;
   if (dc > 0) chips.add(signed(dc, 'country', 'countries'));
   final dt = d.tripCount - p.tripCount;
@@ -364,10 +362,8 @@ class YearInTravelSlideStyle extends ShareCardStyle {
   static String _count(int value, double t) =>
       t >= 1 ? '$value' : '${(value * t.clamp(0.0, 1.0)).round()}';
 
-  double _hero(_Box b) => (b.height * 0.15).clamp(
-    RecapType.heroMin,
-    RecapType.heroMax,
-  );
+  double _hero(_Box b) =>
+      (b.height * 0.15).clamp(RecapType.heroMin, RecapType.heroMax);
 
   void _intro(_Pen p, _Box b, double t) {
     final d = data;
@@ -378,7 +374,12 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     } else {
       y += 12;
     }
-    y += p.text('Your', _Pen.m, y, p.body(RecapType.bodyLarge, RecapColors.white));
+    y += p.text(
+      'Your',
+      _Pen.m,
+      y,
+      p.body(RecapType.bodyLarge, RecapColors.white),
+    );
     y += 4;
     final hero = _hero(b);
     y += p.text('${d.year}', _Pen.m - 3, y, p.display(hero, RecapColors.gold));
@@ -402,7 +403,10 @@ class YearInTravelSlideStyle extends ShareCardStyle {
               (d.worldPercentLabel, 'OF THE WORLD'),
             ]
             : [
-              (_count(d.countryCount, t), d.countryCount == 1 ? 'COUNTRY' : 'COUNTRIES'),
+              (
+                _count(d.countryCount, t),
+                d.countryCount == 1 ? 'COUNTRY' : 'COUNTRIES',
+              ),
               (_count(d.tripCount, t), d.tripCount == 1 ? 'TRIP' : 'TRIPS'),
               (_count(d.nightsAway, t), 'NIGHTS AWAY'),
             ];
@@ -420,7 +424,13 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     p.tiles(tiles, y, tileH);
     y += tileH + 18;
     if (line.isNotEmpty && y + 24 <= b.bottom) {
-      p.text(line, _Pen.m, y, p.body(RecapType.body, RecapColors.soft), maxLines: 2);
+      p.text(
+        line,
+        _Pen.m,
+        y,
+        p.body(RecapType.body, RecapColors.soft),
+        maxLines: 2,
+      );
     }
   }
 
@@ -432,7 +442,12 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     var y = b.top + 8;
     y += p.text('WHERE YOU WENT', _Pen.m, y, p.label(RecapColors.gold)) + 14;
     final hero = _hero(b);
-    y += p.text('${d.countryCount}', _Pen.m - 3, y, p.display(hero, RecapColors.white));
+    y += p.text(
+      '${d.countryCount}',
+      _Pen.m - 3,
+      y,
+      p.display(hero, RecapColors.white),
+    );
     y += 4;
     y += p.text(
       d.countryCount == 1 ? 'country' : 'countries',
@@ -451,10 +466,13 @@ class YearInTravelSlideStyle extends ShareCardStyle {
           : '${fresh.length} for the first time',
       _Pen.m,
       y,
-      p.body(RecapType.bodyLarge, fresh.isEmpty ? RecapColors.soft : RecapColors.gold),
+      p.body(
+        RecapType.bodyLarge,
+        fresh.isEmpty ? RecapColors.soft : RecapColors.gold,
+      ),
     );
     y += 22;
-    const calloutH = 78.0;
+    const calloutH = 100.0;
     final flagsBottom = callout ? b.bottom - calloutH - 16 : b.bottom;
     final n = codes.length;
     if (n <= 4) {
@@ -469,12 +487,22 @@ class YearInTravelSlideStyle extends ShareCardStyle {
           YearInTravelCopy.country(code),
           _Pen.m + 58,
           y + (isNew ? 2 : 10),
-          p.body(RecapType.bodyLarge, RecapColors.white.withValues(alpha: s.clamp(0, 1))),
+          p.body(
+            RecapType.bodyLarge,
+            RecapColors.white.withValues(alpha: s.clamp(0, 1)),
+          ),
           maxW: _Pen.w - 58,
           minPt: RecapType.body,
         );
         if (isNew && s > 0) {
-          p.chip('NEW', _Pen.m + 58, y + 30, RecapColors.gold, RecapColors.navy, small: true);
+          p.chip(
+            'NEW',
+            _Pen.m + 58,
+            y + 30,
+            RecapColors.gold,
+            RecapColors.navy,
+            small: true,
+          );
         }
         y += 60;
       }
@@ -493,7 +521,14 @@ class YearInTravelSlideStyle extends ShareCardStyle {
           final isNew = fresh.contains(codes[i]);
           p.flag(this, codes[i], c, s, rim: isNew);
           if (isNew && s >= 0.5) {
-            p.chip('NEW', c.dx - 17, c.dy + 15, RecapColors.gold, RecapColors.navy, small: true);
+            p.chip(
+              'NEW',
+              c.dx - 17,
+              c.dy + 15,
+              RecapColors.gold,
+              RecapColors.navy,
+              small: true,
+            );
           }
         } else {
           p.more('+${n - shown}', c, s);
@@ -522,15 +557,16 @@ class YearInTravelSlideStyle extends ShareCardStyle {
           d.newContinents.length == 1 ? 'NEW CONTINENT' : 'NEW CONTINENTS',
           _Pen.m + 16,
           cy + 14,
-          p.label(RecapColors.gold),
+          p.label(RecapColors.soft),
         );
         p.text(
           'First time in ${d.newContinents.join(' & ')}',
           _Pen.m + 16,
-          cy + 38,
+          cy + 36,
           p.display(20, RecapColors.white),
           maxW: _Pen.w - 32,
-          minPt: 14,
+          minPt: 16,
+          maxLines: 2,
         );
         p.c.restore();
       }
@@ -554,7 +590,12 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     y += p.text('YOUR ROUTE', _Pen.m, y, p.label(RecapColors.gold)) + 12;
     final km = d.distanceKm;
     if (km != null) {
-      y += p.text('at least', _Pen.m, y, p.body(RecapType.body, RecapColors.soft));
+      y += p.text(
+        'at least',
+        _Pen.m,
+        y,
+        p.body(RecapType.body, RecapColors.soft),
+      );
       y += p.text(
         '${recapThousands(km.round())} km',
         _Pen.m - 2,
@@ -656,10 +697,8 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       y1 = c + half;
     }
     final scale = r.width / (x1 - x0);
-    Offset proj(double lat, double lng) => Offset(
-      r.left + (lng * k - x0) * scale,
-      r.top + (-lat - y0) * scale,
-    );
+    Offset proj(double lat, double lng) =>
+        Offset(r.left + (lng * k - x0) * scale, r.top + (-lat - y0) * scale);
 
     // Land.
     final map = assets.worldMap;
@@ -749,7 +788,11 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       if (pop <= 0) continue;
       final end = i == 0 || i == pts.length - 1;
       final radius = (end ? 6.0 : 4.5) * p.u * (pop < 1 ? 0.6 + 0.6 * pop : 1);
-      p.c.drawCircle(pts[i], radius + 2 * p.u, Paint()..color = RecapColors.gold);
+      p.c.drawCircle(
+        pts[i],
+        radius + 2 * p.u,
+        Paint()..color = RecapColors.gold,
+      );
       p.c.drawCircle(pts[i], radius, Paint()..color = RecapColors.white);
     }
     p.c.restore();
@@ -778,8 +821,9 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     p.c.drawRect(Offset.zero & size, Paint()..color = RecapColors.scrim);
     if (trip == null) return;
     final hero = _hero(b);
-    var y = math.max(b.top + 8, b.bottom - (hero + 300));
-    y += p.text('YOUR BIGGEST TRIP', _Pen.m, y, p.label(RecapColors.gold)) + 12;
+    var y = math.max(b.top + 8, b.bottom - (hero + 250));
+    y +=
+        p.text('YOUR BIGGEST TRIP', _Pen.m, y, p.label(RecapColors.white)) + 12;
     final title =
         trip.countryCodes.length == 1
             ? YearInTravelCopy.country(trip.countryCodes.first)
@@ -800,7 +844,13 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     y += 12;
     final flags = trip.countryCodes.take(6).toList();
     for (var i = 0; i < flags.length; i++) {
-      p.flag(this, flags[i], Offset(_Pen.m + 16 + i * 38, y + 16), 1, radius: 16);
+      p.flag(
+        this,
+        flags[i],
+        Offset(_Pen.m + 16 + i * 38, y + 16),
+        1,
+        radius: 16,
+      );
     }
     if (trip.countryCodes.length > 6) {
       p.text(
@@ -812,9 +862,14 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     }
     y += 44;
     if (trip.nights == 0) {
-      y += p.text('A day trip', _Pen.m, y, p.display(40, RecapColors.gold));
+      y += p.text('A day trip', _Pen.m, y, p.display(40, RecapColors.white));
     } else {
-      y += p.text(_count(trip.nights, t), _Pen.m - 3, y, p.display(hero, RecapColors.gold));
+      y += p.text(
+        _count(trip.nights, t),
+        _Pen.m - 3,
+        y,
+        p.display(hero, RecapColors.white),
+      );
       y += 4;
       y += p.text(
         trip.nights == 1 ? 'night' : 'nights',
@@ -829,7 +884,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       if (trip.photoCount > 0)
         YearInTravelCopy.plural(trip.photoCount, 'photo'),
     ].join('  ·  ');
-    p.text(facts, _Pen.m, y, p.body(18, RecapColors.soft), maxLines: 2);
+    p.text(facts, _Pen.m, y, p.body(18, RecapColors.white), maxLines: 2);
   }
 
   static const _monthLetters = [
@@ -845,7 +900,12 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     var y = b.top + 8;
     y += p.text('YOUR NUMBERS', _Pen.m, y, p.label(RecapColors.mint)) + 12;
     final hero = (_hero(b) * 0.9).clamp(RecapType.heroMin, RecapType.heroMax);
-    y += p.text(_count(d.nightsAway, t), _Pen.m - 3, y, p.display(hero, RecapColors.gold));
+    y += p.text(
+      _count(d.nightsAway, t),
+      _Pen.m - 3,
+      y,
+      p.display(hero, RecapColors.gold),
+    );
     y += 4;
     y += p.text(
       d.nightsAway == 1 ? 'night away' : 'nights away',
@@ -879,7 +939,11 @@ class YearInTravelSlideStyle extends ShareCardStyle {
         _monthLetters[m],
         x,
         y + stripH + 4,
-        p.body(RecapType.min, m + 1 == busiest ? RecapColors.gold : RecapColors.mint, weight: FontWeight.w700),
+        p.body(
+          RecapType.min,
+          m + 1 == busiest ? RecapColors.gold : RecapColors.mint,
+          weight: FontWeight.w700,
+        ),
         maxW: slot - 6,
         align: TextAlign.center,
       );
@@ -896,10 +960,15 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     y += 16;
     const tileH = 72.0;
     if (y + tileH <= b.bottom) {
-      p.tiles([
-        (_count(d.photoCount, t), d.photoCount == 1 ? 'PHOTO' : 'PHOTOS'),
-        (_count(d.tripCount, t), d.tripCount == 1 ? 'TRIP' : 'TRIPS'),
-      ], y, tileH, numberPt: 26, labelColor: RecapColors.mint);
+      p.tiles(
+        [
+          (_count(d.photoCount, t), d.photoCount == 1 ? 'PHOTO' : 'PHOTOS'),
+          (_count(d.tripCount, t), d.tripCount == 1 ? 'TRIP' : 'TRIPS'),
+        ],
+        y,
+        tileH,
+        numberPt: 26,
+      );
       y += tileH + 18;
     }
     final chips = recapCompareChips(d);
@@ -948,7 +1017,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     p.text(
       d.worldPercentLabel,
       centre.dx - r,
-      centre.dy - ph / 2 - 8,
+      centre.dy - ph / 2 - 12,
       pct,
       maxW: r * 2,
       align: TextAlign.center,
@@ -956,7 +1025,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     p.text(
       'OF THE WORLD',
       centre.dx - r,
-      centre.dy + ph / 2 - 6,
+      centre.dy + ph / 2 - 2,
       p.label(RecapColors.mint, pt: RecapType.min),
       maxW: r * 2,
       align: TextAlign.center,
@@ -971,11 +1040,19 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     );
     y += 18;
     if (rows.isEmpty) return;
-    y += p.text('CONTINENTS THIS YEAR', _Pen.m, y, p.label(RecapColors.mint)) + 8;
+    y +=
+        p.text('CONTINENTS THIS YEAR', _Pen.m, y, p.label(RecapColors.mint)) +
+        8;
     for (final c in rows) {
       if (y + 40 > b.bottom) break;
       final isNew = d.newContinents.contains(c.continent);
-      p.text(c.continent, _Pen.m, y, p.body(RecapType.body, RecapColors.white), maxW: _Pen.w - 80);
+      p.text(
+        c.continent,
+        _Pen.m,
+        y,
+        p.body(RecapType.body, RecapColors.white),
+        maxW: _Pen.w - 80,
+      );
       p.text(
         '${c.visited}/${c.total}',
         _Pen.m,
@@ -984,9 +1061,18 @@ class YearInTravelSlideStyle extends ShareCardStyle {
         align: TextAlign.right,
       );
       y += 24;
-      p.rrect(Rect.fromLTWH(_Pen.m, y, _Pen.w, 8), 4, Paint()..color = RecapColors.tile);
       p.rrect(
-        Rect.fromLTWH(_Pen.m, y, math.max(8, _Pen.w * c.share * t.clamp(0.0, 1.0)), 8),
+        Rect.fromLTWH(_Pen.m, y, _Pen.w, 8),
+        4,
+        Paint()..color = RecapColors.tile,
+      );
+      p.rrect(
+        Rect.fromLTWH(
+          _Pen.m,
+          y,
+          math.max(8, _Pen.w * c.share * t.clamp(0.0, 1.0)),
+          8,
+        ),
         4,
         Paint()..color = isNew ? RecapColors.gold : RecapColors.mint,
       );
@@ -997,17 +1083,29 @@ class YearInTravelSlideStyle extends ShareCardStyle {
   void _records(_Pen p, _Box b, double t) {
     final d = data;
     var y = b.top + 8;
-    y += p.text('RECORDS SET IN ${d.year}', _Pen.m, y, p.label(RecapColors.gold)) + 12;
+    y +=
+        p.text(
+          'RECORDS SET IN ${d.year}',
+          _Pen.m,
+          y,
+          p.label(RecapColors.gold),
+        ) +
+        12;
     final recs = d.records.take(3).toList();
     y += p.text(
-      recs.length == 1 ? 'A new personal best' : '${recs.length} new personal bests',
+      recs.length == 1
+          ? 'A new personal best'
+          : '${recs.length} new personal bests',
       _Pen.m,
       y,
       p.display(RecapType.heading, RecapColors.white),
       maxLines: 2,
       minPt: 20,
     );
-    final rowH = ((b.bottom - y - 20) / math.max(1, recs.length)).clamp(90.0, 130.0);
+    final rowH = ((b.bottom - y - 20) / math.max(1, recs.length)).clamp(
+      90.0,
+      112.0,
+    );
     y += 20;
     for (var i = 0; i < recs.length; i++) {
       final s = t >= 1 ? 1.0 : (t * recs.length * 1.4 - i).clamp(0.0, 1.0);
@@ -1044,8 +1142,15 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     final d = data;
     final codes = d.isHomeYear ? d.allTimeCodes : d.countryCodes.toSet();
     var y = b.top + 8;
-    y += p.text('PLACES YOU\'VE BEEN', _Pen.m, y, p.label(RecapColors.gold)) + 14;
-    y += p.text(_count(codes.length, t), _Pen.m - 3, y, p.display(_hero(b), RecapColors.gold));
+    y +=
+        p.text('PLACES YOU\'VE BEEN', _Pen.m, y, p.label(RecapColors.gold)) +
+        14;
+    y += p.text(
+      _count(codes.length, t),
+      _Pen.m - 3,
+      y,
+      p.display(_hero(b), RecapColors.gold),
+    );
     y += 4;
     y += p.text(
       codes.length == 1 ? 'country so far' : 'countries so far',
@@ -1083,7 +1188,10 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       p.c.drawPath(land, Paint()..color = RecapColors.land);
       p.c.drawPath(
         lit,
-        Paint()..color = RecapColors.gold.withValues(alpha: 0.25 + 0.75 * t.clamp(0.0, 1.0)),
+        Paint()
+          ..color = RecapColors.gold.withValues(
+            alpha: 0.25 + 0.75 * t.clamp(0.0, 1.0),
+          ),
       );
       y += r.height / p.u + 20;
     }
@@ -1149,7 +1257,10 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       d.persona.title,
       _Pen.m,
       y,
-      p.display(RecapType.personaName, RecapColors.white.withValues(alpha: name)),
+      p.display(
+        RecapType.personaName,
+        RecapColors.white.withValues(alpha: name),
+      ),
       align: TextAlign.center,
       minPt: 24,
     );
@@ -1158,7 +1269,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       YearInTravelCopy.personaTagline(d.persona),
       _Pen.m,
       y,
-      p.body(18, RecapColors.soft.withValues(alpha: 0.8 * name)),
+      p.body(18, RecapColors.white.withValues(alpha: 0.8 * name)),
       align: TextAlign.center,
       maxLines: 2,
     );
@@ -1169,14 +1280,25 @@ class YearInTravelSlideStyle extends ShareCardStyle {
             ? ''
             : '${reason[0].toUpperCase()}${reason.substring(1)}.';
     if (line.isNotEmpty && y + 60 <= b.bottom) {
-      final style = p.body(RecapType.bodyLarge, RecapColors.white.withValues(alpha: name));
+      final style = p.body(
+        RecapType.bodyLarge,
+        RecapColors.white.withValues(alpha: name),
+      );
       final h = p.measure(line, style, maxW: _Pen.w - 32, maxLines: 3);
       p.rrect(
         Rect.fromLTWH(_Pen.m, y, _Pen.w, h + 28),
         16,
         Paint()..color = Color.fromRGBO(255, 255, 255, 0.12 * name),
       );
-      p.text(line, _Pen.m + 16, y + 14, style, maxW: _Pen.w - 32, maxLines: 3, align: TextAlign.center);
+      p.text(
+        line,
+        _Pen.m + 16,
+        y + 14,
+        style,
+        maxW: _Pen.w - 32,
+        maxLines: 3,
+        align: TextAlign.center,
+      );
     }
   }
 
@@ -1215,7 +1337,10 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       'ROAVVY',
       _Pen.m,
       22,
-      p.display(15, g.text == RecapColors.white ? RecapColors.gold : RecapColors.navy),
+      p.display(
+        15,
+        g.text == RecapColors.white ? RecapColors.gold : RecapColors.navy,
+      ),
       align: TextAlign.right,
     );
     p.text(
@@ -1277,18 +1402,27 @@ class _Pen {
     letterSpacing: pt * RecapType.labelTracking * u,
   );
 
-  TextPainter _lay(String s, TextStyle style, double maxW, int maxLines, TextAlign align) =>
-      TextPainter(
-        text: TextSpan(text: s, style: style),
-        textDirection: TextDirection.ltr,
-        textAlign: align,
-        maxLines: maxLines,
-        ellipsis: '…',
-      )..layout(maxWidth: maxW * u);
+  TextPainter _lay(
+    String s,
+    TextStyle style,
+    double maxW,
+    int maxLines,
+    TextAlign align,
+  ) => TextPainter(
+    text: TextSpan(text: s, style: style),
+    textDirection: TextDirection.ltr,
+    textAlign: align,
+    maxLines: maxLines,
+    ellipsis: '…',
+  )..layout(maxWidth: maxW * u);
 
   /// Height in points of [s] laid out in [maxW].
-  double measure(String s, TextStyle style, {double maxW = w, int maxLines = 1}) =>
-      _lay(s, style, maxW, maxLines, TextAlign.left).height / u;
+  double measure(
+    String s,
+    TextStyle style, {
+    double maxW = w,
+    int maxLines = 1,
+  }) => _lay(s, style, maxW, maxLines, TextAlign.left).height / u;
 
   /// Paints [s] in a box from ([x], [y]) [maxW] wide; shrinks to [minPt]
   /// before it truncates. Returns the height used, in points.
@@ -1330,11 +1464,22 @@ class _Pen {
   );
 
   /// A pill with caps text.
-  void chip(String s, double x, double y, Color bg, Color fg, {bool small = false}) {
+  void chip(
+    String s,
+    double x,
+    double y,
+    Color bg,
+    Color fg, {
+    bool small = false,
+  }) {
     final style = label(fg, pt: small ? RecapType.min : RecapType.label);
     final tp = _lay(s, style, 300, 1, TextAlign.left);
     final padX = small ? 6.0 : 12.0, hgt = small ? 18.0 : 28.0;
-    rrect(Rect.fromLTWH(x, y, tp.width / u + padX * 2, hgt), hgt / 2, Paint()..color = bg);
+    rrect(
+      Rect.fromLTWH(x, y, tp.width / u + padX * 2, hgt),
+      hgt / 2,
+      Paint()..color = bg,
+    );
     tp.paint(c, Offset((x + padX) * u, (y + (hgt - tp.height / u) / 2) * u));
   }
 
@@ -1342,7 +1487,11 @@ class _Pen {
   void chips(List<String> items, double y, double bottom) {
     var x = m;
     for (final s in items) {
-      final style = body(RecapType.body, RecapColors.navy, weight: FontWeight.w700);
+      final style = body(
+        RecapType.body,
+        RecapColors.navy,
+        weight: FontWeight.w700,
+      );
       final tp = _lay(s, style, w - 28, 1, TextAlign.left);
       final cw = tp.width / u + 28;
       if (x + cw > m + w + 0.5) {
@@ -1368,7 +1517,11 @@ class _Pen {
     final tw = (w - gap * (items.length - 1)) / items.length;
     for (var i = 0; i < items.length; i++) {
       final x = m + i * (tw + gap);
-      rrect(Rect.fromLTWH(x, y, tw, height), 16, Paint()..color = RecapColors.tile);
+      rrect(
+        Rect.fromLTWH(x, y, tw, height),
+        16,
+        Paint()..color = RecapColors.tile,
+      );
       final nh = text(
         items[i].$1,
         x + 12,
@@ -1389,9 +1542,21 @@ class _Pen {
   }
 
   /// A latitude extreme tile.
-  void extremeTile(String title, LatitudeExtreme e, double x, double y, double tw) {
+  void extremeTile(
+    String title,
+    LatitudeExtreme e,
+    double x,
+    double y,
+    double tw,
+  ) {
     rrect(Rect.fromLTWH(x, y, tw, 72), 14, Paint()..color = RecapColors.tile);
-    text(title, x + 12, y + 10, label(RecapColors.gold, pt: RecapType.min), maxW: tw - 24);
+    text(
+      title,
+      x + 12,
+      y + 10,
+      label(RecapColors.soft, pt: RecapType.min),
+      maxW: tw - 24,
+    );
     text(
       YearInTravelCopy.country(e.countryCode),
       x + 12,
@@ -1439,7 +1604,10 @@ class _Pen {
       cover(img, circle);
     } else {
       final tp = TextPainter(
-        text: TextSpan(text: flagEmoji(code), style: TextStyle(fontSize: r * 1.6)),
+        text: TextSpan(
+          text: flagEmoji(code),
+          style: TextStyle(fontSize: r * 1.6),
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
@@ -1463,11 +1631,21 @@ class _Pen {
     c.drawCircle(
       centre * u,
       r * u,
-      Paint()..color = RecapColors.white.withValues(alpha: 0.18 * progress.clamp(0, 1)),
+      Paint()
+        ..color = RecapColors.white.withValues(
+          alpha: 0.18 * progress.clamp(0, 1),
+        ),
     );
     final st = body(15, RecapColors.white, weight: FontWeight.w800);
     final hgt = measure(s, st, maxW: r * 2);
-    text(s, centre.dx - r, centre.dy - hgt / 2, st, maxW: r * 2, align: TextAlign.center);
+    text(
+      s,
+      centre.dx - r,
+      centre.dy - hgt / 2,
+      st,
+      maxW: r * 2,
+      align: TextAlign.center,
+    );
   }
 
   /// A records hexagon with a star, at [centre] (pt).

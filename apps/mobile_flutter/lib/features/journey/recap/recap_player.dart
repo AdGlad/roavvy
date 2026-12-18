@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../share_card/lit_globe_style.dart' show ShareCardColors;
+import 'recap_beat.dart' show RecapPlayback;
 import 'recap_script.dart';
 
 /// Lets a slide tell the player it has been answered (interactive slides).
@@ -28,8 +29,10 @@ typedef RecapSlideBuilder =
 /// Plays a recap script (M347, ADR-198), story style:
 ///
 /// - auto-advances after each slide's duration, the current progress
-///   segment filling in real time;
-/// - hold anywhere on the slide to pause; tap the left third to go back,
+///   segment filling in real time; the last slide never closes itself, it
+///   waits for Done, Share or close (M348);
+/// - hold anywhere on the slide to pause (beats hold too, via
+///   [RecapPlayback]); tap the left third to go back,
 ///   anywhere else to go on; swipe down to close;
 /// - slides that wait for input pulse their segment until answered (via
 ///   [RecapSlideHandle.complete]) or skipped with Next;
@@ -77,7 +80,10 @@ class RecapPlayerState extends State<RecapPlayer>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _progress = AnimationController(vsync: this)
     ..addStatusListener((s) {
-      if (s == AnimationStatus.completed) _go(1);
+      // The story never closes itself: the last slide waits for Done.
+      if (s == AnimationStatus.completed && _index < widget.slides.length - 1) {
+        _go(1);
+      }
     });
   late final AnimationController _pulse = AnimationController(
     vsync: this,
@@ -134,7 +140,7 @@ class RecapPlayerState extends State<RecapPlayer>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final away = state != AppLifecycleState.resumed;
     if (away == _backgrounded) return;
-    _backgrounded = away;
+    if (mounted) setState(() => _backgrounded = away);
     _sync();
   }
 
@@ -229,7 +235,7 @@ class RecapPlayerState extends State<RecapPlayer>
     _startSlide();
   }
 
-  /// Goes to the next slide (or closes after the last).
+  /// Goes to the next slide (Done on the last slide closes).
   void next() => _go(1);
 
   /// Goes to the previous slide (or restarts the first).
@@ -237,7 +243,7 @@ class RecapPlayerState extends State<RecapPlayer>
 
   void _hold(bool held) {
     if (_held == held) return;
-    _held = held;
+    setState(() => _held = held);
     _sync();
   }
 
@@ -302,6 +308,10 @@ class RecapPlayerState extends State<RecapPlayer>
                     onTapUp: (d) {
                       final back =
                           d.localPosition.dx < constraints.maxWidth / 3;
+                      // On the last slide only Done (or close) ends it.
+                      if (!back && _index == widget.slides.length - 1) {
+                        return;
+                      }
                       _go(back ? -1 : 1);
                     },
                     // A hold claims the gesture, so letting go after a
@@ -334,7 +344,10 @@ class RecapPlayerState extends State<RecapPlayer>
                                     ),
                         child: KeyedSubtree(
                           key: ValueKey('recap_slide_$_index'),
-                          child: widget.slideBuilder(context, _index, handle),
+                          child: RecapPlayback(
+                            paused: paused,
+                            child: widget.slideBuilder(context, _index, handle),
+                          ),
                         ),
                       ),
                     ),
@@ -346,9 +359,19 @@ class RecapPlayerState extends State<RecapPlayer>
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: Row(
             children: [
-              if (widget.actionsBuilder != null)
-                widget.actionsBuilder!(context, _index),
-              const Spacer(),
+              // Actions shrink rather than overflow on narrow phones.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child:
+                        widget.actionsBuilder?.call(context, _index) ??
+                        const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               if (!_autoAdvance) ...[
                 Semantics(
                   button: true,

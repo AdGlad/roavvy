@@ -58,7 +58,7 @@ Future<void> _pumpStats(WidgetTester tester, {required bool oneRecap}) async {
             ),
           ],
         ),
-        yearInTravelGlobeProvider.overrideWithValue(null),
+        recapWorldMapProvider.overrideWithValue(null),
       ],
       child: const MaterialApp(home: Scaffold(body: StatsScreen())),
     ),
