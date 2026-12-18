@@ -4,6 +4,8 @@
 // No Flutter imports: the slides, the viewer and the unit tests all read the
 // same `YearInTravelData`.
 
+import 'dart:math' as math;
+
 import 'package:shared_models/shared_models.dart';
 
 import 'journey_model.dart' show groupTripRuns, kDefaultTripUnitGapDays;
@@ -25,6 +27,7 @@ class YearTripUnit {
     required this.start,
     required this.end,
     required this.nights,
+    this.photoCount = 0,
   });
 
   /// Distinct countries, in visiting order.
@@ -34,6 +37,69 @@ class YearTripUnit {
 
   /// Calendar nights from the first to the last day.
   final int nights;
+
+  /// Photos across the unit's trips ([TripRecord.photoCount]).
+  final int photoCount;
+}
+
+/// Last year's headline counts, for "vs last year" (M346, ADR-198).
+/// Counted with the same rules as [YearInTravelData].
+class YearComparison {
+  const YearComparison({
+    required this.year,
+    required this.countryCount,
+    required this.tripCount,
+    required this.nightsAway,
+    required this.firstVisitCount,
+  });
+
+  final int year;
+  final int countryCount;
+
+  /// Trip units (back-to-back trips joined).
+  final int tripCount;
+  final int nightsAway;
+
+  /// Countries visited for the first time ever that year.
+  final int firstVisitCount;
+}
+
+/// How much of one continent has been visited by the end of the recap year
+/// (M346): [visited] of [total] countries in [kCountryContinent].
+class ContinentProgress {
+  const ContinentProgress({
+    required this.continent,
+    required this.visited,
+    required this.total,
+  });
+
+  /// One of the six [kCountryContinent] names ('North America', ...).
+  final String continent;
+  final int visited;
+  final int total;
+
+  /// 0.0 to 1.0.
+  double get share => total <= 0 ? 0 : math.min(1, visited / total);
+}
+
+/// The furthest north or south the year's located trips reached (M346).
+class LatitudeExtreme {
+  const LatitudeExtreme({required this.countryCode, required this.latitude});
+
+  final String countryCode;
+
+  /// Degrees, from the trip's first or last geotagged photo.
+  final double latitude;
+
+  /// A coarse band for copy: 'arctic', 'north', 'tropics', 'south' or
+  /// 'antarctic' (polar circles at 66.5 degrees, tropics at 23.5).
+  String get band {
+    if (latitude >= 66.5) return 'arctic';
+    if (latitude > 23.5) return 'north';
+    if (latitude >= -23.5) return 'tropics';
+    if (latitude > -66.5) return 'south';
+    return 'antarctic';
+  }
 }
 
 /// A personal record whose current holder was set in the recap year.
@@ -74,6 +140,15 @@ class YearInTravelData {
     required this.persona,
     this.biggestTrip,
     this.favouriteReturnCode,
+    this.personaInput,
+    this.previous,
+    this.continentProgress = const [],
+    this.monthNights = const [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    this.photoCount = 0,
+    this.distanceKm,
+    this.northernmost,
+    this.southernmost,
+    this.topCountry,
   });
 
   /// The total the world is measured against, as on the Stats screen.
@@ -119,6 +194,62 @@ class YearInTravelData {
 
   final TravellerPersona persona;
 
+  /// The counts [persona] was picked from; feeds [personaReason].
+  final PersonaInput? personaInput;
+
+  /// One line on why this persona: "because you spent 9 nights in one
+  /// place" (M346).
+  String get personaReason => persona.reason(
+    personaInput ??
+        PersonaInput(countryCount: countryCount, tripCount: tripCount),
+  );
+
+  /// Last year's counts; null when this is the first year with a dated trip
+  /// (nothing to compare with). A quiet last year after earlier travel is a
+  /// comparison with zeros, not null.
+  final YearComparison? previous;
+
+  /// For each continent visited this year (in [continents] order): countries
+  /// visited ever, up to the end of the year, out of the continent's total.
+  final List<ContinentProgress> continentProgress;
+
+  /// Nights away per month, January first (12 entries). Same rules as
+  /// [nightsAway], which they sum to.
+  final List<int> monthNights;
+
+  /// 1 to 12: the month with the most nights away (earliest on a tie); null
+  /// with no nights away.
+  int? get busiestMonth {
+    int? best;
+    for (var m = 0; m < monthNights.length; m++) {
+      if (monthNights[m] > 0 &&
+          (best == null || monthNights[m] > monthNights[best - 1])) {
+        best = m + 1;
+      }
+    }
+    return best;
+  }
+
+  /// Photos across this year's trips ([TripRecord.photoCount]).
+  final int photoCount;
+
+  /// An estimate and a minimum, in km: the great-circle sum through each
+  /// located trip's first and last geotagged photo, in date order (within a
+  /// trip first to last, then on to the next trip's first). Null with fewer
+  /// than two located trips. Always show as "at least".
+  final double? distanceKm;
+
+  /// The year's most northerly and southerly geotagged trip points.
+  final LatitudeExtreme? northernmost;
+  final LatitudeExtreme? southernmost;
+
+  /// The country with the most photos this year (first visited on a tie);
+  /// null when the year has no photos.
+  final String? topCountry;
+
+  /// All-time countries out of [worldCountryCount], 0.0 to 1.0.
+  double get worldShare => math.min(1, allTimeCountryCount / worldCountryCount);
+
   int get tripCount => trips.length;
   int get countryCount => countryCodes.length;
 
@@ -145,6 +276,54 @@ class YearInTravelData {
   static int _nights(DateTime a, DateTime b) {
     final n = _day(b).difference(_day(a)).inDays;
     return n < 0 ? 0 : n;
+  }
+
+  /// Distinct nights inside [year] spent on [yearTrips] (trips that started
+  /// that year; nights after 31 December are not counted).
+  static Set<DateTime> _yearNights(Iterable<TripRecord> yearTrips, int year) {
+    final nights = <DateTime>{};
+    for (final t in yearTrips) {
+      var d = _day(t.startedOn);
+      final end = _day(t.endedOn);
+      while (d.isBefore(end)) {
+        if (d.year == year) nights.add(d);
+        d = d.add(const Duration(days: 1));
+      }
+    }
+    return nights;
+  }
+
+  static const double _earthRadiusKm = 6371.0088;
+
+  /// Great-circle distance in km (haversine).
+  static double greatCircleKm(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat2 - lat1);
+    final dLng = rad(lng2 - lng1);
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(lat1)) *
+            math.cos(rad(lat2)) *
+            math.pow(math.sin(dLng / 2), 2);
+    return 2 * _earthRadiusKm * math.asin(math.min(1, math.sqrt(a)));
+  }
+
+  /// A trip's geotagged points in order (first, then last when different).
+  static List<(double, double)> _points(TripRecord t) {
+    final first =
+        t.firstLat != null && t.firstLng != null
+            ? (t.firstLat!, t.firstLng!)
+            : null;
+    final last =
+        t.lastLat != null && t.lastLng != null
+            ? (t.lastLat!, t.lastLng!)
+            : null;
+    return [if (first != null) first, if (last != null && last != first) last];
   }
 
   /// Builds the recap for [year] from all of the person's [trips].
@@ -199,15 +378,11 @@ class YearInTravelData {
       }
     }
 
-    // Nights away: distinct nights inside the year.
-    final nights = <DateTime>{};
-    for (final t in yearTrips) {
-      var d = _day(t.startedOn);
-      final end = _day(t.endedOn);
-      while (d.isBefore(end)) {
-        if (d.year == year) nights.add(d);
-        d = d.add(const Duration(days: 1));
-      }
+    // Nights away: distinct nights inside the year, and per month.
+    final nights = _yearNights(yearTrips, year);
+    final monthNights = List<int>.filled(12, 0);
+    for (final d in nights) {
+      monthNights[d.month - 1]++;
     }
 
     // Trip units and returns.
@@ -218,10 +393,12 @@ class YearInTravelData {
     for (final run in runs) {
       final codes = <String>[];
       var end = run.first.endedOn;
+      var unitPhotos = 0;
       for (final t in run) {
         final cc = t.countryCode.toUpperCase();
         if (!codes.contains(cc)) codes.add(cc);
         if (t.endedOn.isAfter(end)) end = t.endedOn;
+        unitPhotos += t.photoCount;
       }
       final start = run.first.startedOn;
       units.add(
@@ -230,6 +407,7 @@ class YearInTravelData {
           start: start,
           end: end,
           nights: _nights(start, end),
+          photoCount: unitPhotos,
         ),
       );
       for (final cc in codes) {
@@ -300,19 +478,104 @@ class YearInTravelData {
         if (y.year > year - 5 && y.year <= year) y,
     ];
 
+    // Last year, counted the same way; null before the first dated trip.
+    YearComparison? previous;
+    if (dated.isNotEmpty && dated.first.startedOn.year < year) {
+      final prevYear = year - 1;
+      final prevTrips = [
+        for (final t in dated)
+          if (t.startedOn.year == prevYear) t,
+      ];
+      final prevCountries = {
+        for (final t in prevTrips) t.countryCode.toUpperCase(),
+      };
+      previous = YearComparison(
+        year: prevYear,
+        countryCount: prevCountries.length,
+        tripCount: groupTripRuns(prevTrips, gapDays: gapDays).length,
+        nightsAway: _yearNights(prevTrips, prevYear).length,
+        firstVisitCount:
+            prevCountries.where((c) => firstYearOf[c] == prevYear).length,
+      );
+    }
+
+    // Continent progress: visited ever (to the end of the year) / total.
+    final continentTotals = <String, int>{};
+    for (final c in kCountryContinent.values) {
+      continentTotals.update(c, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final continentVisited = <String, int>{};
+    for (final cc in allTime) {
+      final c = kCountryContinent[cc];
+      if (c != null) {
+        continentVisited.update(c, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    final continentProgress = [
+      for (final c in continents)
+        ContinentProgress(
+          continent: c,
+          visited: continentVisited[c] ?? 0,
+          total: continentTotals[c] ?? 0,
+        ),
+    ];
+
+    // Photos, top country, distance and latitude extremes.
+    var photoCount = 0;
+    final photosByCountry = <String, int>{};
+    for (final t in yearTrips) {
+      photoCount += t.photoCount;
+      photosByCountry.update(
+        t.countryCode.toUpperCase(),
+        (n) => n + t.photoCount,
+        ifAbsent: () => t.photoCount,
+      );
+    }
+    String? topCountry;
+    var topPhotos = 0;
+    for (final cc in countries) {
+      final n = photosByCountry[cc] ?? 0;
+      if (n > topPhotos) {
+        topCountry = cc;
+        topPhotos = n;
+      }
+    }
+
+    double? distanceKm;
+    LatitudeExtreme? north, south;
+    var locatedTrips = 0;
+    (double, double)? prev;
+    var km = 0.0;
+    for (final t in yearTrips) {
+      final pts = _points(t);
+      if (pts.isEmpty) continue;
+      locatedTrips++;
+      final cc = t.countryCode.toUpperCase();
+      for (final p in pts) {
+        if (prev != null) km += greatCircleKm(prev.$1, prev.$2, p.$1, p.$2);
+        prev = p;
+        if (north == null || p.$1 > north.latitude) {
+          north = LatitudeExtreme(countryCode: cc, latitude: p.$1);
+        }
+        if (south == null || p.$1 < south.latitude) {
+          south = LatitudeExtreme(countryCode: cc, latitude: p.$1);
+        }
+      }
+    }
+    if (locatedTrips >= 2) distanceKm = km;
+
     final shortTrips =
         units.where((u) => u.nights <= PersonaRules.shortTripMaxNights).length;
-    final persona = PersonaRules.pick(
-      PersonaInput(
-        countryCount: countries.length,
-        tripCount: units.length,
-        newContinentCount: newContinents.length,
-        longestTripNights: biggest?.nights ?? 0,
-        shortTripCount: shortTrips,
-        returnTripCount: returnVisits,
-        returnVisitCount: visits,
-      ),
+    final personaInput = PersonaInput(
+      countryCount: countries.length,
+      tripCount: units.length,
+      newContinentCount: newContinents.length,
+      longestTripNights: biggest?.nights ?? 0,
+      shortTripCount: shortTrips,
+      returnTripCount: returnVisits,
+      returnVisitCount: visits,
     );
+    final persona = PersonaRules.pick(personaInput);
 
     return YearInTravelData(
       year: year,
@@ -329,6 +592,15 @@ class YearInTravelData {
       persona: persona,
       biggestTrip: biggest,
       favouriteReturnCode: favourite,
+      personaInput: personaInput,
+      previous: previous,
+      continentProgress: List.unmodifiable(continentProgress),
+      monthNights: List.unmodifiable(monthNights),
+      photoCount: photoCount,
+      distanceKm: distanceKm,
+      northernmost: north,
+      southernmost: south,
+      topCountry: topCountry,
     );
   }
 }
