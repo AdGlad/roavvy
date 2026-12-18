@@ -264,6 +264,8 @@ void main() {
         tripListProvider.overrideWith((ref) async => _trips),
         journeyTripUnitGapDaysProvider.overrideWithValue(3),
         recapTimingProvider.overrideWithValue(const RecapTiming()),
+        // The guess experiment (M349) is covered in recap_interactions_test.
+        recapGuessEnabledProvider.overrideWithValue(false),
         recapWorldMapProvider.overrideWithValue(null),
         recapFlagAssetsProvider.overrideWith(
           (ref, year) async => RecapSlideAssets.none,
@@ -336,7 +338,15 @@ void main() {
       await pumps(tester, 1);
       await tester.tap(find.byKey(const Key('recap_share_send')));
       await pumps(tester);
-      expect(exported.last, hasLength(n - 1));
+      // Every painted card (not the share or M349 interactive slides).
+      expect(
+        exported.last,
+        hasLength(
+          RecapScript.build(
+            _year(),
+          ).where((x) => yearSlideKindOf(x.kind) != null).length,
+        ),
+      );
 
       final shares = [
         for (final e in log.events)

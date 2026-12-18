@@ -16,6 +16,7 @@ import '../../model/year_in_travel_copy.dart';
 import '../../year_in_travel_providers.dart' show yearInTravelProvider;
 import '../recap_analytics.dart' show kRecapShareAll;
 import '../recap_beat.dart';
+import '../recap_choices_store.dart' show recapChoicesProvider;
 import '../recap_script.dart';
 import '../recap_share_reward.dart';
 import '../recap_theme.dart';
@@ -44,15 +45,8 @@ extension RecapShareOptionX on RecapShareOption {
 abstract final class RecapShareCards {
   /// The trip of the year: the unit holding [RecapChoices.tripOfYearId]
   /// (M349), else the biggest trip.
-  static YearTripUnit? tripOfYear(YearInTravelData d, RecapChoices c) {
-    final id = c.tripOfYearId;
-    if (id != null) {
-      for (final u in d.trips) {
-        if (u.tripIds.contains(id)) return u;
-      }
-    }
-    return d.biggestTrip;
-  }
+  static YearTripUnit? tripOfYear(YearInTravelData d, RecapChoices c) =>
+      c.tripOfYear(d);
 
   /// The options for [d], in order: persona, trip of the year (when there
   /// is a trip), numbers (travel years), Share all.
@@ -107,10 +101,9 @@ abstract final class RecapShareCards {
   }
 }
 
-/// The user's recap choices for a year. Empty until M349 reads them from
-/// `RecapChoicesStore`; override in tests.
+/// The user's recap choices for a year, from `RecapChoicesStore` (M349).
 final recapShareChoicesProvider = FutureProvider.family<RecapChoices, int>(
-  (ref, year) async => RecapChoices.empty,
+  (ref, year) => ref.watch(recapChoicesProvider(year).future),
 );
 
 /// The first photo the user picked for [year], read through the PhotoKit

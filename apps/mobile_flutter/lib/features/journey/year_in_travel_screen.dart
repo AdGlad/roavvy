@@ -10,15 +10,21 @@ import '../share_card/share_card_style.dart';
 import '../share_card/year_in_travel_style.dart';
 import 'model/year_in_travel.dart';
 import 'model/year_in_travel_copy.dart';
-import 'journey_flags.dart' show recapTimingProvider;
+import 'journey_flags.dart' show recapGuessEnabledProvider, recapTimingProvider;
 import 'recap/recap_analytics.dart';
 import 'recap/recap_assets.dart';
 import 'recap/recap_beat.dart';
+import 'recap/recap_choices_store.dart';
+import 'recap/recap_photos.dart';
 import 'recap/recap_player.dart';
 import 'recap/recap_script.dart';
 import 'recap/recap_share_reward.dart';
 import 'recap/recap_theme.dart';
+import 'recap/slides/recap_flip_flags.dart';
+import 'recap/slides/recap_guess_slide.dart';
+import 'recap/slides/recap_photo_picker.dart';
 import 'recap/slides/recap_share_slide.dart';
+import 'recap/slides/recap_trip_of_year_slide.dart';
 import 'year_in_travel_providers.dart';
 import 'year_recap_launcher.dart';
 
@@ -134,15 +140,49 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
     final box = buttonContext.findRenderObject() as RenderBox?;
     final origin =
         box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    // M349: choose up to 4 photos first (only these may go on a card).
+    final choices = ref.read(recapChoicesProvider(widget.year).notifier);
+    final photoIds =
+        ref.read(recapYearPhotoIdsProvider(widget.year)).valueOrNull ??
+        const <String>[];
+    if (photoIds.isNotEmpty) {
+      final picked = await showRecapPhotoPicker(
+        context,
+        assetIds: photoIds,
+        initial:
+            ref
+                .read(recapChoicesProvider(widget.year))
+                .valueOrNull
+                ?.pickedPhotoIds ??
+            const [],
+      );
+      if (picked == null || !mounted) return;
+      await choices.setPickedPhotos(picked);
+    }
+    final picked =
+        ref.read(recapChoicesProvider(widget.year)).valueOrNull ??
+        RecapChoices.empty;
+    if (!mounted) return;
     setState(() => _sharing = true);
     try {
-      final paths = await widget.export(slides, mapData);
+      // ADR-198 rule 4: every exported card goes through the guard.
+      final paths = await widget.export([
+        for (final s in slides)
+          YearInTravelSlideStyle(
+            s.data,
+            s.kind,
+            assets: s.assets.forShare(picked),
+            soFar: s.soFar,
+            trip: s.trip,
+          ),
+      ], mapData);
       await widget.send(
         paths,
         'My ${widget.year} in travel, mapped by Roavvy · roavvy.com',
         origin,
       );
       onShared?.call();
+      unawaited(choices.markShared());
       unawaited(_claimShareReward());
     } catch (_) {
       if (mounted) {
@@ -161,13 +201,17 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
     final data = dataAsync.valueOrNull;
     var ground = RecapColors.navy;
     if (data != null) {
-      final script = RecapScript.build(data);
+      final script = RecapScript.build(
+        data,
+        guessEnabled: ref.watch(recapGuessEnabledProvider),
+      );
       if (script.isNotEmpty) {
-        final kind = yearSlideKindOf(
-          script[_index.clamp(0, script.length - 1)].kind,
-        );
+        final at = script[_index.clamp(0, script.length - 1)].kind;
+        final kind = yearSlideKindOf(at);
         if (kind != null) {
           ground = YearInTravelSlideStyle(data, kind).ground.bottom;
+        } else if (at == RecapSlideKind.tripOfYear) {
+          ground = RecapColors.photoGround;
         }
       }
     }
@@ -200,7 +244,10 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
       data,
       choices: choices,
       timing: ref.watch(recapTimingProvider),
+      guessEnabled: ref.watch(recapGuessEnabledProvider),
     );
+    // Warm the picker's photo ids (M349).
+    ref.watch(recapYearPhotoIdsProvider(data.year));
     final flagAssets =
         ref.watch(recapFlagAssetsProvider(data.year)).valueOrNull ??
         RecapSlideAssets.none;
@@ -243,8 +290,16 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
       onComplete: analytics.recapComplete,
       title: YearInTravelCopy.entryTitle(data.year),
       onIndexChanged: (i) => setState(() => _index = i),
-      slideBuilder: (context, index, _) {
+      slideBuilder: (context, index, handle) {
         final shared = cardOf[index];
+        // M349 interactive slides.
+        switch (script[index].kind) {
+          case RecapSlideKind.guess:
+            return RecapGuessSlide(data: data, handle: handle);
+          case RecapSlideKind.tripOfYear:
+            return RecapTripOfYearSlide(data: data, handle: handle);
+          default:
+        }
         if (shared == null) {
           return Semantics(
             label: 'Slide ${index + 1} of ${script.length}: Share your year',
@@ -279,11 +334,12 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
           label:
               'Slide ${index + 1} of ${script.length}: ${slide.label}. '
               '${recapSlideFact(data, slide.kind, soFar: soFar)}',
-          child: _beat(
-            data,
-            slide.kind,
-            (t) => RecapSlideView(style: slide, t: t),
-          ),
+          child: _beat(data, slide.kind, (t) {
+            final view = RecapSlideView(style: slide, t: t);
+            return slide.kind == YearSlideKind.firstVisits
+                ? RecapFlipFlags(style: slide, handle: handle, child: view)
+                : view;
+          }),
         );
       },
       actionsBuilder:
