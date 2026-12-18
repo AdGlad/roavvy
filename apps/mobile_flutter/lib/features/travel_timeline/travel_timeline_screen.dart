@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_models/shared_models.dart';
 
+import '../../core/ux_v3_flags.dart';
 import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
 import '../../core/analytics/app_analytics.dart';
@@ -476,6 +477,7 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
                 phase1: phase1,
                 collapsed: phase1 && _collapsed,
                 xp: model.xp,
+                ladder: ref.watch(uxV3FlagsProvider).progress,
               ),
               const Divider(height: 1, thickness: 1),
               // M339: "Your 2026 in travel" from 1 Dec to 31 Jan (phase 3).
@@ -608,7 +610,11 @@ class _TimelineStatsHeader extends StatefulWidget {
     this.phase1 = false,
     this.collapsed = false,
     this.xp = JourneyXp.zero,
+    this.ladder = false,
   });
+
+  /// M362: level pill colour from LevelTable (`ux_v3_progress`).
+  final bool ladder;
 
   final JourneyStats stats;
   final List<TripRecord> trips;
@@ -654,6 +660,7 @@ class _TimelineStatsHeaderState extends State<_TimelineStatsHeader> {
           widget.collapsed
               ? JourneyCollapsedBar(
                 xp: widget.xp,
+                ladder: widget.ladder,
                 onLevelsTap: () {
                   ProviderScope.containerOf(
                     context,

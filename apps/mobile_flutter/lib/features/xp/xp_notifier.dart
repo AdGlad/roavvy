@@ -22,6 +22,12 @@ class XpNotifier extends StateNotifier<XpState> {
   final _xpEarnedController = StreamController<int>.broadcast(sync: true);
   Stream<int> get xpEarned => _xpEarnedController.stream;
 
+  /// Every successful award with its source and the level before and after
+  /// (M362). The level-up check ([LevelUpCelebrator]) listens here, so a
+  /// level reached from any award (share, quest, side quest) is noticed.
+  final _awardsController = StreamController<XpAwarded>.broadcast(sync: true);
+  Stream<XpAwarded> get awards => _awardsController.stream;
+
   Future<void> _init() async {
     try {
       final total = await _repo.totalXp();
@@ -53,7 +59,7 @@ class XpNotifier extends StateNotifier<XpState> {
     try {
       await _repo.award(event);
       _log(event.reason, event.amount, source);
-      await _publish(event.amount);
+      await _publish(event.amount, source);
     } catch (e) {
       // XP loss is recoverable; log and swallow.
       _log(event.reason, 0, source, note: 'failed: $e');
@@ -88,7 +94,7 @@ class XpNotifier extends StateNotifier<XpState> {
         return 0;
       }
       _log(reason, xp, source, note: key);
-      await _publish(xp);
+      await _publish(xp, source);
       return xp;
     } catch (e) {
       _log(reason, 0, source, note: 'failed: $e');
@@ -116,11 +122,20 @@ class XpNotifier extends StateNotifier<XpState> {
     return total;
   }
 
-  Future<void> _publish(int amount) async {
+  Future<void> _publish(int amount, String source) async {
     final total = await _repo.totalXp();
     if (mounted) {
+      final before = state.level;
       state = xpStateFromTotal(total);
       _xpEarnedController.add(amount);
+      _awardsController.add(
+        XpAwarded(
+          amount: amount,
+          source: source,
+          levelBefore: before,
+          levelAfter: state.level,
+        ),
+      );
     }
   }
 
@@ -134,8 +149,28 @@ class XpNotifier extends StateNotifier<XpState> {
   @override
   void dispose() {
     _xpEarnedController.close();
+    _awardsController.close();
     super.dispose();
   }
+}
+
+/// One successful XP award (M362).
+class XpAwarded {
+  const XpAwarded({
+    required this.amount,
+    required this.source,
+    required this.levelBefore,
+    required this.levelAfter,
+  });
+
+  final int amount;
+
+  /// The caller's source tag, e.g. `journey:shareCard` or `scan:JP`.
+  final String source;
+  final int levelBefore;
+  final int levelAfter;
+
+  bool get leveledUp => levelAfter > levelBefore;
 }
 
 /// Daily-capped awards (M336). An extension, so test doubles implementing
