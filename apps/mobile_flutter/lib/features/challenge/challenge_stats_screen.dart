@@ -270,9 +270,10 @@ class _SolveGrid extends StatelessWidget {
     final byDate = {for (final r in rows) r.date: r};
 
     // Generate the last 30 calendar days (today first = index 0).
-    final today = DateTime.now().toUtc();
+    // Local calendar days, matching how rows are stored (M355 B1).
+    final today = DateTime.now();
     final dates = List.generate(30, (i) {
-      final d = today.subtract(Duration(days: i));
+      final d = DateTime(today.year, today.month, today.day - i);
       return DateFormat('yyyy-MM-dd').format(d);
     });
 

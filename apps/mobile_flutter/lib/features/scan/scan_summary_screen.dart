@@ -25,6 +25,8 @@ import '../merch/travel_story_data.dart';
 import '../merch/travel_story_screen.dart';
 import '../share_card/share_card_sheet.dart';
 import '../shared/hero_image_view.dart';
+import '../xp/xp_event.dart';
+import 'achievement_notification.dart';
 import 'achievement_unlock_sheet.dart';
 import 'hero_providers.dart';
 import 'level_up_sheet.dart';
@@ -76,6 +78,7 @@ class ScanSummaryScreen extends ConsumerStatefulWidget {
     this.newHeritageSiteNames = const [],
     this.totalTripCount,
     this.isFirstImport = false,
+    this.xpPerCountry,
   });
 
   /// Countries that are new since the pre-save snapshot.
@@ -107,6 +110,10 @@ class ScanSummaryScreen extends ConsumerStatefulWidget {
   /// Whether this is the first-ever import (no countries before the scan).
   /// The "Wear it" tee sheet (M222) is not offered on it.
   final bool isFirstImport;
+
+  /// XP the scan actually awarded for each new country (M355 B6). Null uses
+  /// the award table's [XpReason.newCountry] amount, which the scan awards.
+  final int? xpPerCountry;
 
   @override
   ConsumerState<ScanSummaryScreen> createState() => _ScanSummaryScreenState();
@@ -329,6 +336,8 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
   Future<void> _pushCountryCelebration() async {
     final codes = widget.newCodes;
     if (codes.isEmpty) return;
+    final xpPerCountry =
+        widget.xpPerCountry ?? xpAmountFor(XpReason.newCountry);
     final firstVisitedByCode = {
       for (final c in widget.newCountries) c.countryCode: c.firstSeen,
     };
@@ -339,7 +348,7 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
           builder:
               (_) => DiscoveryOverlay(
                 isoCode: codes.first,
-                xpEarned: 50,
+                xpEarned: xpPerCountry,
                 firstVisited: firstVisitedByCode[codes.first],
                 onDone: () => Navigator.of(context).pop(),
               ),
@@ -355,6 +364,7 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
               (_) => CountryCelebrationCarousel(
                 codes: codes,
                 firstVisitedByCode: firstVisitedByCode,
+                xpPerCountry: xpPerCountry,
                 onDone: () => Navigator.of(context).pop(),
               ),
         ),
@@ -555,16 +565,9 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
   Future<void> _scheduleNotifications() async {
     final service = NotificationService.instance;
 
-    // Fire an immediate notification for each newly unlocked achievement.
-    final achievementById = {for (final a in kAchievements) a.id: a};
-    for (final id in widget.newAchievementIds) {
-      final achievement = achievementById[id];
-      if (achievement == null) continue;
-      await service.scheduleAchievementUnlock(
-        title: achievement.title,
-        body: achievement.description,
-      );
-    }
+    // M355 B5: no notification while the user is looking at this screen;
+    // one grouped notification if the app is in the background.
+    await notifyUnlockedAchievements(widget.newAchievementIds);
 
     // Schedule the 30-day scan nudge (cancels any previous one).
     await service.scheduleNudge();

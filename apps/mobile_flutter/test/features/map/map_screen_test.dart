@@ -12,6 +12,7 @@ import 'package:mobile_flutter/data/visit_repository.dart';
 import 'package:mobile_flutter/data/xp_repository.dart';
 import 'package:mobile_flutter/features/map/map_screen.dart';
 import 'package:mobile_flutter/features/memory/memory_anniversary_photo.dart';
+import 'package:mobile_flutter/features/memory/memory_pulse_card.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,6 +29,7 @@ Widget _pumpMapScreen(
   VisitRepository repo, {
   MockUser? mockUser,
   Future<void> Function()? signInWithAppleOverride,
+  List<MemoryAnniversaryPhoto> memories = const [],
 }) {
   final user = mockUser ?? MockUser(isAnonymous: true, uid: 'anon-test-uid');
   final mockAuth = MockFirebaseAuth(signedIn: true, mockUser: user);
@@ -46,7 +48,7 @@ Widget _pumpMapScreen(
       onboardingCompleteProvider.overrideWith((_) async => false),
       // Prevent photo_manager platform channel calls in tests
       todaysMemoriesProvider.overrideWith(
-        (ref) => Future<List<MemoryAnniversaryPhoto>>.value([]),
+        (ref) => Future<List<MemoryAnniversaryPhoto>>.value(memories),
       ),
     ],
     child: MaterialApp(
@@ -71,6 +73,56 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(MapScreen), findsOneWidget);
+  });
+
+  // M355 B8: the memory card used to sit 4 px below the chips' top (+52 vs
+  // +48) and covered the Daily Challenge chip.
+  testWidgets('memory card sits below the Daily Challenge chip', (
+    tester,
+  ) async {
+    final onError = FlutterError.onError;
+    // The card's thumbnail needs the photo library, which tests do not have.
+    FlutterError.onError = (d) {
+      if (!d.toString().contains('photo_manager') &&
+          !d.toString().contains('MissingPluginException')) {
+        onError?.call(d);
+      }
+    };
+    addTearDown(() => FlutterError.onError = onError);
+    final repo = _makeRepo();
+    await repo.clearAndSaveAllInferred([
+      InferredCountryVisit(
+        countryCode: 'GB',
+        inferredAt: DateTime.utc(2024),
+        photoCount: 5,
+      ),
+    ]);
+    await tester.pumpWidget(
+      _pumpMapScreen(
+        repo,
+        memories: [
+          MemoryAnniversaryPhoto(
+            assetId: 'a1',
+            capturedAt: DateTime(DateTime.now().year - 2),
+            countryCode: 'GB',
+          ),
+        ],
+      ),
+    );
+    // Let the card's slide-in finish.
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    final chip = tester.getRect(find.text('Daily Challenge'));
+    final card = tester.getRect(find.byType(MemoryPulseCard));
+    expect(card.top, greaterThanOrEqualTo(chip.bottom));
+    expect(card.overlaps(chip), isFalse);
+    expect(
+      kMapMemoryCardTop,
+      greaterThanOrEqualTo(kMapChipRowTop + kMapChipRowHeight),
+    );
+    FlutterError.onError = onError;
   });
 
   testWidgets('MapScreen shows loading indicator before data resolves', (

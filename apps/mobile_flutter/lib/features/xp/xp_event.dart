@@ -166,6 +166,16 @@ const kLevelLabels = [
   'Legend',
 ];
 
+/// Emoji for each level (index = level - 1), the one table used by the XP
+/// level sheet on the Map and the level-up sheet (M355 B7).
+const kLevelEmojis = ['🌱', '🧭', '🗺️', '✈️', '🌍', '⚓', '🔭', '🏆'];
+
+/// Emoji for [levelLabel] from [kLevelEmojis]; '✈️' for an unknown label.
+String levelEmojiForLabel(String levelLabel) {
+  final i = kLevelLabels.indexOf(levelLabel);
+  return i < 0 ? '✈️' : kLevelEmojis[i];
+}
+
 /// Computes [XpState] from a total XP value.
 XpState xpStateFromTotal(int totalXp) {
   int level = 1;

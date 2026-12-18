@@ -90,14 +90,38 @@ class DailyChallengeNotifier
     required DailyChallengeRepository repo,
     required List<WorldHeritageSite> allSites,
     required ChallengeStatsService statsService,
+    Future<void> Function()? onGameEnded,
   }) : _repo = repo,
        _allSites = allSites,
        _stats = statsService,
+       _onGameEnded = onGameEnded,
        super(initial);
 
   final DailyChallengeRepository _repo;
   final List<WorldHeritageSite> _allSites;
   final ChallengeStatsService _stats;
+
+  /// Runs after today's game ends (solved or failed) and is recorded; the
+  /// provider uses it to cancel the streak reminder (M355 B2).
+  final Future<void> Function()? _onGameEnded;
+
+  /// Records a finished game, then notifies [_onGameEnded].
+  Future<void> _record({
+    required String date,
+    required String siteId,
+    required bool solved,
+    required int guessesUsed,
+    required int cluesUsed,
+  }) async {
+    await _stats.record(
+      date: date,
+      siteId: siteId,
+      solved: solved,
+      guessesUsed: guessesUsed,
+      cluesUsed: cluesUsed,
+    );
+    await _onGameEnded?.call();
+  }
 
   /// Updates state when the underlying async providers change (e.g. loading →
   /// data). Called from the provider when `initial` changes.
@@ -117,7 +141,7 @@ class DailyChallengeNotifier
     }
     final updated = current.progress.copyWith(failed: true);
     await _repo.save(updated);
-    await _stats.record(
+    await _record(
       date: updated.date,
       siteId: updated.siteId,
       solved: false,
@@ -157,7 +181,7 @@ class DailyChallengeNotifier
     final finalProgress =
         slotsExhausted ? updated.copyWith(failed: true) : updated;
     if (slotsExhausted) {
-      await _stats.record(
+      await _record(
         date: finalProgress.date,
         siteId: finalProgress.siteId,
         solved: false,
@@ -193,7 +217,7 @@ class DailyChallengeNotifier
         solvedAtClue: current.progress.cluesRevealed,
       );
       await _repo.save(updated);
-      await _stats.record(
+      await _record(
         date: updated.date,
         siteId: updated.siteId,
         solved: true,
@@ -222,7 +246,7 @@ class DailyChallengeNotifier
     );
     await _repo.save(updated);
     if (exhausted) {
-      await _stats.record(
+      await _record(
         date: updated.date,
         siteId: updated.siteId,
         solved: false,

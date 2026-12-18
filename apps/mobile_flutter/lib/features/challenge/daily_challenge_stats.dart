@@ -38,9 +38,14 @@ class ChallengeAggregate {
 /// Stats are recorded once per game session when the game ends (solve or fail).
 /// Never synced to Firestore — private per-device data (ADR-002).
 class ChallengeStatsService {
-  const ChallengeStatsService(this._db);
+  /// [clock] returns the device's local wall-clock time; injectable for tests.
+  const ChallengeStatsService(
+    this._db, {
+    DateTime Function() clock = DateTime.now,
+  }) : _clock = clock;
 
   final RoavvyDatabase _db;
+  final DateTime Function() _clock;
 
   // ── Writes ────────────────────────────────────────────────────────────────
 
@@ -67,6 +72,15 @@ class ChallengeStatsService {
             durationSecs: Value(durationSecs),
           ),
         );
+  }
+
+  /// True when a game for [date] (`YYYY-MM-DD`, local) has ended, solved or
+  /// failed. Used by the streak reminder (M355 B2).
+  Future<bool> hasPlayed(String date) async {
+    final row =
+        await (_db.select(_db.challengeStatsTable)
+          ..where((t) => t.date.equals(date))).getSingleOrNull();
+    return row != null;
   }
 
   // ── Dev helpers ───────────────────────────────────────────────────────────
@@ -146,36 +160,58 @@ class ChallengeStatsService {
   // ── Streak helpers ────────────────────────────────────────────────────────
 
   /// Current streak: consecutive days solved counting back from today/yesterday.
-  int _currentStreak(List<ChallengeStatsRow> rows) {
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now().toUtc());
-    // rows are ordered DESC by date
+  ///
+  /// Rows are stored under the device's LOCAL calendar date ([todayLocal]),
+  /// so "today" is the local date too (M355 B1). Comparing a UTC "today"
+  /// with local rows reset the streak for users ahead of UTC.
+  int _currentStreak(List<ChallengeStatsRow> rows) => currentStreakFor([
+    for (final r in rows) (date: r.date, solved: r.solved == 1),
+  ], today: DateFormat('yyyy-MM-dd').format(_clock()));
+
+  /// Pure streak count over [rowsDesc] (newest first) for the local calendar
+  /// date [today] (`YYYY-MM-DD`). Dates are compared as calendar days, never
+  /// as instants, so DST changes and time zones cannot break a run.
+  static int currentStreakFor(
+    List<({String date, bool solved})> rowsDesc, {
+    required String today,
+  }) {
+    final todayDay = _day(today);
     int streak = 0;
     DateTime? expected;
 
-    for (final row in rows) {
-      if (row.solved != 1) break;
-      final rowDate = DateTime.parse(row.date).toUtc();
+    for (final row in rowsDesc) {
+      if (!row.solved) break;
+      final rowDay = _day(row.date);
 
       if (expected == null) {
         // First row: accept today or yesterday.
-        final todayDate = DateTime.parse(today).toUtc();
-        final yesterday = todayDate.subtract(const Duration(days: 1));
-        if (rowDate == todayDate || rowDate == yesterday) {
+        final yesterday = DateTime.utc(
+          todayDay.year,
+          todayDay.month,
+          todayDay.day - 1,
+        );
+        if (rowDay == todayDay || rowDay == yesterday) {
           streak++;
-          expected = rowDate.subtract(const Duration(days: 1));
+          expected = DateTime.utc(rowDay.year, rowDay.month, rowDay.day - 1);
         } else {
           break;
         }
       } else {
-        if (rowDate == expected) {
+        if (rowDay == expected) {
           streak++;
-          expected = rowDate.subtract(const Duration(days: 1));
+          expected = DateTime.utc(rowDay.year, rowDay.month, rowDay.day - 1);
         } else {
           break;
         }
       }
     }
     return streak;
+  }
+
+  /// A `YYYY-MM-DD` key as a UTC calendar day (no time-zone or DST shift).
+  static DateTime _day(String date) {
+    final d = DateTime.parse(date);
+    return DateTime.utc(d.year, d.month, d.day);
   }
 
   /// Best streak ever: longest consecutive solved run in the history.
@@ -187,7 +223,7 @@ class ChallengeStatsService {
     DateTime? prev;
 
     for (final row in asc) {
-      final rowDate = DateTime.parse(row.date).toUtc();
+      final rowDate = _day(row.date);
       if (row.solved == 1) {
         if (prev == null || rowDate.difference(prev).inDays == 1) {
           current++;

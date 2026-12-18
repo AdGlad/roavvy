@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
+import 'package:mobile_flutter/features/challenge/daily_challenge_service.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
 
 RoavvyDatabase _makeDb() => RoavvyDatabase(NativeDatabase.memory());
@@ -9,7 +10,9 @@ ChallengeStatsService _makeService([RoavvyDatabase? db]) =>
     ChallengeStatsService(db ?? _makeDb());
 
 String _date(int daysAgo) {
-  final d = DateTime.now().toUtc().subtract(Duration(days: daysAgo));
+  // Rows are stored under the LOCAL calendar date (M355 B1).
+  final now = DateTime.now();
+  final d = DateTime(now.year, now.month, now.day - daysAgo);
   return DateFormat('yyyy-MM-dd').format(d);
 }
 
@@ -165,6 +168,113 @@ void main() {
 
       final agg = await svc.loadAggregate();
       expect(agg.bestStreak, greaterThanOrEqualTo(2));
+    });
+  });
+
+  // M355 B1: "today" and stored rows are both LOCAL calendar dates. Dart
+  // cannot change the process time zone, so each zone is simulated with the
+  // wall-clock time a device there would report for the same instant.
+  group('local-date streaks across time zones (M355 B1)', () {
+    // 13:30 UTC on 17 Dec 2026 = 00:30 18 Dec in UTC+11, 05:30 17 Dec in
+    // UTC-8. A UTC "today" (17 Dec) used to miss the UTC+11 row (18 Dec).
+    final instant = DateTime.utc(2026, 12, 17, 13, 30);
+    const zones = {'UTC+11': 11, 'UTC': 0, 'UTC-8': -8};
+
+    for (final zone in zones.entries) {
+      test('${zone.key}: 3 solved local days give a streak of 3', () async {
+        final wall = instant.add(Duration(hours: zone.value));
+        final svc = ChallengeStatsService(_makeDb(), clock: () => wall);
+        for (var i = 0; i < 3; i++) {
+          final day = DateTime(wall.year, wall.month, wall.day - i);
+          await svc.record(
+            date: todayLocal(day),
+            siteId: 's$i',
+            solved: true,
+            guessesUsed: 0,
+            cluesUsed: 1,
+          );
+        }
+        final agg = await svc.loadAggregate();
+        expect(agg.currentStreak, 3);
+        expect(agg.bestStreak, 3);
+      });
+    }
+
+    test('UTC+11 just after local midnight keeps a streak solved today', () {
+      // The old code computed today as 17 Dec (UTC) and found 18 Dec, so 0.
+      final streak = ChallengeStatsService.currentStreakFor([
+        (date: '2026-12-18', solved: true),
+        (date: '2026-12-17', solved: true),
+      ], today: todayLocal(DateTime(2026, 12, 18, 0, 30)));
+      expect(streak, 2);
+    });
+
+    test('at 23:59 local, a run ending today counts', () {
+      final rows = [
+        (date: '2026-12-17', solved: true),
+        (date: '2026-12-16', solved: true),
+      ];
+      expect(
+        ChallengeStatsService.currentStreakFor(
+          rows,
+          today: todayLocal(DateTime(2026, 12, 17, 23, 59)),
+        ),
+        2,
+      );
+    });
+
+    test('just after midnight, yesterday\'s run is still alive', () {
+      final rows = [
+        (date: '2026-12-17', solved: true),
+        (date: '2026-12-16', solved: true),
+      ];
+      expect(
+        ChallengeStatsService.currentStreakFor(
+          rows,
+          today: todayLocal(DateTime(2026, 12, 18, 0, 1)),
+        ),
+        2,
+      );
+      // Two days later it is gone.
+      expect(
+        ChallengeStatsService.currentStreakFor(
+          rows,
+          today: todayLocal(DateTime(2026, 12, 19, 0, 1)),
+        ),
+        0,
+      );
+    });
+
+    test('a run across a DST change is not broken', () async {
+      final svc = ChallengeStatsService(
+        _makeDb(),
+        clock: () => DateTime(2026, 3, 30, 12),
+      );
+      for (final d in ['2026-03-28', '2026-03-29', '2026-03-30']) {
+        await svc.record(
+          date: d,
+          siteId: d,
+          solved: true,
+          guessesUsed: 0,
+          cluesUsed: 1,
+        );
+      }
+      final agg = await svc.loadAggregate();
+      expect(agg.currentStreak, 3);
+      expect(agg.bestStreak, 3);
+    });
+
+    test('hasPlayed is true only for a recorded date', () async {
+      final svc = _makeService();
+      await svc.record(
+        date: '2026-12-18',
+        siteId: 'x',
+        solved: false,
+        guessesUsed: 5,
+        cluesUsed: 5,
+      );
+      expect(await svc.hasPlayed('2026-12-18'), isTrue);
+      expect(await svc.hasPlayed('2026-12-17'), isFalse);
     });
   });
 }

@@ -40,6 +40,7 @@ import '../data/daily_challenge_repository.dart';
 import '../features/challenge/daily_challenge_service.dart';
 import '../features/challenge/daily_challenge_notifier.dart';
 import '../features/challenge/daily_challenge_stats.dart';
+import '../features/challenge/streak_reminder.dart';
 import '../features/map/photo_gps_fetch_service.dart';
 import 'commerce/commerce_flag.dart';
 
@@ -517,6 +518,8 @@ final dailyChallengeNotifierProvider = StateNotifierProvider.autoDispose<
     repo: repo,
     allSites: allSites,
     statsService: statsService,
+    // M355 B2: today is played, so the streak reminder is cancelled.
+    onGameEnded: () => ref.read(streakReminderProvider).sync(),
   );
   ref.listen(_dailyChallengeInitProvider, (_, next) => notifier.update(next));
   return notifier;

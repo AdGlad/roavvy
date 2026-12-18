@@ -189,8 +189,6 @@ class _XpProgressionSheet extends StatelessWidget {
 
   final XpState xp;
 
-  static const _levelEmojis = ['✈️', '🧭', '🗺️', '🌍', '🏕️', '⚓', '🚀', '👑'];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -242,7 +240,7 @@ class _XpProgressionSheet extends StatelessWidget {
                 _LevelRow(
                   level: i + 1,
                   label: kLevelLabels[i],
-                  emoji: _levelEmojis[i],
+                  emoji: kLevelEmojis[i],
                   xpRequired: kXpThresholds[i],
                   isCurrent: xp.level == i + 1,
                   isUnlocked: xp.level > i + 1,

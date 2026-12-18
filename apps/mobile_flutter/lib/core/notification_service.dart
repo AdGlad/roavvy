@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../features/challenge/streak_reminder.dart';
 import 'app_tab.dart';
 
 // Tabs are addressed by name (ADR-052, ADR-180): payloads are `tab:<name>`,
@@ -22,6 +23,9 @@ const int _kStreakReminderNotificationId = 5;
 /// replaces the legacy Year in Review one.
 const int _kYearRecapSoFarNotificationId = 6;
 const AppTab _kShopTab = AppTab.shop;
+
+/// Payload of the streak reminder: opens the Daily Challenge (M355 B2).
+const String kDailyChallengePayload = 'challenge:daily';
 
 /// Base ID for the memory pulse batch (IDs 200–263, max 64 slots).
 const int _kMemoryPulseBatchBase = 200;
@@ -45,7 +49,7 @@ const AndroidNotificationDetails _kAndroidDetails = AndroidNotificationDetails(
 ///
 /// All public methods are no-ops when [init] has not been called, which keeps
 /// widget tests safe without needing to mock the plugin.
-class NotificationService {
+class NotificationService implements StreakReminderNotifications {
   NotificationService._();
 
   static final NotificationService instance = NotificationService._();
@@ -69,6 +73,10 @@ class NotificationService {
   /// with `year_recap_v2` on, [MainShell] handles it instead and opens the
   /// Year in Travel recap (M345, ADR-198).
   final ValueNotifier<int?> pendingYearInReviewYear = ValueNotifier(null);
+
+  /// Set when the streak reminder is tapped; [MainShell] opens the Daily
+  /// Challenge (M355 B2).
+  final ValueNotifier<bool> pendingDailyChallenge = ValueNotifier(false);
 
   bool _initialized = false;
 
@@ -95,8 +103,11 @@ class NotificationService {
     );
   }
 
-  void _onTap(NotificationResponse response) {
-    final payload = response.payload;
+  void _onTap(NotificationResponse response) => handlePayload(response.payload);
+
+  /// Routes a tapped notification's [payload] to the matching pending value.
+  @visibleForTesting
+  void handlePayload(String? payload) {
     if (payload == null) return;
     if (payload.startsWith('tab:')) {
       final tab = AppTab.fromPayload(payload);
@@ -110,7 +121,17 @@ class NotificationService {
     } else if (payload.startsWith('yearInReview:')) {
       final year = int.tryParse(payload.substring(13));
       if (year != null) pendingYearInReviewYear.value = year;
+    } else if (payload == kDailyChallengePayload) {
+      pendingDailyChallenge.value = true;
     }
+  }
+
+  /// True if the streak reminder cold-started the app (M355 B2).
+  Future<bool> getLaunchOpensDailyChallenge() async {
+    if (!_initialized) return false;
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) return false;
+    return details.notificationResponse?.payload == kDailyChallengePayload;
   }
 
   /// Returns the tab named in the notification that cold-started the app, or
@@ -233,20 +254,30 @@ class NotificationService {
     }
   }
 
-  /// Fires an immediate local notification for an achievement unlock.
+  /// Fires an immediate local notification for achievement unlocks.
   /// Tapping it switches to the Stats tab.
+  ///
+  /// M355 B5: callers post ONE grouped notification per scan with its own
+  /// [id] (see `notifyUnlockedAchievements`), so a later scan's notification
+  /// no longer replaces an earlier one. All share one thread/group.
   Future<void> scheduleAchievementUnlock({
     required String title,
     required String body,
+    int id = _kAchievementNotificationId,
   }) async {
     if (!_initialized) return;
     await _plugin.show(
-      _kAchievementNotificationId,
+      id,
       title,
       body,
       const NotificationDetails(
-        android: _kAndroidDetails,
-        iOS: DarwinNotificationDetails(),
+        android: AndroidNotificationDetails(
+          'roavvy_general',
+          'Roavvy',
+          channelDescription: 'Achievements, travel memories and reminders',
+          groupKey: 'roavvy_achievements',
+        ),
+        iOS: DarwinNotificationDetails(threadIdentifier: 'achievements'),
       ),
       payload: _kStatsTab.payload,
     );
@@ -404,12 +435,12 @@ class NotificationService {
     );
   }
 
-  /// Schedules a streak-at-risk reminder for 8pm today if none is already
-  /// pending. Pass [currentStreak] so the message is personalised.
-  ///
-  /// This is a same-day notification — it is automatically cancelled when the
-  /// user opens the Stats tab again tomorrow (re-calling replaces it).
+  /// Schedules a streak-at-risk reminder for 8pm today, replacing any pending
+  /// one. Pass [currentStreak] so the message is personalised. Driven by
+  /// [StreakReminder] (M355 B2), which cancels it once today is played.
+  /// Tapping it opens the Daily Challenge.
   /// No-op if [currentStreak] is 0 or the 8pm window has already passed today.
+  @override
   Future<void> scheduleStreakReminder({required int currentStreak}) async {
     if (!_initialized) return;
     if (currentStreak <= 0) return;
@@ -428,11 +459,18 @@ class NotificationService {
           interruptionLevel: InterruptionLevel.timeSensitive,
         ),
       ),
-      payload: _kStatsTab.payload,
+      payload: kDailyChallengePayload,
       androidScheduleMode: AndroidScheduleMode.inexact,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
     );
+  }
+
+  /// Cancels the streak reminder (today's challenge played, or no streak).
+  @override
+  Future<void> cancelStreakReminder() async {
+    if (!_initialized) return;
+    await _plugin.cancel(_kStreakReminderNotificationId);
   }
 
   /// Cancels any pending scan nudge and schedules a new one 30 days from now.

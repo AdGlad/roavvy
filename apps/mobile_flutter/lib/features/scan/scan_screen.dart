@@ -762,8 +762,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           // cannot start, it must pop itself or its barrier silently blocks
           // every tap and the app appears frozen.
           _crumb('permission-denied-popping');
+          // M355 B9: offer a way to fix it, not just a message.
           _popWithMessage(
             'Photo access is denied — enable it in Settings to scan.',
+            action: SnackBarAction(
+              label: 'Open Settings',
+              onPressed: () => unawaited(_openAppSettingsSafely()),
+            ),
           );
         }
       }
@@ -873,10 +878,30 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   /// Pops the (invisible) autoStart route and surfaces [message] on the
   /// underlying screen's ScaffoldMessenger.
-  void _popWithMessage(String message) {
+  void _popWithMessage(String message, {SnackBarAction? action}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     Navigator.of(context).pop();
-    messenger?.showSnackBar(SnackBar(content: Text(message)));
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: action,
+        // Long enough to reach the action.
+        duration:
+            action == null
+                ? const Duration(milliseconds: 4000)
+                : const Duration(seconds: 8),
+      ),
+    );
+  }
+
+  /// Opens the app's Settings page; this screen has already popped, so
+  /// errors are only logged.
+  static Future<void> _openAppSettingsSafely() async {
+    try {
+      await openAppSettings();
+    } catch (e) {
+      debugPrint('[scan] open settings failed: $e');
+    }
   }
 
   /// M254: the scan's controls and panels, over the home globe. This route
@@ -1666,6 +1691,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 'scan(newTrips=$newTripCount,newCountries=$newCountryCount)',
           ),
         );
+        // M355 B6: the summary shows this same per-country amount.
+        final countryXp = xpAmountFor(XpReason.newCountry);
         if (scanResult is _NewCountriesFound) {
           for (var i = 0; i < scanResult.newCodes.length; i++) {
             unawaited(
@@ -1673,7 +1700,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 XpEvent(
                   id: '${preScanTimestamp.microsecondsSinceEpoch}-country-$i',
                   reason: XpReason.newCountry,
-                  amount: xpAmountFor(XpReason.newCountry),
+                  amount: countryXp,
                   awardedAt: preScanTimestamp,
                 ),
                 source: 'scan:${scanResult.newCodes[i]}',
@@ -1720,6 +1747,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             newHeritageSiteNames: heritageNames,
             totalTripCount: tripCount,
             isFirstImport: preScanCodes.isEmpty,
+            xpPerCountry: countryXp,
             onDone: () {
               nav.pop(); // pop ScanSummaryScreen
               nav.pop(); // pop ScanScreen (opaque:false — stays on stack otherwise, blocks all touches)

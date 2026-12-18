@@ -8,7 +8,9 @@ import 'package:shared_models/shared_models.dart';
 /// Returns today's date as a `YYYY-MM-DD` string in the device's local timezone.
 /// Using local time means the challenge resets at the user's local midnight,
 /// matching the convention used by Wordle and similar daily games.
-String todayLocal() => DateFormat('yyyy-MM-dd').format(DateTime.now());
+/// [now] (local wall-clock time) is injectable for tests.
+String todayLocal([DateTime? now]) =>
+    DateFormat('yyyy-MM-dd').format(now ?? DateTime.now());
 
 /// Fetches the daily challenge document from Firestore.
 ///
