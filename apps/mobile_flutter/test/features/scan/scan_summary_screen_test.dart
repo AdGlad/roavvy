@@ -7,6 +7,7 @@ import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/features/celebration/celebration_queue.dart';
 import 'package:mobile_flutter/features/journey/journey_flags.dart';
 import 'package:mobile_flutter/features/journey/journey_reveal.dart';
+import 'package:mobile_flutter/features/map/discovery_overlay.dart';
 import 'package:mobile_flutter/features/scan/scan_summary_screen.dart';
 import 'package:mobile_flutter/features/xp/xp_event.dart';
 import 'package:mobile_flutter/features/xp/xp_notifier.dart';
@@ -55,6 +56,7 @@ Future<void> pumpSummary(
   DateTime? lastScanAt,
   bool commerce = false,
   bool? phase2,
+  int? xpPerCountry,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -76,6 +78,7 @@ Future<void> pumpSummary(
           newCodes: newCodes,
           onDone: onDone ?? () {},
           lastScanAt: lastScanAt,
+          xpPerCountry: xpPerCountry,
         ),
       ),
     ),
@@ -130,6 +133,32 @@ void main() {
     testWidgets('shows the Celebrate CTA', (tester) async {
       await pumpSummary(tester, newCountries: [_country('GB')]);
       expect(find.text('Celebrate'), findsOneWidget);
+    });
+
+    // M355 B6: the celebration shows the XP the scan awarded, not "+50".
+    testWidgets('Celebrate shows the real awarded XP', (tester) async {
+      await pumpSummary(
+        tester,
+        newCountries: [_country('GB')],
+        newCodes: const ['GB'],
+        xpPerCountry: 70,
+      );
+      // The overlay's globe needs map data this test does not load; only
+      // the XP it is given matters here.
+      final onError = FlutterError.onError;
+      FlutterError.onError = (_) {};
+      addTearDown(() => FlutterError.onError = onError);
+      await tester.tap(find.text('Celebrate'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      final overlay = tester.widget<DiscoveryOverlay>(
+        find.byType(DiscoveryOverlay),
+      );
+      expect(overlay.xpEarned, 70);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+      FlutterError.onError = onError;
     });
 
     testWidgets('CTA calls onDone when newCodes is empty', (tester) async {

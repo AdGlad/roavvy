@@ -25,6 +25,7 @@ Widget _pumpScreen(
   Future<void> Function(String uid, {String? shareToken})?
   deleteAccountOverride,
   bool commerce = false,
+  JourneyFlags journeyFlags = const JourneyFlags(phase1: true),
 }) {
   final user = mockUser ?? MockUser(isAnonymous: false, uid: 'apple-uid');
   final mockAuth = MockFirebaseAuth(signedIn: true, mockUser: user);
@@ -33,7 +34,7 @@ Widget _pumpScreen(
       commerceBuildProvider.overrideWithValue(commerce),
       commerceRemoteSwitchProvider.overrideWithValue(true),
       // Phase 2 adds Journey switches; these tests cover the rest.
-      journeyFlagsProvider.overrideWithValue(const JourneyFlags(phase1: true)),
+      journeyFlagsProvider.overrideWithValue(journeyFlags),
       visitRepositoryProvider.overrideWithValue(repo),
       achievementRepositoryProvider.overrideWithValue(
         AchievementRepository(_makeDb()),
@@ -65,6 +66,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Terms & Conditions'), findsOneWidget);
       expect(find.text('My orders'), commerce ? findsOneWidget : findsNothing);
+    });
+  }
+
+  // M355 B10: Celebrations Full/Calm/Off no longer needs the Journey flag.
+  for (final phase1 in [false, true]) {
+    testWidgets('Celebrations setting shown with Journey phase1=$phase1', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _pumpScreen(_makeRepo(), journeyFlags: JourneyFlags(phase1: phase1)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('CELEBRATIONS'), findsOneWidget);
+      expect(find.byKey(const Key('celebration-mode')), findsOneWidget);
     });
   }
 

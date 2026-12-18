@@ -519,11 +519,13 @@ class MapScreen extends ConsumerWidget {
               left: 14,
               child: const StatsStrip(),
             ),
-            // Action chips — top center, below the XP progress bar.
+            // Action chips — top center, below the XP progress bar. A fixed
+            // height so the memory card can sit below them (M355 B8).
             Positioned(
-              top: MediaQuery.of(context).padding.top + 48,
+              top: MediaQuery.of(context).padding.top + kMapChipRowTop,
               left: 0,
               right: 0,
+              height: kMapChipRowHeight,
               child: const Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1347,7 +1349,9 @@ class _MemoryPulseSectionState extends ConsumerState<_MemoryPulseSection>
 
     return Padding(
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 52, // below XpLevelBar
+        // Below the XP bar AND the action chips, so they never overlap
+        // (M355 B8; the full banner slot comes in M364).
+        top: MediaQuery.of(context).padding.top + kMapMemoryCardTop,
       ),
       child: SlideTransition(
         position: _slide,
@@ -1365,6 +1369,21 @@ class _MemoryPulseSectionState extends ConsumerState<_MemoryPulseSection>
     );
   }
 }
+
+// ── Top overlay layout (M355 B8) ──────────────────────────────────────────────
+
+/// Top of the action chip row (Daily Challenge, UNESCO Nearby), below the
+/// safe area.
+@visibleForTesting
+const double kMapChipRowTop = 48;
+
+/// Height reserved for the action chip row.
+@visibleForTesting
+const double kMapChipRowHeight = 36;
+
+/// Top of the memory card: below the chip row with an 8 px gap.
+@visibleForTesting
+const double kMapMemoryCardTop = kMapChipRowTop + kMapChipRowHeight + 8;
 
 // ── Globe action bar ──────────────────────────────────────────────────────────
 

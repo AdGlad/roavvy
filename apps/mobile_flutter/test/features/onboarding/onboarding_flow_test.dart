@@ -77,6 +77,23 @@ void main() {
       expect(find.text('Not now'), findsOneWidget);
     });
 
+    // M355 B4: the scan overlay blocks the app, so the copy must not promise
+    // the user can explore while it runs.
+    testWidgets('screen 3 does not promise exploring during the scan', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester);
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Scanning usually takes a few minutes.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('explore the app'), findsNothing);
+    });
+
     testWidgets('Skip on screen 1 calls onComplete with goToScan=false', (
       tester,
     ) async {

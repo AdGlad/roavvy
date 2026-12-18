@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/providers.dart';
@@ -270,5 +271,35 @@ void main() {
         expect(find.text('15 Mar 2024'), findsOneWidget);
       },
     );
+  });
+
+  // M355 B3: opening Stats used to play celebration.mp3 every time.
+  testWidgets('opening Stats with unlocked achievements plays no sound', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    for (final name in [
+      'xyz.luan/audioplayers',
+      'xyz.luan/audioplayers.global',
+    ]) {
+      m.setMockMethodCallHandler(MethodChannel(name), (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => m.setMockMethodCallHandler(MethodChannel(name), null));
+    }
+    final db = _makeDb();
+    final achievementRepo = AchievementRepository(db);
+    await achievementRepo.upsertAll({'countries_1'}, DateTime.utc(2024, 1, 14));
+
+    await _pumpStats(
+      tester,
+      visitRepo: VisitRepository(db),
+      achievementRepo: achievementRepo,
+      regionRepo: RegionRepository(db),
+    );
+
+    expect(calls, isEmpty);
   });
 }

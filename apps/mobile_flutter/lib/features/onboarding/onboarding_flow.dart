@@ -115,9 +115,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               currentPage: _page,
               imagePath: _images[2],
               title: 'Ready to discover your travels?',
-              body:
-                  'Scanning usually takes a few minutes. '
-                  'You can explore the app while it runs.',
+              // M355 B4: the scan overlay blocks the app while it runs, so no
+              // "explore while it runs" promise (M358 adds background scans).
+              body: 'Scanning usually takes a few minutes.',
               ctaLabel: 'Scan my photos',
               onCta: () => _complete(goToScan: true),
               skipLabel: 'Not now',

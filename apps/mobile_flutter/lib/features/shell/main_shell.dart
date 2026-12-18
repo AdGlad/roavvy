@@ -10,7 +10,9 @@ import '../../core/globe_overlay.dart';
 import '../../core/notification_service.dart';
 import '../../core/providers.dart';
 import '../../core/remote_config_service.dart';
+import '../challenge/daily_challenge_screen.dart';
 import '../challenge/daily_challenge_service.dart';
+import '../challenge/streak_reminder.dart';
 import '../globe_replay/globe_replay_widget.dart';
 import '../memory/app_open_tracker.dart';
 // ignore: unused_import — kept for Journal tab reinstatement
@@ -108,8 +110,13 @@ class _MainShellState extends ConsumerState<MainShell> {
         // Swallow — prefetch is a background optimisation and may fail if
         // Firebase is not yet initialised (e.g. in widget tests).
       }
+      // M355 B2: the challenge owns its streak reminder.
+      unawaited(ref.read(streakReminderProvider).sync());
     });
     NotificationService.instance.pendingTab.addListener(_onPendingTab);
+    NotificationService.instance.pendingDailyChallenge.addListener(
+      _onPendingDailyChallenge,
+    );
     NotificationService.instance.pendingMemoryTripId.addListener(
       _onPendingMemoryTripId,
     );
@@ -132,6 +139,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     _rcUpdateSub?.cancel();
     _lifecycleListener.dispose();
     NotificationService.instance.pendingTab.removeListener(_onPendingTab);
+    NotificationService.instance.pendingDailyChallenge.removeListener(
+      _onPendingDailyChallenge,
+    );
     NotificationService.instance.pendingMemoryTripId.removeListener(
       _onPendingMemoryTripId,
     );
@@ -168,6 +178,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     }
     // Always reschedule — the timer may have been paused while backgrounded.
     _scheduleMidnightRefresh();
+    unawaited(ref.read(streakReminderProvider).sync());
     CommerceEntry.keepDesignsFresh(ref, resumed: true);
     unawaited(refreshRecapNotifications(ref.read));
     unawaited(ref.read(journeyExperimentTelemetryProvider).onAppOpen());
@@ -196,6 +207,12 @@ class _MainShellState extends ConsumerState<MainShell> {
   Future<void> _handleLaunchNotification() async {
     final tab = await NotificationService.instance.getLaunchTab();
     if (tab != null && mounted) setState(() => _selected = tab);
+
+    if (mounted &&
+        await NotificationService.instance.getLaunchOpensDailyChallenge()) {
+      _openDailyChallenge();
+      return;
+    }
 
     // M345: the 1 January notification opens the recap on whichever tab the
     // user lands (year_recap_v2). With the flag off the Map banner keeps it.
@@ -228,6 +245,23 @@ class _MainShellState extends ConsumerState<MainShell> {
       setState(() => _selected = tab);
       NotificationService.instance.pendingTab.value = null;
     }
+  }
+
+  /// Streak reminder tapped: open the Daily Challenge (M355 B2).
+  void _onPendingDailyChallenge() {
+    if (!NotificationService.instance.pendingDailyChallenge.value || !mounted) {
+      return;
+    }
+    NotificationService.instance.pendingDailyChallenge.value = false;
+    _openDailyChallenge();
+  }
+
+  Future<void> _openDailyChallenge() async {
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const DailyChallengeScreen()),
+    );
+    if (mounted) ref.invalidate(challengeAggregateProvider);
   }
 
   /// Handles foreground / background notification taps for memory pulses (legacy).
