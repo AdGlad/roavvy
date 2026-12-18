@@ -3,12 +3,16 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/core/notification_service.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/data/xp_repository.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
 import 'package:mobile_flutter/features/challenge/habit_streak_strip.dart';
 import 'package:mobile_flutter/features/challenge/habit_streak_xp.dart';
 import 'package:mobile_flutter/features/challenge/streak_reminder.dart';
+import 'package:mobile_flutter/features/notifications/notification_kind.dart';
+import 'package:mobile_flutter/features/notifications/notification_policy.dart';
+import 'package:mobile_flutter/features/notifications/notification_prefs.dart';
 import 'package:mobile_flutter/features/xp/level_up_celebrator.dart';
 import 'package:mobile_flutter/features/xp/xp_event.dart';
 import 'package:mobile_flutter/features/xp/xp_notifier.dart';
@@ -253,6 +257,10 @@ void main() {
       await tester.tap(find.text('Remind me'));
       await tester.pumpAndSettle();
       expect(await HeritageReminderPrefs().optIn(), isTrue);
+      // M366: the policy's challenge type is switched on too.
+      const store = NotificationPrefsStore();
+      expect(await store.challengeOptInAsked(), isTrue);
+      expect((await store.load()).challenge, isTrue);
       expect(log.last, 'heritage:2026-12-18T19:00:00.000');
       expect(find.text('Want a gentle reminder?'), findsNothing);
     });
@@ -266,6 +274,7 @@ void main() {
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
       expect(await HeritageReminderPrefs().optIn(), isFalse);
+      expect((await const NotificationPrefsStore().load()).challenge, isFalse);
       expect(log, ['cancel']);
     });
 
@@ -279,6 +288,15 @@ void main() {
       expect(log.where((l) => l.startsWith('heritage')), isEmpty);
     });
 
+    testWidgets('answered in Settings (M366): not shown again', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        NotificationPrefsStore.challengeAskedKey: true,
+      });
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.text('Want a gentle reminder?'), findsNothing);
+    });
+
     testWidgets('already answered: not shown again', (tester) async {
       SharedPreferences.setMockInitialValues({
         HeritageReminderPrefs.kOptInKey: false,
@@ -288,6 +306,76 @@ void main() {
       expect(find.text('Want a gentle reminder?'), findsNothing);
     });
   });
+
+  group('with the M366 policy (ux_v3_structure)', () {
+    test('the policy switch decides the opt-in', () async {
+      SharedPreferences.setMockInitialValues({});
+      final db = RoavvyDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final log = <String>[];
+      var challengeOn = true;
+      final reminder = StreakReminder(
+        ChallengeStatsService(db, clock: () => _now),
+        notifications: _Fake(log),
+        clock: () => _now,
+        habit: () => true,
+        optedIn: () async => challengeOn,
+      );
+      await reminder.sync();
+      expect(log, ['cancel', 'heritage:2026-12-18T19:00:00.000']);
+      log.clear();
+      challengeOn = false;
+      await reminder.sync();
+      expect(log, ['cancel']);
+    });
+
+    test(
+      'the 19:00 challenge request passes the policy when opted in',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        Future<Map<int, DateTime>> plan(NotificationPrefs prefs) async {
+          final sink = _Sink();
+          final policy = NotificationPolicy(
+            sink: sink,
+            loadPrefs: () async => prefs,
+            isForeground: () => false,
+            clock: () => _now,
+          );
+          await policy.schedule(
+            NotificationRequest(
+              id: 5,
+              kind: NotificationKind.challenge,
+              title: 'Daily Challenge',
+              body: kHeritageReminderBody,
+              at: DateTime(2026, 12, 18, 19),
+              target: const ChallengeTarget(),
+            ),
+          );
+          return sink.scheduled;
+        }
+
+        expect(await plan(const NotificationPrefs(challenge: true)), {
+          5: DateTime(2026, 12, 18, 19),
+        });
+        SharedPreferences.setMockInitialValues({});
+        expect(await plan(const NotificationPrefs()), isEmpty);
+      },
+    );
+  });
+}
+
+class _Sink implements NotificationSink {
+  final scheduled = <int, DateTime>{};
+
+  @override
+  Future<void> show(NotificationRequest r) async {}
+
+  @override
+  Future<void> schedule(NotificationRequest r, DateTime at) async =>
+      scheduled[r.id] = at;
+
+  @override
+  Future<void> cancel(int id) async => scheduled.remove(id);
 }
 
 class _Fake implements StreakReminderNotifications {

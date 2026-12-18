@@ -252,8 +252,8 @@ class _HeritageReminderOptInState extends ConsumerState<HeritageReminderOptIn> {
   @override
   void initState() {
     super.initState();
-    ref.read(heritageReminderPrefsProvider).optIn().then((v) {
-      if (mounted) setState(() => _asked = v != null);
+    ref.read(heritageReminderOptInProvider).asked().then((v) {
+      if (mounted) setState(() => _asked = v);
     });
   }
 
@@ -264,7 +264,7 @@ class _HeritageReminderOptInState extends ConsumerState<HeritageReminderOptIn> {
           await (widget.requestPermission ??
               NotificationService.instance.requestPermission)();
     }
-    await ref.read(heritageReminderPrefsProvider).setOptIn(yes && granted);
+    await ref.read(heritageReminderOptInProvider).answer(yes && granted);
     await ref.read(streakReminderProvider).sync();
     if (mounted) setState(() => _done = true);
   }

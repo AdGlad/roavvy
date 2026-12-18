@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/notification_service.dart';
 import '../../core/providers.dart';
 import '../../core/ux_v3_flags.dart';
+import '../notifications/notification_prefs.dart';
 import 'daily_challenge_service.dart';
 import 'daily_challenge_stats.dart';
 
@@ -59,16 +60,23 @@ class StreakReminder {
     DateTime Function() clock = DateTime.now,
     bool Function()? habit,
     HeritageReminderPrefs? prefs,
+    Future<bool> Function()? optedIn,
   }) : _notifications = notifications ?? NotificationService.instance,
        _clock = clock,
        _habit = habit ?? (() => false),
-       _prefs = prefs ?? HeritageReminderPrefs();
+       _prefs = prefs ?? HeritageReminderPrefs(),
+       _optedIn = optedIn;
 
   final ChallengeStatsService _stats;
   final StreakReminderNotifications _notifications;
   final DateTime Function() _clock;
   final bool Function() _habit;
   final HeritageReminderPrefs _prefs;
+
+  /// Whether the user wants the challenge reminder. Default: the M359 opt-in
+  /// answer. With `ux_v3_structure` on, the provider passes M366's challenge
+  /// switch (Settings → Notifications), which the opt-in card also sets.
+  final Future<bool> Function()? _optedIn;
 
   Future<void> sync() async {
     try {
@@ -90,7 +98,9 @@ class StreakReminder {
   }
 
   Future<void> _syncHabit() async {
-    if (await _prefs.optIn() != true) {
+    final optedIn =
+        _optedIn != null ? await _optedIn() : await _prefs.optIn() == true;
+    if (!optedIn) {
       await _notifications.cancelStreakReminder();
       return;
     }
@@ -114,10 +124,55 @@ class StreakReminder {
   }
 }
 
-final streakReminderProvider = Provider<StreakReminder>(
-  (ref) => StreakReminder(
+/// Records the opt-in answer in both stores: the M359 key (flag-off path)
+/// and M366's challenge switch, so the policy lets the reminder through.
+Future<void> answerHeritageReminderOptIn(Ref ref, bool optIn) async {
+  await ref.read(heritageReminderPrefsProvider).setOptIn(optIn);
+  try {
+    await ref.read(notificationPrefsStoreProvider).answerChallengeOptIn(optIn);
+    ref.invalidate(notificationPrefsProvider);
+  } catch (_) {}
+}
+
+/// True when the opt-in was answered in either store.
+Future<bool> heritageReminderAsked(Ref ref) async {
+  if (await ref.read(heritageReminderPrefsProvider).optIn() != null) {
+    return true;
+  }
+  try {
+    return await ref.read(notificationPrefsStoreProvider).challengeOptInAsked();
+  } catch (_) {
+    return false;
+  }
+}
+
+final streakReminderProvider = Provider<StreakReminder>((ref) {
+  final prefs = ref.watch(heritageReminderPrefsProvider);
+  final store = ref.watch(notificationPrefsStoreProvider);
+  return StreakReminder(
     ref.watch(challengeStatsServiceProvider),
     habit: () => ref.read(uxV3FlagsProvider).habit,
-    prefs: ref.watch(heritageReminderPrefsProvider),
-  ),
+    prefs: prefs,
+    // M366: with ux_v3_structure on, the policy's challenge switch decides.
+    optedIn: () async {
+      if (ref.read(uxV3FlagsProvider).structure) {
+        return (await store.load()).challenge;
+      }
+      return await prefs.optIn() == true;
+    },
+  );
+});
+
+/// Lets the opt-in card reach [Ref]-based helpers from a widget.
+final heritageReminderOptInProvider = Provider<HeritageReminderOptInActions>(
+  HeritageReminderOptInActions.new,
 );
+
+class HeritageReminderOptInActions {
+  HeritageReminderOptInActions(this._ref);
+  final Ref _ref;
+
+  Future<bool> asked() => heritageReminderAsked(_ref);
+
+  Future<void> answer(bool optIn) => answerHeritageReminderOptIn(_ref, optIn);
+}

@@ -664,6 +664,21 @@ class NotificationService implements StreakReminderNotifications {
   @override
   Future<void> scheduleHeritageReminder({required DateTime at}) async {
     if (!_initialized) return;
+    final p = policy;
+    if (p != null) {
+      // M366: the challenge type, quiet hours, 1/day and foreground rules.
+      await p.schedule(
+        NotificationRequest(
+          id: _kStreakReminderNotificationId,
+          kind: NotificationKind.challenge,
+          title: 'Daily Challenge',
+          body: kHeritageReminderBody,
+          at: at,
+          target: const ChallengeTarget(),
+        ),
+      );
+      return;
+    }
     await _plugin.cancel(_kStreakReminderNotificationId);
     if (!at.isAfter(DateTime.now())) return;
     await _plugin.zonedSchedule(
