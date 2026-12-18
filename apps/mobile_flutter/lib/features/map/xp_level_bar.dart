@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/ux_v3_flags.dart';
 import '../xp/xp_event.dart';
 import '../xp/level_style.dart';
+import 'world_share_chip.dart';
 
 /// Top strip on [MapScreen] showing the user's current XP level and progress.
 ///
@@ -118,6 +119,11 @@ class _XpLevelBarState extends ConsumerState<XpLevelBar> {
                     ],
                   ),
                 ),
+                // M364: "17% of the world" next to the level chip.
+                if (ladder) ...[
+                  const SizedBox(width: 8),
+                  const WorldShareChip(),
+                ],
                 const SizedBox(width: 8),
                 // Progress bar
                 Expanded(

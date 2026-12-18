@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/ux_v3_flags.dart';
 import '../../data/db/roavvy_database.dart';
+import '../journey/seasons_providers.dart';
+import 'stats_story.dart';
 import 'widgets/achievement_gallery.dart';
 import 'widgets/achievement_timeline.dart';
 import 'widgets/daily_challenge_card.dart';
@@ -138,6 +140,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
     final yearCardCount =
         oneRecap ? (recapYear?.countryCodes.length ?? 0) : thisYearCount;
     final visits = visitsAsync.valueOrNull;
+    // M364 (ux_v3_progress): Stats as a story, each metric once.
+    final story = ref.watch(uxV3FlagsProvider).progress;
+    final seasonGoal =
+        story ? ref.watch(seasonGoalProgressProvider).valueOrNull : null;
 
     return FutureBuilder<List<UnlockedAchievementRow>>(
       future: _achievementsFuture,
@@ -147,6 +153,41 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
           for (final r in achievementRows) r.achievementId: r.unlockedAt,
         };
         final unlockedIds = unlockedById.keys.toSet();
+
+        if (story) {
+          const anims = 5;
+          return CustomScrollView(
+            slivers: buildStatsStorySlivers(
+              context,
+              StatsStoryData(
+                countryCount: countryCount,
+                continentCount: continentCount,
+                tripCount: tripCount,
+                heritageCount: heritageCount,
+                visits: visits,
+                unlockedById: unlockedById,
+                thisYearCount: thisYearCount,
+                yearCardCount: yearCardCount,
+                xpLevel: ref.watch(xpNotifierProvider).level,
+                oneRecap: oneRecap,
+                recapYear: recapYear?.year,
+                challengeAggregate: challengeAggregate,
+                seasonGoal: seasonGoal,
+              ),
+              stagger:
+                  (i, child) => _stagger(
+                    [
+                      _heroAnim,
+                      _gridAnim,
+                      _carouselAnim,
+                      _yearAnim,
+                      _rarestAnim,
+                    ][i.clamp(0, anims - 1)],
+                    child,
+                  ),
+            ),
+          );
+        }
 
         return CustomScrollView(
           slivers: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_models/shared_models.dart';
 
 import '../../../core/theme/roavvy_colours.dart';
 
@@ -15,7 +16,17 @@ class YearInReviewCard extends StatelessWidget {
     this.year,
     this.oneRecap = false,
     this.onTap,
+    this.useSeasonGoal = false,
+    this.seasonGoal,
   });
+
+  /// M364 (`ux_v3_progress`): measure against the user's travel-season goal
+  /// (M340) instead of [yearlyTarget]. With no goal for the card's year the
+  /// card shows the count only: no bar, no target.
+  final bool useSeasonGoal;
+
+  /// Progress towards the user's season goal, or null when none is set.
+  final SeasonGoalProgress? seasonGoal;
 
   /// The year the card is about; null means the current calendar year.
   final int? year;
@@ -33,10 +44,22 @@ class YearInReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final year = this.year ?? DateTime.now().year;
-    final effective = yearlyTarget.clamp(1, 195);
-    final progress = (thisYearCount / effective).clamp(0.0, 1.0);
-    final remaining = (effective - thisYearCount).clamp(0, effective);
-    final hitTarget = thisYearCount >= effective;
+    // M364: the season goal counts NEW countries in its year.
+    final goal =
+        useSeasonGoal && seasonGoal != null && seasonGoal!.goal.year == year
+            ? seasonGoal
+            : null;
+    final showGoal = !useSeasonGoal || goal != null;
+    final effective = (goal?.goal.targetNewCountries ?? yearlyTarget).clamp(
+      1,
+      195,
+    );
+    final measured = goal?.newCountries ?? thisYearCount;
+    final progress = (measured / effective).clamp(0.0, 1.0);
+    final remaining = (effective - measured).clamp(0, effective);
+    final hitTarget = showGoal && measured >= effective;
+    final noun = goal != null ? 'new countr' : 'countr';
+    String countries(int n) => '$noun${n == 1 ? 'y' : 'ies'}';
 
     final card = Container(
       decoration: BoxDecoration(
@@ -140,30 +163,38 @@ class YearInReviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          // ── Progress bar ─────────────────────────────────────
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: progress),
-            duration: const Duration(milliseconds: 1000),
-            curve: Curves.easeOut,
-            builder:
-                (_, v, __) => LinearProgressIndicator(
-                  value: v,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(3),
-                  backgroundColor: Colors.white.withValues(alpha: 0.2),
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    hitTarget ? RoavvyColours.roavvyGold : Colors.white,
+          if (showGoal) ...[
+            const SizedBox(height: 14),
+            // ── Progress bar ─────────────────────────────────────
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: progress),
+              duration: const Duration(milliseconds: 1000),
+              curve: Curves.easeOut,
+              builder:
+                  (_, v, __) => LinearProgressIndicator(
+                    value: v,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(3),
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      hitTarget ? RoavvyColours.roavvyGold : Colors.white,
+                    ),
                   ),
-                ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            hitTarget
-                ? 'You hit your goal of $effective countries — amazing!'
-                : '$remaining more ${remaining == 1 ? 'country' : 'countries'} to reach your $effective-country goal',
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
-          ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              key: const Key('year_card_goal_text'),
+              goal != null
+                  ? (hitTarget
+                      ? 'You hit your goal of $effective ${countries(effective)}!'
+                      : '$remaining more ${countries(remaining)} to reach your '
+                          'goal of $effective')
+                  : hitTarget
+                  ? 'You hit your goal of $effective countries — amazing!'
+                  : '$remaining more ${remaining == 1 ? 'country' : 'countries'} to reach your $effective-country goal',
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ],
         ],
       ),
     );
