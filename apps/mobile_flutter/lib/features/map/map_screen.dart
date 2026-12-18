@@ -14,11 +14,14 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../../core/globe_overlay.dart';
 import '../../core/notification_service.dart';
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
 import '../../data/photo_gps_repository.dart';
 import '../../core/theme/theme_mode_provider.dart';
 import '../../data/firestore_sync_service.dart';
 import '../xp/xp_event.dart';
 import '../auth/apple_sign_in.dart' as apple;
+import '../auth/save_your_map.dart'
+    show confirmSignOutIfAnonymous, showSaveYourMapSheet;
 import '../cards/card_type_picker_screen.dart';
 import '../settings/privacy_account_screen.dart';
 import '../share_card/share_card_sheet.dart';
@@ -159,6 +162,11 @@ class MapScreen extends ConsumerWidget {
   Future<void> _onSignInWithApple(BuildContext context, WidgetRef ref) async {
     if (signInWithAppleOverride != null) {
       await signInWithAppleOverride!();
+      return;
+    }
+    // M356: link without ever silently switching accounts (flagged).
+    if (ref.read(uxV3FlagsProvider).firstRun) {
+      await showSaveYourMapSheet(context);
       return;
     }
     try {
@@ -621,7 +629,12 @@ class MapScreen extends ConsumerWidget {
                         ),
                       );
                     } else if (action == _MapMenuAction.signOut) {
-                      unawaited(_onSignOut(ref));
+                      // M356: an anonymous user is asked first (flagged).
+                      unawaited(() async {
+                        if (await confirmSignOutIfAnonymous(context, ref)) {
+                          await _onSignOut(ref);
+                        }
+                      }());
                     } else if (action == _MapMenuAction.filterByYear) {
                       ref.read(yearFilterProvider.notifier).state =
                           yearFilter != null ? null : DateTime.now().year;
