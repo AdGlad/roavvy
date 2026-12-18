@@ -16,6 +16,7 @@ import '../challenge/daily_challenge_service.dart';
 import '../challenge/streak_reminder.dart';
 import '../globe_replay/globe_replay_widget.dart';
 import '../memory/app_open_tracker.dart';
+import '../notifications/notification_policy_providers.dart';
 // ignore: unused_import — kept for Journal tab reinstatement
 import '../journal/journal_screen.dart';
 import '../journal/trip_detail_screen.dart';
@@ -84,6 +85,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     _lastKnownDate = _todayLocal();
     _lifecycleListener = AppLifecycleListener(onResume: _onAppResume);
     _scheduleMidnightRefresh();
+    // M366: route every scheduler through the notification policy
+    // (ux_v3_structure). Before the post-frame schedulers below.
+    syncNotificationPolicy(ref.read);
     _rcUpdateSub = RemoteConfigService.onUpdate.stream.listen((_) {
       if (mounted) {
         ref.invalidate(commerceRemoteSwitchProvider);
@@ -117,6 +121,8 @@ class _MainShellState extends ConsumerState<MainShell> {
       unawaited(ref.read(streakReminderProvider).sync());
     });
     NotificationService.instance.pendingTab.addListener(_onPendingTab);
+    NotificationService.instance.pendingScan.addListener(_onPendingScan);
+    NotificationService.instance.pendingOrderId.addListener(_onPendingOrder);
     NotificationService.instance.pendingDailyChallenge.addListener(
       _onPendingDailyChallenge,
     );
@@ -142,6 +148,10 @@ class _MainShellState extends ConsumerState<MainShell> {
     _rcUpdateSub?.cancel();
     _lifecycleListener.dispose();
     NotificationService.instance.pendingTab.removeListener(_onPendingTab);
+    NotificationService.instance.pendingScan.removeListener(_onPendingScan);
+    NotificationService.instance.pendingOrderId.removeListener(
+      _onPendingOrder,
+    );
     NotificationService.instance.pendingDailyChallenge.removeListener(
       _onPendingDailyChallenge,
     );
@@ -181,6 +191,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     }
     // Always reschedule — the timer may have been paused while backgrounded.
     _scheduleMidnightRefresh();
+    syncNotificationPolicy(ref.read);
     unawaited(ref.read(streakReminderProvider).sync());
     CommerceEntry.keepDesignsFresh(ref, resumed: true);
     unawaited(refreshRecapNotifications(ref.read));
@@ -208,6 +219,8 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   /// Handles the cold-start case: app launched by tapping a notification.
   Future<void> _handleLaunchNotification() async {
+    // M366 deep links (scan, badge, order) go to their pending listeners.
+    if (await NotificationService.instance.routeLaunchDeepLink()) return;
     final tab = await NotificationService.instance.getLaunchTab();
     if (tab != null && mounted) setState(() => _selected = tab);
 
@@ -247,6 +260,24 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (tab != null && mounted) {
       setState(() => _selected = tab);
       NotificationService.instance.pendingTab.value = null;
+    }
+  }
+
+  /// M366 scan nudge tapped: start a scan.
+  void _onPendingScan() {
+    if (!NotificationService.instance.pendingScan.value || !mounted) return;
+    NotificationService.instance.pendingScan.value = false;
+    _goToScan(autoStart: true);
+  }
+
+  /// M366 order update tapped: open the orders (commerce only).
+  void _onPendingOrder() {
+    if (NotificationService.instance.pendingOrderId.value == null || !mounted) {
+      return;
+    }
+    NotificationService.instance.pendingOrderId.value = null;
+    if (ref.read(commerceEnabledProvider)) {
+      unawaited(CommerceEntry.openOrders(context));
     }
   }
 
