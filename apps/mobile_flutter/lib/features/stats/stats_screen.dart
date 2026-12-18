@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
 import '../../data/db/roavvy_database.dart';
 import 'widgets/achievement_gallery.dart';
 import 'widgets/achievement_timeline.dart';
@@ -168,6 +169,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
                     tripCount: tripCount,
                     heritageCount: heritageCount,
                     visits: visits,
+                    // M362: one ladder — the XP level, not a persona.
+                    xpLevel:
+                        ref.watch(uxV3FlagsProvider).progress
+                            ? ref.watch(xpNotifierProvider).level
+                            : null,
                   ),
                 ),
               ),

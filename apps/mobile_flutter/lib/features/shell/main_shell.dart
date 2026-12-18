@@ -10,6 +10,7 @@ import '../../core/globe_overlay.dart';
 import '../../core/notification_service.dart';
 import '../../core/providers.dart';
 import '../../core/remote_config_service.dart';
+import '../../core/ux_v3_flags.dart';
 import '../challenge/daily_challenge_screen.dart';
 import '../challenge/daily_challenge_service.dart';
 import '../challenge/streak_reminder.dart';
@@ -27,9 +28,11 @@ import '../map/country_profile_screen.dart';
 import '../map/map_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../scan/scan_screen.dart';
+import '../scan/scan_session.dart';
 import '../stats/stats_screen.dart';
 import '../travel_timeline/travel_timeline_screen.dart';
 import '../world_leap/presentation/screens/world_leap_lobby_screen.dart';
+import '../xp/level_up_celebrator.dart';
 import '../../core/commerce/commerce_flag.dart';
 
 /// Bottom navigation shell with tabs: Map · Journey · Stats · Shop · Play.
@@ -358,6 +361,15 @@ class _MainShellState extends ConsumerState<MainShell> {
   void _goToScan({bool autoStart = false, bool forceFullScan = false}) {
     // ignore: avoid_print
     print('[roavvy-scan] go-to-scan autoStart=$autoStart full=$forceFullScan');
+    // M358 (ux_v3_first_run): the shell owns the running scan and hosts it
+    // in its body, so the tabs stay usable and the scan survives switches.
+    // A scan already running just reopens.
+    if (autoStart && ref.read(uxV3FlagsProvider).firstRun) {
+      setState(() => _selected = AppTab.map);
+      final session = ref.read(scanSessionProvider.notifier);
+      if (!session.start(forceFullScan: forceFullScan)) session.expand();
+      return;
+    }
     if (autoStart) {
       setState(() => _selected = AppTab.map); // ensure Map tab is visible
       Navigator.of(context).push(
@@ -391,6 +403,18 @@ class _MainShellState extends ConsumerState<MainShell> {
         setState(() => _selected = AppTab.journey);
       }
     });
+    // M358: a finished scan shows its result straight away when the
+    // traveller is on Map; elsewhere the pill says "See result".
+    ref.listen(scanSessionProvider, (prev, next) {
+      if (next.resultReady &&
+          prev?.resultReady != true &&
+          next.collapsed &&
+          _selected == AppTab.map) {
+        ref.read(scanSessionProvider.notifier).expand();
+      }
+    });
+    final scanSession = ref.watch(scanSessionProvider);
+    final scanCollapsed = scanSession.active && scanSession.collapsed;
     final overlay = ref.watch(globeOverlayProvider);
     final commerce = ref.watch(commerceEnabledProvider);
     // No cart reads at all when commerce is off (ADR-180).
@@ -406,12 +430,26 @@ class _MainShellState extends ConsumerState<MainShell> {
     // A tab that is not shown (Shop with commerce off) resolves to Map.
     final selected = AppTab.resolve(_selected, commerce: commerce);
     final selectedIndex = tabs.indexOf(selected);
-    void onSelect(int i) => setState(() => _selected = tabs[i]);
+    void onSelect(int i) {
+      // M358: leaving the full scan view collapses it to the pill.
+      if (scanSession.active && !scanSession.collapsed) {
+        ref.read(scanSessionProvider.notifier).collapse();
+      }
+      setState(() => _selected = tabs[i]);
+    }
+
+    // M358: reopening the scan shows it over the Map globe.
+    void expandScan() {
+      setState(() => _selected = AppTab.map);
+      ref.read(scanSessionProvider.notifier).expand();
+    }
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
     final body = Stack(
       children: [
+        // M362: level-up after any XP award (share, quests), flag-gated.
+        const LevelUpCelebrationHost(),
         IndexedStack(
           index: selectedIndex,
           // IndexedStack keeps every tab mounted (see class doc), so any
@@ -456,19 +494,41 @@ class _MainShellState extends ConsumerState<MainShell> {
         // animations appear on the main-screen globe without route transitions.
         if (overlay.isActive)
           Positioned.fill(
-            child: GlobeReplayWidget(
-              embedded: true,
-              script: overlay.replayScript,
-              dataSource: overlay.scanSource,
-              initialCollectedCodes: overlay.initialCollectedCodes,
-              // M254: a replay ends on its own finale and result panel
-              // (closed with onClose); a scan hands back to the scan.
-              onScanComplete:
-                  overlay.isReplayMode ? null : overlay.onScanComplete,
-              onClose: () {
-                if (overlay.isScanMode) overlay.onScanComplete?.call();
-                ref.read(globeOverlayProvider.notifier).hide();
-              },
+            // M358: while the scan is collapsed to its pill the overlay stays
+            // mounted and ticking (its finale hands back the result) but is
+            // invisible and lets taps through to the tabs.
+            child: IgnorePointer(
+              ignoring: scanCollapsed,
+              child: Opacity(
+                opacity: scanCollapsed ? 0 : 1,
+                child: GlobeReplayWidget(
+                  embedded: true,
+                  script: overlay.replayScript,
+                  dataSource: overlay.scanSource,
+                  initialCollectedCodes: overlay.initialCollectedCodes,
+                  // M254: a replay ends on its own finale and result panel
+                  // (closed with onClose); a scan hands back to the scan.
+                  onScanComplete:
+                      overlay.isReplayMode ? null : overlay.onScanComplete,
+                  onClose: () {
+                    if (overlay.isScanMode) overlay.onScanComplete?.call();
+                    ref.read(globeOverlayProvider.notifier).hide();
+                  },
+                ),
+              ),
+            ),
+          ),
+        // M358: the running scan, owned by the shell (ux_v3_first_run).
+        if (scanSession.active)
+          Positioned.fill(
+            child: ScanScreen(
+              key: ValueKey('hosted-scan-${scanSession.id}'),
+              autoStart: true,
+              initialForceFullScan: scanSession.forceFullScan,
+              onScanComplete: _goToMap,
+              onHostedClose: () => ref.read(scanSessionProvider.notifier).end(),
+              onOpenJourney: () => setState(() => _selected = AppTab.journey),
+              pillOnTap: expandScan,
             ),
           ),
         // M254: the scan's controls (Skip, Stop, mute) and its result panel
