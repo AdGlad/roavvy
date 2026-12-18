@@ -2590,3 +2590,65 @@ assets, never generated; emblems are downloaded on demand)
 - Some unreachable code (old achievements screen, legacy scan views) is
   either reused (pre-permission, badges) or deleted in M370, owner-approved.
 - App Store: no new data types; privacy label unchanged beyond ADR-197.
+
+## ADR-200 — Heritage Daily v2: id matching, stars, a passport and checked clues
+
+**Status:** Proposed (2026-12-19, M371–M378 plan)
+
+**Context:**
+- Review `docs/research/heritage-daily-ux-review.md` (on `feat/ux-v3`, after
+  M355/M359/M361) found:
+  - **Correctness:** a guess counts if its name is *contained* in the answer
+    (8 false-correct pairs, e.g. "Anjar" → Kilimanjaro); the region filter is
+    pre-set to the answer's region; reveals count as wrong guesses; the image
+    share card shows the answer; unknown guesses read "0 km"; puzzle number
+    uses UTC; sites run in siteId order (neighbours back to back).
+  - **Experience:** no first-run teaching; a reveal costs a guess; every solve
+    gets the same confetti; no score beyond solved/failed; nothing
+    accumulates; "Criterion i" instead of plain language; no countdown or
+    archive; no Semantics.
+  - **Content:** Gemini writes clues with no checks; the fallback reveals the
+    country at clue 3; no difficulty data.
+- Duolingo patterns: teach by doing; forgiving "almost right"; lesson-complete
+  shows how well you did; celebration size matches the achievement; progress
+  accumulates; practice that doesn't touch the streak.
+
+**Decision:**
+1. **Match by site id.** The autocomplete pick carries the site id; a guess is
+   correct only when ids match. Name matching survives only through an
+   explicit alias table (shared, versioned).
+2. **Hot/cold only for located guesses.** Same country = partial credit
+   ("Right country!"), shown with a chip, not counted as solved.
+3. **Reveals are free and scored.** Revealing a clue no longer uses a guess.
+   Guesses and reveals are stored separately.
+4. **Stars.** A pure `HeritageScore` (shared_models): 3 stars = solved with
+   ≤ 2 clues seen, 2 = ≤ 4, 1 = 5, 0 = not solved. Stars drive the
+   celebration tier (ADR-197: beat for 1–2, moment for 3), the share grid,
+   stats and badges. Streak rules stay ADR-199 (played days count).
+5. **Heritage Passport.** Every site met (solved or revealed) is a passport
+   stamp (local + synced with the user's challenge rows). A stamp links to the
+   user's trips when the site's country was visited or a trip GPS point is
+   within 50 km ("You've been here!"); otherwise it can be added to a
+   **wishlist** that the NextGoalEngine may use.
+6. **Schedule and clues are checked on the server.** Daily site = seeded
+   shuffle of the pool with rotation rules (no same country within 14 days,
+   no same region on consecutive days). Each site gets a `difficulty` (1–5)
+   from an offline popularity score; the week runs easier → harder with a
+   Sunday "showcase". Generated clues pass automatic checks (no country,
+   capital or site-name tokens in clues 1–3; ≤ 140 chars; type in the known
+   set) before publishing, else regenerate, else a checked fallback that
+   hides the country until clue 4. Server changes deploy to dev first; prod
+   needs owner approval.
+7. **Spoiler-free sharing.** Share cards show stars, grid and streak; the
+   answer only appears in an optional "reveal" line after the day ends.
+8. **One name:** "Heritage Daily". Flag `heritage_v2` (dev on, prod off) for
+   M372–M377; M371 fixes ship without a flag (server part behind dev deploy).
+
+**Consequences:**
+- Shared models gain `HeritageScore`, alias table, passport stamp model.
+- `whs_sites.json` gains `difficulty` and `aliases`; a one-off script builds
+  them from public data (no generated images).
+- Firestore `daily_challenge/{date}` gains `difficulty`, `clueAudit`; user
+  challenge rows gain `reveals`, `stars`.
+- Stats meaning changes (stars); existing history is converted where possible
+  (solved rows → stars from clues used) and never lowers a streak.
