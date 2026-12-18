@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/daily_challenge_repository.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_notifier.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_screen.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
 import 'package:shared_models/shared_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ── Fixture helpers ────────────────────────────────────────────────────────────
 
@@ -71,14 +73,17 @@ DailyChallengeState _state({
 /// Builds the screen with an injected AsyncValue state for the notifier.
 Widget _pumpChallenge(
   WidgetTester tester,
-  AsyncValue<DailyChallengeState> initialState,
-) {
+  AsyncValue<DailyChallengeState> initialState, {
+  UxV3Flags flags = UxV3Flags.off,
+}) {
   final db = RoavvyDatabase(NativeDatabase.memory());
   final repo = DailyChallengeRepository(db);
   final statsService = ChallengeStatsService(db);
 
   return ProviderScope(
     overrides: [
+      // Pinned off; the M359 habit UI is covered below with it on.
+      uxV3FlagsProvider.overrideWithValue(flags),
       roavvyDatabaseProvider.overrideWithValue(db),
       dailyChallengeRepositoryProvider.overrideWithValue(repo),
       challengeStatsServiceProvider.overrideWithValue(statsService),
@@ -218,6 +223,31 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Better luck tomorrow'), findsOneWidget);
+    });
+
+    testWidgets('ux_v3_habit on: a failed day says it still counts (M359)', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(400, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        _pumpChallenge(
+          tester,
+          AsyncValue.data(
+            _state(
+              failed: true,
+              guesses: ['Wrong 1', 'Wrong 2', 'Wrong 3', 'Wrong 4', 'Wrong 5'],
+            ),
+          ),
+          flags: const UxV3Flags(habit: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(kPlayedStillCountsCopy), findsOneWidget);
+      expect(find.textContaining('Better luck tomorrow'), findsNothing);
     });
 
     testWidgets('app bar shows "Daily Challenge" title', (tester) async {

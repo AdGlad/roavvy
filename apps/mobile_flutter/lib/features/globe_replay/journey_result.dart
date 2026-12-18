@@ -326,7 +326,12 @@ class JourneyResultPanel extends ConsumerWidget {
       return _buildV3(context);
     }
     final text = Theme.of(context).textTheme;
-    final shirtOn = ref.watch(commerceEnabledProvider);
+    // M367 (`ux_v3_structure`): no tee at the moment of discovery; the next
+    // app open offers it instead. A replay keeps it.
+    final shirtOn =
+        ref.watch(commerceEnabledProvider) &&
+        !(ref.watch(uxV3FlagsProvider).structure &&
+            result.kind != JourneyResultKind.replay);
     final detail = result.detail;
     return _PanelCard(
       key: const Key('journey-result-panel'),

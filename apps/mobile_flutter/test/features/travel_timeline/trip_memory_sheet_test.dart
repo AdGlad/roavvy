@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
+import 'package:mobile_flutter/features/invite/invite.dart';
 import 'package:mobile_flutter/features/journey/journey_flags.dart';
 import 'package:mobile_flutter/features/share_card/trip_card_style.dart';
 import 'package:mobile_flutter/features/share_card/trip_share_sheet.dart';
@@ -88,7 +90,9 @@ List<Override> _overrides({
   int places = 0,
   List<VisitedHeritageSite> sites = const [],
   bool commerce = false,
+  UxV3Flags uxV3 = UxV3Flags.off,
 }) => [
+  uxV3FlagsProvider.overrideWithValue(uxV3),
   journeyFlagsProvider.overrideWithValue(
     JourneyFlags(phase1: true, phase2: phase2),
   ),
@@ -233,6 +237,79 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TripShareSheet), findsOneWidget);
       expect(find.text('Add up to 4 photos (optional)'), findsOneWidget);
+    });
+  });
+
+  group('invite who you travelled with (M369)', () {
+    testWidgets('flag off: no invite button, sheet unchanged', (tester) async {
+      await _open(tester, _overrides(photos: ['a', 'b']));
+      expect(find.byKey(const Key('trip-invite-companion')), findsNothing);
+      expect(find.byKey(const Key('trip-share-card')), findsOneWidget);
+    });
+
+    testWidgets('flag on: opens the Trip card as an invite, nothing picked', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        _overrides(
+          photos: ['a', 'b'],
+          uxV3: const UxV3Flags(structure: true),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('trip-invite-companion')));
+      await tester.pumpAndSettle();
+      final sheet = tester.widget<TripShareSheet>(find.byType(TripShareSheet));
+      expect(sheet.title, 'Invite who you travelled with');
+      expect(sheet.shareText, companionInviteText('Italy'));
+      expect(find.text('Add up to 4 photos (optional)'), findsOneWidget);
+    });
+
+    testWidgets('only the photos the user picks are loaded and shared', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(430, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final loaded = <String>[];
+      final sent = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TripShareSheet(
+              data: TripCardData.fromTrip(_trip),
+              assetIds: const ['p0', 'p1', 'p2'],
+              title: 'Invite who you travelled with',
+              shareText: companionInviteText('Italy'),
+              loadPhoto: (id) async {
+                loaded.add(id);
+                return _solid();
+              },
+              send: (path, text, _) async {
+                sent.add(text);
+                return const ShareResult('x', ShareResultStatus.success);
+              },
+              tempDir: () async => Directory.systemTemp.createTemp('trip'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Invite who you travelled with'), findsOneWidget);
+      expect(loaded, isEmpty, reason: 'nothing is loaded before a pick');
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('trip-card-pick-1')));
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      });
+      await tester.pump();
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('trip-card-share')));
+        for (var i = 0; i < 40 && sent.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
+      await tester.pump();
+      expect(loaded, ['p1']);
+      expect(sent, [companionInviteText('Italy')]);
     });
   });
 

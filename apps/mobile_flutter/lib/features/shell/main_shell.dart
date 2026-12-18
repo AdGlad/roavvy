@@ -16,8 +16,7 @@ import '../challenge/daily_challenge_service.dart';
 import '../challenge/streak_reminder.dart';
 import '../globe_replay/globe_replay_widget.dart';
 import '../memory/app_open_tracker.dart';
-// ignore: unused_import — kept for Journal tab reinstatement
-import '../journal/journal_screen.dart';
+import '../notifications/notification_policy_providers.dart';
 import '../journal/trip_detail_screen.dart';
 import '../journey/journey_reveal.dart';
 import '../journey/recap/recap_notifications.dart';
@@ -26,11 +25,13 @@ import '../journey/year_recap_launcher.dart';
 import '../map/country_profile_screen.dart';
 import '../map/map_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../commerce_entry/wear_it_next_open.dart';
 import '../scan/scan_screen.dart';
 import '../scan/scan_session.dart';
 import '../stats/stats_screen.dart';
 import '../travel_timeline/travel_timeline_screen.dart';
 import '../world_leap/presentation/screens/world_leap_lobby_screen.dart';
+import '../badges/badges_host.dart';
 import '../xp/level_up_celebrator.dart';
 import '../../core/commerce/commerce_flag.dart';
 
@@ -39,9 +40,6 @@ import '../../core/commerce/commerce_flag.dart';
 /// Tabs are addressed by name ([AppTab]), never by index (ADR-052, ADR-180).
 /// Shop is shown only when commerce is on ([commerceEnabledProvider]); with it
 /// off the shell has four tabs and a request for Shop lands on Map.
-///
-/// Journal tab is retained in code (JournalScreen import + commented stack entry)
-/// for possible reinstatement.
 ///
 /// Scan is no longer a nav tab. It is accessible via the Scan button on the
 /// Map screen (top-right floating button) and from Map empty states.
@@ -84,6 +82,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     _lastKnownDate = _todayLocal();
     _lifecycleListener = AppLifecycleListener(onResume: _onAppResume);
     _scheduleMidnightRefresh();
+    // M366: route every scheduler through the notification policy
+    // (ux_v3_structure). Before the post-frame schedulers below.
+    syncNotificationPolicy(ref.read);
     _rcUpdateSub = RemoteConfigService.onUpdate.stream.listen((_) {
       if (mounted) {
         ref.invalidate(commerceRemoteSwitchProvider);
@@ -117,6 +118,8 @@ class _MainShellState extends ConsumerState<MainShell> {
       unawaited(ref.read(streakReminderProvider).sync());
     });
     NotificationService.instance.pendingTab.addListener(_onPendingTab);
+    NotificationService.instance.pendingScan.addListener(_onPendingScan);
+    NotificationService.instance.pendingOrderId.addListener(_onPendingOrder);
     NotificationService.instance.pendingDailyChallenge.addListener(
       _onPendingDailyChallenge,
     );
@@ -142,6 +145,10 @@ class _MainShellState extends ConsumerState<MainShell> {
     _rcUpdateSub?.cancel();
     _lifecycleListener.dispose();
     NotificationService.instance.pendingTab.removeListener(_onPendingTab);
+    NotificationService.instance.pendingScan.removeListener(_onPendingScan);
+    NotificationService.instance.pendingOrderId.removeListener(
+      _onPendingOrder,
+    );
     NotificationService.instance.pendingDailyChallenge.removeListener(
       _onPendingDailyChallenge,
     );
@@ -181,6 +188,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     }
     // Always reschedule — the timer may have been paused while backgrounded.
     _scheduleMidnightRefresh();
+    syncNotificationPolicy(ref.read);
     unawaited(ref.read(streakReminderProvider).sync());
     CommerceEntry.keepDesignsFresh(ref, resumed: true);
     unawaited(refreshRecapNotifications(ref.read));
@@ -208,6 +216,8 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   /// Handles the cold-start case: app launched by tapping a notification.
   Future<void> _handleLaunchNotification() async {
+    // M366 deep links (scan, badge, order) go to their pending listeners.
+    if (await NotificationService.instance.routeLaunchDeepLink()) return;
     final tab = await NotificationService.instance.getLaunchTab();
     if (tab != null && mounted) setState(() => _selected = tab);
 
@@ -247,6 +257,24 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (tab != null && mounted) {
       setState(() => _selected = tab);
       NotificationService.instance.pendingTab.value = null;
+    }
+  }
+
+  /// M366 scan nudge tapped: start a scan.
+  void _onPendingScan() {
+    if (!NotificationService.instance.pendingScan.value || !mounted) return;
+    NotificationService.instance.pendingScan.value = false;
+    _goToScan(autoStart: true);
+  }
+
+  /// M366 order update tapped: open the orders (commerce only).
+  void _onPendingOrder() {
+    if (NotificationService.instance.pendingOrderId.value == null || !mounted) {
+      return;
+    }
+    NotificationService.instance.pendingOrderId.value = null;
+    if (ref.read(commerceEnabledProvider)) {
+      unawaited(CommerceEntry.openOrders(context));
     }
   }
 
@@ -412,6 +440,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       setState(() => _selected = AppTab.map);
       ref.read(scanSessionProvider.notifier).expand();
     }
+
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
@@ -419,6 +448,8 @@ class _MainShellState extends ConsumerState<MainShell> {
       children: [
         // M362: level-up after any XP award (share, quests), flag-gated.
         const LevelUpCelebrationHost(),
+        // M363: badge deep links and record/surprise XP, flag-gated.
+        const BadgesHost(),
         IndexedStack(
           index: selectedIndex,
           // IndexedStack keeps every tab mounted (see class doc), so any
@@ -444,8 +475,6 @@ class _MainShellState extends ConsumerState<MainShell> {
                     onNavigateToScanPartial:
                         () => _goToScan(autoStart: true, forceFullScan: false),
                   ),
-                  // Journal — kept for possible reinstatement:
-                  // AppTab.journal => JournalScreen(onNavigateToScan: () => _goToScan(autoStart: true, forceFullScan: true)),
                   AppTab.journey => TravelTimelineScreen(
                     onNavigateToScan:
                         () => _goToScan(autoStart: true, forceFullScan: true),
@@ -487,6 +516,8 @@ class _MainShellState extends ConsumerState<MainShell> {
               ),
             ),
           ),
+        // M367: a scan's "Wear it" offer, on the next app open.
+        const WearItNextOpen(),
         // M358: the running scan, owned by the shell (ux_v3_first_run).
         if (scanSession.active)
           Positioned.fill(
@@ -523,12 +554,6 @@ class _MainShellState extends ConsumerState<MainShell> {
                   selectedIcon: Icon(Icons.map),
                   label: Text('Map'),
                 ),
-                // Journal — kept for possible reinstatement:
-                // const NavigationRailDestination(
-                //   icon: Icon(Icons.list_alt_outlined),
-                //   selectedIcon: Icon(Icons.list_alt),
-                //   label: Text('Journal'),
-                // ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.route_outlined),
                   selectedIcon: Icon(Icons.route),
@@ -576,12 +601,6 @@ class _MainShellState extends ConsumerState<MainShell> {
             selectedIcon: Icon(Icons.map),
             label: 'Map',
           ),
-          // Journal — kept for possible reinstatement:
-          // const NavigationDestination(
-          //   icon: Icon(Icons.list_alt_outlined),
-          //   selectedIcon: Icon(Icons.list_alt),
-          //   label: 'Journal',
-          // ),
           const NavigationDestination(
             icon: Icon(Icons.route_outlined),
             selectedIcon: Icon(Icons.route),

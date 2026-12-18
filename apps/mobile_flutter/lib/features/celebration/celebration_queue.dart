@@ -191,6 +191,7 @@ CelebrationSequence planCelebrations(
               number: 'NEW RECORD',
               headline: (e.title ?? 'Personal best').toUpperCase(),
               praise: e.detail ?? 'A new personal best.',
+              badgeId: e.ids.firstOrNull,
             ),
           );
         } else {
@@ -204,6 +205,7 @@ CelebrationSequence planCelebrations(
               number: 'SURPRISE',
               headline: (e.title ?? 'Badge').toUpperCase(),
               praise: e.detail ?? 'You found a hidden badge.',
+              badgeId: e.ids.firstOrNull,
             ),
           );
         } else {
