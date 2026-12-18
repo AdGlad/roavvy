@@ -12,6 +12,7 @@ import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_notifier.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_screen.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
+import 'package:mobile_flutter/features/challenge/gentle_feedback.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -246,7 +247,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(kPlayedStillCountsCopy), findsOneWidget);
+      expect(find.text(failedDayCopy('Taj Mahal')), findsOneWidget);
       expect(find.textContaining('Better luck tomorrow'), findsNothing);
     });
 
