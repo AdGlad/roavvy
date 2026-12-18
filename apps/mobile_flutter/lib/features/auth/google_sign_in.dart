@@ -18,17 +18,11 @@ Future<void> signInWithGoogle({
   SyncService? syncService,
   TripRepository? tripRepo,
 }) async {
-  final googleUser = await GoogleSignIn().signIn();
-  if (googleUser == null) {
+  final oauthCredential = await googleAuthCredential();
+  if (oauthCredential == null) {
     // User cancelled the sign-in flow.
     return;
   }
-
-  final googleAuth = await googleUser.authentication;
-  final oauthCredential = GoogleAuthProvider.credential(
-    accessToken: googleAuth.accessToken,
-    idToken: googleAuth.idToken,
-  );
 
   final currentUser = FirebaseAuth.instance.currentUser;
   if (currentUser != null) {
@@ -59,4 +53,18 @@ Future<void> signInWithGoogle({
       ),
     );
   }
+}
+
+/// Shows the Google sign-in flow and returns the Firebase credential for it,
+/// without signing in or linking; null when the user cancels. Used by Save
+/// your map (M356), which links the credential itself so a conflict can be
+/// offered as a choice.
+Future<AuthCredential?> googleAuthCredential() async {
+  final googleUser = await GoogleSignIn().signIn();
+  if (googleUser == null) return null;
+  final googleAuth = await googleUser.authentication;
+  return GoogleAuthProvider.credential(
+    accessToken: googleAuth.accessToken,
+    idToken: googleAuth.idToken,
+  );
 }

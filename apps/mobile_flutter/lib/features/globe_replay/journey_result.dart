@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/commerce/commerce_flag.dart';
+import '../auth/save_your_map.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../share_card/share_card_sheet.dart';
 
@@ -105,6 +106,13 @@ class JourneyResult {
   /// An unchanged scan only needs brief feedback: the panel dismisses itself.
   bool get autoDismiss =>
       kind == JourneyResultKind.unchanged && !limitedAccess && !stoppedEarly;
+
+  /// Whether the result may offer "Save your map" (M356): a scan that put
+  /// new countries on the map.
+  bool get offersSaveYourMap =>
+      hasMap &&
+      (kind == JourneyResultKind.firstScan ||
+          kind == JourneyResultKind.newCountries);
 
   /// The countries a shirt starts with: the new ones when a scan found
   /// some, otherwise every country.
@@ -348,6 +356,10 @@ class JourneyResultPanel extends ConsumerWidget {
               ),
             ),
           ],
+          // M356: "Save your map" for anonymous users (ux_v3_first_run;
+          // renders nothing otherwise). M358 moves it to the new result.
+          if (result.offersSaveYourMap)
+            SaveYourMapResultPrompt(countryCount: result.total),
         ],
         if (onHighlights != null ||
             onRetry != null ||

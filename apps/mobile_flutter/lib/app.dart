@@ -9,7 +9,10 @@ import 'package:go_router/go_router.dart';
 import 'core/providers.dart';
 import 'core/theme/roavvy_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
+import 'core/ux_v3_flags.dart';
+import 'features/auth/auth_redirect.dart';
 import 'features/auth/sign_in_screen.dart';
+import 'features/auth/welcome_screen.dart';
 import 'features/legal/terms_screen.dart';
 import 'features/onboarding/onboarding_flow.dart';
 import 'features/shell/main_shell.dart';
@@ -31,28 +34,25 @@ final _routerProvider = Provider<GoRouter>((ref) {
     // the redirect kicks in — native goes straight to the app (or sign-in).
     initialLocation: kIsWeb ? '/' : '/app',
     refreshListenable: notifier,
-    redirect: (context, state) {
-      // Native never shows the web marketing landing page ('/') — always enter
-      // the app, which itself gates to sign-in when needed. Prevents the web
-      // page flashing at launch or after sign-out.
-      if (!kIsWeb && state.uri.path == '/') return '/app';
-      if (notifier.isLoading) return null;
-      final path = state.uri.path;
-
-      if (notifier.isLoggedIn) {
-        // After sign-in: move off the landing page and sign-in screen.
-        if (path == '/' || path == '/login') return '/app';
-      } else {
-        // Not authenticated: gate the app route.
-        if (path.startsWith('/app')) return '/login';
-      }
-      return null;
-    },
+    // M356: with `ux_v3_first_run` on, signed-out native users land on
+    // Welcome (anonymous start) instead of '/login'. See resolveAuthRedirect.
+    redirect:
+        (context, state) => resolveAuthRedirect(
+          path: state.uri.path,
+          isLoading: notifier.isLoading,
+          isLoggedIn: notifier.isLoggedIn,
+          firstRunV3: ref.read(uxV3FlagsProvider).firstRun,
+          isWeb: kIsWeb,
+        ),
     routes: [
       GoRoute(path: '/', builder: (context, state) => const LandingPage()),
       GoRoute(
         path: '/login',
         builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(
         path: '/app',

@@ -8,6 +8,7 @@ import '../features/journey/journey_flags.dart';
 import '../features/journey/year_recap_flags.dart';
 import 'env/app_env.dart';
 import 'experiments/experiment_service.dart';
+import 'ux_v3_flags.dart';
 
 /// Wraps Firebase Remote Config initialisation and periodic refresh.
 ///
@@ -80,6 +81,8 @@ class RemoteConfigService {
       // M343 / ADR-197: experiment variants (Firebase A/B Testing sets
       // these). Defaults are today's behaviour.
       ...kExperimentRemoteConfigDefaults,
+      // M355–M370 / ADR-199: UX v3 phase flags. Off in prod, on in dev.
+      ...uxV3RemoteConfigDefaults(AppEnv.current),
     });
 
     // Background fetch — never blocks startup. Notify listeners when fresh
