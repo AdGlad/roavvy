@@ -14,6 +14,7 @@ import '../share_card/year_in_travel_style.dart';
 import 'model/year_in_travel.dart';
 import 'model/year_in_travel_copy.dart';
 import 'journey_flags.dart' show recapTimingProvider;
+import 'recap/recap_analytics.dart';
 import 'recap/recap_beat.dart';
 import 'recap/recap_player.dart';
 import 'recap/recap_script.dart';
@@ -108,8 +109,9 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
   Future<void> _share(
     BuildContext buttonContext,
     List<YearInTravelSlideStyle> slides,
-    ShareCardData mapData,
-  ) async {
+    ShareCardData mapData, {
+    VoidCallback? onShared,
+  }) async {
     if (_sharing) return;
     final box = buttonContext.findRenderObject() as RenderBox?;
     final origin =
@@ -122,6 +124,7 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
         'My ${widget.year} in travel, mapped by Roavvy · roavvy.com',
         origin,
       );
+      onShared?.call();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -172,9 +175,20 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
         YearInTravelSlideStyle(data, yearSlideKindOf(s.kind)!, globe: globe),
     ];
     final mapData = YearInTravelSlideStyle.yearMapData(data);
+    final analytics = ref.read(recapAnalyticsProvider);
 
     return RecapPlayer(
       slides: script,
+      onSlideViewed: (i, viewed, skipped) {
+        if (i >= script.length) return;
+        analytics.slideView(
+          index: i,
+          kind: script[i].kind,
+          viewed: viewed,
+          skipped: skipped,
+        );
+      },
+      onComplete: analytics.recapComplete,
       title: YearInTravelCopy.entryTitle(data.year),
       slideBuilder: (context, index, _) {
         final slide = slides[index];
@@ -204,7 +218,16 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
                       onPressed:
                           _sharing
                               ? null
-                              : () => _share(b, [slides[index]], mapData),
+                              : () => _share(
+                                b,
+                                [slides[index]],
+                                mapData,
+                                onShared:
+                                    () => analytics.recapShare(
+                                      kind: script[index].kind.name,
+                                      persona: data.persona,
+                                    ),
+                              ),
                       icon: const Icon(Icons.ios_share, size: 18),
                       label: const Text('Share'),
                     ),
@@ -218,7 +241,18 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
                         foregroundColor: Colors.white,
                       ),
                       onPressed:
-                          _sharing ? null : () => _share(b, slides, mapData),
+                          _sharing
+                              ? null
+                              : () => _share(
+                                b,
+                                slides,
+                                mapData,
+                                onShared:
+                                    () => analytics.recapShare(
+                                      kind: kRecapShareAll,
+                                      persona: data.persona,
+                                    ),
+                              ),
                       child: const Text('Share all'),
                     ),
               ),

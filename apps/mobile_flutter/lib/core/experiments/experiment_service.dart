@@ -21,6 +21,48 @@ const kExpNextGoalRankingKey = 'exp_next_goal_ranking';
 /// Quokka guide experiment: whether the guide appears on Journey at all.
 const kExpQuokkaKey = 'exp_quokka';
 
+/// Recap guess experiment (M352, ADR-198): whether the Year in Travel recap
+/// asks "guess how many countries" (M349) before it tells.
+const kExpRecapGuessKey = 'exp_recap_guess';
+
+/// Recap slide timing experiment (M352): how long each recap slide plays.
+/// Unassigned (`control`), the `recap_slide_ms` tuning value applies as
+/// before.
+const kExpRecapSlideMsKey = 'exp_recap_slide_ms';
+
+/// Variants of [kExpRecapGuessKey].
+enum RecapGuessVariant {
+  /// The default: the recap includes the guess slide (the plan's "ask before
+  /// you tell"; M349 adds the slide).
+  on('on'),
+
+  /// No guess slide.
+  off('off');
+
+  const RecapGuessVariant(this.value);
+
+  final String value;
+}
+
+/// Variants of [kExpRecapSlideMsKey].
+enum RecapSlideMsVariant {
+  /// The default: no override; `recap_slide_ms` (default 5000 ms) applies.
+  control('control', null),
+
+  /// 4 s per slide (map 6 s).
+  ms4000('4000', 4000),
+
+  /// 6 s per slide (map 8 s).
+  ms6000('6000', 6000);
+
+  const RecapSlideMsVariant(this.value, this.slideMs);
+
+  final String value;
+
+  /// The slide length this variant forces, or null for [control].
+  final int? slideMs;
+}
+
 /// Variants of [kExpCelebrationTiersKey].
 enum CelebrationTiersVariant {
   /// Only country-count milestones play (one full-screen moment each); no
@@ -61,6 +103,8 @@ final Map<String, Object> kExperimentRemoteConfigDefaults = {
   kExpCelebrationTiersKey: CelebrationTiersVariant.beatsAndMoments.value,
   kExpNextGoalRankingKey: nextGoalRankingValue(NextGoalRanking.reachableFirst),
   kExpQuokkaKey: QuokkaVariant.on.value,
+  kExpRecapGuessKey: RecapGuessVariant.on.value,
+  kExpRecapSlideMsKey: RecapSlideMsVariant.control.value,
 };
 
 /// One user's experiment variants.
@@ -69,6 +113,8 @@ class ExperimentAssignments {
     this.celebrationTiers = CelebrationTiersVariant.beatsAndMoments,
     this.nextGoalRanking = NextGoalRanking.reachableFirst,
     this.quokka = QuokkaVariant.on,
+    this.recapGuess = RecapGuessVariant.on,
+    this.recapSlideMs = RecapSlideMsVariant.control,
   });
 
   /// Parses raw Remote Config strings. Unknown, empty or missing values fall
@@ -78,6 +124,8 @@ class ExperimentAssignments {
     String? celebrationTiers,
     String? nextGoalRanking,
     String? quokka,
+    String? recapGuess,
+    String? recapSlideMs,
   }) {
     T pick<T>(List<T> values, String Function(T) valueOf, String? raw, T d) {
       final v = raw?.trim().toLowerCase();
@@ -106,12 +154,26 @@ class ExperimentAssignments {
         quokka,
         QuokkaVariant.on,
       ),
+      recapGuess: pick(
+        RecapGuessVariant.values,
+        (v) => v.value,
+        recapGuess,
+        RecapGuessVariant.on,
+      ),
+      recapSlideMs: pick(
+        RecapSlideMsVariant.values,
+        (v) => v.value,
+        recapSlideMs,
+        RecapSlideMsVariant.control,
+      ),
     );
   }
 
   final CelebrationTiersVariant celebrationTiers;
   final NextGoalRanking nextGoalRanking;
   final QuokkaVariant quokka;
+  final RecapGuessVariant recapGuess;
+  final RecapSlideMsVariant recapSlideMs;
 
   /// The analytics user properties naming each variant (same names as the
   /// Remote Config keys, so a BigQuery readout can split on them).
@@ -119,6 +181,8 @@ class ExperimentAssignments {
     kExpCelebrationTiersKey: celebrationTiers.value,
     kExpNextGoalRankingKey: nextGoalRankingValue(nextGoalRanking),
     kExpQuokkaKey: quokka.value,
+    kExpRecapGuessKey: recapGuess.value,
+    kExpRecapSlideMsKey: recapSlideMs.value,
   };
 
   @override
@@ -126,10 +190,18 @@ class ExperimentAssignments {
       other is ExperimentAssignments &&
       other.celebrationTiers == celebrationTiers &&
       other.nextGoalRanking == nextGoalRanking &&
-      other.quokka == quokka;
+      other.quokka == quokka &&
+      other.recapGuess == recapGuess &&
+      other.recapSlideMs == recapSlideMs;
 
   @override
-  int get hashCode => Object.hash(celebrationTiers, nextGoalRanking, quokka);
+  int get hashCode => Object.hash(
+    celebrationTiers,
+    nextGoalRanking,
+    quokka,
+    recapGuess,
+    recapSlideMs,
+  );
 
   @override
   String toString() => 'ExperimentAssignments($userProperties)';
@@ -155,6 +227,8 @@ class ExperimentService {
         celebrationTiers: _getString(kExpCelebrationTiersKey),
         nextGoalRanking: _getString(kExpNextGoalRankingKey),
         quokka: _getString(kExpQuokkaKey),
+        recapGuess: _getString(kExpRecapGuessKey),
+        recapSlideMs: _getString(kExpRecapSlideMsKey),
       );
     } catch (_) {
       return const ExperimentAssignments();

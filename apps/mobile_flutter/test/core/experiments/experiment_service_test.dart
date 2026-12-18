@@ -51,6 +51,8 @@ void main() {
           'exp_celebration_tiers': 'milestone_only',
           'exp_next_goal_ranking': 'reachable_first',
           'exp_quokka': 'on',
+          'exp_recap_guess': 'on',
+          'exp_recap_slide_ms': 'control',
         },
       );
     });
@@ -60,6 +62,8 @@ void main() {
         kExpCelebrationTiersKey: 'beats_and_moments',
         kExpNextGoalRankingKey: 'reachable_first',
         kExpQuokkaKey: 'on',
+        kExpRecapGuessKey: 'on',
+        kExpRecapSlideMsKey: 'control',
       });
       expect(
         ExperimentAssignments.fromValues(
@@ -69,6 +73,10 @@ void main() {
           nextGoalRanking:
               kExperimentRemoteConfigDefaults[kExpNextGoalRankingKey] as String,
           quokka: kExperimentRemoteConfigDefaults[kExpQuokkaKey] as String,
+          recapGuess:
+              kExperimentRemoteConfigDefaults[kExpRecapGuessKey] as String,
+          recapSlideMs:
+              kExperimentRemoteConfigDefaults[kExpRecapSlideMsKey] as String,
         ),
         const ExperimentAssignments(),
       );

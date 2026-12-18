@@ -16,6 +16,12 @@ class RecapSlideHandle {
   void complete() => _complete();
 }
 
+/// Reports one slide view when the slide leaves the screen (M352): how long
+/// it was shown and whether the user skipped it (moved on or closed before
+/// it finished, or skipped an interactive slide without answering).
+typedef RecapSlideViewed =
+    void Function(int index, Duration viewed, bool skipped);
+
 typedef RecapSlideBuilder =
     Widget Function(BuildContext context, int index, RecapSlideHandle handle);
 
@@ -39,6 +45,8 @@ class RecapPlayer extends StatefulWidget {
     this.actionsBuilder,
     this.onClose,
     this.onIndexChanged,
+    this.onSlideViewed,
+    this.onComplete,
   });
 
   final List<RecapSlide> slides;
@@ -54,6 +62,12 @@ class RecapPlayer extends StatefulWidget {
   final VoidCallback? onClose;
 
   final ValueChanged<int>? onIndexChanged;
+
+  /// Measurement hook (M352): each slide view as it ends.
+  final RecapSlideViewed? onSlideViewed;
+
+  /// Measurement hook (M352): called once, when the last slide is reached.
+  final VoidCallback? onComplete;
 
   @override
   State<RecapPlayer> createState() => RecapPlayerState();
@@ -75,6 +89,12 @@ class RecapPlayerState extends State<RecapPlayer>
   bool _backgrounded = false;
   bool _autoAdvance = true;
   bool _started = false;
+
+  // M352 measurement: the open slide view, and whether it was answered.
+  final Stopwatch _viewWatch = Stopwatch();
+  bool _viewOpen = false;
+  bool _answered = false;
+  bool _completeReported = false;
 
   /// The current slide index.
   int get index => _index;
@@ -121,6 +141,7 @@ class RecapPlayerState extends State<RecapPlayer>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _endView(forward: true);
     _progress.dispose();
     _pulse.dispose();
     super.dispose();
@@ -132,7 +153,35 @@ class RecapPlayerState extends State<RecapPlayer>
       ..stop()
       ..duration = _slide.duration
       ..value = 0;
+    _beginView();
     _sync();
+  }
+
+  void _beginView() {
+    _viewWatch
+      ..reset()
+      ..start();
+    _viewOpen = true;
+    _answered = false;
+    if (_index == widget.slides.length - 1 && !_completeReported) {
+      _completeReported = true;
+      widget.onComplete?.call();
+    }
+  }
+
+  /// Reports the open slide view, once. Leaving forward (or closing) before
+  /// the slide finished counts as a skip; going back does not.
+  void _endView({required bool forward}) {
+    if (!_viewOpen || widget.slides.isEmpty) return;
+    _viewOpen = false;
+    _viewWatch.stop();
+    final index = _index.clamp(0, widget.slides.length - 1);
+    final skipped =
+        forward &&
+        (widget.slides[index].waitsForInput
+            ? !_answered
+            : _autoAdvance && _progress.value < 1);
+    widget.onSlideViewed?.call(index, _viewWatch.elapsed, skipped);
   }
 
   /// Runs or stops the timers to match the current state.
@@ -153,6 +202,7 @@ class RecapPlayerState extends State<RecapPlayer>
   }
 
   void _close() {
+    _endView(forward: true);
     _progress.stop();
     final close = widget.onClose;
     if (close != null) {
@@ -164,6 +214,7 @@ class RecapPlayerState extends State<RecapPlayer>
 
   void _go(int delta) {
     if (!mounted || widget.slides.isEmpty) return;
+    _endView(forward: delta > 0);
     final next = _index + delta;
     if (next < 0) {
       _startSlide();
@@ -198,7 +249,10 @@ class RecapPlayerState extends State<RecapPlayer>
     final last = _index == slides.length - 1;
     final index = _index;
     final handle = RecapSlideHandle._(() {
-      if (mounted && _index == index) _go(1);
+      if (mounted && _index == index) {
+        _answered = true;
+        _go(1);
+      }
     }, waitsForInput: _slide.waitsForInput);
 
     return Column(
