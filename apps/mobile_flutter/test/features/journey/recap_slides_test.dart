@@ -308,6 +308,8 @@ void main() {
           tripListProvider.overrideWith((ref) async => trips),
           journeyTripUnitGapDaysProvider.overrideWithValue(3),
           recapTimingProvider.overrideWithValue(const RecapTiming()),
+          // The guess experiment (M349) is covered in recap_interactions_test.
+          recapGuessEnabledProvider.overrideWithValue(false),
           recapWorldMapProvider.overrideWithValue(null),
           recapFlagAssetsProvider.overrideWith(
             (ref, year) async => RecapSlideAssets.none,
@@ -348,15 +350,24 @@ void main() {
       testWidgets('every slide shows: $name', (tester) async {
         phone(tester);
         final d = _data(name);
-        final kinds = YearInTravelSlideStyle.slidesFor(d);
+        // The played script: painted slides plus M349's interactive ones.
+        final script = RecapScript.build(d);
         await tester.pumpWidget(app(_cases[name]!));
         await pumpFor(tester, 300);
-        for (var i = 0; i < kinds.length; i++) {
-          final style = YearInTravelSlideStyle(d, kinds[i]);
+        for (var i = 0; i < script.length; i++) {
+          final painted = yearSlideKindOf(script[i].kind);
+          if (painted == null) {
+            // Interactive slide (M349): skipped in one tap.
+            expect(find.text('Skip'), findsOneWidget);
+            await tester.tap(find.byKey(const Key('yit_next')));
+            await pumpFor(tester, 400);
+            continue;
+          }
+          final style = YearInTravelSlideStyle(d, painted);
           expect(
             find.bySemanticsLabel(
               RegExp(
-                'Slide ${i + 1} of ${kinds.length}: ${RegExp.escape(style.label)}',
+                'Slide ${i + 1} of ${script.length}: ${RegExp.escape(style.label)}',
               ),
             ),
             findsOneWidget,
@@ -368,7 +379,7 @@ void main() {
           expect(paint.width, 390);
           await pumpFor(tester, 2600); // through every beat
           expect(tester.takeException(), isNull);
-          if (i < kinds.length - 1) {
+          if (i < script.length - 1) {
             await tester.tap(find.byKey(const Key('yit_next')));
             await pumpFor(tester, 400);
           }

@@ -193,9 +193,14 @@ class RecapSlideAssets {
     this.flagColours = const {},
     this.heroPhoto,
     this.worldMap,
+    this.photos = const {},
   });
 
   static const none = RecapSlideAssets();
+
+  /// Photo asset id → pixels (M349). Share cards may carry only the photos
+  /// the user picked: see `RecapShareGuard.forShare`.
+  final Map<String, ui.Image> photos;
 
   /// Country code → flag image (from the bundled flag SVGs).
   final Map<String, ui.Image> flags;
@@ -214,11 +219,13 @@ class RecapSlideAssets {
     Map<String, List<Color>>? flagColours,
     ui.Image? heroPhoto,
     RecapWorldMap? worldMap,
+    Map<String, ui.Image>? photos,
   }) => RecapSlideAssets(
     flags: flags ?? this.flags,
     flagColours: flagColours ?? this.flagColours,
     heroPhoto: heroPhoto ?? this.heroPhoto,
     worldMap: worldMap ?? this.worldMap,
+    photos: photos ?? this.photos,
   );
 }
 
@@ -244,7 +251,8 @@ class YearInTravelSlideStyle extends ShareCardStyle {
 
   /// The slides for [d], in [RecapScript] order.
   static List<YearSlideKind> slidesFor(YearInTravelData d) => [
-    for (final s in RecapScript.build(d)) yearSlideKindOf(s.kind)!,
+    for (final s in RecapScript.build(d))
+      if (yearSlideKindOf(s.kind) case final k?) k,
   ];
 
   /// The map slide's card data: this year's countries, or every country so
@@ -308,6 +316,16 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     double t = 1,
   }) => paintSlide(canvas, format.size, t: t, share: true);
 
+  /// Where each flag sits on the slide at [size] (final state), in canvas
+  /// pixels: the tap targets for "flip a flag" (M349).
+  List<(String, Rect)> flagTargets(Size size) {
+    final hits = <(String, Rect)>[];
+    final rec = ui.PictureRecorder();
+    paintSlide(Canvas(rec), size, flagHits: hits);
+    rec.endRecording().dispose();
+    return hits;
+  }
+
   /// Draws the slide into [size] at beat progress [t]. [share] adds the
   /// share bands and leaves out the (unpicked) hero photo.
   void paintSlide(
@@ -315,8 +333,9 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     Size size, {
     double t = 1,
     bool share = false,
+    List<(String, Rect)>? flagHits,
   }) {
-    final p = _Pen(canvas, size);
+    final p = _Pen(canvas, size)..flagHits = flagHits;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     final g = ground;
@@ -1371,6 +1390,9 @@ class _Pen {
   /// Canvas pixels per point.
   final double u;
 
+  /// Collects each flag's code and circle while painting (M349 flip).
+  List<(String, Rect)>? flagHits;
+
   static const double m = RecapType.margin;
   static const double w = RecapType.refWidth - 2 * RecapType.margin;
 
@@ -1589,6 +1611,7 @@ class _Pen {
     final alpha = (s * 2.5).clamp(0.0, 1.0);
     final cpx = centre * u;
     final r = radius * u;
+    flagHits?.add((code, Rect.fromCircle(center: cpx, radius: r)));
     c.saveLayer(
       Rect.fromCircle(center: cpx, radius: (r + 6 * u) * 1.3),
       Paint()..color = Color.fromRGBO(0, 0, 0, alpha),
