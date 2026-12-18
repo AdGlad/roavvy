@@ -18,6 +18,7 @@ import 'recap/recap_beat.dart';
 import 'recap/recap_player.dart';
 import 'recap/recap_script.dart';
 import 'year_in_travel_providers.dart';
+import 'year_recap_launcher.dart';
 
 /// Renders slides to PNG files and returns their paths. Swappable in tests.
 typedef YearSlideExporter =
@@ -358,9 +359,13 @@ class YearInTravelEntryCard extends ConsumerWidget {
   const YearInTravelEntryCard({
     super.key,
     this.margin = const EdgeInsets.fromLTRB(12, 8, 12, 0),
+    this.source = YearRecapSource.journeyNode,
   });
 
   final EdgeInsetsGeometry margin;
+
+  /// Where this card sits, for the recap launcher (M345).
+  final YearRecapSource source;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -375,7 +380,7 @@ class YearInTravelEntryCard extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const Key('year_in_travel_entry'),
-          onTap: () => unawaited(openYearInTravel(context, year)),
+          onTap: () => unawaited(openYearRecap(context, year, source)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             child: Row(

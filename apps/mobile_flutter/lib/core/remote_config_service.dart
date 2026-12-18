@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../features/celebration/celebration_rules.dart';
 import '../features/journey/journey_flags.dart';
+import '../features/journey/year_recap_flags.dart';
 import 'env/app_env.dart';
 import 'experiments/experiment_service.dart';
 
@@ -68,6 +69,9 @@ class RemoteConfigService {
       // M339 / ADR-197: Journey v2 phase 3 (Year in Travel). Off in prod, on
       // in dev.
       kJourneyV2Phase3Key: journeyV2Phase3Default(AppEnv.current),
+      // M345 / ADR-198: one Year in Travel recap from every entry point. Off
+      // in prod, on in dev.
+      kYearRecapV2Key: yearRecapV2Default(AppEnv.current),
       // M347 / ADR-198: recap slide length in ms (map slide gets 2 s more).
       kRecapSlideMsKey: 5000,
       // M332 / ADR-197: celebration tier rules (country thresholds, moment
