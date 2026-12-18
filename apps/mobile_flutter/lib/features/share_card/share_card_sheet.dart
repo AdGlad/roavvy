@@ -9,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
+import '../invite/invite.dart';
 import 'lit_globe_style.dart';
 import 'share_card_data.dart';
 import 'share_card_renderer.dart';
@@ -84,10 +86,14 @@ class ShareCardSheet extends ConsumerStatefulWidget {
     this.onShared,
     this.send = _shareWithSheet,
     this.tempDir,
+    this.inviteSend,
   });
 
   /// Where the card file is written (tests); defaults to the temp folder.
   final Future<Directory> Function()? tempDir;
+
+  /// Sends the "Invite friends" text (tests); defaults to the share sheet.
+  final InviteSender? inviteSend;
 
   final List<String>? codes;
   final List<String> newCodes;
@@ -340,6 +346,23 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
             onPressed:
                 data == null || _sharing ? null : () => _share(style, data),
           ),
+          // M369: referral link, no personal data (structure phase only).
+          if (ref.watch(uxV3FlagsProvider).structure)
+            Builder(
+              builder:
+                  (btnContext) => TextButton.icon(
+                    key: const Key('share-card-invite'),
+                    icon: const Icon(Icons.group_add_outlined),
+                    label: const Text('Invite friends to Roavvy'),
+                    onPressed:
+                        () => shareInvite(
+                          btnContext,
+                          ref.read(inviteAnalyticsProvider),
+                          source: InviteSource.shareCard,
+                          send: widget.inviteSend,
+                        ),
+                  ),
+            ),
         ],
       ),
     );
