@@ -45,6 +45,7 @@ import '../features/challenge/habit_streak_xp.dart';
 import 'ux_v3_flags.dart';
 import '../features/map/photo_gps_fetch_service.dart';
 import 'commerce/commerce_flag.dart';
+import '../features/play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 /// True when Image Playground (Apple Intelligence) is available on this device.
 /// Cached for the lifetime of the app; `false` on all non-iOS 18.1+ devices.
@@ -533,6 +534,8 @@ final dailyChallengeNotifierProvider = StateNotifierProvider.autoDispose<
           date: todayLocal(),
         );
         ref.invalidate(challengeAggregateProvider);
+        // M360: a played day completes the Heritage daily quest.
+        recordQuestEvent(ref.read, QuestEvent.challengePlayed);
       }
       await ref.read(streakReminderProvider).sync();
     },

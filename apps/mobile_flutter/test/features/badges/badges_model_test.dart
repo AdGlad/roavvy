@@ -66,6 +66,25 @@ void main() {
       expect(m.hiddenSurprisesLeft, kSurpriseBadges.length - 1);
     });
 
+    test('monthly quest badges show among the surprises (M360)', () {
+      final id = SurpriseBadgeIds.questMonth(2026, 12);
+      final m = BadgesModel.build(
+        unlockedAt: const {},
+        progress: progress,
+        surprises: SurpriseBadgeEngine.questMonthUnlocks({
+          '2026-12': DateTime.utc(2026, 12, 20),
+        }),
+      );
+      final entry = m.surprises.single;
+      expect(entry.id, id);
+      expect(entry.kind, BadgeKind.surprise);
+      expect(entry.title, 'December Quester');
+      expect(entry.description, contains('10 days in December 2026'));
+      // It is not one of the hidden trip surprises.
+      expect(m.hiddenSurprisesLeft, kSurpriseBadges.length);
+      expect(surpriseBadgeFor(id)!.title, 'December Quester');
+    });
+
     test('locked achievements carry progress and how to earn', () {
       final m = BadgesModel.build(unlockedAt: const {}, progress: progress);
       final five = m.byId('countries_5')!;

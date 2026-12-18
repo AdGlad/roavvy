@@ -8,6 +8,7 @@ import '../../core/ux_v3_flags.dart';
 import '../celebration/rewards_seen_store.dart';
 import '../journey/recap/recap_share_reward.dart';
 import '../journey/records_providers.dart';
+import '../play/daily_quests.dart' show questMonthBadgesProvider;
 import '../scan/scan_session.dart';
 import 'badges_model.dart';
 import 'badges_screen.dart';
@@ -37,6 +38,8 @@ final badgesModelProvider = FutureProvider<BadgesModel>((ref) async {
   final surprises = {
     ...await _orEmpty(ref.watch(surpriseBadgesProvider.future)),
     ...await _orEmpty(ref.watch(recapShareBadgesProvider.future)),
+    // M360: monthly quest badges (10 quest days in a month).
+    ...await _orEmpty(ref.watch(questMonthBadgesProvider.future)),
   };
   final year = DateTime.now().year;
   final byCategory = <String, int>{};

@@ -19,7 +19,56 @@ abstract final class SurpriseBadgeIds {
   static int? yearOfYearInTravel(String id) => id.startsWith(yearInTravelPrefix)
       ? int.tryParse(id.substring(yearInTravelPrefix.length))
       : null;
+
+  /// Prefix of the monthly quest badge (M360, ADR-199).
+  static const questMonthPrefix = 'surprise_quest_month_';
+
+  /// The quest badge for [year]/[month], e.g. `surprise_quest_month_2026_12`.
+  static String questMonth(int year, int month) =>
+      '$questMonthPrefix${year}_${month.toString().padLeft(2, '0')}';
+
+  /// The year and month of a [questMonth] id, or null for any other id.
+  static ({int year, int month})? monthOfQuestMonth(String id) {
+    if (!id.startsWith(questMonthPrefix)) return null;
+    final parts = id.substring(questMonthPrefix.length).split('_');
+    if (parts.length != 2) return null;
+    final y = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (y == null || m == null || m < 1 || m > 12) return null;
+    return (year: y, month: m);
+  }
 }
+
+const _kMonthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// English month name for [month] (1–12).
+String questMonthName(int month) => _kMonthNames[(month - 1) % 12];
+
+/// The hidden monthly quest badge (M360, ADR-199): finishing every daily
+/// quest on 10 days of one calendar month. One per month, earned once.
+/// Kept out of [kSurpriseBadges] because quests, not trips, earn it.
+Achievement questMonthBadge(int year, int month) => Achievement(
+      id: SurpriseBadgeIds.questMonth(year, month),
+      title: '${questMonthName(month)} Quester',
+      description:
+          'Finished your daily quests on 10 days in ${questMonthName(month)} $year.',
+      category: AchievementCategory.thisYear,
+      progressTarget: 10,
+      hidden: true,
+    );
 
 /// The hidden "{year} in Travel" badge (M350, ADR-198 rule 7): one per year,
 /// earned the first time that year's recap is shared. Kept out of
@@ -243,4 +292,26 @@ abstract final class SurpriseBadgeEngine {
             tripIds: const [],
           ),
       };
+
+  /// The monthly quest badges (M360) earned, keyed by badge id.
+  /// [awardedAt] maps `YYYY-MM` to when that month's badge was earned.
+  static Map<String, SurpriseUnlock> questMonthUnlocks(
+    Map<String, DateTime> awardedAt,
+  ) {
+    final out = <String, SurpriseUnlock>{};
+    for (final e in awardedAt.entries) {
+      final parts = e.key.split('-');
+      if (parts.length != 2) continue;
+      final y = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      if (y == null || m == null || m < 1 || m > 12) continue;
+      final id = SurpriseBadgeIds.questMonth(y, m);
+      out[id] = SurpriseUnlock(
+        badgeId: id,
+        unlockedAt: e.value,
+        tripIds: const [],
+      );
+    }
+    return out;
+  }
 }

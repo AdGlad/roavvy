@@ -17,6 +17,7 @@ import '../xp/xp_event.dart';
 import 'country_scene_icons.dart';
 import 'trip_detail_sheet.dart' show TripFlagHero;
 import 'trip_photos.dart';
+import '../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 /// Gold for achievements and new finds (M325–M344 colour tokens).
 const Color kJourneyGold = Color(0xFFF5B301);
@@ -218,6 +219,7 @@ class TripMemoryContent extends ConsumerWidget {
       onShared: (result) {
         // M330: share XP once per trip, only when not dismissed.
         if (shareEarnsXp(result)) {
+          recordQuestEvent(ref.read, QuestEvent.shareCompleted);
           xp.awardOnce(
             key: XpAwardKeys.shareTrip(trip.id),
             reason: XpReason.share,

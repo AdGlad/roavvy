@@ -37,4 +37,5 @@ export 'src/journey_rewards_diff.dart';
 export 'src/travel_seasons.dart';
 export 'src/traveller_persona.dart';
 export 'src/habit_streak.dart';
+export 'src/quest_engine.dart';
 export 'src/level_table.dart';

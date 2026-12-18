@@ -7,6 +7,7 @@ import 'package:mobile_flutter/core/app_tab.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/notification_service.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/achievement_repository.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/data/region_repository.dart';
@@ -18,7 +19,9 @@ import 'package:mobile_flutter/features/journey/year_recap_flags.dart';
 import 'package:mobile_flutter/features/journey/year_recap_launcher.dart';
 import 'package:mobile_flutter/features/memory/memory_anniversary_photo.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_screen.dart';
+import 'package:mobile_flutter/features/play/play_hub_screen.dart';
 import 'package:mobile_flutter/features/shell/main_shell.dart';
+import 'package:mobile_flutter/features/world_leap/presentation/screens/world_leap_lobby_screen.dart';
 
 RoavvyDatabase _makeDb() => RoavvyDatabase(NativeDatabase.memory());
 
@@ -32,6 +35,7 @@ Widget _pumpShell({
   AppTab initialTab = AppTab.map,
   bool? oneRecap,
   NavigatorObserver? observer,
+  UxV3Flags? uxV3,
 }) {
   final db = _makeDb();
   return ProviderScope(
@@ -58,6 +62,7 @@ Widget _pumpShell({
       ),
       if (oneRecap != null) yearRecapV2Provider.overrideWithValue(oneRecap),
       recapWorldMapProvider.overrideWithValue(null),
+      if (uxV3 != null) uxV3FlagsProvider.overrideWithValue(uxV3),
     ],
     child: MaterialApp(
       navigatorObservers: [if (observer != null) observer],
@@ -77,6 +82,7 @@ void main() {
     AppTab initialTab = AppTab.map,
     bool? oneRecap,
     NavigatorObserver? observer,
+    UxV3Flags? uxV3,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize =
@@ -89,6 +95,7 @@ void main() {
         initialTab: initialTab,
         oneRecap: oneRecap,
         observer: observer,
+        uxV3: uxV3,
       ),
     );
     await tester.pump();
@@ -234,6 +241,26 @@ void main() {
         'YearInReviewScreen',
       );
       await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('Play tab (M360)', () {
+    testWidgets('ux_v3_habit off: Play opens World Leap as before', (
+      tester,
+    ) async {
+      await pump(tester, initialTab: AppTab.play, uxV3: UxV3Flags.off);
+      expect(find.byType(WorldLeapLobbyScreen), findsOneWidget);
+      expect(find.byType(PlayHubScreen), findsNothing);
+    });
+
+    testWidgets('ux_v3_habit on: Play opens the hub', (tester) async {
+      await pump(
+        tester,
+        initialTab: AppTab.play,
+        uxV3: const UxV3Flags(habit: true),
+      );
+      expect(find.byType(PlayHubScreen), findsOneWidget);
+      expect(find.byType(WorldLeapLobbyScreen), findsNothing);
     });
   });
 }

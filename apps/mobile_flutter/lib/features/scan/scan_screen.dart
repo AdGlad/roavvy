@@ -51,6 +51,7 @@ import '../celebration/celebration_mode.dart';
 import '../journey/journey_flags.dart';
 import 'scan_journey_reveal.dart';
 import 'scan_session.dart';
+import '../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 // ── Background isolate helpers ─────────────────────────────────────────────────
 
@@ -1832,6 +1833,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           newTripCount: newTripCount,
           newCountryCount: newCountryCount,
         );
+        // M360: a finished scan completes the scan quest.
+        recordQuestEvent(ref.read, QuestEvent.scanCompleted);
         unawaited(
           xpNotifier.award(
             XpEvent(

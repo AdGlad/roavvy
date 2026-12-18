@@ -230,12 +230,14 @@ class BadgesModel {
   );
 }
 
-/// The surprise badge definition for [id] ([kSurpriseBadges] or a
-/// "{year} in Travel" badge), or null when unknown.
+/// The surprise badge definition for [id] ([kSurpriseBadges], a
+/// "{year} in Travel" badge or a monthly quest badge), or null when unknown.
 Achievement? surpriseBadgeFor(String id) {
   for (final b in kSurpriseBadges) {
     if (b.id == id) return b;
   }
+  final quest = SurpriseBadgeIds.monthOfQuestMonth(id);
+  if (quest != null) return questMonthBadge(quest.year, quest.month);
   final year = SurpriseBadgeIds.yearOfYearInTravel(id);
   return year == null ? null : yearInTravelBadge(year);
 }

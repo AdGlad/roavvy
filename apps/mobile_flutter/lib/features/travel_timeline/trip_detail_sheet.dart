@@ -13,6 +13,7 @@ import '../xp/share_xp.dart';
 import '../xp/xp_event.dart';
 import 'country_scene_icons.dart';
 import 'trip_memory_sheet.dart';
+import '../play/daily_quests.dart';
 
 final _kDayMonthYear = DateFormat('d MMM yyyy');
 
@@ -34,20 +35,22 @@ class TripDetailSheet extends ConsumerWidget {
   final void Function(String countryCode)? onViewOnMap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      QuestEventOnOpen(event: QuestEvent.memoryOpened, child: _sheet(ref));
+
+  Widget _sheet(WidgetRef ref) {
     if (ref.watch(journeyFlagsProvider).phase2) {
       return DraggableScrollableSheet(
         initialChildSize: 0.66,
         minChildSize: 0.40,
         maxChildSize: 0.92,
         expand: false,
-        builder:
-            (context, scrollController) => TripMemoryContent(
-              trip: trip,
-              isFirstVisit: isFirstVisit,
-              onViewOnMap: onViewOnMap,
-              scrollController: scrollController,
-            ),
+        builder: (context, scrollController) => TripMemoryContent(
+          trip: trip,
+          isFirstVisit: isFirstVisit,
+          onViewOnMap: onViewOnMap,
+          scrollController: scrollController,
+        ),
       );
     }
     return DraggableScrollableSheet(
@@ -184,6 +187,7 @@ class _TripDetailContent extends ConsumerWidget {
                       );
                       // M330: share XP once per trip, if not dismissed.
                       if (shareEarnsXp(result)) {
+                        recordQuestEvent(ref.read, QuestEvent.shareCompleted);
                         await xp.awardOnce(
                           key: XpAwardKeys.shareTrip(trip.id),
                           reason: XpReason.share,
@@ -418,15 +422,11 @@ class TripFlagHero extends StatelessWidget {
           SvgPicture.asset(
             'assets/flags/svg/${cc.toLowerCase()}.svg',
             fit: BoxFit.cover,
-            placeholderBuilder:
-                (_) => Container(
-                  color: cs.surfaceContainerHighest,
-                  alignment: Alignment.center,
-                  child: Text(
-                    flagEmoji(cc),
-                    style: const TextStyle(fontSize: 64),
-                  ),
-                ),
+            placeholderBuilder: (_) => Container(
+              color: cs.surfaceContainerHighest,
+              alignment: Alignment.center,
+              child: Text(flagEmoji(cc), style: const TextStyle(fontSize: 64)),
+            ),
           ),
           // Gradient overlay
           Positioned.fill(

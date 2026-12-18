@@ -18,6 +18,7 @@ import 'package:mobile_flutter/features/world_leap/presentation/widgets/world_le
 import 'package:mobile_flutter/features/world_leap/world_leap_config.dart';
 import '../../../journey/side_quests.dart';
 import 'world_leap_result_screen.dart';
+import '../../../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 // ── Landing particle burst ────────────────────────────────────────────────────
 
@@ -681,6 +682,8 @@ class _WorldLeapScreenState extends ConsumerState<WorldLeapScreen>
                     score: run.totalScore,
                   ),
                 );
+                // M360: a finished run completes the World Leap quest.
+                recordQuestEvent(container.read, QuestEvent.worldLeapRun);
               }
               _prevState = newState;
 
