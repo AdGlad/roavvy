@@ -4,7 +4,9 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../core/country_names.dart';
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../invite/invite.dart';
 import '../map/map_photo_viewer.dart';
 import '../map/trip_map_screen.dart';
 import '../share_card/trip_card_style.dart';
@@ -169,6 +171,23 @@ class TripMemoryContent extends ConsumerWidget {
               ],
             ),
           ),
+          // M369: invite the people on this trip (structure phase only).
+          if (ref.watch(uxV3FlagsProvider).structure)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: OutlinedButton.icon(
+                key: const Key('trip-invite-companion'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: () => _inviteCompanion(context, ref, card),
+                icon: const Icon(Icons.group_add_outlined, size: 20),
+                label: const Text('Invite who you travelled with'),
+              ),
+            ),
           const SizedBox(height: 16),
           // Tees last, one compact row, commerce only (ADR-180).
           CommerceEntry.tripTeeRow(
@@ -204,6 +223,29 @@ class TripMemoryContent extends ConsumerWidget {
             reason: XpReason.share,
             source: 'journey:tripCard',
           );
+        }
+      },
+    );
+  }
+
+  /// M369: the Trip card (only the photos the user picks) plus an invite
+  /// line and the public link. No accounts are linked, nothing is uploaded.
+  Future<void> _inviteCompanion(
+    BuildContext context,
+    WidgetRef ref,
+    TripCardData card,
+  ) async {
+    final analytics = ref.read(inviteAnalyticsProvider);
+    final ids = ref.read(tripPhotoIdsProvider(trip)).valueOrNull ?? const [];
+    await showTripShareSheet(
+      context,
+      data: card,
+      assetIds: ids,
+      title: 'Invite who you travelled with',
+      shareText: companionInviteText(card.countryName),
+      onShared: (result) {
+        if (shareEarnsXp(result)) {
+          analytics.inviteShared(InviteSource.tripCompanion);
         }
       },
     );
