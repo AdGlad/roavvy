@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart' show Value, OrderingTerm;
 import 'package:intl/intl.dart';
+import 'package:shared_models/shared_models.dart'
+    show HabitPlay, HabitStreak, HabitStreakResult;
 
 import '../../data/db/roavvy_database.dart';
 
@@ -14,6 +16,7 @@ class ChallengeAggregate {
     required this.bestStreak,
     required this.avgGuesses,
     required this.avgClues,
+    this.habit,
   });
 
   final int totalPlayed;
@@ -29,6 +32,11 @@ class ChallengeAggregate {
 
   /// Average clues used on solved days.
   final double avgClues;
+
+  /// The forgiving played-day streak (M359), set only with `ux_v3_habit` on.
+  /// Then [currentStreak] / [bestStreak] are its values: days played, never
+  /// lower than the old solved-day streak.
+  final HabitStreakResult? habit;
 }
 
 // ── Service ───────────────────────────────────────────────────────────────────
@@ -94,19 +102,29 @@ class ChallengeStatsService {
   // ── Reads ─────────────────────────────────────────────────────────────────
 
   /// Computes aggregate statistics from all stored rows.
-  Future<ChallengeAggregate> loadAggregate() async {
+  ///
+  /// With [habit] (flag `ux_v3_habit`, M359) the streaks follow the forgiving
+  /// played-day rule ([HabitStreak]); without it, today's solved-day rule.
+  Future<ChallengeAggregate> loadAggregate({bool habit = false}) async {
     final rows =
         await (_db.select(_db.challengeStatsTable)
           ..orderBy([(t) => OrderingTerm.desc(t.date)])).get();
 
     if (rows.isEmpty) {
-      return const ChallengeAggregate(
+      return ChallengeAggregate(
         totalPlayed: 0,
         totalSolved: 0,
         currentStreak: 0,
         bestStreak: 0,
         avgGuesses: 0,
         avgClues: 0,
+        habit:
+            habit
+                ? HabitStreak.compute(
+                  const [],
+                  today: DateFormat('yyyy-MM-dd').format(_clock()),
+                )
+                : null,
       );
     }
 
@@ -128,13 +146,29 @@ class ChallengeStatsService {
     final currentStreak = _currentStreak(rows);
     final bestStreak = _bestStreak(rows);
 
+    // M359: recompute under the played-day rule; the old solved-day values
+    // are a floor, so switching the flag on never lowers a streak.
+    final habitResult =
+        habit
+            ? HabitStreak.compute(
+              [
+                for (final r in rows)
+                  HabitPlay(date: r.date, solved: r.solved == 1),
+              ],
+              today: DateFormat('yyyy-MM-dd').format(_clock()),
+              legacyCurrent: currentStreak,
+              legacyBest: bestStreak,
+            )
+            : null;
+
     return ChallengeAggregate(
       totalPlayed: totalPlayed,
       totalSolved: totalSolved,
-      currentStreak: currentStreak,
-      bestStreak: bestStreak,
+      currentStreak: habitResult?.current ?? currentStreak,
+      bestStreak: habitResult?.best ?? bestStreak,
       avgGuesses: avgGuesses,
       avgClues: avgClues,
+      habit: habitResult,
     );
   }
 

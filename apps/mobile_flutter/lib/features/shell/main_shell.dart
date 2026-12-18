@@ -17,8 +17,6 @@ import '../challenge/streak_reminder.dart';
 import '../globe_replay/globe_replay_widget.dart';
 import '../memory/app_open_tracker.dart';
 import '../notifications/notification_policy_providers.dart';
-// ignore: unused_import — kept for Journal tab reinstatement
-import '../journal/journal_screen.dart';
 import '../journal/trip_detail_screen.dart';
 import '../journey/journey_reveal.dart';
 import '../journey/recap/recap_notifications.dart';
@@ -27,6 +25,7 @@ import '../journey/year_recap_launcher.dart';
 import '../map/country_profile_screen.dart';
 import '../map/map_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../commerce_entry/wear_it_next_open.dart';
 import '../scan/scan_screen.dart';
 import '../scan/scan_session.dart';
 import '../stats/stats_screen.dart';
@@ -41,9 +40,6 @@ import '../../core/commerce/commerce_flag.dart';
 /// Tabs are addressed by name ([AppTab]), never by index (ADR-052, ADR-180).
 /// Shop is shown only when commerce is on ([commerceEnabledProvider]); with it
 /// off the shell has four tabs and a request for Shop lands on Map.
-///
-/// Journal tab is retained in code (JournalScreen import + commented stack entry)
-/// for possible reinstatement.
 ///
 /// Scan is no longer a nav tab. It is accessible via the Scan button on the
 /// Map screen (top-right floating button) and from Map empty states.
@@ -444,6 +440,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       setState(() => _selected = AppTab.map);
       ref.read(scanSessionProvider.notifier).expand();
     }
+
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
@@ -478,8 +475,6 @@ class _MainShellState extends ConsumerState<MainShell> {
                     onNavigateToScanPartial:
                         () => _goToScan(autoStart: true, forceFullScan: false),
                   ),
-                  // Journal — kept for possible reinstatement:
-                  // AppTab.journal => JournalScreen(onNavigateToScan: () => _goToScan(autoStart: true, forceFullScan: true)),
                   AppTab.journey => TravelTimelineScreen(
                     onNavigateToScan:
                         () => _goToScan(autoStart: true, forceFullScan: true),
@@ -521,6 +516,8 @@ class _MainShellState extends ConsumerState<MainShell> {
               ),
             ),
           ),
+        // M367: a scan's "Wear it" offer, on the next app open.
+        const WearItNextOpen(),
         // M358: the running scan, owned by the shell (ux_v3_first_run).
         if (scanSession.active)
           Positioned.fill(
@@ -557,12 +554,6 @@ class _MainShellState extends ConsumerState<MainShell> {
                   selectedIcon: Icon(Icons.map),
                   label: Text('Map'),
                 ),
-                // Journal — kept for possible reinstatement:
-                // const NavigationRailDestination(
-                //   icon: Icon(Icons.list_alt_outlined),
-                //   selectedIcon: Icon(Icons.list_alt),
-                //   label: Text('Journal'),
-                // ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.route_outlined),
                   selectedIcon: Icon(Icons.route),
@@ -610,12 +601,6 @@ class _MainShellState extends ConsumerState<MainShell> {
             selectedIcon: Icon(Icons.map),
             label: 'Map',
           ),
-          // Journal — kept for possible reinstatement:
-          // const NavigationDestination(
-          //   icon: Icon(Icons.list_alt_outlined),
-          //   selectedIcon: Icon(Icons.list_alt),
-          //   label: 'Journal',
-          // ),
           const NavigationDestination(
             icon: Icon(Icons.route_outlined),
             selectedIcon: Icon(Icons.route),

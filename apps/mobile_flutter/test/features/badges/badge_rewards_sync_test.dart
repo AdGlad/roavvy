@@ -11,7 +11,6 @@ import 'package:mobile_flutter/features/journey/records_providers.dart';
 import 'package:mobile_flutter/features/scan/scan_session.dart';
 import 'package:mobile_flutter/features/xp/level_up_celebrator.dart';
 import 'package:mobile_flutter/features/xp/xp_event.dart';
-import 'package:mobile_flutter/features/xp/xp_notifier.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
