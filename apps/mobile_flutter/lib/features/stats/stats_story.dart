@@ -66,10 +66,14 @@ class StatsStoryData {
 /// the next goal only in the header.
 ///
 /// [stagger] wraps section `i` (0-based) in the screen's entry animation.
+/// [showHeader] false leaves out the app bar and the level header (the You
+/// tab has its own, M365). [anchors] puts a key on a section for scrolling.
 List<Widget> buildStatsStorySlivers(
   BuildContext context,
   StatsStoryData d, {
   required Widget Function(int index, Widget child) stagger,
+  bool showHeader = true,
+  Map<StatsStorySection, GlobalKey> anchors = const {},
 }) {
   Widget section(
     int i,
@@ -80,6 +84,7 @@ List<Widget> buildStatsStorySlivers(
     child: stagger(
       i,
       Padding(
+        key: anchors[s],
         padding: padding,
         child: Column(
           key: statsStorySectionKey(s),
@@ -94,23 +99,25 @@ List<Widget> buildStatsStorySlivers(
   final showYearCard = d.yearCardCount > 0 || d.seasonGoal != null;
 
   return [
-    const SliverAppBar(title: Text('Stats'), floating: true, snap: true),
+    if (showHeader) ...[
+      const SliverAppBar(title: Text('Stats'), floating: true, snap: true),
 
-    // ── Header: level chip + next goal (and the one country count) ─────
-    section(0, StatsStorySection.header, [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: TravelProgressHero(
-          countryCount: d.countryCount,
-          unlockedIds: d.unlockedById.keys.toSet(),
-          continentCount: d.continentCount,
-          tripCount: d.tripCount,
-          heritageCount: d.heritageCount,
-          visits: visits,
-          xpLevel: d.xpLevel,
+      // ── Header: level chip + next goal (and the one country count) ───
+      section(0, StatsStorySection.header, [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: TravelProgressHero(
+            countryCount: d.countryCount,
+            unlockedIds: d.unlockedById.keys.toSet(),
+            continentCount: d.continentCount,
+            tripCount: d.tripCount,
+            heritageCount: d.heritageCount,
+            visits: visits,
+            xpLevel: d.xpLevel,
+          ),
         ),
-      ),
-    ]),
+      ]),
+    ],
 
     // ── Records ────────────────────────────────────────────────────────
     section(1, StatsStorySection.records, [

@@ -92,14 +92,14 @@ void main() {
 
   // ── Sharing section — inactive state ──────────────────────────────────────
 
-  testWidgets('M366: Notifications row with ux_v3_structure on', (
+  testWidgets('M365: Notifications moved to You (not here) with the flag on', (
     tester,
   ) async {
     await tester.pumpWidget(
       _pumpScreen(_makeRepo(), uxV3: const UxV3Flags(structure: true)),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('notification-settings')), findsOneWidget);
+    expect(find.byKey(const Key('notification-settings')), findsNothing);
   });
 
   testWidgets('M366: no Notifications row with the flag off', (tester) async {
