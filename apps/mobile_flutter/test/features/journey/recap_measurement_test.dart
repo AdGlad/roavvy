@@ -60,7 +60,7 @@ List<Override> _overrides(_RecordingLogger log) => [
   yearRecapV2Provider.overrideWithValue(true),
   tripListProvider.overrideWith((ref) async => _trips),
   journeyTripUnitGapDaysProvider.overrideWithValue(3),
-  yearInTravelGlobeProvider.overrideWithValue(null),
+  recapWorldMapProvider.overrideWithValue(null),
   yearInTravelClockProvider.overrideWithValue(() => DateTime(2026, 12, 17)),
   recapAnalyticsProvider.overrideWithValue(RecapAnalytics(log)),
 ];
@@ -319,7 +319,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 5100));
       expect(views.map((v) => (v.$1, v.$3)), [(0, false)]);
       expect(completes, [1]); // reached the last slide
+      // The last slide waits for Done (M348): its view ends when the user
+      // leaves, and a finished slide is not a skip.
       await tester.pump(const Duration(milliseconds: 5100));
+      expect(views.map((v) => (v.$1, v.$3)), [(0, false)]);
+      await tester.tap(find.text('Done'));
+      await tester.pump();
       expect(views.map((v) => (v.$1, v.$3)), [(0, false), (1, false)]);
       expect(completes, [1]);
     });

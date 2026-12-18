@@ -1,12 +1,9 @@
 import 'dart:async';
 
-import 'package:country_lookup/country_lookup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../core/providers.dart';
-import '../share_card/lit_globe_style.dart';
 import '../share_card/share_card_data.dart';
 import '../share_card/share_card_renderer.dart';
 import '../share_card/share_card_style.dart';
@@ -15,11 +12,17 @@ import 'model/year_in_travel.dart';
 import 'model/year_in_travel_copy.dart';
 import 'journey_flags.dart' show recapTimingProvider;
 import 'recap/recap_analytics.dart';
+import 'recap/recap_assets.dart';
 import 'recap/recap_beat.dart';
 import 'recap/recap_player.dart';
 import 'recap/recap_script.dart';
+import 'recap/recap_theme.dart';
 import 'year_in_travel_providers.dart';
 import 'year_recap_launcher.dart';
+
+export '../share_card/year_in_travel_style.dart' show yearSlideKindOf;
+export 'recap/recap_assets.dart'
+    show recapFlagAssetsProvider, recapHeroPhotoProvider, recapWorldMapProvider;
 
 /// Renders slides to PNG files and returns their paths. Swappable in tests.
 typedef YearSlideExporter =
@@ -61,18 +64,6 @@ Future<void> _shareSlides(List<String> paths, String text, Rect? origin) =>
       sharePositionOrigin: origin,
     );
 
-/// The Lit Globe for the map slide, or null without country polygons (tests,
-/// dev entrypoints): the slide then shows the count instead.
-final yearInTravelGlobeProvider = Provider<LitGlobeStyle?>((ref) {
-  List<CountryPolygon> polygons;
-  try {
-    polygons = ref.watch(polygonsProvider);
-  } catch (_) {
-    return null;
-  }
-  return polygons.isEmpty ? null : LitGlobeStyle(polygons);
-});
-
 /// Opens the Year in Travel story for [year].
 Future<void> openYearInTravel(BuildContext context, int year) =>
     Navigator.of(context).push(
@@ -82,11 +73,10 @@ Future<void> openYearInTravel(BuildContext context, int year) =>
       ),
     );
 
-/// The Year in Travel story (M339, building on M310 Travel Wrapped): 4–6
-/// full-screen slides played by [RecapPlayer] (M347: auto-advance, hold to
-/// pause, tap zones, beats). Every slide is a share card: Share sends the
-/// current one at 1080×1920, Share all sends the whole set as several
-/// images.
+/// The Year in Travel story (M339; player M347; slides and graphic system
+/// M348): full-bleed slides on chapter grounds played by [RecapPlayer].
+/// Every slide is a share card drawn by the same code: Share sends the
+/// current one at 1080×1920, Share all sends the whole set.
 class YearInTravelScreen extends ConsumerStatefulWidget {
   const YearInTravelScreen({
     super.key,
@@ -105,6 +95,7 @@ class YearInTravelScreen extends ConsumerStatefulWidget {
 
 class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
   bool _sharing = false;
+  int _index = 0;
 
   Future<void> _share(
     BuildContext buttonContext,
@@ -139,9 +130,18 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
   @override
   Widget build(BuildContext context) {
     final dataAsync = ref.watch(yearInTravelProvider(widget.year));
-    final globe = ref.watch(yearInTravelGlobeProvider);
+    final data = dataAsync.valueOrNull;
+    var ground = RecapColors.navy;
+    if (data != null) {
+      final script = RecapScript.build(data);
+      if (script.isNotEmpty) {
+        final kind =
+            yearSlideKindOf(script[_index.clamp(0, script.length - 1)].kind)!;
+        ground = YearInTravelSlideStyle(data, kind).ground.bottom;
+      }
+    }
     return Scaffold(
-      backgroundColor: YearSlideColors.tealDeep,
+      backgroundColor: ground,
       body: SafeArea(
         child: dataAsync.when(
           loading:
@@ -155,24 +155,37 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
                   style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
                 ),
               ),
-          data: (data) => _story(context, data, globe),
+          data: (data) => _story(context, data),
         ),
       ),
     );
   }
 
-  Widget _story(
-    BuildContext context,
-    YearInTravelData data,
-    LitGlobeStyle? globe,
-  ) {
+  Widget _story(BuildContext context, YearInTravelData data) {
     final script = RecapScript.build(
       data,
       timing: ref.watch(recapTimingProvider),
     );
+    final flagAssets =
+        ref.watch(recapFlagAssetsProvider(data.year)).valueOrNull ??
+        RecapSlideAssets.none;
+    // Share cards use these assets without the (unpicked) hero photo.
+    final shareAssets = flagAssets.copyWith(
+      worldMap: ref.watch(recapWorldMapProvider),
+    );
+    final screenAssets = shareAssets.copyWith(
+      heroPhoto: ref.watch(recapHeroPhotoProvider(data.year)).valueOrNull,
+    );
+    final now = ref.watch(yearInTravelClockProvider)();
+    final soFar = now.year == data.year;
     final slides = [
       for (final s in script)
-        YearInTravelSlideStyle(data, yearSlideKindOf(s.kind)!, globe: globe),
+        YearInTravelSlideStyle(
+          data,
+          yearSlideKindOf(s.kind)!,
+          assets: shareAssets,
+          soFar: soFar,
+        ),
     ];
     final mapData = YearInTravelSlideStyle.yearMapData(data);
     final analytics = ref.read(recapAnalyticsProvider);
@@ -190,16 +203,23 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
       },
       onComplete: analytics.recapComplete,
       title: YearInTravelCopy.entryTitle(data.year),
+      onIndexChanged: (i) => setState(() => _index = i),
       slideBuilder: (context, index, _) {
-        final slide = slides[index];
+        final shared = slides[index];
+        final slide = YearInTravelSlideStyle(
+          data,
+          shared.kind,
+          assets: screenAssets,
+          soFar: soFar,
+        );
         return Semantics(
           label:
               'Slide ${index + 1} of ${slides.length}: ${slide.label}. '
-              '${recapSlideFact(data, slide.kind)}',
+              '${recapSlideFact(data, slide.kind, soFar: soFar)}',
           child: _beat(
             data,
             slide.kind,
-            (t) => _SlidePreview(style: slide, mapData: mapData, t: t),
+            (t) => RecapSlideView(style: slide, t: t),
           ),
         );
       },
@@ -214,6 +234,8 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
                         side: const BorderSide(color: Colors.white54),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        visualDensity: VisualDensity.compact,
                       ),
                       onPressed:
                           _sharing
@@ -232,13 +254,15 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
                       label: const Text('Share'),
                     ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               Builder(
                 builder:
                     (b) => TextButton(
                       key: const Key('yit_share_all'),
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        visualDensity: VisualDensity.compact,
                       ),
                       onPressed:
                           _sharing
@@ -261,25 +285,36 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
     );
   }
 
-  /// Wraps a slide in its beat (count-up, draw, reveal) per the plan's
-  /// motion table; slides without a beat paint their final state.
+  /// Wraps a slide in its beat per the plan's motion table (count-up,
+  /// flag stamp, route draw, persona reveal); slides without a beat paint
+  /// their final state.
   Widget _beat(
     YearInTravelData data,
     YearSlideKind kind,
     Widget Function(double t) child,
   ) {
+    if (kind == YearSlideKind.firstVisits) {
+      final n = data.countryCodes.length;
+      final callout = data.newContinents.isNotEmpty;
+      final ms = RecapStamp.totalMs(n, callout: callout);
+      if (ms == 0) return child(1);
+      return RecapBeat(
+        kind: RecapBeatKind.stamp,
+        duration: Duration(milliseconds: ms),
+        marks: RecapStamp.marks(n, callout: callout),
+        markEvent: RecapBeatEvent.flagStamp,
+        event: callout ? RecapBeatEvent.newContinent : null,
+        builder: (_, t) => child(t),
+      );
+    }
     final (RecapBeatKind, RecapBeatEvent?)? beat = switch (kind) {
-      YearSlideKind.intro => (
-        RecapBeatKind.countUp,
-        data.newContinents.isNotEmpty
-            ? RecapBeatEvent.newContinent
-            : RecapBeatEvent.countUpLands,
-      ),
-      YearSlideKind.firstVisits =>
-        data.firstVisitCodes.isEmpty
-            ? null
-            : (RecapBeatKind.countUp, RecapBeatEvent.countUpLands),
-      YearSlideKind.map => (RecapBeatKind.draw, null),
+      YearSlideKind.intro ||
+      YearSlideKind.biggestTrip ||
+      YearSlideKind.numbers ||
+      YearSlideKind.progress ||
+      YearSlideKind
+          .records => (RecapBeatKind.countUp, RecapBeatEvent.countUpLands),
+      YearSlideKind.route || YearSlideKind.map => (RecapBeatKind.draw, null),
       YearSlideKind.persona => (
         RecapBeatKind.reveal,
         RecapBeatEvent.personaReveal,
@@ -295,95 +330,81 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
   }
 }
 
-/// The M339 slide renderer for a recap slide kind, or null when the kind
-/// has no renderer yet.
-YearSlideKind? yearSlideKindOf(RecapSlideKind kind) => switch (kind) {
-  RecapSlideKind.intro => YearSlideKind.intro,
-  RecapSlideKind.firstVisits => YearSlideKind.firstVisits,
-  RecapSlideKind.biggestTrip => YearSlideKind.biggestTrip,
-  RecapSlideKind.records => YearSlideKind.records,
-  RecapSlideKind.map => YearSlideKind.map,
-  RecapSlideKind.persona => YearSlideKind.persona,
-  RecapSlideKind.nextYear => YearSlideKind.nextYear,
-  _ => null,
-};
-
 /// Each slide's fact as one sentence, for VoiceOver.
-String recapSlideFact(YearInTravelData d, YearSlideKind kind) {
+String recapSlideFact(
+  YearInTravelData d,
+  YearSlideKind kind, {
+  bool soFar = false,
+}) {
   String countries(int n) => YearInTravelCopy.plural(n, 'country', 'countries');
+  final chips = recapCompareChips(d);
+  final km = d.distanceKm;
   return switch (kind) {
     YearSlideKind.intro =>
       d.isHomeYear
           ? 'A home year. ${countries(d.allTimeCountryCount)} so far.'
-          : '${countries(d.countryCount)} in ${d.year}.',
+          : '${countries(d.countryCount)} in ${d.year}${soFar ? ' so far' : ''}.',
     YearSlideKind.firstVisits =>
       d.firstVisitCodes.isEmpty
-          ? 'Back to the places you love.'
-          : '${YearInTravelCopy.plural(d.firstVisitCodes.length, 'new country', 'new countries')}: '
-              '${d.firstVisitCodes.map(YearInTravelCopy.country).join(', ')}.',
+          ? '${countries(d.countryCount)}. Back to the places you love.'
+          : '${countries(d.countryCount)}, '
+              '${d.firstVisitCodes.length} for the first time: '
+              '${d.firstVisitCodes.map(YearInTravelCopy.country).join(', ')}.'
+              '${d.newContinents.isEmpty ? '' : ' First time in ${d.newContinents.join(' and ')}.'}',
+    YearSlideKind.route =>
+      '${YearInTravelCopy.plural(d.routeStops.length, 'stop')} in date order'
+          '${km == null ? '' : ', at least ${recapThousands(km.round())} km'}.',
     YearSlideKind.biggestTrip => switch (d.biggestTrip) {
       null => 'No biggest trip this year.',
       final b =>
-        '${b.countryCodes.length == 1 ? YearInTravelCopy.country(b.countryCodes.first) : countries(b.countryCodes.length)}, '
+        '${b.countryCodes.length == 1 ? YearInTravelCopy.country(b.countryCodes.first) : (b.title ?? countries(b.countryCodes.length))}, '
             '${b.nights == 0 ? 'a day trip' : YearInTravelCopy.plural(b.nights, 'night')}.',
     },
+    YearSlideKind.numbers =>
+      '${YearInTravelCopy.plural(d.nightsAway, 'night')} away, '
+          '${YearInTravelCopy.plural(d.photoCount, 'photo')}.'
+          '${chips.isEmpty ? '' : ' Compared with ${d.previous!.year}: ${chips.join(', ')}.'}',
+    YearSlideKind.progress =>
+      '${d.worldPercentLabel} of the world: ${countries(d.allTimeCountryCount)}.',
     YearSlideKind.records =>
-      d.records.isEmpty
-          ? '${YearInTravelCopy.plural(d.nightsAway, 'night')} away in ${d.year}.'
-          : '${YearInTravelCopy.plural(d.records.length, 'record')} set in ${d.year}.',
+      '${YearInTravelCopy.plural(d.records.length, 'record')} set in ${d.year}.',
     YearSlideKind.map =>
-      '${countries(d.isHomeYear ? d.allTimeCountryCount : d.countryCount)} lit up.',
-    YearSlideKind.persona => 'You travel like ${d.persona.title}.',
+      '${countries(d.isHomeYear ? d.allTimeCountryCount : d.countryCount)} so far.',
+    YearSlideKind.persona =>
+      'You travel like ${d.persona.title}, ${d.personaReason}.',
     YearSlideKind.nextYear => 'Planning ${d.year + 1}?',
   };
 }
 
-/// A slide drawn at full share size and scaled to fit, so the preview is
-/// exactly the shared image (at beat progress [t]; 1 is the shared state).
-class _SlidePreview extends StatelessWidget {
-  const _SlidePreview({required this.style, required this.mapData, this.t = 1});
+/// One slide on screen, full-bleed at the device's size: the same painter
+/// the share card uses (at beat progress [t]; 1 is the final state).
+class RecapSlideView extends StatelessWidget {
+  const RecapSlideView({super.key, required this.style, this.t = 1});
 
-  final ShareCardStyle style;
-  final ShareCardData mapData;
+  final YearInTravelSlideStyle style;
   final double t;
 
   @override
-  Widget build(BuildContext context) {
-    const f = ShareCardFormat.story;
-    return AspectRatio(
-      aspectRatio: f.aspectRatio,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: FittedBox(
-          child: SizedBox(
-            width: f.width.toDouble(),
-            height: f.height.toDouble(),
-            child: CustomPaint(
-              key: const Key('yit_slide_paint'),
-              painter: RecapSlidePainter(style, mapData, t: t),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox.expand(
+    child: CustomPaint(
+      key: const Key('yit_slide_paint'),
+      painter: RecapSlidePainter(style, t: t),
+    ),
+  );
 }
 
-/// Paints one slide at beat progress [t].
+/// Paints one slide at the canvas size at beat progress [t].
 class RecapSlidePainter extends CustomPainter {
-  RecapSlidePainter(this.style, this.mapData, {this.t = 1});
+  RecapSlidePainter(this.style, {this.t = 1});
 
-  final ShareCardStyle style;
-  final ShareCardData mapData;
+  final YearInTravelSlideStyle style;
   final double t;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      style.paint(canvas, mapData, ShareCardFormat.story, t: t);
+  void paint(Canvas canvas, Size size) => style.paintSlide(canvas, size, t: t);
 
   @override
-  bool shouldRepaint(RecapSlidePainter old) =>
-      old.style != style || old.mapData != mapData || old.t != t;
+  bool shouldRepaint(RecapSlidePainter old) => old.style != style || old.t != t;
 }
 
 /// The special node at the top of Journey (and on Stats) from 1 December to
@@ -409,7 +430,7 @@ class YearInTravelEntryCard extends ConsumerWidget {
     return Padding(
       padding: margin,
       child: Material(
-        color: YearSlideColors.teal,
+        color: RecapColors.teal,
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -425,7 +446,7 @@ class YearInTravelEntryCard extends ConsumerWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: ShareCardColors.gold, width: 3),
+                    border: Border.all(color: RecapColors.gold, width: 3),
                     color: Colors.white.withValues(alpha: 0.08),
                   ),
                   child: Text(
@@ -459,7 +480,7 @@ class YearInTravelEntryCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.play_circle_fill, color: ShareCardColors.gold),
+                const Icon(Icons.play_circle_fill, color: RecapColors.gold),
               ],
             ),
           ),

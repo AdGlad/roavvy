@@ -36,7 +36,7 @@ final _trips = [
 ];
 
 /// Pumps through the route push and the first slide. Not pumpAndSettle: the
-/// recap player auto-advances (M347) and would play to the end and close.
+/// recap player auto-advances (M347) and never settles.
 Future<void> _open(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
@@ -55,7 +55,7 @@ Widget _app({
     yearRecapV2Provider.overrideWithValue(true),
     tripListProvider.overrideWith((ref) async => _trips),
     journeyTripUnitGapDaysProvider.overrideWithValue(3),
-    yearInTravelGlobeProvider.overrideWithValue(null),
+    recapWorldMapProvider.overrideWithValue(null),
     yearInTravelClockProvider.overrideWithValue(() => DateTime(2026, 12, 17)),
   ],
   child: MaterialApp(
@@ -130,11 +130,8 @@ void main() {
           builder:
               (context) => TextButton(
                 onPressed:
-                    () => openYearRecap(
-                      context,
-                      2026,
-                      YearRecapSource.mapBanner,
-                    ),
+                    () =>
+                        openYearRecap(context, 2026, YearRecapSource.mapBanner),
                 child: const Text('go'),
               ),
         ),

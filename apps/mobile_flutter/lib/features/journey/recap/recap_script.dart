@@ -7,7 +7,7 @@
 import '../model/year_in_travel.dart';
 
 /// Every kind of recap slide. Only kinds with a renderer today are emitted
-/// by [RecapScript.build]; the rest are reserved for M348–M351.
+/// by [RecapScript.build]; the rest are reserved for M349–M351.
 enum RecapSlideKind {
   intro,
 
@@ -15,17 +15,17 @@ enum RecapSlideKind {
   guess,
   firstVisits,
 
-  /// Route map of the year (M348). No renderer yet.
+  /// Route map of the year (M348).
   route,
   biggestTrip,
 
   /// Trip of the year picker (M349). No renderer yet.
   tripOfYear,
 
-  /// Month strip and vs-last-year numbers (M348). No renderer yet.
+  /// Month strip and vs-last-year numbers (M348).
   numbers,
 
-  /// World and continent progress (M348). No renderer yet.
+  /// World and continent progress (M348).
   progress,
   records,
   map,
@@ -46,7 +46,10 @@ extension RecapSlideKindX on RecapSlideKind {
   bool get hasRenderer => switch (this) {
     RecapSlideKind.intro ||
     RecapSlideKind.firstVisits ||
+    RecapSlideKind.route ||
     RecapSlideKind.biggestTrip ||
+    RecapSlideKind.numbers ||
+    RecapSlideKind.progress ||
     RecapSlideKind.records ||
     RecapSlideKind.map ||
     RecapSlideKind.persona ||
@@ -71,7 +74,7 @@ class RecapChoices {
 }
 
 /// How long each slide plays: `recap_slide_ms` from Remote Config (default
-/// 5000), with the map slide given 2 s more (default 7000).
+/// 5000), with the map and route slides given 2 s more (default 7000).
 class RecapTiming {
   const RecapTiming({this.slideMs = kDefaultSlideMs});
 
@@ -82,7 +85,7 @@ class RecapTiming {
 
   static const kDefaultSlideMs = 5000;
 
-  /// Extra time on the map slide.
+  /// Extra time on the map and route slides.
   static const kMapExtraMs = 2000;
 
   /// Remote values outside this range fall back to the default.
@@ -92,7 +95,10 @@ class RecapTiming {
   final int slideMs;
 
   Duration durationOf(RecapSlideKind kind) => Duration(
-    milliseconds: kind == RecapSlideKind.map ? slideMs + kMapExtraMs : slideMs,
+    milliseconds:
+        kind == RecapSlideKind.map || kind == RecapSlideKind.route
+            ? slideMs + kMapExtraMs
+            : slideMs,
   );
 
   @override
@@ -141,9 +147,13 @@ class RecapSlide {
 class RecapScript {
   const RecapScript._();
 
-  /// The kinds for [data], in order, before filtering: six for a travel
-  /// year, four for a home year (the M339 story). A travel year without a
-  /// biggest trip skips that slide.
+  /// The kinds for [data], in order, before filtering (M348):
+  ///
+  /// - travel year: intro, guess (M349), where you went, route, biggest
+  ///   trip, trip of the year (M349), numbers, progress, records, persona,
+  ///   next (M351), share (M350). A slide with nothing to show is left out
+  ///   (no biggest trip, no stops, no continents, no records).
+  /// - home year: intro, places you've been, persona (The Dreamer), next.
   static List<RecapSlideKind> kindsFor(
     YearInTravelData data, {
     RecapChoices choices = RecapChoices.empty,
@@ -157,11 +167,17 @@ class RecapScript {
           ]
           : [
             RecapSlideKind.intro,
+            RecapSlideKind.guess,
             RecapSlideKind.firstVisits,
+            if (data.routeStops.isNotEmpty) RecapSlideKind.route,
             if (data.biggestTrip != null) RecapSlideKind.biggestTrip,
-            RecapSlideKind.records,
-            RecapSlideKind.map,
+            RecapSlideKind.tripOfYear,
+            RecapSlideKind.numbers,
+            if (data.continentProgress.isNotEmpty) RecapSlideKind.progress,
+            if (data.records.isNotEmpty) RecapSlideKind.records,
             RecapSlideKind.persona,
+            RecapSlideKind.next,
+            RecapSlideKind.share,
           ];
 
   /// The script for [data]: only kinds with a renderer, each with its

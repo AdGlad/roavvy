@@ -73,7 +73,7 @@ Widget _map({required bool oneRecap, NavigatorObserver? observer}) {
       ),
       tripListProvider.overrideWith((ref) async => [_trip]),
       journeyTripUnitGapDaysProvider.overrideWithValue(3),
-      yearInTravelGlobeProvider.overrideWithValue(null),
+      recapWorldMapProvider.overrideWithValue(null),
     ],
     child: MaterialApp(
       navigatorObservers: [if (observer != null) observer],

@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:shared_models/shared_models.dart';
 
 import 'journey_model.dart' show groupTripRuns, kDefaultTripUnitGapDays;
+import 'trip_unit_title.dart' show TripUnitTitler;
 
 /// The months the Year in Travel entry shows (1 December to 31 January), and
 /// for which year. December recaps the current year; January the one before.
@@ -28,6 +29,8 @@ class YearTripUnit {
     required this.end,
     required this.nights,
     this.photoCount = 0,
+    this.tripIds = const [],
+    this.title,
   });
 
   /// Distinct countries, in visiting order.
@@ -40,6 +43,33 @@ class YearTripUnit {
 
   /// Photos across the unit's trips ([TripRecord.photoCount]).
   final int photoCount;
+
+  /// The unit's trip ids, oldest first (for its hero photo, M348).
+  final List<String> tripIds;
+
+  /// The unit's title (M348): the country for a one-country unit, else the
+  /// trip-unit titler's pick (never a single country's name). Null when
+  /// built by hand in tests.
+  final String? title;
+}
+
+/// One stop on the year's route (M348): a trip, in date order, at its first
+/// geotagged photo when it has one (else the renderer uses the country's
+/// centroid). Back-to-back trips in the same country are one stop.
+class YearRouteStop {
+  const YearRouteStop({
+    required this.countryCode,
+    required this.start,
+    this.latitude,
+    this.longitude,
+  });
+
+  final String countryCode;
+  final DateTime start;
+  final double? latitude;
+  final double? longitude;
+
+  bool get located => latitude != null && longitude != null;
 }
 
 /// Last year's headline counts, for "vs last year" (M346, ADR-198).
@@ -149,6 +179,7 @@ class YearInTravelData {
     this.northernmost,
     this.southernmost,
     this.topCountry,
+    this.routeStops = const [],
   });
 
   /// The total the world is measured against, as on the Stats screen.
@@ -246,6 +277,9 @@ class YearInTravelData {
   /// The country with the most photos this year (first visited on a tie);
   /// null when the year has no photos.
   final String? topCountry;
+
+  /// The year's stops in date order (M348 route slide).
+  final List<YearRouteStop> routeStops;
 
   /// All-time countries out of [worldCountryCount], 0.0 to 1.0.
   double get worldShare => math.min(1, allTimeCountryCount / worldCountryCount);
@@ -390,6 +424,7 @@ class YearInTravelData {
     var returnVisits = 0, visits = 0;
     final returnsByCountry = <String, int>{};
     final runs = groupTripRuns(yearTrips, gapDays: gapDays);
+    final titler = TripUnitTitler();
     for (final run in runs) {
       final codes = <String>[];
       var end = run.first.endedOn;
@@ -408,6 +443,8 @@ class YearInTravelData {
           end: end,
           nights: _nights(start, end),
           photoCount: unitPhotos,
+          tripIds: List.unmodifiable([for (final t in run) t.id]),
+          title: codes.length == 1 ? null : titler(run),
         ),
       );
       for (final cc in codes) {
@@ -564,6 +601,23 @@ class YearInTravelData {
     }
     if (locatedTrips >= 2) distanceKm = km;
 
+    // Route stops: one per trip in date order, merging a repeat of the
+    // previous stop's country.
+    final stops = <YearRouteStop>[];
+    for (final t in yearTrips) {
+      final cc = t.countryCode.toUpperCase();
+      final pts = _points(t);
+      if (stops.isNotEmpty && stops.last.countryCode == cc) continue;
+      stops.add(
+        YearRouteStop(
+          countryCode: cc,
+          start: t.startedOn,
+          latitude: pts.isEmpty ? null : pts.first.$1,
+          longitude: pts.isEmpty ? null : pts.first.$2,
+        ),
+      );
+    }
+
     final shortTrips =
         units.where((u) => u.nights <= PersonaRules.shortTripMaxNights).length;
     final personaInput = PersonaInput(
@@ -601,6 +655,7 @@ class YearInTravelData {
       northernmost: north,
       southernmost: south,
       topCountry: topCountry,
+      routeStops: List.unmodifiable(stops),
     );
   }
 }

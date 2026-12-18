@@ -84,7 +84,9 @@ void main() {
       expect(find.text('slide 1'), findsOneWidget);
     });
 
-    testWidgets('after the last slide the player closes', (tester) async {
+    testWidgets('the last slide never closes itself; Done closes', (
+      tester,
+    ) async {
       var closed = 0;
       await tester.pumpWidget(
         MaterialApp(
@@ -101,7 +103,71 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 5100));
+      await tester.pump(const Duration(seconds: 20));
+      expect(closed, 0);
+      expect(find.text('slide 0'), findsOneWidget);
+      // A tap on the right does not close it either.
+      await tester.tapAt(
+        tester.getRect(find.byKey(const Key('yit_slide_area'))).centerRight -
+            const Offset(20, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(closed, 0);
+      await tester.tap(find.text('Done'));
+      await tester.pump();
       expect(closed, 1);
+    });
+
+    testWidgets('beats hold while the slide is held', (tester) async {
+      final ts = <double>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            recapBeatFeedbackProvider.overrideWithValue(
+              RecapBeatFeedback(
+                mode: CelebrationMode.off,
+                haptics: (_) async {},
+                playSound: (_) async {},
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: RecapPlayer(
+                slides: const [
+                  RecapSlide(kind: RecapSlideKind.route, duration: _s),
+                  RecapSlide(kind: RecapSlideKind.map, duration: _s),
+                ],
+                title: 'Test',
+                onClose: () {},
+                slideBuilder:
+                    (_, i, _) => RecapBeat(
+                      kind: RecapBeatKind.draw,
+                      builder: (_, t) {
+                        ts.add(t);
+                        return Text('slide $i');
+                      },
+                    ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      final area = tester.getRect(find.byKey(const Key('yit_slide_area')));
+      final g = await tester.startGesture(area.center);
+      await tester.pump(const Duration(milliseconds: 50));
+      final held = ts.last;
+      expect(held, inExclusiveRange(0, 1));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(ts.last, closeTo(held, 0.02));
+      await g.up();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(ts.last, greaterThan(held + 0.05));
     });
   });
 

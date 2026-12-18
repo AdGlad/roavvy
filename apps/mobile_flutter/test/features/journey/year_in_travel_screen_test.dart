@@ -6,11 +6,13 @@ import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/features/celebration/celebration_mode.dart';
 import 'package:mobile_flutter/features/journey/journey_feedback.dart';
 import 'package:mobile_flutter/features/journey/journey_flags.dart';
+import 'package:mobile_flutter/features/journey/model/year_in_travel.dart';
 import 'package:mobile_flutter/features/journey/recap/recap_beat.dart';
 import 'package:mobile_flutter/features/journey/recap/recap_script.dart';
 import 'package:mobile_flutter/features/journey/year_in_travel_providers.dart';
 import 'package:mobile_flutter/features/journey/year_in_travel_screen.dart';
 import 'package:mobile_flutter/features/share_card/share_card_data.dart';
+import 'package:mobile_flutter/features/share_card/year_in_travel_style.dart';
 import 'package:shared_models/shared_models.dart';
 
 TripRecord _trip(String id, String cc, DateTime start, int nights) =>
@@ -27,6 +29,9 @@ final _trips = [
   _trip('a', 'FR', DateTime(2025, 5, 1), 3),
   _trip('b', 'ES', DateTime(2026, 4, 1), 21),
 ];
+
+/// Slides in the default 2026 story.
+final _n = RecapScript.build(YearInTravelData.build(_trips, 2026)).length;
 
 CelebrationModeNotifier _mode(CelebrationMode m) => CelebrationModeNotifier(
   CelebrationModeStore(prefs: () async => throw StateError('no prefs')),
@@ -50,7 +55,11 @@ Widget _app({
       tripListProvider.overrideWith((ref) async => trips ?? _trips),
       journeyTripUnitGapDaysProvider.overrideWithValue(3),
       recapTimingProvider.overrideWithValue(const RecapTiming()),
-      yearInTravelGlobeProvider.overrideWithValue(null),
+      recapWorldMapProvider.overrideWithValue(null),
+      recapFlagAssetsProvider.overrideWith(
+        (ref, year) async => RecapSlideAssets.none,
+      ),
+      recapHeroPhotoProvider.overrideWith((ref, year) async => null),
       yearInTravelClockProvider.overrideWithValue(
         () => now ?? DateTime(2026, 12, 17),
       ),
@@ -96,14 +105,15 @@ Finder _slide(int n, [String rest = '']) =>
 
 void main() {
   group('YearInTravelScreen', () {
-    testWidgets('tap zones and Next move through six slides', (tester) async {
+    testWidgets('tap zones and Next move through every slide', (tester) async {
       await tester.pumpWidget(
         _app(child: const YearInTravelScreen(year: 2026)),
       );
       await _load(tester);
 
-      expect(find.byKey(const Key('yit_segment_5')), findsOneWidget);
-      expect(find.byKey(const Key('yit_segment_6')), findsNothing);
+      expect(_n, greaterThanOrEqualTo(7));
+      expect(find.byKey(Key('yit_segment_${_n - 1}')), findsOneWidget);
+      expect(find.byKey(Key('yit_segment_$_n')), findsNothing);
       expect(_slide(1, ' Your year'), findsOneWidget);
       expect(_fill(tester, 1), 0);
 
@@ -119,11 +129,11 @@ void main() {
       await _step(tester);
       expect(_slide(1), findsOneWidget);
 
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < _n - 1; i++) {
         await tester.tap(find.byKey(const Key('yit_next')));
         await _step(tester);
       }
-      expect(_slide(6, ' Your persona'), findsOneWidget);
+      expect(_slide(_n, ' Your persona'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
     });
 
@@ -225,7 +235,9 @@ void main() {
       expect(find.bySemanticsLabel('Previous slide'), findsOneWidget);
       // The slide reads its fact as one sentence.
       expect(
-        find.bySemanticsLabel(RegExp('Your year\\. 1 country in 2026\\.')),
+        find.bySemanticsLabel(
+          RegExp('Your year\\. 1 country in 2026 so far\\.'),
+        ),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('yit_next')));
@@ -277,7 +289,7 @@ void main() {
     });
 
     Future<void> toPersona(WidgetTester tester) async {
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < _n - 1; i++) {
         await tester.tap(find.byKey(const Key('yit_next')));
         await _step(tester);
       }
@@ -371,8 +383,8 @@ void main() {
 
       await tester.tap(find.byKey(const Key('yit_share_all')));
       await _step(tester);
-      expect(sent.last, hasLength(6));
-      expect(exported.last.toSet(), hasLength(6));
+      expect(sent.last, hasLength(_n));
+      expect(exported.last.toSet(), hasLength(_n));
     });
 
     testWidgets('a home year gets four kind slides', (tester) async {

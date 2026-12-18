@@ -33,7 +33,8 @@ extension RecapBeatKindX on RecapBeatKind {
 
   Curve get curve => switch (this) {
     RecapBeatKind.countUp => Curves.easeOutCubic,
-    RecapBeatKind.stamp => Curves.easeOut,
+    // Linear: each flag eases on its own inside the stagger (M348).
+    RecapBeatKind.stamp => Curves.linear,
     RecapBeatKind.draw => Curves.easeInOut,
     RecapBeatKind.reveal => Curves.easeOutCubic,
   };
@@ -131,12 +132,32 @@ final recapBeatFeedbackProvider = Provider<RecapBeatFeedback>(
   ),
 );
 
+/// Tells beats whether the story is paused (held, or the app is in the
+/// background), so their animations hold too (M348).
+class RecapPlayback extends InheritedWidget {
+  const RecapPlayback({super.key, required this.paused, required super.child});
+
+  final bool paused;
+
+  static bool pausedOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RecapPlayback>()?.paused ??
+      false;
+
+  @override
+  bool updateShouldNotify(RecapPlayback old) => old.paused != paused;
+}
+
 /// Plays one beat when it appears: drives `t` from 0 to 1 over the beat's
 /// duration and fires [event] when it lands.
 ///
+/// [marks] (fractions of the beat) fire [markEvent] as `t` passes each one:
+/// one light haptic per flag stamp, throttled by [RecapBeatFeedback].
+///
+/// The beat holds while the player is paused ([RecapPlayback]).
+///
 /// Reduce Motion (`MediaQuery.disableAnimations`) shows the final state at
-/// once (t = 1); the event still fires, since haptics follow the
-/// Celebrations setting, not Reduce Motion. Off fires nothing.
+/// once (t = 1); the event still fires (and one mark event), since haptics
+/// follow the Celebrations setting, not Reduce Motion. Off fires nothing.
 class RecapBeat extends ConsumerStatefulWidget {
   const RecapBeat({
     super.key,
@@ -144,6 +165,8 @@ class RecapBeat extends ConsumerStatefulWidget {
     required this.builder,
     this.event,
     this.duration,
+    this.marks = const [],
+    this.markEvent,
   });
 
   final RecapBeatKind kind;
@@ -153,6 +176,10 @@ class RecapBeat extends ConsumerStatefulWidget {
 
   /// Overrides [RecapBeatKind.duration].
   final Duration? duration;
+
+  /// Fractions (0–1) of the beat at which [markEvent] fires.
+  final List<double> marks;
+  final RecapBeatEvent? markEvent;
 
   /// Builds the beat at eased progress `t` (0–1).
   final Widget Function(BuildContext context, double t) builder;
@@ -166,21 +193,47 @@ class _RecapBeatState extends ConsumerState<RecapBeat>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: widget.duration ?? widget.kind.duration,
-  );
+  )..addListener(_onTick);
   bool _started = false;
   bool _landed = false;
+  int _nextMark = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (MediaQuery.of(context).disableAnimations) {
-      _c.value = 1;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _land());
-    } else {
+    final paused = RecapPlayback.pausedOf(context);
+    if (!_started) {
+      _started = true;
+      if (MediaQuery.of(context).disableAnimations) {
+        _c.value = 1;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (widget.markEvent != null && widget.marks.isNotEmpty) {
+            ref.read(recapBeatFeedbackProvider).fire(widget.markEvent!);
+          }
+          _land();
+        });
+        return;
+      }
+    }
+    if (_c.value >= 1) return;
+    if (paused) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
       _c.forward().whenCompleteOrCancel(_land);
     }
+  }
+
+  void _onTick() {
+    final e = widget.markEvent;
+    if (e == null) return;
+    var fired = false;
+    while (_nextMark < widget.marks.length &&
+        _c.value >= widget.marks[_nextMark]) {
+      _nextMark++;
+      fired = true;
+    }
+    if (fired) ref.read(recapBeatFeedbackProvider).fire(e);
   }
 
   void _land() {
