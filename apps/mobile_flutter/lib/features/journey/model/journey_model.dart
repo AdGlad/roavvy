@@ -863,8 +863,19 @@ bool _matchesContinent(String countryCode, String? activeContinent) {
   return continent == activeContinent;
 }
 
-/// Applies the Journey filter bar. Only trip nodes are filtered; headers and
-/// milestones always stay.
+/// Applies the Journey filter bar (continent chips, "First visits").
+///
+/// * Trips are kept when they match.
+/// * A multi-country unit keeps only its matching trips: two or more stay a
+///   unit, one becomes a plain trip, none drops it.
+/// * Milestones, clusters and records are placed directly above (newest
+///   first) the trip or unit that earned them, so they follow that owner:
+///   picking Europe hides "Africa Explorer" because its owner is an African
+///   trip.
+/// * Year headers with nothing left under them are dropped; the rest have
+///   their country, continent, badge and record counts recomputed for what
+///   is shown.
+/// * The next-goal node always stays.
 List<JourneyItem> filterJourneyItems(
   List<JourneyItem> items, {
   String? activeContinent,
@@ -878,9 +889,88 @@ List<JourneyItem> filterJourneyItems(
     return true;
   }
 
-  return items.where((item) {
-    if (item is JourneyTrip) return keep(item);
-    if (item is JourneyTripUnit) return item.trips.any(keep);
-    return true;
-  }).toList();
+  // Walk oldest first so each owner (trip or unit) is seen before the
+  // milestones, clusters and records stacked on it.
+  final chrono = <JourneyItem>[];
+  var ownerKept = false;
+  for (final item in items.reversed) {
+    switch (item) {
+      case JourneyNext():
+        chrono.add(item);
+      case JourneySectionHeader():
+        ownerKept = false;
+        chrono.add(item);
+      case JourneyTrip():
+        ownerKept = keep(item);
+        if (ownerKept) chrono.add(item);
+      case JourneyTripUnit():
+        final members = item.trips.where(keep).toList();
+        ownerKept = members.isNotEmpty;
+        if (members.length == 1) {
+          chrono.add(members.single);
+        } else if (members.length > 1) {
+          chrono.add(
+            members.length == item.trips.length
+                ? item
+                : JourneyTripUnit(
+                  trips: members,
+                  start: members.first.trip.startedOn,
+                  end: members.last.trip.endedOn,
+                  title: item.title,
+                ),
+          );
+        }
+      case JourneyMilestone() || JourneyCluster() || JourneyRecord():
+        if (ownerKept) chrono.add(item);
+    }
+  }
+
+  // Rebuild the year headers from what survived.
+  final out = <JourneyItem>[];
+  for (var i = 0; i < chrono.length; i++) {
+    final item = chrono[i];
+    if (item is! JourneySectionHeader) {
+      out.add(item);
+      continue;
+    }
+    final countries = <String>{};
+    final continents = <String>{};
+    var badges = 0;
+    var records = 0;
+    void addTrip(JourneyTrip t) {
+      final cc = t.trip.countryCode.toUpperCase();
+      countries.add(cc);
+      continents.add(kCountryContinent[cc] ?? 'Other');
+    }
+
+    for (var j = i + 1; j < chrono.length; j++) {
+      final next = chrono[j];
+      if (next is JourneySectionHeader) break;
+      switch (next) {
+        case JourneyTrip():
+          addTrip(next);
+        case JourneyTripUnit():
+          next.trips.forEach(addTrip);
+        case JourneyMilestone():
+          badges++;
+        case JourneyCluster():
+          badges += next.milestones.length;
+        case JourneyRecord():
+          records++;
+        default:
+          break;
+      }
+    }
+    if (countries.isEmpty) continue;
+    out.add(
+      JourneySectionHeader(
+        year: item.year,
+        countryCount: countries.length,
+        continentCount: continents.length,
+        badgeCount: badges,
+        recordCount: records,
+      ),
+    );
+  }
+  return out.reversed.toList();
 }

@@ -107,17 +107,35 @@ void main() {
       expect(h[2021], 0);
     });
 
-    test('filters keep a unit when any member matches', () {
+    test('filters keep only the matching members of a unit', () {
       final items = _units([
         _t('a', 'FR', DateTime(2024, 3, 1), 2),
         _t('b', 'JP', DateTime(2024, 3, 4), 2),
+        _t('c', 'TH', DateTime(2024, 3, 7), 2),
+        _t('d', 'DE', DateTime(2024, 3, 10), 2),
       ]);
+      final asia = filterJourneyItems(items, activeContinent: 'Asia');
+      final unit = asia.whereType<JourneyTripUnit>().single;
+      expect(unit.countryCodes, ['JP', 'TH']);
+      final europe = filterJourneyItems(items, activeContinent: 'Europe');
+      expect(europe.whereType<JourneyTripUnit>().single.countryCodes, [
+        'FR',
+        'DE',
+      ]);
+      // A single match becomes a plain trip node.
+      final two = _units([
+        _t('a', 'FR', DateTime(2024, 3, 1), 2),
+        _t('b', 'JP', DateTime(2024, 3, 4), 2),
+      ]);
+      final one = filterJourneyItems(two, activeContinent: 'Asia');
+      expect(one.whereType<JourneyTripUnit>(), isEmpty);
+      expect(one.whereType<JourneyTrip>().single.trip.countryCode, 'JP');
       expect(
         filterJourneyItems(
-          items,
-          activeContinent: 'Asia',
+          two,
+          activeContinent: 'Africa',
         ).whereType<JourneyTripUnit>(),
-        hasLength(1),
+        isEmpty,
       );
       expect(
         filterJourneyItems(
