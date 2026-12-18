@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
 import '../journey/widgets/journey_tokens.dart';
+import 'onboarding_v3_flow.dart';
 
 const _onboardingImages = [
   'assets/onboarding/paris.jpg',
@@ -73,6 +75,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   @override
   Widget build(BuildContext context) {
+    // M357: onboarding v3 (home, guess, photo explainer) behind the flag.
+    if (ref.watch(uxV3FlagsProvider).firstRun) {
+      return OnboardingV3Flow(onComplete: widget.onComplete);
+    }
     return Scaffold(
       body: SafeArea(
         child: PageView(

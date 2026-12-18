@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/features/onboarding/onboarding_flow.dart';
 
@@ -18,7 +19,11 @@ Future<RoavvyDatabase> pumpOnboarding(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+      overrides: [
+        roavvyDatabaseProvider.overrideWithValue(db),
+        // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+        uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+      ],
       child: MaterialApp(
         home: OnboardingFlow(
           onComplete: ({bool goToScan = false}) async {
@@ -80,7 +85,11 @@ void main() {
       bool? captured;
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+          overrides: [
+            roavvyDatabaseProvider.overrideWithValue(db),
+            // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+            uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+          ],
           child: MaterialApp(
             home: OnboardingFlow(
               onComplete: ({bool goToScan = false}) async {
@@ -102,7 +111,11 @@ void main() {
         bool? captured;
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+            overrides: [
+              roavvyDatabaseProvider.overrideWithValue(db),
+              // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+              uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+            ],
             child: MaterialApp(
               home: OnboardingFlow(
                 onComplete: ({bool goToScan = false}) async {
@@ -129,7 +142,11 @@ void main() {
       bool? captured;
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+          overrides: [
+            roavvyDatabaseProvider.overrideWithValue(db),
+            // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+            uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+          ],
           child: MaterialApp(
             home: OnboardingFlow(
               onComplete: ({bool goToScan = false}) async {
@@ -154,7 +171,11 @@ void main() {
       final db = _makeDb();
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+          overrides: [
+            roavvyDatabaseProvider.overrideWithValue(db),
+            // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+            uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+          ],
           child: MaterialApp(
             home: OnboardingFlow(
               onComplete: ({bool goToScan = false}) async {},

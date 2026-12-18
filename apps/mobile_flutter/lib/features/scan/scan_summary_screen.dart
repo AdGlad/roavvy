@@ -7,6 +7,7 @@ import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
 import '../../core/flag_colours.dart';
 import '../../core/notification_service.dart';
+import '../../core/ux_v3_flags.dart';
 import '../../core/providers.dart';
 import '../celebration/celebration_event.dart';
 import '../celebration/celebration_moment_view.dart';
@@ -120,6 +121,8 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
     // countries are found) so users who have already scanned all their
     // countries still get the iOS permission dialog.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // M357: with ux_v3_first_run the ask lives on the scan result instead.
+      if (!mounted || ref.read(uxV3FlagsProvider).firstRun) return;
       final service = NotificationService.instance;
       final alreadyRequested = await service.hasRequestedPermission();
       if (!alreadyRequested && mounted) await service.requestPermission();

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/commerce/commerce_flag.dart';
 import '../auth/save_your_map.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../onboarding/first_result_extras.dart';
 import '../share_card/share_card_sheet.dart';
 
 // M254 — the end of a scan or replay on the home globe: what happened, and
@@ -322,6 +323,9 @@ class JourneyResultPanel extends ConsumerWidget {
             ),
           ],
         ),
+        // M357: "You guessed 8. You've been to 13!" (ux_v3_first_run, once).
+        if (result.offersSaveYourMap)
+          FirstGuessLine(countryCount: result.total),
         if (detail != null) ...[
           const SizedBox(height: 4),
           Text(detail, style: text.bodyMedium),
@@ -356,6 +360,9 @@ class JourneyResultPanel extends ConsumerWidget {
               ),
             ),
           ],
+          // M357: the one-time notification ask (ux_v3_first_run).
+          if (result.kind != JourneyResultKind.replay)
+            const NotificationAskRow(),
           // M356: "Save your map" for anonymous users (ux_v3_first_run;
           // renders nothing otherwise). M358 moves it to the new result.
           if (result.offersSaveYourMap)
