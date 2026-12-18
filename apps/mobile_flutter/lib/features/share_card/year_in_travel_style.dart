@@ -116,6 +116,13 @@ class YearInTravelSlideStyle extends ShareCardStyle {
 
   static const double _margin = 72;
 
+  /// A count-up number at beat progress [t] (M347): the final value at
+  /// t = 1, which is what share images always use.
+  static String _count(int value, double t) =>
+      t >= 1 ? '$value' : '${(value * t.clamp(0.0, 1.0)).round()}';
+
+  /// [t] is the slide's beat progress on screen (M347 count-up and persona
+  /// reveal); exports paint the final state (t = 1).
   @override
   void paint(
     Canvas canvas,
@@ -146,17 +153,17 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     final top = format.top + 130;
     switch (kind) {
       case YearSlideKind.intro:
-        _paintIntro(canvas, format, size, top);
+        _paintIntro(canvas, format, size, top, t);
       case YearSlideKind.firstVisits:
-        _paintFirstVisits(canvas, format, size, top);
+        _paintFirstVisits(canvas, format, size, top, t);
       case YearSlideKind.biggestTrip:
         _paintBiggestTrip(canvas, format, size, top);
       case YearSlideKind.records:
         _paintRecords(canvas, format, size, top);
       case YearSlideKind.map:
-        _paintMapFallback(canvas, format, size, top);
+        _paintMapFallback(canvas, format, size, top, t);
       case YearSlideKind.persona:
-        _paintPersona(canvas, format, size, top);
+        _paintPersona(canvas, format, size, top, t);
       case YearSlideKind.nextYear:
         _paintNextYear(canvas, format, size, top);
     }
@@ -167,7 +174,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
 
   double get _maxW => 1080 - _margin * 2;
 
-  void _paintIntro(Canvas c, ShareCardFormat f, Size size, double y) {
+  void _paintIntro(Canvas c, ShareCardFormat f, Size size, double y, double t) {
     final d = data;
     y += _label(c, 'YOUR ${d.year} IN TRAVEL', y) + 40;
     if (d.isHomeYear) {
@@ -181,7 +188,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
           ) +
           60;
       if (d.allTimeCountryCount > 0) {
-        y += _hero(c, '${d.allTimeCountryCount}', y) + 10;
+        y += _hero(c, _count(d.allTimeCountryCount, t), y) + 10;
         _body(
           c,
           '${d.allTimeCountryCount == 1 ? 'country' : 'countries'} so far  ·  '
@@ -191,7 +198,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       }
       return;
     }
-    y += _hero(c, '${d.countryCount}', y) + 10;
+    y += _hero(c, _count(d.countryCount, t), y) + 10;
     y +=
         _heading(
           c,
@@ -209,14 +216,20 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     );
   }
 
-  void _paintFirstVisits(Canvas c, ShareCardFormat f, Size size, double y) {
+  void _paintFirstVisits(
+    Canvas c,
+    ShareCardFormat f,
+    Size size,
+    double y,
+    double t,
+  ) {
     final d = data;
     final fresh = d.firstVisitCodes.isNotEmpty;
     final codes = fresh ? d.firstVisitCodes : d.countryCodes;
     y += _label(c, fresh ? 'FIRST VISITS · ${d.year}' : 'OLD FAVOURITES', y);
     y += 40;
     if (fresh) {
-      y += _hero(c, '${codes.length}', y) + 10;
+      y += _hero(c, _count(codes.length, t), y) + 10;
       y +=
           _heading(
             c,
@@ -347,11 +360,17 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     }
   }
 
-  void _paintMapFallback(Canvas c, ShareCardFormat f, Size size, double y) {
+  void _paintMapFallback(
+    Canvas c,
+    ShareCardFormat f,
+    Size size,
+    double y,
+    double t,
+  ) {
     // Without polygons (tests, dev entrypoints) the map slide is the count.
     y += _label(c, 'MY ${data.year} MAP', y) + 40;
     final n = data.isHomeYear ? data.allTimeCountryCount : data.countryCount;
-    y += _hero(c, '$n', y) + 10;
+    y += _hero(c, _count(n, t), y) + 10;
     _heading(
       c,
       n == 1 ? 'country lit up' : 'countries lit up',
@@ -360,8 +379,18 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     );
   }
 
-  void _paintPersona(Canvas c, ShareCardFormat f, Size size, double y) {
+  void _paintPersona(
+    Canvas c,
+    ShareCardFormat f,
+    Size size,
+    double y,
+    double t,
+  ) {
     final d = data;
+    // Reveal (M347): the ring fills over the first 75% of the beat, then
+    // the name fades in. t = 1 is the final card.
+    final ring = t >= 1 ? 1.0 : (t / 0.75).clamp(0.0, 1.0);
+    final name = t >= 1 ? 1.0 : ((t - 0.75) / 0.25).clamp(0.0, 1.0);
     y += _label(c, 'MY ${d.year} IN TRAVEL', y) + 60;
     // Emblem.
     const r = 150.0;
@@ -375,9 +404,11 @@ class YearInTravelSlideStyle extends ShareCardStyle {
           YearSlideColors.tile,
         ]),
     );
-    c.drawCircle(
-      centre,
-      r,
+    c.drawArc(
+      Rect.fromCircle(center: centre, radius: r),
+      -math.pi / 2,
+      math.pi * 2 * ring,
+      false,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 8
@@ -410,9 +441,9 @@ class YearInTravelSlideStyle extends ShareCardStyle {
           c,
           d.persona.title,
           Offset(size.width / 2, y),
-          const TextStyle(
+          TextStyle(
             fontFamily: kShareDisplayFont,
-            color: ShareCardColors.white,
+            color: ShareCardColors.white.withValues(alpha: name),
             fontSize: 112,
             height: 1.0,
           ),

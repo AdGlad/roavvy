@@ -68,6 +68,8 @@ class RemoteConfigService {
       // M339 / ADR-197: Journey v2 phase 3 (Year in Travel). Off in prod, on
       // in dev.
       kJourneyV2Phase3Key: journeyV2Phase3Default(AppEnv.current),
+      // M347 / ADR-198: recap slide length in ms (map slide gets 2 s more).
+      kRecapSlideMsKey: 5000,
       // M332 / ADR-197: celebration tier rules (country thresholds, moment
       // cap, which events are moments). Tuned remotely by M343.
       ...kCelebrationRemoteConfigDefaults,
