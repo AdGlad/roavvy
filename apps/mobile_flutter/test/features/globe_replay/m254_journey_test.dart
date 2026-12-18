@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart' show TickerProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/features/globe_replay/journey_result.dart';
 import 'package:mobile_flutter/features/globe_replay/live_scan_replay_controller.dart';
@@ -204,24 +205,28 @@ void main() {
   });
 
   group('the result panel', () {
-    Future<void> pump(WidgetTester tester, {required bool commerce}) =>
-        tester.pumpWidget(
-          ProviderScope(
-            overrides: [commerceEnabledProvider.overrideWithValue(commerce)],
-            child: MaterialApp(
-              home: Scaffold(
-                body: JourneyResultPanel(
-                  result: const JourneyResult(
-                    kind: JourneyResultKind.firstScan,
-                    totalCodes: ['FR', 'JP'],
-                  ),
-                  onDismiss: () {},
-                  onHighlights: () {},
-                ),
-              ),
+    Future<void> pump(
+      WidgetTester tester, {
+      required bool commerce,
+      UxV3Flags flags = UxV3Flags.off,
+      JourneyResultKind kind = JourneyResultKind.firstScan,
+    }) => tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          commerceEnabledProvider.overrideWithValue(commerce),
+          uxV3FlagsProvider.overrideWithValue(flags),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: JourneyResultPanel(
+              result: JourneyResult(kind: kind, totalCodes: const ['FR', 'JP']),
+              onDismiss: () {},
+              onHighlights: () {},
             ),
           ),
-        );
+        ),
+      ),
+    );
 
     testWidgets('share first, then the shirt, then the highlights', (
       tester,
@@ -234,6 +239,18 @@ void main() {
       final share = tester.getTopLeft(find.byKey(const Key('journey-share')));
       final shirt = tester.getTopLeft(find.byKey(const Key('journey-shirt')));
       expect(share.dy, lessThan(shirt.dy), reason: 'share is the primary');
+    });
+
+    testWidgets('M367 ux_v3_structure: no shirt on a scan result', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        commerce: true,
+        flags: const UxV3Flags(structure: true),
+      );
+      expect(find.text('Share my travel map'), findsOneWidget);
+      expect(find.byKey(const Key('journey-shirt')), findsNothing);
     });
 
     testWidgets('no shirt where tees are off', (tester) async {

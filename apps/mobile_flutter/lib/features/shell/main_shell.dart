@@ -27,6 +27,7 @@ import '../journey/year_recap_launcher.dart';
 import '../map/country_profile_screen.dart';
 import '../map/map_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../commerce_entry/wear_it_next_open.dart';
 import '../scan/scan_screen.dart';
 import '../scan/scan_session.dart';
 import '../stats/stats_screen.dart';
@@ -443,6 +444,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       setState(() => _selected = AppTab.map);
       ref.read(scanSessionProvider.notifier).expand();
     }
+
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
@@ -518,6 +520,8 @@ class _MainShellState extends ConsumerState<MainShell> {
               ),
             ),
           ),
+        // M367: a scan's "Wear it" offer, on the next app open.
+        const WearItNextOpen(),
         // M358: the running scan, owned by the shell (ux_v3_first_run).
         if (scanSession.active)
           Positioned.fill(
