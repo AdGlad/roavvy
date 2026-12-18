@@ -247,7 +247,7 @@ class _TripShareSheetState extends State<TripShareSheet> {
                   itemBuilder: (context, i) {
                     final id = widget.assetIds[i];
                     final order = _picked.indexOf(id);
-                    return _PickTile(
+                    return TripPhotoPickTile(
                       key: Key('trip-card-pick-$i'),
                       assetId: id,
                       order: order,
@@ -288,8 +288,10 @@ class _TripShareSheetState extends State<TripShareSheet> {
   }
 }
 
-class _PickTile extends StatelessWidget {
-  const _PickTile({
+/// One photo in the pick strip, numbered when picked (M333; reused by the
+/// recap photo picker, M349).
+class TripPhotoPickTile extends StatelessWidget {
+  const TripPhotoPickTile({
     super.key,
     required this.assetId,
     required this.order,

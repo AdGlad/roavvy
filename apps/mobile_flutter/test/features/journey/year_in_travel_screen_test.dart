@@ -58,6 +58,8 @@ Widget _app({
       journeyTripUnitGapDaysProvider.overrideWithValue(3),
       yearRecapV2Provider.overrideWithValue(recapV2),
       recapTimingProvider.overrideWithValue(const RecapTiming()),
+      // The guess experiment (M349) is covered in recap_interactions_test.
+      recapGuessEnabledProvider.overrideWithValue(false),
       recapWorldMapProvider.overrideWithValue(null),
       recapFlagAssetsProvider.overrideWith(
         (ref, year) async => RecapSlideAssets.none,

@@ -94,14 +94,20 @@ void main() {
   group('Next slide', () {
     Future<void> toNext(WidgetTester tester, {required int year}) async {
       await _frames(tester);
-      final n =
-          RecapScript.build(YearInTravelData.build(_trips, year)).length;
-      // …persona, next (M351), share (M350).
-      for (var i = 0; i < n - 2; i++) {
+      // Next (or Skip on the M349 interactive slides) until the Next slide.
+      for (var i = 0; i < 20; i++) {
+        if (find.byKey(const Key('recap_next_slide')).evaluate().isNotEmpty) {
+          break;
+        }
         await tester.tap(find.byKey(const Key('yit_next')));
         await _frames(tester, 4);
       }
       expect(find.byKey(const Key('recap_next_slide')), findsOneWidget);
+      // …persona, next (M351), share (M350): Share is still to come.
+      final n =
+          RecapScript.build(YearInTravelData.build(_trips, year)).length;
+      expect(find.byKey(Key('yit_segment_${n - 1}')), findsOneWidget);
+      expect(find.byKey(const Key('recap_share_slide')), findsNothing);
     }
 
     testWidgets('waits for input: it does not auto-advance', (tester) async {

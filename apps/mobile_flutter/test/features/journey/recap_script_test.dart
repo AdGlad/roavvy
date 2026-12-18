@@ -127,25 +127,28 @@ void main() {
             if (k.hasRenderer) k,
         ],
       );
-      expect(s.map((x) => x.kind), isNot(contains(RecapSlideKind.guess)));
-      // The M351 Next and M350 Share slides wait among the rendered kinds.
-      expect(s.where((x) => x.waitsForInput).map((x) => x.kind), [
-        RecapSlideKind.next,
-        RecapSlideKind.share,
-      ]);
+      expect(s.last.kind, RecapSlideKind.share);
+      // Only the interactive slides (M349 guess/trip, M351 next, M350 share)
+      // wait.
+      for (final x in s) {
+        expect(x.waitsForInput, x.kind.interactive);
+      }
       expect(RecapSlideKind.next.interactive, isTrue);
       expect(RecapSlideKind.share.interactive, isTrue);
       expect(RecapSlideKind.guess.interactive, isTrue);
       expect(RecapSlideKind.tripOfYear.interactive, isTrue);
       expect(RecapSlideKind.map.interactive, isFalse);
-      // Every emitted kind but share (its own widget, M350) has a card.
+      // Every non-interactive kind has a painted card; interactive slides
+      // are widgets (the M351 Next slide also has a card, for Share all).
       for (final x in s) {
-        if (x.kind == RecapSlideKind.share) continue;
-        expect(yearSlideKindOf(x.kind), isNotNull);
+        expect(
+          yearSlideKindOf(x.kind) != null,
+          !x.kind.interactive || x.kind == RecapSlideKind.next,
+        );
       }
     });
 
-    test('choices are accepted (empty until M349)', () {
+    test('choices do not change the slide list', () {
       expect(
         RecapScript.build(travel, choices: RecapChoices.empty),
         RecapScript.build(travel),

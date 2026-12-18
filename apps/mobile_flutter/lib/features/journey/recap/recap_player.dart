@@ -6,9 +6,18 @@ import 'recap_script.dart';
 
 /// Lets a slide tell the player it has been answered (interactive slides).
 class RecapSlideHandle {
-  const RecapSlideHandle._(this._complete, {required this.waitsForInput});
+  const RecapSlideHandle._(
+    this._complete, {
+    required this.waitsForInput,
+    ValueChanged<bool>? hold,
+  }) : _hold = hold;
 
   final VoidCallback _complete;
+  final ValueChanged<bool>? _hold;
+
+  /// Pauses (true) or resumes (false) the story while the slide shows
+  /// something the user opened, e.g. a flipped flag (M349).
+  void hold(bool paused) => _hold?.call(paused);
 
   /// True when the player is holding on this slide for an answer.
   final bool waitsForInput;
@@ -96,6 +105,7 @@ class RecapPlayerState extends State<RecapPlayer>
 
   int _index = 0;
   bool _held = false;
+  bool _slideHeld = false;
   bool _backgrounded = false;
   bool _autoAdvance = true;
   bool _started = false;
@@ -110,7 +120,7 @@ class RecapPlayerState extends State<RecapPlayer>
   int get index => _index;
 
   /// True while playback is paused (held, or the app is in the background).
-  bool get paused => _held || _backgrounded;
+  bool get paused => _held || _slideHeld || _backgrounded;
 
   RecapSlide get _slide => widget.slides[_index];
 
@@ -224,6 +234,7 @@ class RecapPlayerState extends State<RecapPlayer>
 
   void _go(int delta) {
     if (!mounted || widget.slides.isEmpty) return;
+    _slideHeld = false;
     _endView(forward: delta > 0);
     final next = _index + delta;
     if (next < 0) {
@@ -258,12 +269,20 @@ class RecapPlayerState extends State<RecapPlayer>
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     final last = _index == slides.length - 1;
     final index = _index;
-    final handle = RecapSlideHandle._(() {
-      if (mounted && _index == index) {
-        _answered = true;
-        _go(1);
-      }
-    }, waitsForInput: _slide.waitsForInput);
+    final handle = RecapSlideHandle._(
+      () {
+        if (mounted && _index == index) {
+          _answered = true;
+          _go(1);
+        }
+      },
+      waitsForInput: _slide.waitsForInput,
+      hold: (held) {
+        if (!mounted || _index != index || _slideHeld == held) return;
+        setState(() => _slideHeld = held);
+        _sync();
+      },
+    );
 
     return Column(
       children: [

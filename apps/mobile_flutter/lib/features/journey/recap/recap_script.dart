@@ -11,7 +11,7 @@ import '../model/year_in_travel.dart';
 enum RecapSlideKind {
   intro,
 
-  /// "Guess how many countries" (M349). No renderer yet.
+  /// "Guess how many countries" (M349), behind `exp_recap_guess`.
   guess,
   firstVisits,
 
@@ -19,7 +19,7 @@ enum RecapSlideKind {
   route,
   biggestTrip,
 
-  /// Trip of the year picker (M349). No renderer yet.
+  /// Trip of the year picker (M349).
   tripOfYear,
 
   /// Month strip and vs-last-year numbers (M348).
@@ -46,6 +46,8 @@ extension RecapSlideKindX on RecapSlideKind {
   /// True for kinds the app can draw today.
   bool get hasRenderer => switch (this) {
     RecapSlideKind.intro ||
+    RecapSlideKind.guess ||
+    RecapSlideKind.tripOfYear ||
     RecapSlideKind.firstVisits ||
     RecapSlideKind.route ||
     RecapSlideKind.biggestTrip ||
@@ -57,7 +59,6 @@ extension RecapSlideKindX on RecapSlideKind {
     RecapSlideKind.nextYear ||
     RecapSlideKind.next ||
     RecapSlideKind.share => true,
-    _ => false,
   };
 
   /// True for slides that ask before they tell: the player waits on them
@@ -71,20 +72,115 @@ extension RecapSlideKindX on RecapSlideKind {
   };
 }
 
-/// The user's per-year recap choices (guess, trip of the year, chosen
-/// photos, shared). Empty until M349 fills it from `RecapChoicesStore`.
+/// A trip unit's stable id for [RecapChoices.tripOfYearId]: its first trip
+/// id (or its start date and countries for units built by hand).
+String recapTripUnitId(YearTripUnit u) =>
+    u.tripIds.isNotEmpty
+        ? u.tripIds.first
+        : '${u.start.toIso8601String()}_${u.countryCodes.join('-')}';
+
+/// The user's per-year recap choices (M349, ADR-198 rule 4): the guess,
+/// the trip of the year, the photos they picked for cards, and whether they
+/// shared. Loaded from `RecapChoicesStore`; never leaves the device.
 class RecapChoices {
-  const RecapChoices({this.tripOfYearId, this.pickedPhotoIds = const []});
+  const RecapChoices({
+    this.guess,
+    this.tripOfYearId,
+    this.pickedPhotoIds = const [],
+    this.shared = false,
+  });
 
   static const empty = RecapChoices();
 
-  /// A trip id inside the trip-of-the-year unit (M349); null means the
-  /// biggest trip. The share slide's trip card uses it as its cover (M350).
+  /// The most photos a recap card may carry.
+  static const kMaxPhotos = 4;
+
+  /// "How many countries do you think you visited?", or null if unanswered.
+  final int? guess;
+
+  /// The picked trip of the year ([recapTripUnitId]), or null for the
+  /// default (the biggest trip).
   final String? tripOfYearId;
 
-  /// PhotoKit asset ids the user picked (M349). Only these photos may be
-  /// drawn on a shared card; none picked means a flag colour field (M350).
+  /// Photo asset ids the user picked for cards, in pick order (at most
+  /// [kMaxPhotos]). Only these may ever be drawn on a share image.
   final List<String> pickedPhotoIds;
+
+  /// True once the recap has been shared.
+  final bool shared;
+
+  /// The trip of the year in [d]: the unit holding [tripOfYearId] if it
+  /// still exists, else the biggest trip. This is the share cover (M350).
+  YearTripUnit? tripOfYear(YearInTravelData d) {
+    final id = tripOfYearId;
+    if (id != null) {
+      for (final u in d.trips) {
+        if (u.tripIds.contains(id) || recapTripUnitId(u) == id) return u;
+      }
+    }
+    return d.biggestTrip;
+  }
+
+  RecapChoices copyWith({
+    int? guess,
+    String? tripOfYearId,
+    List<String>? pickedPhotoIds,
+    bool? shared,
+  }) => RecapChoices(
+    guess: guess ?? this.guess,
+    tripOfYearId: tripOfYearId ?? this.tripOfYearId,
+    pickedPhotoIds:
+        pickedPhotoIds == null
+            ? this.pickedPhotoIds
+            : List.unmodifiable(pickedPhotoIds.take(kMaxPhotos)),
+    shared: shared ?? this.shared,
+  );
+
+  Map<String, Object?> toJson() => {
+    if (guess != null) 'guess': guess,
+    if (tripOfYearId != null) 'tripOfYearId': tripOfYearId,
+    'pickedPhotoIds': pickedPhotoIds,
+    'shared': shared,
+  };
+
+  /// Tolerates missing or malformed fields (falls back to empty values).
+  factory RecapChoices.fromJson(Map<String, Object?> json) {
+    final guess = json['guess'];
+    final trip = json['tripOfYearId'];
+    final photos = json['pickedPhotoIds'];
+    return RecapChoices(
+      guess: guess is int && guess >= 0 ? guess : null,
+      tripOfYearId: trip is String && trip.isNotEmpty ? trip : null,
+      pickedPhotoIds:
+          photos is List
+              ? List.unmodifiable(photos.whereType<String>().take(kMaxPhotos))
+              : const [],
+      shared: json['shared'] == true,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is RecapChoices &&
+      other.guess == guess &&
+      other.tripOfYearId == tripOfYearId &&
+      other.shared == shared &&
+      _listEq(other.pickedPhotoIds, pickedPhotoIds);
+
+  @override
+  int get hashCode =>
+      Object.hash(guess, tripOfYearId, shared, Object.hashAll(pickedPhotoIds));
+
+  static bool _listEq(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  String toString() => 'RecapChoices(${toJson()})';
 }
 
 /// How long each slide plays: `recap_slide_ms` from Remote Config (default
@@ -198,11 +294,24 @@ class RecapScript {
 
   /// The script for [data]: only kinds with a renderer, each with its
   /// duration and whether it waits for input.
+  ///
+  /// M349: the guess slide plays only with [guessEnabled]
+  /// (`exp_recap_guess`) and at least one country; the trip of the year
+  /// only when there are at least two trips to pick from.
   static List<RecapSlide> build(
     YearInTravelData data, {
     RecapChoices choices = RecapChoices.empty,
     RecapTiming timing = const RecapTiming(),
-  }) => scriptOf(kindsFor(data, choices: choices), timing: timing);
+    bool guessEnabled = false,
+  }) => scriptOf([
+    for (final k in kindsFor(data, choices: choices))
+      if (switch (k) {
+        RecapSlideKind.guess => guessEnabled && data.countryCount >= 1,
+        RecapSlideKind.tripOfYear => data.trips.length >= 2,
+        _ => true,
+      })
+        k,
+  ], timing: timing);
 
   /// Turns [kinds] into slides, dropping kinds without a renderer.
   static List<RecapSlide> scriptOf(
