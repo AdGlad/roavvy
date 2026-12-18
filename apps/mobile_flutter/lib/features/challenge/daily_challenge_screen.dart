@@ -9,11 +9,13 @@ import 'package:intl/intl.dart';
 import 'package:shared_models/shared_models.dart';
 import '../../core/country_names.dart';
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
 import 'challenge_audio_service.dart';
 import 'challenge_stats_screen.dart';
 import 'daily_challenge_notifier.dart';
 import 'daily_challenge_service.dart';
 import 'guess_normalizer.dart';
+import 'habit_streak_strip.dart';
 
 /// Full-screen modal for the Daily Heritage Challenge.
 ///
@@ -879,6 +881,9 @@ class _GuessHistory extends StatelessWidget {
 
 // ── Result overlay ────────────────────────────────────────────────────────────
 
+/// Result header for a failed day with `ux_v3_habit` on (M359): no loss copy.
+const kPlayedStillCountsCopy = 'Played! Today still counts toward your streak';
+
 class _ChallengeResultOverlay extends ConsumerStatefulWidget {
   const _ChallengeResultOverlay({
     required this.state,
@@ -903,6 +908,7 @@ class _ChallengeResultOverlayState
     with WidgetsBindingObserver {
   late final ConfettiController _confetti;
   late final DraggableScrollableController _sheetCtrl;
+  bool _freezeHapticDone = false;
   final _audio = ChallengeAudioService();
 
   @override
@@ -1016,6 +1022,19 @@ class _ChallengeResultOverlayState
     final guessCount = progress.guesses.length;
     final flag = _flag(site.countryCode);
     final country = kCountryNames[site.countryCode] ?? site.countryCode;
+    // M359 (ux_v3_habit): playing counts, solved or not.
+    final habitOn = ref.watch(uxV3FlagsProvider).habit;
+    final habit =
+        habitOn
+            ? ref.watch(challengeAggregateProvider).valueOrNull?.habit
+            : null;
+    if (habit != null &&
+        habit.freezeKeptStreak &&
+        !widget.isRestored &&
+        !_freezeHapticDone) {
+      _freezeHapticDone = true;
+      freezeUsedHaptic(ref);
+    }
 
     return Stack(
       alignment: Alignment.topCenter,
@@ -1093,12 +1112,16 @@ class _ChallengeResultOverlayState
                       ],
                       // Solve / fail header
                       Text(
-                        widget.solved ? '✅ Solved!' : '❌ Better luck tomorrow',
+                        widget.solved
+                            ? '✅ Solved!'
+                            : habitOn
+                            ? kPlayedStillCountsCopy
+                            : '❌ Better luck tomorrow',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color:
-                              widget.solved
+                              widget.solved || habitOn
                                   ? theme.colorScheme.primary
                                   : theme.colorScheme.error,
                         ),
@@ -1186,6 +1209,14 @@ class _ChallengeResultOverlayState
                           );
                         }),
                       ),
+                      if (habit != null) ...[
+                        const SizedBox(height: 20),
+                        HabitStreakPanel(streak: habit),
+                      ],
+                      if (habitOn && !widget.isRestored) ...[
+                        const SizedBox(height: 12),
+                        const HeritageReminderOptIn(),
+                      ],
                       const SizedBox(height: 24),
                       // Go to site
                       FilledButton.icon(

@@ -41,6 +41,8 @@ import '../features/challenge/daily_challenge_service.dart';
 import '../features/challenge/daily_challenge_notifier.dart';
 import '../features/challenge/daily_challenge_stats.dart';
 import '../features/challenge/streak_reminder.dart';
+import '../features/challenge/habit_streak_xp.dart';
+import 'ux_v3_flags.dart';
 import '../features/map/photo_gps_fetch_service.dart';
 import 'commerce/commerce_flag.dart';
 
@@ -446,7 +448,9 @@ final challengeStatsServiceProvider = Provider<ChallengeStatsService>(
 );
 
 final challengeAggregateProvider = FutureProvider<ChallengeAggregate>(
-  (ref) => ref.watch(challengeStatsServiceProvider).loadAggregate(),
+  (ref) => ref
+      .watch(challengeStatsServiceProvider)
+      .loadAggregate(habit: ref.watch(uxV3FlagsProvider).habit),
 );
 
 /// Last 30 days of challenge history for the stats screen (M136).
@@ -519,7 +523,19 @@ final dailyChallengeNotifierProvider = StateNotifierProvider.autoDispose<
     allSites: allSites,
     statsService: statsService,
     // M355 B2: today is played, so the streak reminder is cancelled.
-    onGameEnded: () => ref.read(streakReminderProvider).sync(),
+    // M359 (ux_v3_habit): a played day earns +10 XP once, inside the
+    // side-quest cap, and the streak (played days) refreshes.
+    onGameEnded: () async {
+      if (ref.read(uxV3FlagsProvider).habit) {
+        await rewardHeritagePlayDay(
+          store: ref.read(heritagePlayXpStoreProvider),
+          xp: ref.read(xpNotifierProvider.notifier),
+          date: todayLocal(),
+        );
+        ref.invalidate(challengeAggregateProvider);
+      }
+      await ref.read(streakReminderProvider).sync();
+    },
   );
   ref.listen(_dailyChallengeInitProvider, (_, next) => notifier.update(next));
   return notifier;

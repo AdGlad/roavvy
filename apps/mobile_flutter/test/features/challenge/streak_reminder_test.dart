@@ -10,6 +10,7 @@ import 'package:mobile_flutter/features/challenge/daily_challenge_notifier.dart'
 import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
 import 'package:mobile_flutter/features/challenge/streak_reminder.dart';
 import 'package:shared_models/shared_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeNotifications implements StreakReminderNotifications {
   final log = <String>[];
@@ -20,6 +21,10 @@ class _FakeNotifications implements StreakReminderNotifications {
 
   @override
   Future<void> cancelStreakReminder() async => log.add('cancel');
+
+  @override
+  Future<void> scheduleHeritageReminder({required DateTime at}) async =>
+      log.add('heritage:${at.toIso8601String()}');
 }
 
 final _now = DateTime(2026, 12, 18, 9);
@@ -130,5 +135,91 @@ void main() {
     expect(service.pendingDailyChallenge.value, isTrue);
     // It no longer opens the Stats tab.
     expect(service.pendingTab.value, isNull);
+  });
+
+  group('ux_v3_habit on (M359)', () {
+    late StreakReminder habitReminder;
+    late HeritageReminderPrefs prefs;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      prefs = HeritageReminderPrefs();
+      habitReminder = StreakReminder(
+        stats,
+        notifications: fake,
+        clock: () => _now, // 09:00 on 18 Dec
+        habit: () => true,
+        prefs: prefs,
+      );
+    });
+
+    test('not opted in (never asked): nothing scheduled', () async {
+      await _solve(stats, '2026-12-17');
+      await habitReminder.sync();
+      expect(fake.log, ['cancel']);
+    });
+
+    test('opted out: nothing scheduled', () async {
+      await prefs.setOptIn(false);
+      await _solve(stats, '2026-12-17');
+      await habitReminder.sync();
+      expect(fake.log, ['cancel']);
+    });
+
+    test(
+      'opted in, today unplayed: 19:00 today, even with no streak',
+      () async {
+        await prefs.setOptIn(true);
+        await stats.record(
+          date: '2026-12-10',
+          siteId: 'x',
+          solved: false,
+          guessesUsed: 5,
+          cluesUsed: 5,
+        );
+        await habitReminder.sync();
+        expect(fake.log, ['cancel', 'heritage:2026-12-18T19:00:00.000']);
+      },
+    );
+
+    test(
+      'played today (failed counts): today cancelled, moved to tomorrow',
+      () async {
+        await prefs.setOptIn(true);
+        await stats.record(
+          date: '2026-12-18',
+          siteId: 'x',
+          solved: false,
+          guessesUsed: 5,
+          cluesUsed: 5,
+        );
+        await habitReminder.sync();
+        expect(fake.log, ['cancel', 'heritage:2026-12-19T19:00:00.000']);
+      },
+    );
+
+    test('next reminder time is always 19:00 local on an unplayed day', () {
+      DateTime at(DateTime now, bool played) =>
+          StreakReminder.nextHeritageReminderAt(now: now, playedToday: played);
+      expect(
+        at(DateTime(2026, 12, 18, 18, 59), false),
+        DateTime(2026, 12, 18, 19),
+      );
+      expect(
+        at(DateTime(2026, 12, 18, 19, 30), false),
+        DateTime(2026, 12, 19, 19),
+      );
+      expect(at(DateTime(2026, 12, 31, 8), true), DateTime(2027, 1, 1, 19));
+      // DST start (EU, 29 Mar 2026): still 19:00 wall clock.
+      expect(at(DateTime(2026, 3, 28, 20), false), DateTime(2026, 3, 29, 19));
+    });
+
+    test('reminder copy is kind, never loss copy', () {
+      expect(
+        kHeritageReminderBody,
+        "Today's site is waiting: 5 clues, 2 minutes",
+      );
+      expect(kHeritageReminderBody.toLowerCase(), isNot(contains('alive')));
+    });
   });
 }
