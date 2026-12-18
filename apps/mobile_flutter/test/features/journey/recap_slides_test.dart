@@ -356,7 +356,7 @@ void main() {
           expect(
             find.bySemanticsLabel(
               RegExp(
-                'Slide ${i + 1} of ${kinds.length}: ${RegExp.escape(style.label)}',
+                'Slide ${i + 1} of ${kinds.length + 1}: ${RegExp.escape(style.label)}',
               ),
             ),
             findsOneWidget,
@@ -368,11 +368,12 @@ void main() {
           expect(paint.width, 390);
           await pumpFor(tester, 2600); // through every beat
           expect(tester.takeException(), isNull);
-          if (i < kinds.length - 1) {
-            await tester.tap(find.byKey(const Key('yit_next')));
-            await pumpFor(tester, 400);
-          }
+          await tester.tap(find.byKey(const Key('yit_next')));
+          await pumpFor(tester, 400);
         }
+        // Then the M350 Share slide, which fits the phone too.
+        expect(find.byKey(const Key('recap_share_slide')), findsOneWidget);
+        expect(tester.takeException(), isNull);
         // The last slide waits: well past its time it is still there.
         await pumpFor(tester, 8000);
         expect(find.text('Done'), findsOneWidget);

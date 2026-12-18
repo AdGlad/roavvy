@@ -129,11 +129,15 @@ void main() {
       await _step(tester);
       expect(_slide(1), findsOneWidget);
 
-      for (var i = 0; i < _n - 1; i++) {
+      for (var i = 0; i < _n - 2; i++) {
         await tester.tap(find.byKey(const Key('yit_next')));
         await _step(tester);
       }
-      expect(_slide(_n, ' Your persona'), findsOneWidget);
+      expect(_slide(_n - 1, ' Your persona'), findsOneWidget);
+      // The M350 Share slide ends the story.
+      await tester.tap(find.byKey(const Key('yit_next')));
+      await _step(tester);
+      expect(_slide(_n, ' Share your year'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
     });
 
@@ -289,7 +293,7 @@ void main() {
     });
 
     Future<void> toPersona(WidgetTester tester) async {
-      for (var i = 0; i < _n - 1; i++) {
+      for (var i = 0; i < _n - 2; i++) {
         await tester.tap(find.byKey(const Key('yit_next')));
         await _step(tester);
       }
@@ -383,11 +387,12 @@ void main() {
 
       await tester.tap(find.byKey(const Key('yit_share_all')));
       await _step(tester);
-      expect(sent.last, hasLength(_n));
-      expect(exported.last.toSet(), hasLength(_n));
+      // Every card: all slides but the M350 share slide.
+      expect(sent.last, hasLength(_n - 1));
+      expect(exported.last.toSet(), hasLength(_n - 1));
     });
 
-    testWidgets('a home year gets four kind slides', (tester) async {
+    testWidgets('a home year gets four kind slides and Share', (tester) async {
       await tester.pumpWidget(
         _app(
           trips: [_trip('a', 'FR', DateTime(2024, 5, 1), 3)],
@@ -395,8 +400,8 @@ void main() {
         ),
       );
       await _load(tester);
-      expect(find.byKey(const Key('yit_segment_3')), findsOneWidget);
-      expect(find.byKey(const Key('yit_segment_4')), findsNothing);
+      expect(find.byKey(const Key('yit_segment_4')), findsOneWidget);
+      expect(find.byKey(const Key('yit_segment_5')), findsNothing);
     });
   });
 

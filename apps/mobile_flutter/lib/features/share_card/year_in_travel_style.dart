@@ -193,6 +193,7 @@ class RecapSlideAssets {
     this.flagColours = const {},
     this.heroPhoto,
     this.worldMap,
+    this.pickedPhoto,
   });
 
   static const none = RecapSlideAssets();
@@ -209,16 +210,22 @@ class RecapSlideAssets {
 
   final RecapWorldMap? worldMap;
 
+  /// A photo the user picked (M349/M350). The only photo a share card may
+  /// carry; on screen it wins over [heroPhoto].
+  final ui.Image? pickedPhoto;
+
   RecapSlideAssets copyWith({
     Map<String, ui.Image>? flags,
     Map<String, List<Color>>? flagColours,
     ui.Image? heroPhoto,
     RecapWorldMap? worldMap,
+    ui.Image? pickedPhoto,
   }) => RecapSlideAssets(
     flags: flags ?? this.flags,
     flagColours: flagColours ?? this.flagColours,
     heroPhoto: heroPhoto ?? this.heroPhoto,
     worldMap: worldMap ?? this.worldMap,
+    pickedPhoto: pickedPhoto ?? this.pickedPhoto,
   );
 }
 
@@ -233,6 +240,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     this.kind, {
     this.assets = RecapSlideAssets.none,
     this.soFar = false,
+    this.trip,
   });
 
   final YearInTravelData data;
@@ -242,9 +250,14 @@ class YearInTravelSlideStyle extends ShareCardStyle {
   /// True while the year is still running ("Your 2026 so far").
   final bool soFar;
 
+  /// On a [YearSlideKind.biggestTrip] card: the trip of the year to show
+  /// instead of the biggest trip (M350 share slide).
+  final YearTripUnit? trip;
+
   /// The slides for [d], in [RecapScript] order.
   static List<YearSlideKind> slidesFor(YearInTravelData d) => [
-    for (final s in RecapScript.build(d)) yearSlideKindOf(s.kind)!,
+    for (final s in RecapScript.build(d))
+      if (yearSlideKindOf(s.kind) case final k?) k,
   ];
 
   /// The map slide's card data: this year's countries, or every country so
@@ -273,7 +286,8 @@ class YearInTravelSlideStyle extends ShareCardStyle {
       recapGround(recapChapterOf(kind), persona: data.persona);
 
   @override
-  String get id => 'year_${data.year}_${kind.name}';
+  String get id =>
+      'year_${data.year}_${kind.name}${trip == null ? '' : '_toy'}';
 
   @override
   String get label => switch (kind) {
@@ -799,9 +813,11 @@ class YearInTravelSlideStyle extends ShareCardStyle {
   }
 
   void _biggestTrip(_Pen p, _Box b, double t, bool share) {
-    final trip = data.biggestTrip;
+    final trip = this.trip ?? data.biggestTrip;
     final size = p.size;
-    final photo = share ? null : assets.heroPhoto;
+    // Share cards carry only a photo the user picked (ADR-198 rule 4).
+    final photo =
+        share ? assets.pickedPhoto : (assets.pickedPhoto ?? assets.heroPhoto);
     if (photo != null) {
       p.cover(photo, Offset.zero & size);
     } else {
@@ -823,7 +839,13 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     final hero = _hero(b);
     var y = math.max(b.top + 8, b.bottom - (hero + 250));
     y +=
-        p.text('YOUR BIGGEST TRIP', _Pen.m, y, p.label(RecapColors.white)) + 12;
+        p.text(
+          this.trip == null ? 'YOUR BIGGEST TRIP' : 'YOUR TRIP OF THE YEAR',
+          _Pen.m,
+          y,
+          p.label(RecapColors.white),
+        ) +
+        12;
     final title =
         trip.countryCodes.length == 1
             ? YearInTravelCopy.country(trip.countryCodes.first)
