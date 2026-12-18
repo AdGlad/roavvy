@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/achievement_repository.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/data/firestore_sync_service.dart';
@@ -43,6 +44,11 @@ Widget _pumpMapScreen(
       ),
       xpRepositoryProvider.overrideWithValue(XpRepository(_makeDb())),
       polygonsProvider.overrideWithValue(const []),
+      // M364 adds the banner slot / Stats story behind ux_v3_progress; these
+      // tests cover the legacy layout.
+      uxV3FlagsProvider.overrideWithValue(
+        const UxV3Flags(firstRun: true, habit: true, structure: true),
+      ),
       authStateProvider.overrideWith((_) => mockAuth.authStateChanges()),
       // Prevent _ScanPromptGate from showing a modal that blocks overflow menu
       onboardingCompleteProvider.overrideWith((_) async => false),

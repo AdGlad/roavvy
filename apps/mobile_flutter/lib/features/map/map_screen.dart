@@ -18,6 +18,7 @@ import '../../core/ux_v3_flags.dart';
 import '../../data/photo_gps_repository.dart';
 import '../../core/theme/theme_mode_provider.dart';
 import '../../data/firestore_sync_service.dart';
+import '../xp/manual_add_reward.dart';
 import '../xp/xp_event.dart';
 import '../auth/apple_sign_in.dart' as apple;
 import '../auth/save_your_map.dart'
@@ -40,6 +41,7 @@ import '../globe_replay/replay_entry_sheet.dart';
 import 'country_centroids.dart';
 import 'globe_map_widget.dart';
 import 'globe_projection.dart';
+import 'map_banner_slot.dart';
 import '../challenge/challenge_stats_screen.dart';
 import '../challenge/daily_challenge_screen.dart';
 import '../heritage/unesco_nearby_explorer_screen.dart';
@@ -288,7 +290,19 @@ class MapScreen extends ConsumerWidget {
               ),
         ),
       ).then((added) {
-        if (added == true) ref.invalidate(effectiveVisitsProvider);
+        if (added != true) return;
+        ref.invalidate(effectiveVisitsProvider);
+        // M364: a hand-added country gets a beat and its XP, once.
+        if (ref.read(uxV3FlagsProvider).progress && context.mounted) {
+          unawaited(
+            celebrateManualAdd(
+              context,
+              ref,
+              code,
+              visitedBefore: visitedByCode.keys,
+            ),
+          );
+        }
       });
     }
   }
@@ -331,6 +345,11 @@ class MapScreen extends ConsumerWidget {
         !nudgeDismissed &&
         lastScanAt != null &&
         DateTime.now().difference(lastScanAt) >= const Duration(days: 30);
+
+    // M364: one banner slot (ux_v3_progress). Off: every banner follows its
+    // own rules, as before.
+    final slotOn = ref.watch(mapBannerSlotActiveProvider);
+    final activeBanner = ref.watch(mapActiveBannerProvider);
 
     // Show loading indicator until effective visits first resolve.
     if (visitsAsync.isLoading && visitedByCode.isEmpty) {
@@ -467,23 +486,37 @@ class MapScreen extends ConsumerWidget {
           // All map UI is hidden while replay/scan overlay is active (M134).
           if (!overlayActive) ...[
             const Align(alignment: Alignment.topCenter, child: XpLevelBar()),
-            const Align(
+            Align(
               alignment: Alignment.topCenter,
-              child: _MemoryPulseSection(),
+              child: _MemoryPulseSection(
+                hidden: slotOn && activeBanner != MapBanner.memory,
+                // In the slot the card takes the chip row's place.
+                top: slotOn ? kMapChipRowTop : kMapMemoryCardTop,
+              ),
             ),
             Align(
               alignment: Alignment.bottomCenter,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (showNudge)
+                  if (slotOn
+                      ? activeBanner == MapBanner.scanNudge
+                      : showNudge)
                     _ScanNudgeBanner(
                       onScan: onNavigateToScan,
-                      onDismiss: () =>
-                          ref.read(scanNudgeDismissedProvider.notifier).state =
-                              true,
+                      onDismiss: () {
+                        ref.read(scanNudgeDismissedProvider.notifier).state =
+                            true;
+                        if (slotOn) {
+                          ref
+                              .read(mapBannerDismissalsProvider.notifier)
+                              .dismiss(MapBanner.scanNudge);
+                        }
+                      },
                     ),
-                  const _YearInReviewBanner(),
+                  _YearInReviewBanner(
+                    hidden: slotOn && activeBanner != MapBanner.recap,
+                  ),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Center(
@@ -521,30 +554,36 @@ class MapScreen extends ConsumerWidget {
             ),
             // Action chips — top center, below the XP progress bar. A fixed
             // height so the memory card can sit below them (M355 B8).
-            Positioned(
-              top: MediaQuery.of(context).padding.top + kMapChipRowTop,
-              left: 0,
-              right: 0,
-              height: kMapChipRowHeight,
-              child: const Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _DailyChallengeChip(),
-                    SizedBox(width: 8),
-                    _UnescoNearbyChip(),
-                  ],
+            // M364: in the slot, only while today's challenge is unplayed
+            // and no higher banner wants the space.
+            if (!slotOn || activeBanner == MapBanner.challenge)
+              Positioned(
+                key: const Key('map_challenge_chips'),
+                top: MediaQuery.of(context).padding.top + kMapChipRowTop,
+                left: 0,
+                right: 0,
+                height: kMapChipRowHeight,
+                child: const Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _DailyChallengeChip(),
+                      SizedBox(width: 8),
+                      _UnescoNearbyChip(),
+                    ],
+                  ),
                 ),
               ),
-            ),
             if (!hasVisits)
               _EmptyStateOverlay(onNavigateToScan: onNavigateToScan),
-            Positioned(
-              bottom: photoGridH + 16,
-              left: 0,
-              right: 0,
-              child: const Center(child: RovyBubble()),
-            ),
+            // M364: Rovy never stacks on a banner.
+            if (!slotOn || activeBanner == null)
+              Positioned(
+                bottom: photoGridH + 16,
+                left: 0,
+                right: 0,
+                child: const Center(child: RovyBubble()),
+              ),
             // Globe ↔ flat map toggle + rotation toggle — bottom-right.
             // Offsets are reduced in landscape where the screen is shorter.
             Builder(
@@ -781,6 +820,7 @@ class _ScanNudgeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      key: const Key('map_banner_scan_nudge'),
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 4),
       decoration: BoxDecoration(
         color: const Color(0xFFFFB300),
@@ -1099,7 +1139,11 @@ class DiscoverNewCountriesSheet extends StatelessWidget {
 /// January (prior year summary), inviting the user to view Year in Review.
 /// (M94, ADR-139)
 class _YearInReviewBanner extends ConsumerStatefulWidget {
-  const _YearInReviewBanner();
+  const _YearInReviewBanner({this.hidden = false});
+
+  /// M364: another banner holds the Map's slot. The widget stays mounted so
+  /// its notification listeners keep working.
+  final bool hidden;
 
   @override
   ConsumerState<_YearInReviewBanner> createState() =>
@@ -1174,8 +1218,16 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
 
   Future<void> _dismiss() async {
     setState(() => _dismissed = true);
+    if (ref.read(mapBannerSlotActiveProvider)) {
+      unawaited(
+        ref
+            .read(mapBannerDismissalsProvider.notifier)
+            .dismiss(MapBanner.recap),
+      );
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('$_prefDismissedPrefix$_reviewYear', true);
+    if (mounted) ref.invalidate(recapBannerDismissedProvider(_reviewYear));
   }
 
   void _openScreen(int year) {
@@ -1202,7 +1254,9 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
     final now = ref.read(yearInTravelClockProvider)();
     // Only show in December or January.
     if (now.month != 12 && now.month != 1) return const SizedBox.shrink();
-    if (!_prefLoaded || _dismissed) return const SizedBox.shrink();
+    if (!_prefLoaded || _dismissed || widget.hidden) {
+      return const SizedBox.shrink();
+    }
 
     // Only show if there is data for the review year. With year_recap_v2 on
     // that is the recap's own data (M346: one data source).
@@ -1222,6 +1276,7 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
     final yirTheme = Theme.of(context);
     final yirOnSurface = yirTheme.colorScheme.onSurface;
     return Container(
+      key: const Key('map_banner_recap'),
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 4),
       decoration: BoxDecoration(
         color: yirTheme.colorScheme.surfaceContainer,
@@ -1280,7 +1335,17 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
 /// Stays as a separate [ConsumerStatefulWidget] so [MapScreen] itself
 /// remains a [ConsumerWidget] (ADR-136).
 class _MemoryPulseSection extends ConsumerStatefulWidget {
-  const _MemoryPulseSection();
+  const _MemoryPulseSection({
+    this.hidden = false,
+    this.top = kMapMemoryCardTop,
+  });
+
+  /// M364: another banner holds the Map's slot. Notifications are still
+  /// scheduled.
+  final bool hidden;
+
+  /// Card top below the safe area.
+  final double top;
 
   @override
   ConsumerState<_MemoryPulseSection> createState() =>
@@ -1347,11 +1412,14 @@ class _MemoryPulseSectionState extends ConsumerState<_MemoryPulseSection>
       }
     });
 
+    if (widget.hidden) return const SizedBox.shrink();
+
     return Padding(
+      key: const Key('map_banner_memory'),
       padding: EdgeInsets.only(
         // Below the XP bar AND the action chips, so they never overlap
-        // (M355 B8; the full banner slot comes in M364).
-        top: MediaQuery.of(context).padding.top + kMapMemoryCardTop,
+        // (M355 B8); in the M364 slot, in the chip row's place.
+        top: MediaQuery.of(context).padding.top + widget.top,
       ),
       child: SlideTransition(
         position: _slide,

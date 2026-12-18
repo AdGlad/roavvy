@@ -87,6 +87,11 @@ abstract final class XpAwardKeys {
   static String dailySlot(XpReason reason, DateTime when, int slot) =>
       'cap:${reason.name}:${_day(when)}:$slot';
 
+  /// A country added by hand (M364): new-country XP once per country code,
+  /// however often it is removed and added again.
+  static String newCountry(String countryCode) =>
+      'country:${countryCode.toUpperCase()}';
+
   /// Region achievement bonus: once per achievement id.
   static String regionCompleted(String achievementId) =>
       'region:$achievementId';

@@ -331,8 +331,12 @@ class _TravelProgressHeroState extends State<TravelProgressHero>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    '$count / $_totalCountries  ·  '
-                    '${(fraction * 100).toStringAsFixed(1)}%',
+                    // M362/M364: the count is in the rings' centre; the
+                    // story header shows the share of the world only.
+                    xpLevel != null
+                        ? '${(fraction * 100).toStringAsFixed(1)}% of the world'
+                        : '$count / $_totalCountries  ·  '
+                            '${(fraction * 100).toStringAsFixed(1)}%',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

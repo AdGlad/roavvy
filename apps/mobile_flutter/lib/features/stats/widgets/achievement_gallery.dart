@@ -24,7 +24,12 @@ class AchievementGallery extends ConsumerWidget {
     required this.tripCount,
     required this.thisYearCount,
     required this.heritageCount,
+    this.showChallengeStats = true,
   });
+
+  /// M364: false on the Stats story, which shows the Daily Challenge once
+  /// (its own card); the UNESCO tab then lists heritage badges only.
+  final bool showChallengeStats;
 
   final Map<String, DateTime> unlockedById;
   final int countryCount;
@@ -97,7 +102,8 @@ class AchievementGallery extends ConsumerWidget {
                   heritageCount: heritageCount,
                   unlockedById: unlockedById,
                   currentProgress: _currentProgress,
-                  challengeAggregate: challengeAggregate,
+                  challengeAggregate:
+                      showChallengeStats ? challengeAggregate : null,
                 ),
                 _AchievementList(
                   achievements: kAchievements,
