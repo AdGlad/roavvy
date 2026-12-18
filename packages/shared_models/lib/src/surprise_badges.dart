@@ -8,7 +8,30 @@ abstract final class SurpriseBadgeIds {
   static const threeCountriesOneDay = 'surprise_three_countries_one_day';
   static const islandHopper = 'surprise_island_hopper';
   static const samePlaceTenYears = 'surprise_same_place_ten_years';
+
+  /// Prefix of the per-year "{year} in Travel" badge (M350, ADR-198 rule 7).
+  static const yearInTravelPrefix = 'surprise_year_in_travel_';
+
+  /// "{year} in Travel": earned by sharing that year's recap (M350).
+  static String yearInTravel(int year) => '$yearInTravelPrefix$year';
+
+  /// The year of a [yearInTravel] id, or null for any other id.
+  static int? yearOfYearInTravel(String id) => id.startsWith(yearInTravelPrefix)
+      ? int.tryParse(id.substring(yearInTravelPrefix.length))
+      : null;
 }
+
+/// The hidden "{year} in Travel" badge (M350, ADR-198 rule 7): one per year,
+/// earned the first time that year's recap is shared. Kept out of
+/// [kSurpriseBadges] because it is earned by sharing, not by trips.
+Achievement yearInTravelBadge(int year) => Achievement(
+      id: SurpriseBadgeIds.yearInTravel(year),
+      title: '$year in Travel',
+      description: 'Shared your $year in travel.',
+      category: AchievementCategory.thisYear,
+      progressTarget: 1,
+      hidden: true,
+    );
 
 /// Hidden achievements, shown only once earned (M335).
 ///
@@ -205,4 +228,19 @@ abstract final class SurpriseBadgeEngine {
 
     return out;
   }
+
+  /// The "{year} in Travel" badges (M350) for the years whose recap was
+  /// shared, keyed by badge id. [sharedAt] maps a year to its first share.
+  /// They carry no trips: sharing, not travel, earns them.
+  static Map<String, SurpriseUnlock> recapShareUnlocks(
+    Map<int, DateTime> sharedAt,
+  ) =>
+      {
+        for (final e in sharedAt.entries)
+          SurpriseBadgeIds.yearInTravel(e.key): SurpriseUnlock(
+            badgeId: SurpriseBadgeIds.yearInTravel(e.key),
+            unlockedAt: e.value,
+            tripIds: const [],
+          ),
+      };
 }
