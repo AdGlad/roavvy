@@ -38,6 +38,7 @@ void main() {
           RecapSlideKind.records,
           RecapSlideKind.persona,
           RecapSlideKind.next,
+          RecapSlideKind.share,
         ],
       );
       // The reserved M349–M351 slots are in the plan order, unrendered.
@@ -55,13 +56,15 @@ void main() {
         RecapSlideKind.next,
         RecapSlideKind.share,
       ]);
-      // Same set as the slide renderer's own list.
+      // Same set as the slide renderer's own list (the M350 share slide
+      // is drawn by its own widget, not a card).
       expect([
-        for (final x in s) yearSlideKindOf(x.kind),
+        for (final x in s)
+          if (yearSlideKindOf(x.kind) case final k?) k,
       ], YearInTravelSlideStyle.slidesFor(travel));
     });
 
-    test('a home year gets its own four-slide script', () {
+    test('a home year gets its own script, ending on Share', () {
       final s = RecapScript.build(home);
       expect(
         [for (final x in s) x.kind],
@@ -70,6 +73,7 @@ void main() {
           RecapSlideKind.map,
           RecapSlideKind.persona,
           RecapSlideKind.next,
+          RecapSlideKind.share,
         ],
       );
     });
@@ -124,17 +128,19 @@ void main() {
         ],
       );
       expect(s.map((x) => x.kind), isNot(contains(RecapSlideKind.guess)));
-      // Only the M351 Next slide waits among the rendered kinds.
-      expect(
-        [for (final x in s) if (x.waitsForInput) x.kind],
-        [RecapSlideKind.next],
-      );
+      // The M351 Next and M350 Share slides wait among the rendered kinds.
+      expect(s.where((x) => x.waitsForInput).map((x) => x.kind), [
+        RecapSlideKind.next,
+        RecapSlideKind.share,
+      ]);
       expect(RecapSlideKind.next.interactive, isTrue);
+      expect(RecapSlideKind.share.interactive, isTrue);
       expect(RecapSlideKind.guess.interactive, isTrue);
       expect(RecapSlideKind.tripOfYear.interactive, isTrue);
       expect(RecapSlideKind.map.interactive, isFalse);
-      // Every emitted kind has an M339 renderer.
+      // Every emitted kind but share (its own widget, M350) has a card.
       for (final x in s) {
+        if (x.kind == RecapSlideKind.share) continue;
         expect(yearSlideKindOf(x.kind), isNotNull);
       }
     });

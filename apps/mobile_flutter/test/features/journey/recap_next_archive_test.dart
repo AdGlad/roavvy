@@ -96,7 +96,8 @@ void main() {
       await _frames(tester);
       final n =
           RecapScript.build(YearInTravelData.build(_trips, year)).length;
-      for (var i = 0; i < n - 1; i++) {
+      // …persona, next (M351), share (M350).
+      for (var i = 0; i < n - 2; i++) {
         await tester.tap(find.byKey(const Key('yit_next')));
         await _frames(tester, 4);
       }
@@ -144,14 +145,15 @@ void main() {
       },
     );
 
-    testWidgets('home year: the story ends on the Next slide', (tester) async {
+    testWidgets('home year: Next comes before Share', (tester) async {
       await tester.pumpWidget(
         _app(const YearInTravelScreen(year: 2024), now: DateTime(2025, 1, 5)),
       );
       await toNext(tester, year: 2024);
       // An archived year looks ahead to a year not yet over.
       expect(find.text('Make 2025 yours.'), findsOneWidget);
-      expect(find.text('Done'), findsOneWidget);
+      // It waits: Skip, not Next.
+      expect(find.text('Skip'), findsOneWidget);
     });
   });
 

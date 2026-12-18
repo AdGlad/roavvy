@@ -18,8 +18,10 @@ import 'recap/recap_beat.dart';
 import 'recap/recap_player.dart';
 import 'recap/recap_script.dart';
 import 'recap/recap_season.dart' show RecapSeasonCopy, recapSoFar;
+import 'recap/recap_share_reward.dart';
 import 'recap/recap_theme.dart';
 import 'recap/slides/recap_next_slide.dart';
+import 'recap/slides/recap_share_slide.dart';
 import 'year_in_travel_providers.dart';
 import 'year_recap_flags.dart';
 import 'year_recap_launcher.dart';
@@ -101,6 +103,31 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
   bool _sharing = false;
   int _index = 0;
 
+  // M350 share to unlock: the unlock beat on show, and whether anything
+  // was shared this session (the share slide's tee offer waits for it).
+  RecapShareUnlock? _unlock;
+  bool _shared = false;
+  Timer? _unlockTimer;
+
+  @override
+  void dispose() {
+    _unlockTimer?.cancel();
+    super.dispose();
+  }
+
+  /// After a share: claim the year's badge and XP (once per year) and play
+  /// the unlock beat the first time.
+  Future<void> _claimShareReward() async {
+    if (mounted) setState(() => _shared = true);
+    final unlock = await ref.read(recapShareRewardProvider).claim(widget.year);
+    if (unlock == null || !mounted) return;
+    setState(() => _unlock = unlock);
+    _unlockTimer?.cancel();
+    _unlockTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _unlock = null);
+    });
+  }
+
   Future<void> _share(
     BuildContext buttonContext,
     List<YearInTravelSlideStyle> slides,
@@ -120,6 +147,7 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
         origin,
       );
       onShared?.call();
+      unawaited(_claimShareReward());
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -139,9 +167,12 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
     if (data != null) {
       final script = RecapScript.build(data);
       if (script.isNotEmpty) {
-        final kind =
-            yearSlideKindOf(script[_index.clamp(0, script.length - 1)].kind)!;
-        ground = YearInTravelSlideStyle(data, kind).ground.bottom;
+        final kind = yearSlideKindOf(
+          script[_index.clamp(0, script.length - 1)].kind,
+        );
+        if (kind != null) {
+          ground = YearInTravelSlideStyle(data, kind).ground.bottom;
+        }
       }
     }
     return Scaffold(
@@ -166,35 +197,43 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
   }
 
   Widget _story(BuildContext context, YearInTravelData data) {
+    final choices =
+        ref.watch(recapShareChoicesProvider(data.year)).valueOrNull ??
+        RecapChoices.empty;
     final script = RecapScript.build(
       data,
+      choices: choices,
       timing: ref.watch(recapTimingProvider),
     );
     final flagAssets =
         ref.watch(recapFlagAssetsProvider(data.year)).valueOrNull ??
         RecapSlideAssets.none;
     // Share cards use these assets without the (unpicked) hero photo.
+    // A photo the user picked is the only one a card may carry (M350).
     final shareAssets = flagAssets.copyWith(
       worldMap: ref.watch(recapWorldMapProvider),
+      pickedPhoto: ref.watch(recapPickedPhotoProvider(data.year)).valueOrNull,
+      flagColours: {
+        ...flagAssets.flagColours,
+        ...?ref.watch(recapTripOfYearColoursProvider(data.year)).valueOrNull,
+      },
     );
     final screenAssets = shareAssets.copyWith(
       heroPhoto: ref.watch(recapHeroPhotoProvider(data.year)).valueOrNull,
     );
     final now = ref.watch(yearInTravelClockProvider)();
     final soFar = now.year == data.year;
-    final slides = [
-      for (final s in script)
-        YearInTravelSlideStyle(
-          data,
-          yearSlideKindOf(s.kind)!,
-          assets: shareAssets,
-          soFar: soFar,
-        ),
-    ];
+    // Script index → its card; the share slide (M350) has none.
+    final cardOf = <int, YearInTravelSlideStyle>{
+      for (var i = 0; i < script.length; i++)
+        if (yearSlideKindOf(script[i].kind) case final k?)
+          i: YearInTravelSlideStyle(data, k, assets: shareAssets, soFar: soFar),
+    };
+    final slides = cardOf.values.toList();
     final mapData = YearInTravelSlideStyle.yearMapData(data);
     final analytics = ref.read(recapAnalyticsProvider);
 
-    return RecapPlayer(
+    final player = RecapPlayer(
       slides: script,
       onSlideViewed: (i, viewed, skipped) {
         if (i >= script.length) return;
@@ -214,12 +253,36 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
         if (script[index].kind == RecapSlideKind.next) {
           return Semantics(
             label:
-                'Slide ${index + 1} of ${slides.length}: '
-                '${slides[index].label}.',
+                'Slide ${index + 1} of ${script.length}: '
+                '${cardOf[index]?.label ?? 'Next year'}.',
             child: RecapNextSlide(data: data, handle: handle),
           );
         }
-        final shared = slides[index];
+        final shared = cardOf[index];
+        if (shared == null) {
+          return Semantics(
+            label: 'Slide ${index + 1} of ${script.length}: Share your year',
+            child: RecapShareSlide(
+              data: data,
+              choices: choices,
+              assets: shareAssets,
+              soFar: soFar,
+              story: slides,
+              shared: _shared,
+              onShare:
+                  (b, option, cards) => _share(
+                    b,
+                    cards,
+                    mapData,
+                    onShared:
+                        () => analytics.recapShare(
+                          kind: option.analyticsKind,
+                          persona: data.persona,
+                        ),
+                  ),
+            ),
+          );
+        }
         final slide = YearInTravelSlideStyle(
           data,
           shared.kind,
@@ -228,7 +291,7 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
         );
         return Semantics(
           label:
-              'Slide ${index + 1} of ${slides.length}: ${slide.label}. '
+              'Slide ${index + 1} of ${script.length}: ${slide.label}. '
               '${recapSlideFact(data, slide.kind, soFar: soFar)}',
           child: _beat(
             data,
@@ -238,64 +301,90 @@ class _YearInTravelScreenState extends ConsumerState<YearInTravelScreen> {
         );
       },
       actionsBuilder:
-          (context, index) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Builder(
-                builder:
-                    (b) => OutlinedButton.icon(
-                      key: const Key('yit_share'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white54),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed:
-                          _sharing
-                              ? null
-                              : () => _share(
-                                b,
-                                [slides[index]],
-                                mapData,
-                                onShared:
-                                    () => analytics.recapShare(
-                                      kind: script[index].kind.name,
-                                      persona: data.persona,
-                                    ),
+          (context, index) =>
+              cardOf[index] == null
+                  ? const SizedBox.shrink()
+                  : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Builder(
+                        builder:
+                            (b) => OutlinedButton.icon(
+                              key: const Key('yit_share'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: Colors.white54),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                visualDensity: VisualDensity.compact,
                               ),
-                      icon: const Icon(Icons.ios_share, size: 18),
-                      label: const Text('Share'),
-                    ),
-              ),
-              const SizedBox(width: 4),
-              Builder(
-                builder:
-                    (b) => TextButton(
-                      key: const Key('yit_share_all'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        visualDensity: VisualDensity.compact,
+                              onPressed:
+                                  _sharing
+                                      ? null
+                                      : () => _share(
+                                        b,
+                                        [cardOf[index]!],
+                                        mapData,
+                                        onShared:
+                                            () => analytics.recapShare(
+                                              kind: script[index].kind.name,
+                                              persona: data.persona,
+                                            ),
+                                      ),
+                              icon: const Icon(Icons.ios_share, size: 18),
+                              label: const Text('Share'),
+                            ),
                       ),
-                      onPressed:
-                          _sharing
-                              ? null
-                              : () => _share(
-                                b,
-                                slides,
-                                mapData,
-                                onShared:
-                                    () => analytics.recapShare(
-                                      kind: kRecapShareAll,
-                                      persona: data.persona,
-                                    ),
+                      const SizedBox(width: 4),
+                      Builder(
+                        builder:
+                            (b) => TextButton(
+                              key: const Key('yit_share_all'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                visualDensity: VisualDensity.compact,
                               ),
-                      child: const Text('Share all'),
-                    ),
+                              onPressed:
+                                  _sharing
+                                      ? null
+                                      : () => _share(
+                                        b,
+                                        slides,
+                                        mapData,
+                                        onShared:
+                                            () => analytics.recapShare(
+                                              kind: kRecapShareAll,
+                                              persona: data.persona,
+                                            ),
+                                      ),
+                              child: const Text('Share all'),
+                            ),
+                      ),
+                    ],
+                  ),
+    );
+    final unlock = _unlock;
+    // Always a Stack, so showing the unlock beat keeps the player's state.
+    return Stack(
+      children: [
+        player,
+        if (unlock != null)
+          Positioned(
+            top: 56,
+            left: 16,
+            right: 16,
+            child: Center(
+              child: RecapShareUnlockBeat(
+                unlock: unlock,
+                onDismiss: () => setState(() => _unlock = null),
               ),
-            ],
+            ),
           ),
+      ],
     );
   }
 
