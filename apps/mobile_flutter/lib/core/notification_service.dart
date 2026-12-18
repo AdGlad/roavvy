@@ -27,6 +27,10 @@ const AppTab _kShopTab = AppTab.shop;
 /// Payload of the streak reminder: opens the Daily Challenge (M355 B2).
 const String kDailyChallengePayload = 'challenge:daily';
 
+/// Body of the kind Heritage reminder (M359). Never loss copy.
+const String kHeritageReminderBody =
+    "Today's site is waiting: 5 clues, 2 minutes";
+
 /// Base ID for the memory pulse batch (IDs 200–263, max 64 slots).
 const int _kMemoryPulseBatchBase = 200;
 const int _kMemoryPulseBatchSize =
@@ -458,6 +462,30 @@ class NotificationService implements StreakReminderNotifications {
         iOS: DarwinNotificationDetails(
           interruptionLevel: InterruptionLevel.timeSensitive,
         ),
+      ),
+      payload: kDailyChallengePayload,
+      androidScheduleMode: AndroidScheduleMode.inexact,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+    );
+  }
+
+  /// The kind Heritage reminder (M359, `ux_v3_habit`): scheduled by
+  /// [StreakReminder] only after the user opted in, for a day not yet
+  /// played. Shares the streak reminder id, so either replaces the other.
+  @override
+  Future<void> scheduleHeritageReminder({required DateTime at}) async {
+    if (!_initialized) return;
+    await _plugin.cancel(_kStreakReminderNotificationId);
+    if (!at.isAfter(DateTime.now())) return;
+    await _plugin.zonedSchedule(
+      _kStreakReminderNotificationId,
+      'Daily Challenge',
+      kHeritageReminderBody,
+      tz.TZDateTime.from(at, tz.local),
+      const NotificationDetails(
+        android: _kAndroidDetails,
+        iOS: DarwinNotificationDetails(),
       ),
       payload: kDailyChallengePayload,
       androidScheduleMode: AndroidScheduleMode.inexact,

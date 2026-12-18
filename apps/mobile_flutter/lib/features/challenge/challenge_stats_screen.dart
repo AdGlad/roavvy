@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/providers.dart';
 import 'daily_challenge_stats.dart';
+import 'habit_streak_strip.dart';
 
 /// Full-screen modal showing the user's Daily Heritage Challenge statistics.
 ///
@@ -82,6 +83,11 @@ class _StatsBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
       children: [
+        // M359: played-day streak, 7-day strip and freezes (ux_v3_habit).
+        if (aggregate.habit != null) ...[
+          HabitStreakPanel(streak: aggregate.habit!),
+          const SizedBox(height: 12),
+        ],
         // ── Streak row ────────────────────────────────────────────────────
         Row(
           children: [
