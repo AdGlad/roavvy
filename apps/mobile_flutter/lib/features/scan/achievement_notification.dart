@@ -58,7 +58,16 @@ Future<bool> notifyUnlockedAchievements(
   if (state == null || state == AppLifecycleState.resumed) return false;
   final content = groupedAchievementNotification(achievementIds);
   if (content == null) return false;
-  await (post ?? NotificationService.instance.scheduleAchievementUnlock)(
+  // M366: one badge deep-links to that badge; several open the shelf.
+  final badgeId = achievementIds.length == 1 ? achievementIds.single : null;
+  await (post ??
+      ({required String title, required String body, required int id}) =>
+          NotificationService.instance.scheduleAchievementUnlock(
+            title: title,
+            body: body,
+            id: id,
+            badgeId: badgeId,
+          ))(
     title: content.title,
     body: content.body,
     id: achievementNotificationId(now ?? DateTime.now()),
