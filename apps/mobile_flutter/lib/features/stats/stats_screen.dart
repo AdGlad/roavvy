@@ -12,6 +12,8 @@ import 'widgets/achievement_timeline.dart';
 import 'widgets/daily_challenge_card.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../journey/year_in_travel_screen.dart';
+import '../journey/year_recap_flags.dart';
+import '../journey/year_recap_launcher.dart';
 import 'widgets/merch_moments_section.dart';
 import 'widgets/next_achievements_carousel.dart';
 import 'widgets/deepest_region_card.dart';
@@ -135,6 +137,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
     final tripCount = tripCountAsync.valueOrNull ?? 0;
     final continentCount = continentCountAsync.valueOrNull ?? 0;
     final thisYearCount = thisYearCountAsync.valueOrNull ?? 0;
+    // M345 / ADR-198: one recap. The year card opens Year in Travel and the
+    // separate Year in Travel card is not shown.
+    final oneRecap = ref.watch(yearRecapV2Provider);
     final visits = visitsAsync.valueOrNull;
 
     // Schedule a streak-at-risk reminder at 8pm today (no-op if already past).
@@ -227,17 +232,31 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
                   _yearAnim,
                   Padding(
                     padding: const EdgeInsets.only(bottom: 20),
-                    child: YearInReviewCard(thisYearCount: thisYearCount),
+                    child: YearInReviewCard(
+                      thisYearCount: thisYearCount,
+                      oneRecap: oneRecap,
+                      onTap:
+                          oneRecap
+                              ? (year) => openYearRecap(
+                                context,
+                                year,
+                                YearRecapSource.statsCard,
+                              )
+                              : null,
+                    ),
                   ),
                 ),
               ),
 
             // ── Year in Travel (M339, Dec–Jan, journey_v2_phase3) ─────────
-            const SliverToBoxAdapter(
-              child: YearInTravelEntryCard(
-                margin: EdgeInsets.fromLTRB(16, 0, 16, 20),
+            // Not shown with year_recap_v2 on: the year card above opens it.
+            if (!oneRecap)
+              const SliverToBoxAdapter(
+                child: YearInTravelEntryCard(
+                  margin: EdgeInsets.fromLTRB(16, 0, 16, 20),
+                  source: YearRecapSource.statsCard,
+                ),
               ),
-            ),
 
             // ── Next Achievements Carousel ────────────────────────────────
             SliverToBoxAdapter(

@@ -60,7 +60,9 @@ class NotificationService {
   final ValueNotifier<String?> pendingMemoryCountryCode = ValueNotifier(null);
 
   /// Emits the review year when a Year in Review notification is tapped.
-  /// [_YearInReviewBanner] on the map screen listens to this (M94, ADR-139).
+  /// [_YearInReviewBanner] on the map screen listens to this (M94, ADR-139);
+  /// with `year_recap_v2` on, [MainShell] handles it instead and opens the
+  /// Year in Travel recap (M345, ADR-198).
   final ValueNotifier<int?> pendingYearInReviewYear = ValueNotifier(null);
 
   bool _initialized = false;

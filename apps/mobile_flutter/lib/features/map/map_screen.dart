@@ -23,6 +23,9 @@ import '../cards/card_type_picker_screen.dart';
 import '../settings/privacy_account_screen.dart';
 import '../share_card/share_card_sheet.dart';
 import '../memory/memory_pulse_card.dart';
+import '../journey/year_in_travel_providers.dart';
+import '../journey/year_recap_flags.dart';
+import '../journey/year_recap_launcher.dart';
 import '../year_in_review/year_in_review_providers.dart';
 import '../year_in_review/year_in_review_screen.dart';
 import 'country_detail_sheet.dart';
@@ -1099,14 +1102,16 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = ref.read(yearInTravelClockProvider)();
     _reviewYear = now.month == 12 ? now.year : now.year - 1;
     _loadPref();
 
     // Handle cold-start from YIR notification.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // With year_recap_v2 on the app shell owns the notification (M345).
+      if (!mounted || ref.read(yearRecapV2Provider)) return;
       final year = NotificationService.instance.pendingYearInReviewYear.value;
-      if (year != null && mounted) {
+      if (year != null) {
         NotificationService.instance.pendingYearInReviewYear.value = null;
         _openScreen(year);
       }
@@ -1118,6 +1123,8 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
   }
 
   void _onPendingYearInReview() {
+    // With year_recap_v2 on the app shell owns the notification (M345).
+    if (!mounted || ref.read(yearRecapV2Provider)) return;
     final year = NotificationService.instance.pendingYearInReviewYear.value;
     if (year != null && mounted) {
       NotificationService.instance.pendingYearInReviewYear.value = null;
@@ -1154,6 +1161,10 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
 
   void _openScreen(int year) {
     if (!mounted) return;
+    if (ref.read(yearRecapV2Provider)) {
+      unawaited(openYearRecap(context, year, YearRecapSource.mapBanner));
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => YearInReviewScreen(year: year)),
     );
@@ -1169,7 +1180,7 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
+    final now = ref.read(yearInTravelClockProvider)();
     // Only show in December or January.
     if (now.month != 12 && now.month != 1) return const SizedBox.shrink();
     if (!_prefLoaded || _dismissed) return const SizedBox.shrink();
@@ -1180,6 +1191,7 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
       return const SizedBox.shrink();
     }
 
+    final oneRecap = ref.watch(yearRecapV2Provider);
     final yirTheme = Theme.of(context);
     final yirOnSurface = yirTheme.colorScheme.onSurface;
     return Container(
@@ -1198,7 +1210,9 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '$_reviewYear in Review — see your year in travel',
+              oneRecap
+                  ? 'Your $_reviewYear in Travel'
+                  : '$_reviewYear in Review — see your year in travel',
               style: TextStyle(
                 color: yirOnSurface,
                 fontWeight: FontWeight.w600,
@@ -1207,6 +1221,7 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
             ),
           ),
           TextButton(
+            key: const Key('year_recap_banner_view'),
             onPressed: () => _openScreen(_reviewYear),
             child: const Text(
               'View',

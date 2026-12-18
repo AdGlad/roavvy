@@ -13,6 +13,10 @@ import 'package:mobile_flutter/data/region_repository.dart';
 import 'package:mobile_flutter/data/trip_repository.dart';
 import 'package:mobile_flutter/data/visit_repository.dart';
 import 'package:mobile_flutter/data/xp_repository.dart';
+import 'package:mobile_flutter/features/journey/year_in_travel_providers.dart';
+import 'package:mobile_flutter/features/journey/year_in_travel_screen.dart';
+import 'package:mobile_flutter/features/journey/year_recap_flags.dart';
+import 'package:mobile_flutter/features/journey/year_recap_launcher.dart';
 import 'package:mobile_flutter/features/memory/memory_anniversary_photo.dart';
 import 'package:mobile_flutter/features/merch/merch_cart_screen.dart';
 import 'package:mobile_flutter/features/shell/main_shell.dart';
@@ -27,6 +31,8 @@ Widget _pumpShell({
   bool commerce = false,
   bool legacy = false,
   AppTab initialTab = AppTab.map,
+  bool? oneRecap,
+  NavigatorObserver? observer,
 }) {
   final db = _makeDb();
   return ProviderScope(
@@ -51,8 +57,13 @@ Widget _pumpShell({
       todaysMemoriesProvider.overrideWith(
         (ref) => Future<List<MemoryAnniversaryPhoto>>.value([]),
       ),
+      if (oneRecap != null) yearRecapV2Provider.overrideWithValue(oneRecap),
+      yearInTravelGlobeProvider.overrideWithValue(null),
     ],
-    child: MaterialApp(home: MainShell(initialTab: initialTab)),
+    child: MaterialApp(
+      navigatorObservers: [if (observer != null) observer],
+      home: MainShell(initialTab: initialTab),
+    ),
   );
 }
 
@@ -65,13 +76,21 @@ void main() {
     bool legacy = false,
     bool landscape = false,
     AppTab initialTab = AppTab.map,
+    bool? oneRecap,
+    NavigatorObserver? observer,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize =
         landscape ? const Size(1100, 600) : const Size(600, 1100);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      _pumpShell(commerce: commerce, legacy: legacy, initialTab: initialTab),
+      _pumpShell(
+        commerce: commerce,
+        legacy: legacy,
+        initialTab: initialTab,
+        oneRecap: oneRecap,
+        observer: observer,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -164,4 +183,73 @@ void main() {
       expect(selectedBarIndex(tester), 4);
     });
   });
+
+  // M345 / ADR-198: the 1 January notification opens the recap from the
+  // shell, whichever tab is showing.
+  group('MainShell — Year in Travel notification (M345)', () {
+    tearDown(
+      () => NotificationService.instance.pendingYearInReviewYear.value = null,
+    );
+
+    testWidgets('year_recap_v2 on: opens the recap from the Stats tab', (
+      tester,
+    ) async {
+      final observer = _Observer();
+      await pump(
+        tester,
+        initialTab: AppTab.stats,
+        oneRecap: true,
+        observer: observer,
+      );
+      NotificationService.instance.pendingYearInReviewYear.value = 2026;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final screen = tester.widget<YearInTravelScreen>(
+        find.byType(YearInTravelScreen),
+      );
+      expect(screen.year, 2026);
+      expect(observer.recaps, [
+        const YearRecapRouteArgs(
+          year: 2026,
+          source: YearRecapSource.notification,
+        ),
+      ]);
+      expect(NotificationService.instance.pendingYearInReviewYear.value, null);
+    });
+
+    testWidgets('year_recap_v2 off: the shell leaves it to the Map banner', (
+      tester,
+    ) async {
+      final observer = _Observer();
+      await pump(tester, oneRecap: false, observer: observer);
+      NotificationService.instance.pendingYearInReviewYear.value = 2026;
+      // The pushed route is not built: the old screen is out of scope here.
+      expect(observer.recaps, isEmpty);
+      expect(observer.pushed, hasLength(1));
+      expect(
+        (observer.pushed.single as MaterialPageRoute<void>)
+            .builder(tester.element(find.byType(MainShell)))
+            .runtimeType
+            .toString(),
+        'YearInReviewScreen',
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+}
+
+class _Observer extends NavigatorObserver {
+  final pushed = <Route<dynamic>>[];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null) pushed.add(route);
+  }
+
+  List<YearRecapRouteArgs> get recaps => [
+    for (final r in pushed)
+      if (r.settings.name == kYearRecapRouteName)
+        r.settings.arguments! as YearRecapRouteArgs,
+  ];
 }

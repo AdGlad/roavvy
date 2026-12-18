@@ -17,6 +17,8 @@ import '../memory/app_open_tracker.dart';
 import '../journal/journal_screen.dart';
 import '../journal/trip_detail_screen.dart';
 import '../journey/journey_reveal.dart';
+import '../journey/year_recap_flags.dart';
+import '../journey/year_recap_launcher.dart';
 import '../map/country_profile_screen.dart';
 import '../map/map_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
@@ -87,6 +89,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       if (widget.openScanOnLoad)
         _goToScan(autoStart: true, forceFullScan: true);
       _handleLaunchNotification();
+      _onPendingYearRecap();
       // New tee designs without an app update (M243).
       CommerceEntry.keepDesignsFresh(ref);
       // Schedule the full anniversary batch on every app open so notifications
@@ -110,6 +113,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     NotificationService.instance.pendingMemoryCountryCode.addListener(
       _onPendingMemoryCountryCode,
     );
+    NotificationService.instance.pendingYearInReviewYear.addListener(
+      _onPendingYearRecap,
+    );
     // M343: trip-cycle state, experiment properties, return-after-scan.
     // Before AppOpenTracker.recordNow(): the first M343 open reads its
     // previous value to seed existing users.
@@ -128,6 +134,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     );
     NotificationService.instance.pendingMemoryCountryCode.removeListener(
       _onPendingMemoryCountryCode,
+    );
+    NotificationService.instance.pendingYearInReviewYear.removeListener(
+      _onPendingYearRecap,
     );
     super.dispose();
   }
@@ -184,6 +193,17 @@ class _MainShellState extends ConsumerState<MainShell> {
     final tab = await NotificationService.instance.getLaunchTab();
     if (tab != null && mounted) setState(() => _selected = tab);
 
+    // M345: the 1 January notification opens the recap on whichever tab the
+    // user lands (year_recap_v2). With the flag off the Map banner keeps it.
+    if (mounted && ref.read(yearRecapV2Provider)) {
+      final opened = await openYearRecapFromLaunch(
+        context,
+        launchYear: NotificationService.instance.getLaunchYearInReviewYear,
+      );
+      if (opened) return;
+    }
+    if (!mounted) return;
+
     final countryCode =
         await NotificationService.instance.getLaunchMemoryCountryCode();
     if (countryCode != null && mounted) {
@@ -222,6 +242,15 @@ class _MainShellState extends ConsumerState<MainShell> {
       _navigateToCountry(code);
       NotificationService.instance.pendingMemoryCountryCode.value = null;
     }
+  }
+
+  /// Handles foreground / background Year in Travel notification taps
+  /// (M345, year_recap_v2). With the flag off the Map banner handles them.
+  void _onPendingYearRecap() {
+    final year = NotificationService.instance.pendingYearInReviewYear.value;
+    if (year == null || !mounted || !ref.read(yearRecapV2Provider)) return;
+    NotificationService.instance.pendingYearInReviewYear.value = null;
+    unawaited(openYearRecap(context, year, YearRecapSource.notification));
   }
 
   Future<void> _navigateToTrip(String tripId) async {
