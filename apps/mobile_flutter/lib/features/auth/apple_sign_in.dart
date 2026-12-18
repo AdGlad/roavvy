@@ -29,20 +29,7 @@ Future<void> signInWithApple({
   SyncService? syncService,
   TripRepository? tripRepo,
 }) async {
-  final rawNonce = _generateNonce();
-  final nonce = _sha256ofString(rawNonce);
-
-  final appleCredential = await SignInWithApple.getAppleIDCredential(
-    scopes: [
-      AppleIDAuthorizationScopes.email,
-      AppleIDAuthorizationScopes.fullName,
-    ],
-    nonce: nonce,
-  );
-
-  final oauthCredential = OAuthProvider(
-    'apple.com',
-  ).credential(idToken: appleCredential.identityToken, rawNonce: rawNonce);
+  final oauthCredential = await appleAuthCredential();
 
   final currentUser = FirebaseAuth.instance.currentUser;
   if (currentUser != null) {
@@ -73,6 +60,28 @@ Future<void> signInWithApple({
       ),
     );
   }
+}
+
+/// Shows the Apple sign-in sheet and returns the Firebase credential for it,
+/// without signing in or linking. Used by Save your map (M356), which links
+/// the credential itself so a conflict can be offered as a choice.
+///
+/// Throws [SignInWithAppleAuthorizationException] if the user cancels.
+Future<AuthCredential> appleAuthCredential() async {
+  final rawNonce = _generateNonce();
+  final nonce = _sha256ofString(rawNonce);
+
+  final appleCredential = await SignInWithApple.getAppleIDCredential(
+    scopes: [
+      AppleIDAuthorizationScopes.email,
+      AppleIDAuthorizationScopes.fullName,
+    ],
+    nonce: nonce,
+  );
+
+  return OAuthProvider(
+    'apple.com',
+  ).credential(idToken: appleCredential.identityToken, rawNonce: rawNonce);
 }
 
 /// Generates a cryptographically random nonce for use in the Apple sign-in flow.
