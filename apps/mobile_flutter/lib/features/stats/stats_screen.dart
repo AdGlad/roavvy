@@ -33,7 +33,27 @@ import 'widgets/year_in_review_card.dart';
 /// 5. Achievement Gallery — tabbed with rarity badges and "N more to go"
 /// 6. Merch Moments — recently unlocked achievement merch suggestions
 class StatsScreen extends ConsumerStatefulWidget {
-  const StatsScreen({super.key});
+  const StatsScreen({
+    super.key,
+    this.leadingSlivers,
+    this.trailingSlivers = const [],
+    this.controller,
+    this.anchors = const {},
+  });
+
+  /// M365: the You tab embeds the Stats story between its own slivers. When
+  /// set, these replace the Stats app bar and the story's level header (You
+  /// has its own profile header).
+  final List<Widget>? leadingSlivers;
+
+  /// Slivers after the story (You's settings).
+  final List<Widget> trailingSlivers;
+
+  /// Scroll controller for the whole list (You scrolls to sections).
+  final ScrollController? controller;
+
+  /// Keys placed on story sections so a host can scroll to them.
+  final Map<StatsStorySection, GlobalKey> anchors;
 
   @override
   ConsumerState<StatsScreen> createState() => _StatsScreenState();
@@ -156,8 +176,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
 
         if (story) {
           const anims = 5;
+          final leading = widget.leadingSlivers;
           return CustomScrollView(
-            slivers: buildStatsStorySlivers(
+            controller: widget.controller,
+            slivers: [
+              ...?leading,
+              ...buildStatsStorySlivers(
               context,
               StatsStoryData(
                 countryCount: countryCount,
@@ -185,17 +209,25 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
                     ][i.clamp(0, anims - 1)],
                     child,
                   ),
-            ),
+                showHeader: leading == null,
+                anchors: widget.anchors,
+              ),
+              ...widget.trailingSlivers,
+            ],
           );
         }
 
         return CustomScrollView(
+          controller: widget.controller,
           slivers: [
-            const SliverAppBar(
-              title: Text('Stats'),
-              floating: true,
-              snap: true,
-            ),
+            if (widget.leadingSlivers case final leading?)
+              ...leading
+            else
+              const SliverAppBar(
+                title: Text('Stats'),
+                floating: true,
+                snap: true,
+              ),
 
             // ── Travel Progress Hero ──────────────────────────────────────
             SliverToBoxAdapter(
@@ -389,92 +421,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
             // ── My tees ───────────────────────────────────────────────────
             // A torn-flag tee per visited country (M200). Commerce only.
             SliverToBoxAdapter(child: CommerceEntry.myTeesCard()),
+            ...widget.trailingSlivers,
           ],
         );
       },
-    );
-  }
-}
-
-// ── Standalone Achievements screen ────────────────────────────────────────────
-
-/// Full-screen achievement gallery. Pushed from the map stats strip (M86).
-///
-/// Wraps [AchievementGallery] in a proper [Scaffold] so it renders correctly
-/// when navigated to outside the Stats tab context.
-class AchievementsScreen extends StatefulWidget {
-  const AchievementsScreen({super.key});
-
-  @override
-  State<AchievementsScreen> createState() => _AchievementsScreenState();
-}
-
-class _AchievementsScreenState extends State<AchievementsScreen> {
-  @override
-  Widget build(BuildContext context) {
-    return const _AchievementsScreenBody();
-  }
-}
-
-class _AchievementsScreenBody extends ConsumerStatefulWidget {
-  const _AchievementsScreenBody();
-
-  @override
-  ConsumerState<_AchievementsScreenBody> createState() =>
-      _AchievementsScreenBodyState();
-}
-
-class _AchievementsScreenBodyState
-    extends ConsumerState<_AchievementsScreenBody> {
-  late final Future<List<UnlockedAchievementRow>> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = ref.read(achievementRepositoryProvider).loadAllRows();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final continentCount = ref.watch(continentCountProvider).valueOrNull ?? 0;
-    final tripCount = ref.watch(tripCountProvider).valueOrNull ?? 0;
-    final thisYearCount =
-        ref.watch(thisYearCountryCountProvider).valueOrNull ?? 0;
-    final countryCount =
-        ref.watch(effectiveVisitsProvider).valueOrNull?.length ?? 0;
-    final heritageCount =
-        ref.watch(visitedHeritageProvider).valueOrNull?.length ?? 0;
-
-    return Scaffold(
-      body: FutureBuilder<List<UnlockedAchievementRow>>(
-        future: _future,
-        builder: (context, snapshot) {
-          final rows = snapshot.data ?? const [];
-          final unlockedById = {
-            for (final r in rows) r.achievementId: r.unlockedAt,
-          };
-          return CustomScrollView(
-            slivers: [
-              const SliverAppBar(
-                title: Text('Achievements'),
-                floating: true,
-                snap: true,
-              ),
-              SliverToBoxAdapter(
-                child: AchievementGallery(
-                  unlockedById: unlockedById,
-                  countryCount: countryCount,
-                  continentCount: continentCount,
-                  tripCount: tripCount,
-                  thisYearCount: thisYearCount,
-                  heritageCount: heritageCount,
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 16)),
-            ],
-          );
-        },
-      ),
     );
   }
 }

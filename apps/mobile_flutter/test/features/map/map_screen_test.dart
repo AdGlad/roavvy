@@ -31,6 +31,9 @@ Widget _pumpMapScreen(
   MockUser? mockUser,
   Future<void> Function()? signInWithAppleOverride,
   List<MemoryAnniversaryPhoto> memories = const [],
+  // M365 moves account/settings items to You (ux_v3_structure); these tests
+  // cover the legacy menu unless they pass the flag.
+  UxV3Flags uxV3 = const UxV3Flags(firstRun: true, habit: true),
 }) {
   final user = mockUser ?? MockUser(isAnonymous: true, uid: 'anon-test-uid');
   final mockAuth = MockFirebaseAuth(signedIn: true, mockUser: user);
@@ -46,9 +49,7 @@ Widget _pumpMapScreen(
       polygonsProvider.overrideWithValue(const []),
       // M364 adds the banner slot / Stats story behind ux_v3_progress; these
       // tests cover the legacy layout.
-      uxV3FlagsProvider.overrideWithValue(
-        const UxV3Flags(firstRun: true, habit: true, structure: true),
-      ),
+      uxV3FlagsProvider.overrideWithValue(uxV3),
       authStateProvider.overrideWith((_) => mockAuth.authStateChanges()),
       // Prevent _ScanPromptGate from showing a modal that blocks overflow menu
       onboardingCompleteProvider.overrideWith((_) async => false),
@@ -375,6 +376,41 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Privacy & account'), findsOneWidget);
+  });
+
+  testWidgets('M365: with ux_v3_structure on the menu keeps map actions only', (
+    tester,
+  ) async {
+    final repo = _makeRepo();
+    await repo.clearAndSaveAllInferred([
+      InferredCountryVisit(
+        countryCode: 'GB',
+        inferredAt: DateTime.utc(2024),
+        photoCount: 1,
+      ),
+    ]);
+    await tester.pumpWidget(
+      _pumpMapScreen(repo, uxV3: const UxV3Flags(structure: true)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Share travel card'), findsOneWidget);
+    for (final moved in [
+      'Privacy & account',
+      'Sign out',
+      'Dark mode',
+      'Light mode',
+      'Clear travel history',
+      'Sign in with Apple',
+      'Signed in with Apple',
+    ]) {
+      expect(find.text(moved), findsNothing, reason: moved);
+    }
   });
 
   testWidgets('Share my map link is no longer in the overflow menu', (

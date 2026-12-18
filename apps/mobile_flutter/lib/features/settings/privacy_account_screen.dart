@@ -12,21 +12,20 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/analytics/app_analytics.dart';
 import '../../core/env/app_env.dart';
 import '../../core/providers.dart';
-import '../../core/ux_v3_flags.dart';
 import '../account/account_deletion_service.dart';
 import '../journey/journey_flags.dart';
 import '../legal/terms_screen.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../sharing/share_token_service.dart';
 import 'celebration_mode_tile.dart';
-import 'notification_settings_screen.dart';
 import 'journey_settings_tiles.dart';
 
 /// Privacy & account settings screen (ADR-042).
 ///
 /// Entry point for sharing management (create / revoke link) and account
-/// deletion. Reachable via the MapScreen overflow "Privacy & account" item.
-/// Will migrate to the Profile tab in Phase 5.
+/// deletion. Reachable via the MapScreen overflow "Privacy & account" item,
+/// or, with `ux_v3_structure` on, from the You tab's Privacy and Account
+/// rows (M365; Notifications then sit in You).
 class PrivacyAccountScreen extends ConsumerStatefulWidget {
   const PrivacyAccountScreen({super.key, this.deleteAccountOverride});
 
@@ -294,25 +293,6 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                                 .read(showPhotoThumbnailsProvider.notifier)
                                 .state = v,
                   ),
-                  // M366: notification settings (ux_v3_structure); M365
-                  // moves this into You.
-                  if (ref.watch(uxV3FlagsProvider).structure) ...[
-                    _SectionHeader('Notifications'),
-                    ListTile(
-                      key: const Key('notification-settings'),
-                      leading: const Icon(Icons.notifications_outlined),
-                      title: const Text('Notifications'),
-                      subtitle: const Text('Choose what Roavvy sends you'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap:
-                          () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder:
-                                  (_) => const NotificationSettingsScreen(),
-                            ),
-                          ),
-                    ),
-                  ],
                   // M329: Celebrations Full/Calm/Off. Always shown (M355
                   // B10): it governs Stats, scan and the recap too, not only
                   // the Journey.

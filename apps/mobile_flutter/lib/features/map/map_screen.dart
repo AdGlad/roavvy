@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:country_lookup/country_lookup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +19,7 @@ import '../../core/theme/theme_mode_provider.dart';
 import '../../data/firestore_sync_service.dart';
 import '../xp/manual_add_reward.dart';
 import '../xp/xp_event.dart';
+import '../account/account_actions.dart';
 import '../auth/apple_sign_in.dart' as apple;
 import '../auth/save_your_map.dart'
     show confirmSignOutIfAnonymous, showSaveYourMapSheet;
@@ -101,65 +101,11 @@ class MapScreen extends ConsumerWidget {
 
   SyncService _syncService() => syncService ?? FirestoreSyncService();
 
-  /// Signs out and wipes every local table, so the next account signed in on
-  /// this device starts empty instead of seeing (and syncing) this account's
-  /// data. Unsynced changes are flushed first; the account's data comes back
-  /// from Firestore when it signs in again.
-  Future<void> _onSignOut(WidgetRef ref) async {
-    final dataEpoch = ref.read(localDataEpochProvider.notifier);
-    final visitRepo = ref.read(visitRepositoryProvider);
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid != null) {
-      try {
-        await FirestoreSyncService()
-            .flushDirty(
-              uid,
-              visitRepo,
-              achievementRepo: ref.read(achievementRepositoryProvider),
-              tripRepo: ref.read(tripRepositoryProvider),
-            )
-            .timeout(const Duration(seconds: 10));
-      } catch (e) {
-        // ignore: avoid_print
-        print('[roavvy] sign-out flush failed (continuing): $e');
-      }
-    }
-    await visitRepo.wipeAllLocalData();
-    await FirebaseAuth.instance.signOut();
-    dataEpoch.state++;
-  }
+  /// Signs out and wipes local data ([signOutAndWipe], shared with You).
+  Future<void> _onSignOut(WidgetRef ref) => signOutAndWipe(ref);
 
-  Future<void> _onDeleteHistory(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete all travel history?'),
-        content: const Text(
-          'This will remove all scanned and manually added countries.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    await ref.read(visitRepositoryProvider).clearAll();
-    await ref.read(roavvyDatabaseProvider).resetOnboarding();
-    ref.invalidate(effectiveVisitsProvider);
-    ref.invalidate(travelSummaryProvider);
-    ref.invalidate(tripListProvider); // ADR-081: refresh Journal tab
-    ref.invalidate(regionCountProvider); // ADR-082: refresh Stats regions count
-    ref.invalidate(countryTripCountsProvider);
-    ref.invalidate(earliestVisitYearProvider);
-    ref.invalidate(onboardingCompleteProvider);
-  }
+  Future<void> _onDeleteHistory(BuildContext context, WidgetRef ref) =>
+      confirmAndClearTravelHistory(context, ref);
 
   Future<void> _onSignInWithApple(BuildContext context, WidgetRef ref) async {
     if (signInWithAppleOverride != null) {
@@ -316,6 +262,7 @@ class MapScreen extends ConsumerWidget {
     final user = ref.watch(authStateProvider).valueOrNull;
     final isAnonymous = user == null || user.isAnonymous;
     final isDarkMode = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final youTab = ref.watch(uxV3FlagsProvider).structure;
 
     // Height of the photo grid panel shown below the flat map (2 tile rows).
     // Used to offset floating buttons so they sit above the grid.
@@ -700,7 +647,9 @@ class MapScreen extends ConsumerWidget {
                     }
                   },
                   itemBuilder: (_) => [
-                    if (isAnonymous && apple.isAppleSignInAvailable)
+                    // M365 (ux_v3_structure): account and settings items
+                    // live in the You tab; the menu keeps map actions only.
+                    if (!youTab && isAnonymous && apple.isAppleSignInAvailable)
                       const PopupMenuItem(
                         value: _MapMenuAction.signInWithApple,
                         child: ListTile(
@@ -708,7 +657,9 @@ class MapScreen extends ConsumerWidget {
                           title: Text('Sign in with Apple'),
                         ),
                       )
-                    else if (!isAnonymous && apple.isAppleSignInAvailable)
+                    else if (!youTab &&
+                        !isAnonymous &&
+                        apple.isAppleSignInAvailable)
                       const PopupMenuItem(
                         enabled: false,
                         value: _MapMenuAction.signInWithApple,
@@ -733,6 +684,7 @@ class MapScreen extends ConsumerWidget {
                           title: Text('Create card'),
                         ),
                       ),
+                    if (!youTab) ...[
                     PopupMenuItem(
                       value: _MapMenuAction.deleteHistory,
                       child: ListTile(
@@ -771,6 +723,7 @@ class MapScreen extends ConsumerWidget {
                         title: Text('Sign out'),
                       ),
                     ),
+                    ],
                     if (showFilterByYear)
                       PopupMenuItem(
                         value: _MapMenuAction.filterByYear,

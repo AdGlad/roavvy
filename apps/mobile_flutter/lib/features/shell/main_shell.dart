@@ -33,10 +33,13 @@ import '../travel_timeline/travel_timeline_screen.dart';
 import '../play/play_hub_screen.dart';
 import '../world_leap/presentation/screens/world_leap_lobby_screen.dart';
 import '../badges/badges_host.dart';
+import '../badges/badges_providers.dart';
+import '../you/you_screen.dart';
 import '../xp/level_up_celebrator.dart';
 import '../../core/commerce/commerce_flag.dart';
 
-/// Bottom navigation shell with tabs: Map · Journey · Stats · Shop · Play.
+/// Bottom navigation shell with tabs: Map · Journey · Stats · Shop · Play
+/// (M365, `ux_v3_structure`: Map · Journey · Play · Tees · You).
 ///
 /// Tabs are addressed by name ([AppTab]), never by index (ADR-052, ADR-180).
 /// Shop is shown only when commerce is on ([commerceEnabledProvider]); with it
@@ -424,9 +427,13 @@ class _MainShellState extends ConsumerState<MainShell> {
     final shopIcon =
         legacy ? Icons.storefront_outlined : Icons.checkroom_outlined;
     final shopIconSelected = legacy ? Icons.storefront : Icons.checkroom;
-    final tabs = AppTab.visible(commerce: commerce);
-    // A tab that is not shown (Shop with commerce off) resolves to Map.
-    final selected = AppTab.resolve(_selected, commerce: commerce);
+    // M365 (ux_v3_structure): Map · Journey · Play · (Tees) · You.
+    final you = ref.watch(uxV3FlagsProvider).structure;
+    final youDot = you && ref.watch(hasUnseenBadgesProvider);
+    final tabs = AppTab.visible(commerce: commerce, you: you);
+    // A tab that is not shown (Shop with commerce off) resolves to Map;
+    // Stats and You stand in for each other.
+    final selected = AppTab.resolve(_selected, commerce: commerce, you: you);
     final selectedIndex = tabs.indexOf(selected);
     void onSelect(int i) {
       // M358: leaving the full scan view collapses it to the pill.
@@ -441,6 +448,35 @@ class _MainShellState extends ConsumerState<MainShell> {
       setState(() => _selected = AppTab.map);
       ref.read(scanSessionProvider.notifier).expand();
     }
+
+    String tabLabel(AppTab t) => switch (t) {
+      AppTab.map => 'Map',
+      AppTab.journey => 'Journey',
+      AppTab.stats => 'Stats',
+      AppTab.shop => shopLabel,
+      AppTab.play => 'Play',
+      AppTab.you => 'You',
+    };
+    Widget tabIcon(AppTab t, {required bool selected}) => switch (t) {
+      AppTab.map => Icon(selected ? Icons.map : Icons.map_outlined),
+      AppTab.journey => Icon(selected ? Icons.route : Icons.route_outlined),
+      AppTab.stats => Icon(
+        selected ? Icons.leaderboard : Icons.leaderboard_outlined,
+      ),
+      AppTab.shop => _CartBadgeIcon(
+        icon: selected ? shopIconSelected : shopIcon,
+        cartCount: cartCount,
+      ),
+      AppTab.play => Icon(
+        selected ? Icons.sports_esports : Icons.sports_esports_outlined,
+      ),
+      // M365: a red dot while an earned badge is unseen.
+      AppTab.you => Badge(
+        key: Key(selected ? 'you-tab-dot-selected' : 'you-tab-dot'),
+        isLabelVisible: youDot,
+        child: Icon(selected ? Icons.person : Icons.person_outline),
+      ),
+    };
 
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
@@ -479,10 +515,14 @@ class _MainShellState extends ConsumerState<MainShell> {
                   AppTab.journey => TravelTimelineScreen(
                     onNavigateToScan:
                         () => _goToScan(autoStart: true, forceFullScan: true),
+                    // M365: "See all badges" opens Badges once You exists.
                     onNavigateToStats:
-                        () => setState(() => _selected = AppTab.stats),
+                        you
+                            ? () => openBadges(context)
+                            : () => setState(() => _selected = AppTab.stats),
                   ),
                   AppTab.stats => const StatsScreen(),
+                  AppTab.you => const YouScreen(),
                   AppTab.shop => CommerceEntry.shopTab(),
                   // M360 (ux_v3_habit): Play opens the hub.
                   AppTab.play =>
@@ -560,35 +600,12 @@ class _MainShellState extends ConsumerState<MainShell> {
               onDestinationSelected: onSelect,
               labelType: NavigationRailLabelType.all,
               destinations: [
-                const NavigationRailDestination(
-                  icon: Icon(Icons.map_outlined),
-                  selectedIcon: Icon(Icons.map),
-                  label: Text('Map'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.route_outlined),
-                  selectedIcon: Icon(Icons.route),
-                  label: Text('Journey'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.leaderboard_outlined),
-                  selectedIcon: Icon(Icons.leaderboard),
-                  label: Text('Stats'),
-                ),
-                if (commerce)
+                for (final t in tabs)
                   NavigationRailDestination(
-                    icon: _CartBadgeIcon(icon: shopIcon, cartCount: cartCount),
-                    selectedIcon: _CartBadgeIcon(
-                      icon: shopIconSelected,
-                      cartCount: cartCount,
-                    ),
-                    label: Text(shopLabel),
+                    icon: tabIcon(t, selected: false),
+                    selectedIcon: tabIcon(t, selected: true),
+                    label: Text(tabLabel(t)),
                   ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.sports_esports_outlined),
-                  selectedIcon: Icon(Icons.sports_esports),
-                  label: Text('Play'),
-                ),
               ],
             ),
             const VerticalDivider(thickness: 1, width: 1),
@@ -607,35 +624,12 @@ class _MainShellState extends ConsumerState<MainShell> {
         selectedIndex: selectedIndex,
         onDestinationSelected: onSelect,
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: 'Map',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.route_outlined),
-            selectedIcon: Icon(Icons.route),
-            label: 'Journey',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.leaderboard_outlined),
-            selectedIcon: Icon(Icons.leaderboard),
-            label: 'Stats',
-          ),
-          if (commerce)
+          for (final t in tabs)
             NavigationDestination(
-              icon: _CartBadgeIcon(icon: shopIcon, cartCount: cartCount),
-              selectedIcon: _CartBadgeIcon(
-                icon: shopIconSelected,
-                cartCount: cartCount,
-              ),
-              label: shopLabel,
+              icon: tabIcon(t, selected: false),
+              selectedIcon: tabIcon(t, selected: true),
+              label: tabLabel(t),
             ),
-          const NavigationDestination(
-            icon: Icon(Icons.sports_esports_outlined),
-            selectedIcon: Icon(Icons.sports_esports),
-            label: 'Play',
-          ),
         ],
       ),
     );
