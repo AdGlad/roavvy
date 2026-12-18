@@ -72,6 +72,8 @@ class RemoteConfigService {
       // M345 / ADR-198: one Year in Travel recap from every entry point. Off
       // in prod, on in dev.
       kYearRecapV2Key: yearRecapV2Default(AppEnv.current),
+      // M347 / ADR-198: recap slide length in ms (map slide gets 2 s more).
+      kRecapSlideMsKey: 5000,
       // M332 / ADR-197: celebration tier rules (country thresholds, moment
       // cap, which events are moments). Tuned remotely by M343.
       ...kCelebrationRemoteConfigDefaults,

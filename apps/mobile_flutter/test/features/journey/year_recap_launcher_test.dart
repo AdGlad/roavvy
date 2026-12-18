@@ -35,6 +35,14 @@ final _trips = [
   ),
 ];
 
+/// Pumps through the route push and the first slide. Not pumpAndSettle: the
+/// recap player auto-advances (M347) and would play to the end and close.
+Future<void> _open(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Widget _app({
   required Widget Function(BuildContext context) builder,
   required _Observer observer,
@@ -101,7 +109,7 @@ void main() {
           ),
         );
         await tester.tap(find.text('go'));
-        await tester.pumpAndSettle();
+        await _open(tester);
 
         final screen = tester.widget<YearInTravelScreen>(
           find.byType(YearInTravelScreen),
@@ -132,7 +140,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
+      await _open(tester);
       expect(find.byType(YearInTravelScreen), findsOneWidget);
     });
 
@@ -145,7 +153,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('year_in_travel_entry')));
-      await tester.pumpAndSettle();
+      await _open(tester);
       expect(observer.recaps, [
         const YearRecapRouteArgs(
           year: 2026,
@@ -172,7 +180,7 @@ void main() {
         ctx,
         launchYear: () async => 2026,
       );
-      await tester.pumpAndSettle();
+      await _open(tester);
       expect(opened, isTrue);
       expect(observer.recaps, [
         const YearRecapRouteArgs(

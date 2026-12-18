@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/env/app_env.dart';
 import '../../core/remote_config_service.dart';
+import 'recap/recap_script.dart' show RecapTiming;
 
 /// Remote Config key for Journey v2 phase 1 (M325, ADR-197).
 const kJourneyV2Phase1Key = 'journey_v2_phase1';
@@ -81,5 +82,25 @@ final journeyTripUnitGapDaysProvider = Provider<int>((ref) {
     return v <= 0 || v > 14 ? 3 : v;
   } catch (_) {
     return 3;
+  }
+});
+
+/// Remote Config key for how long each recap slide plays, in milliseconds
+/// (M347, ADR-198). The map slide gets 2 s more.
+const kRecapSlideMsKey = 'recap_slide_ms';
+
+/// Recap slide timing: 5000 ms by default (map 7000); Remote Config may tune
+/// it (1500–20000; anything else falls back to the default).
+final recapTimingProvider = Provider<RecapTiming>((ref) {
+  final sub = RemoteConfigService.onUpdate.stream.listen(
+    (_) => ref.invalidateSelf(),
+  );
+  ref.onDispose(sub.cancel);
+  try {
+    return RecapTiming.fromRemote(
+      FirebaseRemoteConfig.instance.getInt(kRecapSlideMsKey),
+    );
+  } catch (_) {
+    return const RecapTiming();
   }
 });

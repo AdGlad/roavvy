@@ -91,7 +91,11 @@ void main() {
       );
 
       await tester.tap(find.byKey(const Key('year_in_review_card')));
-      await tester.pumpAndSettle();
+      // Bounded pumps: the recap player auto-advances (M347), so
+      // pumpAndSettle would play it to the end and close it.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       final screen = tester.widget<YearInTravelScreen>(
         find.byType(YearInTravelScreen),
       );
