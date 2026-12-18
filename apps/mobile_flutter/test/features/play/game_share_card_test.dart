@@ -12,7 +12,6 @@ import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/features/play/daily_quests.dart';
 import 'package:mobile_flutter/features/play/game_share_card.dart';
 import 'package:mobile_flutter/features/play/game_share_sheet.dart';
-import 'package:shared_models/shared_models.dart';
 
 class FakeQuestTracker implements QuestTracker {
   final events = <QuestEvent>[];
