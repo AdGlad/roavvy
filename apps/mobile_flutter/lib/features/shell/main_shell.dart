@@ -32,6 +32,7 @@ import '../scan/scan_screen.dart';
 import '../scan/scan_session.dart';
 import '../stats/stats_screen.dart';
 import '../travel_timeline/travel_timeline_screen.dart';
+import '../play/play_hub_screen.dart';
 import '../world_leap/presentation/screens/world_leap_lobby_screen.dart';
 import '../xp/level_up_celebrator.dart';
 import '../../core/commerce/commerce_flag.dart';
@@ -487,7 +488,17 @@ class _MainShellState extends ConsumerState<MainShell> {
                   ),
                   AppTab.stats => const StatsScreen(),
                   AppTab.shop => CommerceEntry.shopTab(),
-                  AppTab.play => const WorldLeapLobbyScreen(),
+                  // M360 (ux_v3_habit): Play opens the hub.
+                  AppTab.play =>
+                    ref.watch(uxV3FlagsProvider).habit
+                        ? PlayHubScreen(
+                          onNavigateToScan:
+                              () => _goToScan(
+                                autoStart: true,
+                                forceFullScan: true,
+                              ),
+                        )
+                        : const WorldLeapLobbyScreen(),
                 },
               ),
           ],

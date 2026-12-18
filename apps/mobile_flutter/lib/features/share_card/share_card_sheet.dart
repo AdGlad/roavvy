@@ -13,6 +13,7 @@ import 'lit_globe_style.dart';
 import 'share_card_data.dart';
 import 'share_card_renderer.dart';
 import 'share_card_style.dart';
+import '../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 /// Shares one finished card file. Swappable in tests.
 typedef ShareCardSender =
@@ -215,6 +216,8 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
       );
       unawaited(_remember());
       await widget.send(file.path, kShareCardText, origin);
+      // M360: a shared card completes the share quest.
+      recordQuestEvent(ref.read, QuestEvent.shareCompleted);
       widget.onShared?.call();
     } catch (_) {
       if (mounted) {
