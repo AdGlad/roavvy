@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
+import 'package:mobile_flutter/features/badges/badges_model.dart';
+import 'package:mobile_flutter/features/badges/badges_providers.dart';
+import 'package:mobile_flutter/features/badges/badges_screen.dart';
 import 'package:mobile_flutter/features/journey/model/journey_model.dart';
 import 'package:mobile_flutter/features/journey/records_providers.dart';
 import 'package:mobile_flutter/features/journey/widgets/journey_record_node.dart';
@@ -132,6 +136,8 @@ void main() {
             (ref) async => {record.id: record},
           ),
           surpriseBadgesProvider.overrideWith((ref) async => const {}),
+          // M363 opens the Badges screen instead; flag-off behaviour here.
+          uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
         ],
       ),
     );
@@ -150,6 +156,51 @@ void main() {
     expect(find.byKey(const Key('journey_record_sheet')), findsOneWidget);
     expect(find.text('12 nights'), findsWidgets);
     expect(find.text('Italy'), findsWidgets);
+  });
+
+  testWidgets('M363: with ux_v3_progress a record tap opens Badges on it', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final record = PersonalRecord(
+      id: PersonalRecordIds.longestTrip,
+      value: 12,
+      setAt: DateTime(2021, 5, 13),
+      tripIds: const ['b'],
+    );
+    await tester.pumpWidget(
+      journeyApp(
+        trips: trips,
+        phase2: true,
+        extra: [
+          personalRecordsProvider.overrideWith(
+            (ref) async => {record.id: record},
+          ),
+          surpriseBadgesProvider.overrideWith((ref) async => const {}),
+          uxV3FlagsProvider.overrideWithValue(UxV3Flags.allOn),
+          badgesModelProvider.overrideWith(
+            (ref) async => BadgesModel.build(
+              unlockedAt: const {},
+              progress: AchievementProgress.empty,
+              records: {record.id: record},
+            ),
+          ),
+        ],
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final node = find.byKey(
+      const ValueKey('journey_record_${PersonalRecordIds.longestTrip}'),
+    );
+    await tester.ensureVisible(node);
+    await tester.tap(node);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(BadgesScreen), findsOneWidget);
+    expect(find.byKey(const Key('badge-detail-sheet')), findsOneWidget);
   });
 
   testWidgets('phase 2 off: no record nodes', (tester) async {

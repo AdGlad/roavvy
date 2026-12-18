@@ -10,10 +10,11 @@ enum XpReason {
   scanCompleted,
   share,
 
-  /// M335 personal records — reserved by M330, not yet awarded.
+  /// M335 personal records (+40), once per record value: by the scan's
+  /// celebration and, outside a scan, by the Badges sync (M363).
   recordSet,
 
-  /// Surprise badges — reserved by M330, not yet awarded.
+  /// Surprise badges (+60), once per badge; awarded like [recordSet].
   surpriseBadge,
 
   /// M336 side quests — reserved by M330, not yet awarded (daily cap 30).
