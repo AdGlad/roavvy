@@ -66,10 +66,10 @@ final journeyGoalsProvider = Provider<List<NextGoal>>((ref) {
     unlocked: unlocked,
     progress: progress,
     level:
-        xp.level < kLevelLabels.length
+        LevelTable.next(xp.level) != null
             ? LevelGoalInput(
               nextLevel: xp.level + 1,
-              nextLevelLabel: kLevelLabels[xp.level],
+              nextLevelLabel: LevelTable.next(xp.level)!.name,
               xpToNextLevel: xp.xpToNextLevel,
               progressFraction: xp.progressFraction,
             )

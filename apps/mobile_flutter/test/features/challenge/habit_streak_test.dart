@@ -9,6 +9,7 @@ import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
 import 'package:mobile_flutter/features/challenge/habit_streak_strip.dart';
 import 'package:mobile_flutter/features/challenge/habit_streak_xp.dart';
 import 'package:mobile_flutter/features/challenge/streak_reminder.dart';
+import 'package:mobile_flutter/features/xp/level_up_celebrator.dart';
 import 'package:mobile_flutter/features/xp/xp_event.dart';
 import 'package:mobile_flutter/features/xp/xp_notifier.dart';
 import 'package:shared_models/shared_models.dart';
@@ -119,6 +120,21 @@ void main() {
         ),
         10,
       );
+    });
+
+    test('the award reaches the level-up check (M362)', () async {
+      final seen = <XpAwarded>[];
+      final sub = xp.awards.listen(seen.add);
+      addTearDown(sub.cancel);
+      await rewardHeritagePlayDay(
+        store: store,
+        xp: xp,
+        date: '2026-12-18',
+        at: DateTime(2026, 12, 18, 10),
+      );
+      expect(seen, hasLength(1));
+      expect(seen.single.source, 'heritage_challenge');
+      expect(LevelUpCelebrator.isScanOwned(seen.single.source), isFalse);
     });
 
     test('shares the 30/day side-quest cap with World Leap', () async {

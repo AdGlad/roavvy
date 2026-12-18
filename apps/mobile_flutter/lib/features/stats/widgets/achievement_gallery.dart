@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../../core/country_names.dart';
 import '../../../core/providers.dart';
+import '../../../core/ux_v3_flags.dart';
 import '../../../core/theme/roavvy_colours.dart';
 import '../../challenge/daily_challenge_stats.dart';
 import '../../commerce_entry/commerce_entry.dart';
@@ -433,7 +434,7 @@ String _achievementEmoji(String id) => switch (id) {
 
 // ── Achievement row ───────────────────────────────────────────────────────────
 
-class _AchievementRow extends StatelessWidget {
+class _AchievementRow extends ConsumerWidget {
   const _AchievementRow({
     required this.achievement,
     required this.unlockDate,
@@ -449,9 +450,14 @@ class _AchievementRow extends StatelessWidget {
   bool get isUnlocked => unlockDate != null;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final rarity = _rarityFor(achievement);
+    // M362: target-based "rarity" is a second ladder; with ux_v3_progress it
+    // is gone (every row is plain, no badge, no legendary glow).
+    final rarity =
+        ref.watch(uxV3FlagsProvider).progress
+            ? _Rarity.common
+            : _rarityFor(achievement);
     final catColor = _catColor(achievement.category);
     final catEmoji = _catEmoji(achievement.category);
     final remaining = achievement.progressTarget - current;
