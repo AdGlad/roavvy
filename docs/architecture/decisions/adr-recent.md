@@ -2516,3 +2516,77 @@ assets, never generated; emblems are downloaded on demand)
 - Distance is an estimate from trip start/end points; it is always labelled
   "at least" and never shown when a year has fewer than two located trips.
 - No change to the App Store privacy label beyond ADR-197's analytics.
+
+## ADR-199 — App-wide UX v3: value first, forgiving habits, one ladder, one notification policy
+
+**Status:** Proposed (2026-12-18, M355–M370 plan)
+
+**Context:**
+- A Duolingo-lens review of everything outside Journey and the recap
+  (`docs/research/roavvy-app-ux-review.md`) found:
+  - **First run:** sign-in before any value (`app.dart:47`); no personal
+    question; the iOS photo prompt has no explainer; the scan blocks the app
+    although onboarding says it doesn't; the result panel has four
+    near-equal buttons and hides the celebration behind "See highlights".
+  - **Habit:** the Heritage streak counts *solved* days (a failed day breaks
+    it), has no freeze, no XP and no real reminder; a UTC/local-date
+    mismatch can zero it; Play opens straight into World Leap.
+  - **Progress:** four status ladders (XP levels, Stats persona, "Top X%",
+    target-based rarity); achievements are the 11th section of Stats and the
+    standalone screen is unreachable; Stats plays a sound on every open.
+  - **Structure:** settings live in a Map overflow menu; up to four Map
+    banners at once (two collide); six notification types with no
+    per-type settings, no daily cap and some guilt copy.
+  - **Commerce:** a tee button on the scan result and "Wear it" straight
+    after the celebration.
+- Duolingo evidence: value before sign-up; "one lesson counts" (+3.3% day-14
+  retention); forgiving streaks; achievements redesigned because they were
+  "hard to find, harder to celebrate"; few clear tabs; cooperative social
+  over leagues; critiques of streak anxiety.
+
+**Decision:**
+1. **Anonymous first.** New users start with an anonymous Firebase account;
+   sign-in is offered as **"Save your map"** after the first result and from
+   the You tab. Commerce checkout still requires a linked account.
+2. **One status ladder.** XP levels (`xp_event.dart`) are the only everyday
+   status. Personas live only in the annual recap (ADR-198). The Stats
+   persona ladder, "Top X%" (unless backed by real aggregates, ADR-198 rule 6)
+   and target-based rarity are removed. One level table (names, emoji,
+   thresholds) in shared code.
+3. **Played days count.** A habit day counts when the user plays, whatever
+   the result. One **earned** streak freeze per 7 played days (max 2 held),
+   never sold. All streak dates are **local calendar dates**. Reminders only
+   when today is unplayed, opt-in, kind copy.
+4. **Daily quests are a rule set, not a game.** A pure `QuestEngine` picks
+   3 daily quests from a catalogue that points into the travel features
+   (play the challenge, open a memory, add dates to a trip, share a card).
+   Quest XP sits inside the existing side-quest cap (ADR-197 rule 5). A
+   monthly badge for 10 quest days. No loss copy.
+5. **One banner slot per screen.** A `BannerSlot` service decides the single
+   banner a screen shows, by priority (Map: scan nudge > memory > challenge
+   > recap). Celebrations stay in the `CelebrationQueue` (ADR-197).
+6. **One notification policy.** `NotificationPolicy` owns every local
+   notification: per-type user preferences (memories, challenge, recap, scan
+   nudge, shop), quiet hours, **at most one per day** (priority order),
+   never while the app is in the foreground, and deep links to the exact
+   target. Existing schedulers call the policy instead of the plugin.
+7. **Four tabs plus Tees.** Map, Journey, Play, **You** (+ Tees when commerce
+   is on, ADR-180). You = profile header (level, badges, records), stats,
+   settings and account. Badges get their own screen reachable from You,
+   Journey milestones and celebrations.
+8. **Merch after memories.** No commerce on the scan result. "Wear it" moves
+   to the next app open or the trip/memory sheets, still behind ADR-180 gates
+   and the 7-day mute.
+9. **Flags and measurement.** Each phase ships behind Remote Config flags
+   (`ux_v3_first_run`, `ux_v3_habit`, `ux_v3_progress`, `ux_v3_structure`;
+   dev on, prod off). Events through `IAnalyticsLogger`, consent-gated.
+
+**Consequences:**
+- Auth routing, the shell, Stats and every notification scheduler change;
+  most work is re-wiring, not new screens.
+- Anonymous accounts grow; account-linking and the existing account-wipe
+  rules (v1.0 build 14 fix) must be re-tested.
+- Existing streaks are recomputed under the new rule (never reduced).
+- Some unreachable code (old achievements screen, legacy scan views) is
+  either reused (pre-permission, badges) or deleted in M370, owner-approved.
+- App Store: no new data types; privacy label unchanged beyond ADR-197.
