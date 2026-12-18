@@ -208,11 +208,67 @@ void main() {
       expect(identical(filterJourneyItems(items), items), isTrue);
     });
 
-    test('continent filter keeps headers and milestones', () {
+    test('continent filter hides milestones earned on other continents', () {
+      // countries_1 is earned on the first trip (France).
       final f = filterJourneyItems(items, activeContinent: 'Americas');
       expect(f.whereType<JourneyTrip>().map((t) => t.trip.id), ['b']);
-      expect(f.whereType<JourneySectionHeader>(), hasLength(1));
-      expect(f.whereType<JourneyMilestone>(), hasLength(1));
+      expect(f.whereType<JourneyMilestone>(), isEmpty);
+      final h = f.whereType<JourneySectionHeader>().single;
+      expect(h.countryCount, 1);
+      expect(h.continentCount, 1);
+    });
+
+    test('continent filter keeps milestones earned there', () {
+      final f = filterJourneyItems(items, activeContinent: 'Europe');
+      expect(f.whereType<JourneyTrip>().map((t) => t.trip.id), ['c', 'a']);
+      expect(f.whereType<JourneyMilestone>().map((m) => m.achievement.id), [
+        'countries_1',
+      ]);
+    });
+
+    test('drops a year header with nothing left under it', () {
+      final two =
+          JourneyModel.build(
+            trips: [
+              _trip('a', 'FR', DateTime(2016, 1)),
+              _trip('b', 'US', DateTime(2017, 2)),
+            ],
+            unlocks: const [],
+          ).items;
+      final f = filterJourneyItems(two, activeContinent: 'Europe');
+      expect(f.whereType<JourneySectionHeader>().map((h) => h.year), [2016]);
+    });
+
+    test('Africa Explorer hidden under Europe, shown under Africa', () {
+      final trips = [
+        _trip('fr', 'FR', DateTime(2018, 1)),
+        for (final (i, cc) in ['MA', 'EG', 'KE', 'TZ', 'ZA'].indexed)
+          _trip('af$i', cc, DateTime(2019, i + 1)),
+      ];
+      final all =
+          JourneyModel.build(
+            trips: trips,
+            unlocks: const [JourneyUnlock('continent_africa_3')],
+            allAchievements: true,
+          ).items;
+      bool hasAfrica(List<JourneyItem> xs) => xs.any(
+        (x) =>
+            (x is JourneyMilestone &&
+                x.achievement.title == 'Africa Explorer') ||
+            (x is JourneyCluster &&
+                x.milestones.any(
+                  (m) => m.achievement.title == 'Africa Explorer',
+                )),
+      );
+      expect(hasAfrica(all), isTrue);
+      expect(
+        hasAfrica(filterJourneyItems(all, activeContinent: 'Europe')),
+        isFalse,
+      );
+      expect(
+        hasAfrica(filterJourneyItems(all, activeContinent: 'Africa')),
+        isTrue,
+      );
     });
 
     test('first-visit filter drops repeats', () {
