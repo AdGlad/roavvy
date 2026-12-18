@@ -37,7 +37,7 @@ enum RecapSlideKind {
   /// Next-year goal (M351). No renderer yet.
   next,
 
-  /// Share slide (M350). No renderer yet.
+  /// Share slide (M350): pick a card, share, then Done.
   share,
 }
 
@@ -55,14 +55,17 @@ extension RecapSlideKindX on RecapSlideKind {
     RecapSlideKind.records ||
     RecapSlideKind.map ||
     RecapSlideKind.persona ||
-    RecapSlideKind.nextYear => true,
+    RecapSlideKind.nextYear ||
+    RecapSlideKind.share => true,
     _ => false,
   };
 
   /// True for slides that ask before they tell: the player waits on them
   /// until they are answered or skipped.
   bool get interactive => switch (this) {
-    RecapSlideKind.guess || RecapSlideKind.tripOfYear => true,
+    RecapSlideKind.guess ||
+    RecapSlideKind.tripOfYear ||
+    RecapSlideKind.share => true,
     _ => false,
   };
 }
@@ -104,13 +107,13 @@ class RecapChoices {
   /// True once the recap has been shared.
   final bool shared;
 
-  /// The trip of the year in [d]: the picked one if it still exists, else
-  /// the biggest trip. This is the share cover (M350).
+  /// The trip of the year in [d]: the unit holding [tripOfYearId] if it
+  /// still exists, else the biggest trip. This is the share cover (M350).
   YearTripUnit? tripOfYear(YearInTravelData d) {
     final id = tripOfYearId;
     if (id != null) {
       for (final u in d.trips) {
-        if (recapTripUnitId(u) == id) return u;
+        if (u.tripIds.contains(id) || recapTripUnitId(u) == id) return u;
       }
     }
     return d.biggestTrip;
@@ -258,7 +261,8 @@ class RecapScript {
   ///   trip, trip of the year (M349), numbers, progress, records, persona,
   ///   next (M351), share (M350). A slide with nothing to show is left out
   ///   (no biggest trip, no stops, no continents, no records).
-  /// - home year: intro, places you've been, persona (The Dreamer), next.
+  /// - home year: intro, places you've been, persona (The Dreamer), next,
+  ///   share (M350: everyone has something to share).
   static List<RecapSlideKind> kindsFor(
     YearInTravelData data, {
     RecapChoices choices = RecapChoices.empty,
@@ -269,6 +273,7 @@ class RecapScript {
             RecapSlideKind.map,
             RecapSlideKind.persona,
             RecapSlideKind.nextYear,
+            RecapSlideKind.share,
           ]
           : [
             RecapSlideKind.intro,

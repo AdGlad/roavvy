@@ -16,6 +16,10 @@ enum XpReason {
 
   /// M336 side quests — reserved by M330, not yet awarded (daily cap 30).
   sideQuest,
+
+  /// Sharing a Year in Travel recap (M350, ADR-198 rule 7): +30, capped at
+  /// once per recap year by [XpAwardKeys.recapShared].
+  recapShared,
 }
 
 // ── Award table (M330 "Fair XP", ADR-197) ─────────────────────────────────────
@@ -30,6 +34,7 @@ const Map<XpReason, int> kXpAwardAmounts = {
   XpReason.recordSet: 40,
   XpReason.surpriseBadge: 60,
   XpReason.sideQuest: 10,
+  XpReason.recapShared: 30,
 };
 
 /// Per-calendar-day XP caps. Reasons not listed are uncapped per day.
@@ -64,6 +69,17 @@ abstract final class XpAwardKeys {
 
   /// Sharing from the Map: once per calendar day.
   static String shareMap(DateTime when) => 'share:map:${_day(when)}';
+
+  /// Sharing the Year in Travel recap for [year]: once per year (M350).
+  /// Awarding a key that exists is a no-op, so sharing twice (or replaying
+  /// an offline share) awards once.
+  static String recapShared(int year) => 'recap:shared:$year';
+
+  /// The recap year of a [recapShared] key, or null for any other key.
+  static int? yearOfRecapShared(String key) =>
+      key.startsWith('recap:shared:')
+          ? int.tryParse(key.substring('recap:shared:'.length))
+          : null;
 
   /// Slot [slot] of [reason]'s daily cap on [when]'s local day (M336).
   static String dailySlot(XpReason reason, DateTime when, int slot) =>

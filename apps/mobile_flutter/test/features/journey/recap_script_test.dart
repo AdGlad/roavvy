@@ -37,6 +37,7 @@ void main() {
           RecapSlideKind.progress,
           RecapSlideKind.records,
           RecapSlideKind.persona,
+          RecapSlideKind.share,
         ],
       );
       // The reserved M349–M351 slots are in the plan order, unrendered.
@@ -54,13 +55,15 @@ void main() {
         RecapSlideKind.next,
         RecapSlideKind.share,
       ]);
-      // Same set as the slide renderer's own list.
+      // Same set as the slide renderer's own list (the M350 share slide
+      // is drawn by its own widget, not a card).
       expect([
-        for (final x in s) yearSlideKindOf(x.kind),
+        for (final x in s)
+          if (yearSlideKindOf(x.kind) case final k?) k,
       ], YearInTravelSlideStyle.slidesFor(travel));
     });
 
-    test('a home year gets its own four-slide script', () {
+    test('a home year gets its own script, ending on Share', () {
       final s = RecapScript.build(home);
       expect(
         [for (final x in s) x.kind],
@@ -69,6 +72,7 @@ void main() {
           RecapSlideKind.map,
           RecapSlideKind.persona,
           RecapSlideKind.nextYear,
+          RecapSlideKind.share,
         ],
       );
     });
@@ -122,16 +126,17 @@ void main() {
             if (k.hasRenderer) k,
         ],
       );
-      expect(s.map((x) => x.kind), isNot(contains(RecapSlideKind.share)));
-      // Only the interactive slides (M349) wait.
+      expect(s.last.kind, RecapSlideKind.share);
+      // Only the interactive slides (M349 guess/trip, M350 share) wait.
       for (final x in s) {
         expect(x.waitsForInput, x.kind.interactive);
       }
+      expect(RecapSlideKind.share.interactive, isTrue);
       expect(RecapSlideKind.guess.interactive, isTrue);
       expect(RecapSlideKind.tripOfYear.interactive, isTrue);
       expect(RecapSlideKind.map.interactive, isFalse);
-      // Every non-interactive kind has a painted renderer; interactive
-      // slides are widgets.
+      // Every non-interactive kind has a painted card; interactive slides
+      // are widgets.
       for (final x in s) {
         expect(yearSlideKindOf(x.kind) != null, !x.kind.interactive);
       }

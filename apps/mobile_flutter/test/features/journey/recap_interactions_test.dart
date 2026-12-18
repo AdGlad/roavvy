@@ -15,6 +15,7 @@ import 'package:mobile_flutter/features/journey/recap/recap_photos.dart';
 import 'package:mobile_flutter/features/journey/recap/recap_player.dart';
 import 'package:mobile_flutter/features/journey/recap/recap_script.dart';
 import 'package:mobile_flutter/features/journey/recap/slides/recap_guess_slide.dart';
+import 'package:mobile_flutter/features/journey/recap/slides/recap_share_slide.dart';
 import 'package:mobile_flutter/features/journey/recap/slides/recap_trip_of_year_slide.dart';
 import 'package:mobile_flutter/features/journey/year_in_travel_providers.dart';
 import 'package:mobile_flutter/features/journey/year_in_travel_screen.dart';
@@ -179,6 +180,18 @@ void main() {
         RecapChoices.empty,
       );
     });
+  });
+
+  test('M350 share reads the store: cover and picked photos', () async {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    await c.read(recapChoicesProvider(2026).future);
+    final n = c.read(recapChoicesProvider(2026).notifier);
+    await n.setTripOfYear('c');
+    await n.setPickedPhotos(['p9']);
+    final share = await c.read(recapShareChoicesProvider(2026).future);
+    expect(share.pickedPhotoIds, ['p9']);
+    expect(RecapShareCards.tripOfYear(_data, share)!.countryCodes, ['IT']);
   });
 
   group('Guess', () {

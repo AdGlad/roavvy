@@ -354,7 +354,8 @@ void main() {
         final script = RecapScript.build(d);
         await tester.pumpWidget(app(_cases[name]!));
         await pumpFor(tester, 300);
-        for (var i = 0; i < script.length; i++) {
+        // Every slide before the final Share slide (M350).
+        for (var i = 0; i < script.length - 1; i++) {
           final painted = yearSlideKindOf(script[i].kind);
           if (painted == null) {
             // Interactive slide (M349): skipped in one tap.
@@ -379,11 +380,12 @@ void main() {
           expect(paint.width, 390);
           await pumpFor(tester, 2600); // through every beat
           expect(tester.takeException(), isNull);
-          if (i < script.length - 1) {
-            await tester.tap(find.byKey(const Key('yit_next')));
-            await pumpFor(tester, 400);
-          }
+          await tester.tap(find.byKey(const Key('yit_next')));
+          await pumpFor(tester, 400);
         }
+        // Then the M350 Share slide, which fits the phone too.
+        expect(find.byKey(const Key('recap_share_slide')), findsOneWidget);
+        expect(tester.takeException(), isNull);
         // The last slide waits: well past its time it is still there.
         await pumpFor(tester, 8000);
         expect(find.text('Done'), findsOneWidget);

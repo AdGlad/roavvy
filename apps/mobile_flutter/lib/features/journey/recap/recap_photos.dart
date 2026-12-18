@@ -67,14 +67,16 @@ final recapYearPhotoIdsProvider = FutureProvider.autoDispose
 /// ADR-198 rule 4: only photos the user picked may be drawn on a share
 /// image. Every share path builds its assets through [forShare].
 extension RecapShareGuard on RecapSlideAssets {
-  /// These assets for a share card: no hero photo (it was never picked) and
-  /// only the [RecapChoices.pickedPhotoIds] photos.
+  /// These assets for a share card: no hero photo (it was never picked),
+  /// only the [RecapChoices.pickedPhotoIds] photos, and the picked cover
+  /// photo (M350) only while something is picked.
   RecapSlideAssets forShare(RecapChoices choices) {
     final picked = choices.pickedPhotoIds.toSet();
     return RecapSlideAssets(
       flags: flags,
       flagColours: flagColours,
       worldMap: worldMap,
+      pickedPhoto: picked.isEmpty ? null : pickedPhoto,
       photos: {
         for (final e in photos.entries)
           if (picked.contains(e.key)) e.key: e.value,
