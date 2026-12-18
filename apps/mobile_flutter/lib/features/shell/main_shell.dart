@@ -29,6 +29,7 @@ import '../scan/scan_screen.dart';
 import '../stats/stats_screen.dart';
 import '../travel_timeline/travel_timeline_screen.dart';
 import '../world_leap/presentation/screens/world_leap_lobby_screen.dart';
+import '../xp/level_up_celebrator.dart';
 import '../../core/commerce/commerce_flag.dart';
 
 /// Bottom navigation shell with tabs: Map · Journey · Stats · Shop · Play.
@@ -381,6 +382,8 @@ class _MainShellState extends ConsumerState<MainShell> {
 
     final body = Stack(
       children: [
+        // M362: level-up after any XP award (share, quests), flag-gated.
+        const LevelUpCelebrationHost(),
         IndexedStack(
           index: selectedIndex,
           // IndexedStack keeps every tab mounted (see class doc), so any

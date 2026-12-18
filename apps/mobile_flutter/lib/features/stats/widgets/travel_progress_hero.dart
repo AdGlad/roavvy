@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../../core/theme/roavvy_colours.dart';
 import '../../commerce_entry/commerce_entry.dart';
+import '../../xp/level_style.dart';
 
 /// Gamified hero card for the Stats screen (M97 + M147).
 ///
@@ -20,7 +21,14 @@ class TravelProgressHero extends StatefulWidget {
     this.tripCount = 0,
     this.heritageCount = 0,
     this.visits,
+    this.xpLevel,
   });
+
+  /// M362 (`ux_v3_progress`): the user's XP level. When set, the hero shows
+  /// the level chip from [LevelTable] (the one status ladder) instead of the
+  /// persona ladder, and no "Top X%" estimate (it is a hard-coded table, not
+  /// real community data). Null keeps the legacy persona + ranking.
+  final int? xpLevel;
 
   final int countryCount;
   final Set<String> unlockedIds;
@@ -185,8 +193,9 @@ class _TravelProgressHeroState extends State<TravelProgressHero>
     final theme = Theme.of(context);
     final count = widget.countryCount;
     final fraction = count / _totalCountries;
+    final xpLevel = widget.xpLevel;
     final persona = _persona(count);
-    final ranking = _ranking(count);
+    final ranking = xpLevel == null ? _ranking(count) : null;
     final motivation = _motivation();
     final topAchievement = _topAchievement();
     final tier = topAchievement?.title;
@@ -300,12 +309,15 @@ class _TravelProgressHeroState extends State<TravelProgressHero>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _Chip(
-                    label: persona,
-                    color: theme.colorScheme.primary,
-                    bordered: false,
-                  ),
-                  if (tier != null && tier != persona) ...[
+                  if (xpLevel == null)
+                    _Chip(
+                      label: persona,
+                      color: theme.colorScheme.primary,
+                      bordered: false,
+                    )
+                  else
+                    _LevelChip(level: xpLevel),
+                  if (tier != null && (xpLevel != null || tier != persona)) ...[
                     const SizedBox(width: 6),
                     _Chip(label: tier, color: gold, bordered: true),
                   ],
@@ -526,4 +538,32 @@ class _Chip extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The XP level chip (M362): solid [LevelTable] colour, white text.
+class _LevelChip extends StatelessWidget {
+  const _LevelChip({required this.level});
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    final def = LevelTable.forLevel(level);
+    return Container(
+      key: const Key('stats_level_chip'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: levelColour(level),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        '${def.emoji} Level ${def.level} · ${def.name}',
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
 }
