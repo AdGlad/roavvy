@@ -132,6 +132,7 @@ List<Widget> buildStatsStorySlivers(
     ]),
 
     // ── Badges preview ─────────────────────────────────────────────────
+    // Its "See all" opens the Badges screen (M363 openBadges).
     section(2, StatsStorySection.badges, [
       AchievementGallery(
         unlockedById: d.unlockedById,

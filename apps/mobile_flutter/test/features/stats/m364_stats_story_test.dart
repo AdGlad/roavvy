@@ -12,6 +12,7 @@ import 'package:mobile_flutter/data/region_repository.dart';
 import 'package:mobile_flutter/data/trip_repository.dart';
 import 'package:mobile_flutter/data/visit_repository.dart';
 import 'package:mobile_flutter/data/xp_repository.dart';
+import 'package:mobile_flutter/features/badges/badges_screen.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
 import 'package:mobile_flutter/features/journey/seasons_providers.dart';
 import 'package:mobile_flutter/features/journey/year_recap_flags.dart';
@@ -109,6 +110,21 @@ void main() {
     await tester.tap(find.text('🏛️ UNESCO'));
     await tester.pumpAndSettle();
     expect(find.text('Daily Challenge'), findsOneWidget);
+  });
+
+  testWidgets('flag on: the badges preview opens the Badges screen', (
+    tester,
+  ) async {
+    await _pump(tester, flags: on);
+    final seeAll = find.descendant(
+      of: find.byKey(statsStorySectionKey(StatsStorySection.badges)),
+      matching: find.byKey(const Key('gallery-see-all-badges')),
+    );
+    expect(seeAll, findsOneWidget);
+    await tester.tap(seeAll);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(BadgesScreen), findsOneWidget);
   });
 
   testWidgets('flag on: the year card uses the season goal', (tester) async {
