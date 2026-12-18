@@ -26,11 +26,32 @@ abstract final class SurpriseBadgeIds {
   /// The quest badge for [year]/[month], e.g. `surprise_quest_month_2026_12`.
   static String questMonth(int year, int month) =>
       '$questMonthPrefix${year}_${month.toString().padLeft(2, '0')}';
+
+  /// The year and month of a [questMonth] id, or null for any other id.
+  static ({int year, int month})? monthOfQuestMonth(String id) {
+    if (!id.startsWith(questMonthPrefix)) return null;
+    final parts = id.substring(questMonthPrefix.length).split('_');
+    if (parts.length != 2) return null;
+    final y = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (y == null || m == null || m < 1 || m > 12) return null;
+    return (year: y, month: m);
+  }
 }
 
 const _kMonthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-  'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 /// English month name for [month] (1–12).

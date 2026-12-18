@@ -92,8 +92,8 @@ class NotificationService implements StreakReminderNotifications {
   final ValueNotifier<bool> pendingDailyChallenge = ValueNotifier(false);
 
   /// Emits the badge id (empty: the shelf) when an achievement notification
-  /// is tapped (M366). [MainShell] also switches to Stats until the Badges
-  /// screen (M363) takes it.
+  /// is tapped (M366). [MainShell] switches to Stats; with `ux_v3_progress`
+  /// on, `BadgesHost` (M363) then opens the Badges screen focused on it.
   final ValueNotifier<String?> pendingBadgeId = ValueNotifier(null);
 
   /// Emits the order id (empty: the list) when an order update is tapped.

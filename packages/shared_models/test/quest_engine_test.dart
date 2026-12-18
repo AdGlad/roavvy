@@ -159,6 +159,12 @@ void main() {
       });
       expect(unlocks.keys, ['surprise_quest_month_2026_12']);
       expect(unlocks.values.single.unlockedAt, at);
+      expect(
+        SurpriseBadgeIds.monthOfQuestMonth('surprise_quest_month_2026_12'),
+        (year: 2026, month: 12),
+      );
+      expect(
+          SurpriseBadgeIds.monthOfQuestMonth('surprise_island_hopper'), isNull);
     });
   });
 }

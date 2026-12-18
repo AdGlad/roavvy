@@ -137,9 +137,14 @@ class CelebrationMoment {
     this.number,
     this.rank = 0,
     this.codes = const [],
+    this.badgeId,
   });
 
   final CelebrationMomentKind kind;
+
+  /// The record or surprise badge id the moment is about, for "See all
+  /// badges" (M363). Null for other moments.
+  final String? badgeId;
 
   /// Big Archivo Black text, e.g. "COUNTRIES" under [number], or
   /// "NEW CONTINENT · ASIA".

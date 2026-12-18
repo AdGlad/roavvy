@@ -7,6 +7,7 @@ import '../../../core/country_names.dart';
 import '../../../core/providers.dart';
 import '../../../core/ux_v3_flags.dart';
 import '../../../core/theme/roavvy_colours.dart';
+import '../../badges/badges_providers.dart' show openBadges;
 import '../../challenge/daily_challenge_stats.dart';
 import '../../commerce_entry/commerce_entry.dart';
 
@@ -56,11 +57,24 @@ class AchievementGallery extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-            child: Text(
-              'Achievements',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Achievements',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                // M363: the Badges screen, with ux_v3_progress on.
+                if (ref.watch(uxV3FlagsProvider).progress)
+                  TextButton(
+                    key: const Key('gallery-see-all-badges'),
+                    onPressed: () => openBadges(context),
+                    child: const Text('See all'),
+                  ),
+              ],
             ),
           ),
           const TabBar(
@@ -350,7 +364,7 @@ String _rarityLabel(_Rarity r) => switch (r) {
 
 // ── Category helpers ──────────────────────────────────────────────────────────
 
-Color _catColor(AchievementCategory cat) => switch (cat) {
+Color achievementCategoryColor(AchievementCategory cat) => switch (cat) {
   AchievementCategory.countries => const Color(0xFF2F80ED),
   AchievementCategory.continents => const Color(0xFF27AE60),
   AchievementCategory.trips => const Color(0xFF9B51E0),
@@ -358,7 +372,7 @@ Color _catColor(AchievementCategory cat) => switch (cat) {
   AchievementCategory.heritageSites => RoavvyColours.roavvyGold,
 };
 
-String _catEmoji(AchievementCategory cat) => switch (cat) {
+String achievementCategoryEmoji(AchievementCategory cat) => switch (cat) {
   AchievementCategory.countries => '🌍',
   AchievementCategory.continents => '🗺️',
   AchievementCategory.trips => '✈️',
@@ -368,7 +382,7 @@ String _catEmoji(AchievementCategory cat) => switch (cat) {
 
 /// Returns a unique emoji that reflects the spirit of each achievement.
 /// Falls back to the category emoji if the id is unrecognised.
-String _achievementEmoji(String id) => switch (id) {
+String achievementEmoji(String id) => switch (id) {
   // ── Country milestones ──────────────────────────────────────────────────
   'countries_1' => '🎫', // First Stamp
   'countries_3' => '📌', // Triple Stamp
@@ -458,8 +472,8 @@ class _AchievementRow extends ConsumerWidget {
         ref.watch(uxV3FlagsProvider).progress
             ? _Rarity.common
             : _rarityFor(achievement);
-    final catColor = _catColor(achievement.category);
-    final catEmoji = _catEmoji(achievement.category);
+    final catColor = achievementCategoryColor(achievement.category);
+    final catEmoji = achievementCategoryEmoji(achievement.category);
     final remaining = achievement.progressTarget - current;
     final progress = (current / achievement.progressTarget).clamp(0.0, 1.0);
     final isSoClose = !isUnlocked && remaining <= 3;
@@ -527,7 +541,7 @@ class _AchievementRow extends ConsumerWidget {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      isUnlocked ? _achievementEmoji(achievement.id) : catEmoji,
+                      isUnlocked ? achievementEmoji(achievement.id) : catEmoji,
                       style: TextStyle(fontSize: isUnlocked ? 24 : 20),
                     ),
                   ),

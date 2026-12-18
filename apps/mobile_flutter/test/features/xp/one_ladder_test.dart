@@ -261,6 +261,15 @@ void main() {
     testWidgets('flag off: rarity badge unchanged', (tester) async {
       await pumpGallery(tester, UxV3Flags.off);
       expect(find.text('💙 Rare'), findsWidgets);
+      // M363: no Badges entry with the flag off.
+      expect(find.byKey(const Key('gallery-see-all-badges')), findsNothing);
+    });
+
+    testWidgets('M363 flag on: gallery "See all" entry to Badges', (
+      tester,
+    ) async {
+      await pumpGallery(tester, UxV3Flags.allOn);
+      expect(find.byKey(const Key('gallery-see-all-badges')), findsOneWidget);
     });
   });
 }

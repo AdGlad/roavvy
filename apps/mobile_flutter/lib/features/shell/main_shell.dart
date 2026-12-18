@@ -32,6 +32,7 @@ import '../stats/stats_screen.dart';
 import '../travel_timeline/travel_timeline_screen.dart';
 import '../play/play_hub_screen.dart';
 import '../world_leap/presentation/screens/world_leap_lobby_screen.dart';
+import '../badges/badges_host.dart';
 import '../xp/level_up_celebrator.dart';
 import '../../core/commerce/commerce_flag.dart';
 
@@ -448,6 +449,8 @@ class _MainShellState extends ConsumerState<MainShell> {
       children: [
         // M362: level-up after any XP award (share, quests), flag-gated.
         const LevelUpCelebrationHost(),
+        // M363: badge deep links and record/surprise XP, flag-gated.
+        const BadgesHost(),
         IndexedStack(
           index: selectedIndex,
           // IndexedStack keeps every tab mounted (see class doc), so any
