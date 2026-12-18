@@ -3,6 +3,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../features/challenge/streak_reminder.dart';
+import '../features/notifications/notification_kind.dart';
+import '../features/notifications/notification_policy.dart';
+import '../features/notifications/scan_nudge_copy.dart';
 import 'app_tab.dart';
 
 // Tabs are addressed by name (ADR-052, ADR-180): payloads are `tab:<name>`,
@@ -22,6 +25,12 @@ const int _kStreakReminderNotificationId = 5;
 /// "updated" notification reuses [_kYearInReviewNotificationId], so it
 /// replaces the legacy Year in Review one.
 const int _kYearRecapSoFarNotificationId = 6;
+
+/// "Send a test" (M366).
+const int _kTestNotificationId = 7;
+
+/// Order update notifications (M366): 3000-3999.
+const int kOrderNotificationIdBase = 3000;
 const AppTab _kShopTab = AppTab.shop;
 
 /// Payload of the streak reminder: opens the Daily Challenge (M355 B2).
@@ -82,6 +91,25 @@ class NotificationService implements StreakReminderNotifications {
   /// Challenge (M355 B2).
   final ValueNotifier<bool> pendingDailyChallenge = ValueNotifier(false);
 
+  /// Emits the badge id (empty: the shelf) when an achievement notification
+  /// is tapped (M366). [MainShell] also switches to Stats until the Badges
+  /// screen (M363) takes it.
+  final ValueNotifier<String?> pendingBadgeId = ValueNotifier(null);
+
+  /// Emits the order id (empty: the list) when an order update is tapped.
+  final ValueNotifier<String?> pendingOrderId = ValueNotifier(null);
+
+  /// Set when a scan nudge with the M366 payload is tapped.
+  final ValueNotifier<bool> pendingScan = ValueNotifier(false);
+
+  /// M366: with `ux_v3_structure` on, every scheduler below goes through this
+  /// policy (settings, quiet hours, one a day, foreground, deep links). Null:
+  /// today's behaviour. Set by `syncNotificationPolicy`.
+  NotificationPolicy? policy;
+
+  /// The OS side of [policy].
+  late final NotificationSink sink = _PluginSink(this);
+
   bool _initialized = false;
 
   /// Initialises the plugin. Must be called once in [main] before [runApp].
@@ -127,7 +155,71 @@ class NotificationService implements StreakReminderNotifications {
       if (year != null) pendingYearInReviewYear.value = year;
     } else if (payload == kDailyChallengePayload) {
       pendingDailyChallenge.value = true;
+    } else if (payload == ScanTarget.kPayload) {
+      pendingScan.value = true;
+    } else if (payload.startsWith(BadgeTarget.kPrefix)) {
+      pendingTab.value = AppTab.stats;
+      pendingBadgeId.value = payload.substring(BadgeTarget.kPrefix.length);
+    } else if (payload.startsWith(OrderTarget.kPrefix)) {
+      pendingOrderId.value = payload.substring(OrderTarget.kPrefix.length);
     }
+  }
+
+  /// Routes the payload that cold-started the app when it uses an M366 deep
+  /// link (scan, badge, order). Returns true when it did.
+  Future<bool> routeLaunchDeepLink() async {
+    if (!_initialized) return false;
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) return false;
+    final payload = details.notificationResponse?.payload;
+    final target = NotificationTarget.fromPayload(payload);
+    if (target is ScanTarget ||
+        target is BadgeTarget ||
+        target is OrderTarget) {
+      handlePayload(payload);
+      return true;
+    }
+    return false;
+  }
+
+  /// Sends a sample notification in a few seconds, shown even while the app
+  /// is open (Notifications settings, "Send a test"). Bypasses the policy.
+  Future<void> sendTest() async {
+    if (!_initialized) return;
+    await _plugin.zonedSchedule(
+      _kTestNotificationId,
+      'Two years ago today: Kyoto',
+      'This is how Roavvy notifications look.',
+      tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5)),
+      const NotificationDetails(
+        android: _kAndroidDetails,
+        iOS: DarwinNotificationDetails(),
+      ),
+      payload: 'tab:map',
+      androidScheduleMode: AndroidScheduleMode.inexact,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+    );
+  }
+
+  /// M366: the order update notification ("Your tee has shipped"). Only sent
+  /// through the policy (Shop switch); a no-op with `ux_v3_structure` off.
+  Future<void> notifyOrderUpdate({
+    required String orderId,
+    required String title,
+    required String body,
+  }) async {
+    final p = policy;
+    if (!_initialized || p == null) return;
+    await p.notify(
+      NotificationRequest(
+        id: kOrderNotificationIdBase + orderId.hashCode.abs() % 1000,
+        kind: NotificationKind.orderUpdate,
+        title: title,
+        body: body,
+        target: OrderTarget(orderId),
+      ),
+    );
   }
 
   /// True if the streak reminder cold-started the app (M355 B2).
@@ -268,8 +360,23 @@ class NotificationService implements StreakReminderNotifications {
     required String title,
     required String body,
     int id = _kAchievementNotificationId,
+    String? badgeId,
   }) async {
     if (!_initialized) return;
+    final p = policy;
+    if (p != null) {
+      await p.notify(
+        NotificationRequest(
+          id: id,
+          kind: NotificationKind.achievement,
+          title: title,
+          body: body,
+          target: BadgeTarget(badgeId),
+          thread: 'achievements',
+        ),
+      );
+      return;
+    }
     await _plugin.show(
       id,
       title,
@@ -299,6 +406,8 @@ class NotificationService implements StreakReminderNotifications {
     required String designLabel,
   }) async {
     if (!_initialized) return;
+    // M366: no promotions; Shop notifications are order updates only.
+    if (policy != null) return;
     await _plugin.show(
       _kExclusiveDesignNotificationId,
       'New exclusive design unlocked!',
@@ -353,6 +462,30 @@ class NotificationService implements StreakReminderNotifications {
     anniversaries,
   ) async {
     if (!_initialized) return;
+    final p = policy;
+    if (p != null) {
+      final slots = anniversaries.take(_kMemoryPulseBatchSize).toList();
+      await p.replaceKind(
+        NotificationKind.memory,
+        [
+          for (var i = 0; i < slots.length; i++)
+            NotificationRequest(
+              id: _kMemoryPulseBatchBase + i,
+              kind: NotificationKind.memory,
+              title: slots[i].title,
+              body: slots[i].body,
+              at: slots[i].deliverAt,
+              target: CountryTarget(slots[i].countryCode),
+            ),
+        ],
+        clearIds: [
+          _kMemoryPulseNotificationId,
+          for (var i = 0; i < _kMemoryPulseBatchSize; i++)
+            _kMemoryPulseBatchBase + i,
+        ],
+      );
+      return;
+    }
 
     // Cancel all existing batch slots.
     for (var i = 0; i < _kMemoryPulseBatchSize; i++) {
@@ -386,10 +519,28 @@ class NotificationService implements StreakReminderNotifications {
   /// [pendingYearInReviewYear] to the review year (forYear - 1). (M94, ADR-139)
   Future<void> scheduleYearInReview({required int forYear}) async {
     if (!_initialized) return;
-    await _plugin.cancel(_kYearInReviewNotificationId);
     final deliverAt = DateTime.utc(forYear, 1, 1, 9, 0, 0);
-    if (deliverAt.isBefore(DateTime.now().toUtc())) return;
     final reviewYear = forYear - 1;
+    final p = policy;
+    if (p != null) {
+      if (deliverAt.isBefore(DateTime.now().toUtc())) {
+        await p.cancel(_kYearInReviewNotificationId);
+        return;
+      }
+      await p.schedule(
+        NotificationRequest(
+          id: _kYearInReviewNotificationId,
+          kind: NotificationKind.recap,
+          title: 'Your $reviewYear in Travel is ready 🌍',
+          body: 'See every country, trip, and highlight from last year.',
+          at: deliverAt.toLocal(),
+          target: RecapTarget(reviewYear),
+        ),
+      );
+      return;
+    }
+    await _plugin.cancel(_kYearInReviewNotificationId);
+    if (deliverAt.isBefore(DateTime.now().toUtc())) return;
     await _plugin.zonedSchedule(
       _kYearInReviewNotificationId,
       'Your $reviewYear in Travel is ready 🌍',
@@ -421,6 +572,24 @@ class NotificationService implements StreakReminderNotifications {
     if (!_initialized) return;
     final id =
         soFar ? _kYearRecapSoFarNotificationId : _kYearInReviewNotificationId;
+    final p = policy;
+    if (p != null) {
+      if (at == null || !at.isAfter(DateTime.now())) {
+        await p.cancel(id);
+        return;
+      }
+      await p.schedule(
+        NotificationRequest(
+          id: id,
+          kind: NotificationKind.recap,
+          title: title,
+          body: body,
+          at: at,
+          target: RecapTarget(year),
+        ),
+      );
+      return;
+    }
     await _plugin.cancel(id);
     if (at == null || !at.isAfter(DateTime.now())) return;
     await _plugin.zonedSchedule(
@@ -448,9 +617,28 @@ class NotificationService implements StreakReminderNotifications {
   Future<void> scheduleStreakReminder({required int currentStreak}) async {
     if (!_initialized) return;
     if (currentStreak <= 0) return;
-    await _plugin.cancel(_kStreakReminderNotificationId);
     final now = DateTime.now();
     final target = DateTime(now.year, now.month, now.day, 20, 0);
+    final p = policy;
+    if (p != null) {
+      if (!target.isAfter(now)) {
+        await p.cancel(_kStreakReminderNotificationId);
+        return;
+      }
+      await p.schedule(
+        NotificationRequest(
+          id: _kStreakReminderNotificationId,
+          kind: NotificationKind.challenge,
+          title: 'Keep your $currentStreak-day streak alive!',
+          body: 'Play today\'s Daily Challenge before midnight.',
+          at: target,
+          target: const ChallengeTarget(),
+          timeSensitive: true,
+        ),
+      );
+      return;
+    }
+    await _plugin.cancel(_kStreakReminderNotificationId);
     if (!target.isAfter(now)) return; // window already passed
     await _plugin.zonedSchedule(
       _kStreakReminderNotificationId,
@@ -498,6 +686,8 @@ class NotificationService implements StreakReminderNotifications {
   @override
   Future<void> cancelStreakReminder() async {
     if (!_initialized) return;
+    final p = policy;
+    if (p != null) return p.cancel(_kStreakReminderNotificationId);
     await _plugin.cancel(_kStreakReminderNotificationId);
   }
 
@@ -505,6 +695,27 @@ class NotificationService implements StreakReminderNotifications {
   /// Tapping it navigates to the Map tab where the Scan button lives.
   Future<void> scheduleNudge() async {
     if (!_initialized) return;
+    final p = policy;
+    if (p != null) {
+      // M366: personal copy from the last trip, late morning in 30 days.
+      var copy = kGenericScanNudge;
+      try {
+        final load = p.scanNudgeCopy;
+        if (load != null) copy = await load();
+      } catch (_) {}
+      final now = p.now();
+      await p.schedule(
+        NotificationRequest(
+          id: _kNudgeNotificationId,
+          kind: NotificationKind.scanNudge,
+          title: copy.title,
+          body: copy.body,
+          at: DateTime(now.year, now.month, now.day + 30, 11),
+          target: const ScanTarget(),
+        ),
+      );
+      return;
+    }
     await _plugin.cancel(_kNudgeNotificationId);
     await _plugin.zonedSchedule(
       _kNudgeNotificationId,
@@ -520,5 +731,67 @@ class NotificationService implements StreakReminderNotifications {
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
     );
+  }
+}
+
+/// [NotificationPolicy]'s OS side (M366).
+class _PluginSink implements NotificationSink {
+  _PluginSink(this._s);
+  final NotificationService _s;
+
+  NotificationDetails _details(NotificationRequest r, {required bool shown}) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'roavvy_general',
+          'Roavvy',
+          channelDescription: 'Achievements, travel memories and reminders',
+          groupKey: r.thread == null ? null : 'roavvy_${r.thread}',
+        ),
+        iOS: DarwinNotificationDetails(
+          threadIdentifier: r.thread,
+          interruptionLevel:
+              r.timeSensitive
+                  ? InterruptionLevel.timeSensitive
+                  : InterruptionLevel.active,
+          // Scheduled ones must not appear while the app is open.
+          presentAlert: shown ? null : false,
+          presentBanner: shown ? null : false,
+          presentList: shown ? null : false,
+          presentSound: shown ? null : false,
+        ),
+      );
+
+  @override
+  Future<void> show(NotificationRequest r) async {
+    if (!_s._initialized) return;
+    await _s._plugin.show(
+      r.id,
+      r.title,
+      r.body,
+      _details(r, shown: true),
+      payload: r.payload,
+    );
+  }
+
+  @override
+  Future<void> schedule(NotificationRequest r, DateTime at) async {
+    if (!_s._initialized) return;
+    await _s._plugin.zonedSchedule(
+      r.id,
+      r.title,
+      r.body,
+      tz.TZDateTime.from(at, tz.local),
+      _details(r, shown: false),
+      payload: r.payload,
+      androidScheduleMode: AndroidScheduleMode.inexact,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+    );
+  }
+
+  @override
+  Future<void> cancel(int id) async {
+    if (!_s._initialized) return;
+    await _s._plugin.cancel(id);
   }
 }
