@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'recap/recap_analytics.dart';
+import 'year_in_travel_providers.dart' show yearInTravelClockProvider;
 import 'year_in_travel_screen.dart';
 
 /// Where a Year in Travel recap was opened from (M345, ADR-198). The
@@ -43,20 +46,40 @@ class YearRecapRouteArgs {
 /// the same Year in Travel screen for [year]. It does not check
 /// `journey_v2_phase3`; callers gate on `year_recap_v2` (or, for the Journey
 /// node, on phase 3).
+///
+/// Logs `recap_open` (M352; consent-gated) with the source, how many years
+/// back the recap is, and whether the year is still in progress.
 Future<void> openYearRecap(
   BuildContext context,
   int year,
   YearRecapSource source,
-) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    fullscreenDialog: true,
-    settings: RouteSettings(
-      name: kYearRecapRouteName,
-      arguments: YearRecapRouteArgs(year: year, source: source),
+) {
+  _logRecapOpen(context, year, source);
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      settings: RouteSettings(
+        name: kYearRecapRouteName,
+        arguments: YearRecapRouteArgs(year: year, source: source),
+      ),
+      builder: (_) => YearInTravelScreen(year: year),
     ),
-    builder: (_) => YearInTravelScreen(year: year),
-  ),
-);
+  );
+}
+
+void _logRecapOpen(BuildContext context, int year, YearRecapSource source) {
+  try {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final offset = container.read(yearInTravelClockProvider)().year - year;
+    unawaited(
+      container
+          .read(recapAnalyticsProvider)
+          .recapOpen(source: source, yearOffset: offset, soFar: offset <= 0),
+    );
+  } catch (_) {
+    // No ProviderScope (bare widget tests): nothing to log to.
+  }
+}
 
 /// Opens the recap when a Year in Travel notification cold-started the app;
 /// [launchYear] reads the launch payload (normally
