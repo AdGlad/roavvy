@@ -4,8 +4,11 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/roavvy_colours.dart';
+import '../../core/ux_v3_flags.dart';
+import '../badges/badges_providers.dart' show openBadges;
 import '../share_card/lit_globe_style.dart' show kShareDisplayFont;
 import 'celebration_event.dart';
 import 'celebration_queue.dart';
@@ -167,6 +170,33 @@ class _CelebrationMomentViewState extends State<CelebrationMomentView>
     Navigator.of(context).pop(MomentOutcome.skipAll);
   }
 
+  /// M363: a record or surprise moment links to the Badges screen, with
+  /// `ux_v3_progress` on.
+  bool get _showSeeAllBadges {
+    final kind = widget.moment.kind;
+    if (kind != CelebrationMomentKind.record &&
+        kind != CelebrationMomentKind.surpriseBadge) {
+      return false;
+    }
+    try {
+      return ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(uxV3FlagsProvider).progress;
+    } catch (_) {
+      return false; // no ProviderScope (isolated widget tests)
+    }
+  }
+
+  /// Ends the celebration (skipping the rest) and opens the Badges screen
+  /// focused on this moment's badge.
+  void _seeAllBadges() {
+    final nav = Navigator.of(context);
+    final id = widget.moment.badgeId;
+    nav.pop(MomentOutcome.skipAll);
+    unawaited(openBadges(nav.context, focusId: id));
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = widget.moment;
@@ -270,6 +300,16 @@ class _CelebrationMomentViewState extends State<CelebrationMomentView>
                         child: const Text('Continue'),
                       ),
                     ),
+                    if (_showSeeAllBadges)
+                      TextButton(
+                        key: const Key('celebration-see-all-badges'),
+                        onPressed: _seeAllBadges,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(44),
+                        ),
+                        child: const Text('See all badges'),
+                      ),
                     const SizedBox(height: 12),
                     Text(
                       'Tap anywhere to skip',

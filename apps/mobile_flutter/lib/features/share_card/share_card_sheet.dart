@@ -62,6 +62,7 @@ Future<void> showShareCardSheet(
   Iterable<String> newCodes = const <String>[],
   VoidCallback? onShared,
   ShareCardSender? send,
+  String text = kShareCardText,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -74,6 +75,7 @@ Future<void> showShareCardSheet(
           newCodes: newCodes.toList(),
           onShared: onShared,
           send: send ?? _shareWithSheet,
+          text: text,
         ),
   );
 }
@@ -86,8 +88,12 @@ class ShareCardSheet extends ConsumerStatefulWidget {
     this.onShared,
     this.send = _shareWithSheet,
     this.tempDir,
+    this.text = kShareCardText,
     this.inviteSend,
   });
+
+  /// The text shared with the image (a badge share names the badge, M363).
+  final String text;
 
   /// Where the card file is written (tests); defaults to the temp folder.
   final Future<Directory> Function()? tempDir;
@@ -220,7 +226,7 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
         tempDir: widget.tempDir,
       );
       unawaited(_remember());
-      await widget.send(file.path, kShareCardText, origin);
+      await widget.send(file.path, widget.text, origin);
       widget.onShared?.call();
     } catch (_) {
       if (mounted) {

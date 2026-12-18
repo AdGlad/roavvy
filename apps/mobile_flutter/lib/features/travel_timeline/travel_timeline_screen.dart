@@ -10,6 +10,7 @@ import '../../core/ux_v3_flags.dart';
 import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
 import '../../core/analytics/app_analytics.dart';
+import '../badges/badges_providers.dart' show openBadges;
 import '../celebration/celebration_event.dart';
 import '../celebration/celebration_moment_view.dart';
 import '../celebration/celebration_queue.dart';
@@ -395,6 +396,11 @@ class _TravelTimelineScreenState extends ConsumerState<TravelTimelineScreen> {
   void _openAchievement(Achievement a) {
     ref.read(journeyFeedbackProvider).achievementTap();
     unawaited(ref.read(journeyAnalyticsProvider).journeyNodeTap('milestone'));
+    // M363: with ux_v3_progress the Badges screen owns badge details.
+    if (ref.read(uxV3FlagsProvider).progress) {
+      unawaited(openBadges(context, focusId: a.id));
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1419,6 +1425,11 @@ void showJourneyRecordSheet(BuildContext context, PersonalRecord record) {
   final container = ProviderScope.containerOf(context, listen: false);
   container.read(journeyFeedbackProvider).achievementTap();
   _logJourney(context, (a) => a.journeyNodeTap('record'));
+  // M363: with ux_v3_progress the Badges screen owns record details.
+  if (container.read(uxV3FlagsProvider).progress) {
+    unawaited(openBadges(context, focusId: record.id));
+    return;
+  }
   final model = container.read(journeyModelProvider).valueOrNull;
   final byId = {for (final t in model?.trips ?? const <TripRecord>[]) t.id: t};
   final holders = [
