@@ -2437,3 +2437,82 @@ assets, never generated; emblems are downloaded on demand)
   tested once and reusable by web stats (M283–M292).
 - More motion and sound: Settings gains Celebrations Full / Calm / Off,
   and every effect respects silent mode and Reduce Motion.
+
+## ADR-198 — One Year in Travel recap: a story you play, not a list you scroll
+
+**Status:** Proposed (2026-12-18, M345–M354 plan)
+
+**Context:**
+- Three annual recaps exist and overlap in December and January:
+  - **Year in Review** (`features/year_in_review/`): a static scrolling list
+    opened from a Map banner and the 1 January notification. Its share card
+    is never shown on screen, its rows can't be tapped, and it has no
+    motion or haptics.
+  - **Travel story** (`features/merch/travel_story_screen.dart`, M310):
+    a tap-through carousel opened from Year in Review.
+  - **Year in Travel** (M339, ADR-197): a 4–6 slide story with personas,
+    behind `journey_v2_phase3`.
+- Each one counts trips its own way (raw trips, grouped trip units,
+  first-visit dates), so their numbers can disagree. Stats shows two
+  "year" cards side by side, and the Stats "in Review" card can't be
+  tapped.
+- The notification deep link only works if the Map tab has been built
+  (`getLaunchYearInReviewYear` is never called).
+- Duolingo's Year in Review evidence (research report, rec. 14):
+  - top 10% of users made more than half of shares until identity
+    "learner styles" gave everyone something to share;
+  - a share-earned badge and, in 2025, a share bonus;
+  - lessons and time rose after viewing.
+  Its motion rules: every animation has a beat even with sound off; don't
+  bury the payoff.
+
+**Decision:**
+1. **One recap.** Year in Travel is the only annual recap. The Map banner,
+   the Stats card, the Journey node and the notification all open it through
+   one launcher, `openYearRecap(context, year, source)`. Year in Review and
+   the travel story's recap entry are retired behind the `year_recap_v2`
+   flag, then deleted after one release.
+2. **One data source.** `YearInTravelData` (pure Dart) is the only place
+   year numbers are computed. It gains comparison with last year,
+   continent progress, a month strip, photo counts, an approximate distance,
+   north/south extremes and a persona *reason*. `YearInReviewService` is
+   removed; the Stats card reads `YearInTravelData`.
+3. **A story player, not a page.** `RecapScript` (pure) turns the data and
+   the user's choices into an ordered list of `RecapSlide`s. The
+   `RecapPlayer` widget plays them:
+   - auto-advance with a per-slide duration from Remote Config;
+   - hold to pause, tap left/right, swipe down to close;
+   - interactive slides wait for input instead of advancing.
+   Beats (count-up, stamp, haptic, sound) go through the existing
+   celebration mode (Full / Calm / Off) and respect Reduce Motion.
+4. **Choices stay on the device.** The guess, trip of the year and chosen
+   photos are stored per year in a local `RecapChoicesStore`. Photos are
+   read through the existing PhotoKit bridge and leave the phone only on a
+   card the user shares, and only the photos they picked.
+5. **What you see is what you share.** Every slide is drawn by the same
+   composable at 1080×1920 for sharing, so the share card is the slide.
+6. **Everyone has something to share.** Personas cover every pattern,
+   including a year with no trips. No ranking that can shame: comparisons
+   are with the user's own past only. Community percentiles need a backend
+   aggregate and a privacy review and are deferred (M354, owner decision).
+7. **Reward the share once.** Sharing a recap earns a "{year} in Travel"
+   surprise badge and +30 XP once per year (ADR-197 rule 5).
+8. **Always there, refreshed in season.** From 1 December the recap is
+   "your year so far"; on 1 January it becomes final ("Updated with your
+   December trips"). Past years stay in a year picker all year round.
+   Promotion surfaces (banner, notification, Journey node) only show in
+   December and January.
+9. **Measured.** Consent-gated events (no places, no photos): open (with
+   source), slide view, complete, share, guess bucket. Experiments via the
+   M343 service.
+
+**Consequences:**
+- Removes about 1,300 lines of overlapping recap code once the flag is
+  retired; numbers agree everywhere.
+- The recap depends on Journey v2 (Year in Travel lives on
+  `feat/journey-v2`), so it ships with or after Journey Phase 3.
+- New Remote Config keys: `year_recap_v2`, `recap_slide_ms`,
+  `exp_recap_guess`.
+- Distance is an estimate from trip start/end points; it is always labelled
+  "at least" and never shown when a year has fewer than two located trips.
+- No change to the App Store privacy label beyond ADR-197's analytics.
