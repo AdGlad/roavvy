@@ -12,6 +12,7 @@ import 'checkout_browser.dart';
 import '../../core/providers.dart';
 import 'merch_share_exporter.dart';
 import 'shopify_pricing_repository.dart';
+import 'tee_on_its_way.dart';
 import '../../core/env/app_env.dart';
 
 // Colour swatches — mirrors _kSwatchColours in local_mockup_preview_screen.dart.
@@ -175,6 +176,13 @@ class _MerchOrderConfirmationScreenState
             (_) => _CheckoutProcessingScreen(
               checkoutUrl: widget.checkoutUrl,
               merchConfigId: widget.merchConfigId,
+              // M367: the tee's mockup for the share moment.
+              teeMockupUrl: widget.isTshirt ? widget.frontMockupUrl : null,
+              teeMockupBytes:
+                  widget.isTshirt
+                      ? (widget.frontArtworkBytes ?? widget.artworkBytes)
+                      : null,
+              teeColour: widget.isTshirt ? widget.colour : null,
             ),
       ),
     );
@@ -633,9 +641,18 @@ class _CheckoutProcessingScreen extends ConsumerStatefulWidget {
   const _CheckoutProcessingScreen({
     required this.checkoutUrl,
     this.merchConfigId,
+    this.teeMockupUrl,
+    this.teeMockupBytes,
+    this.teeColour,
   });
 
   final String checkoutUrl;
+
+  /// M367: the tee for the "on its way" share moment; both null for a
+  /// poster (no share moment).
+  final String? teeMockupUrl;
+  final Uint8List? teeMockupBytes;
+  final String? teeColour;
 
   /// `merch_configs` doc ID to poll for `status == 'ordered'`. Null when the
   /// caller cannot supply it — success is then not auto-confirmable.
@@ -659,6 +676,11 @@ class _CheckoutProcessingScreenState
     extends ConsumerState<_CheckoutProcessingScreen> {
   _CheckoutState _state = _CheckoutState.launching;
   bool _polling = false;
+  final GlobalKey _shareCardKey = GlobalKey();
+
+  bool get _teeShareMoment =>
+      (widget.teeMockupUrl != null || widget.teeMockupBytes != null) &&
+      teeShareMomentOn(context);
 
   static const int _pollIntervalSeconds = 5;
   static const int _pollMaxAttempts = 20; // ~100 s total
@@ -810,6 +832,59 @@ class _CheckoutProcessingScreenState
                       textAlign: TextAlign.center,
                     ),
                   ],
+                ),
+                _CheckoutState.success when _teeShareMoment => Center(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TeeOnItsWayCard(
+                          boundaryKey: _shareCardKey,
+                          mockupUrl: widget.teeMockupUrl,
+                          mockupBytes:
+                              widget.teeMockupUrl == null
+                                  ? widget.teeMockupBytes
+                                  : null,
+                          colour: widget.teeColour,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          "We'll email you when it ships.",
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 24),
+                        Builder(
+                          builder:
+                              (btnCtx) => FilledButton.icon(
+                                key: const Key('tee-on-its-way-share'),
+                                icon: const Icon(Icons.ios_share),
+                                label: const Text('Share'),
+                                onPressed: () {
+                                  final box =
+                                      btnCtx.findRenderObject() as RenderBox?;
+                                  shareTeeOnItsWay(
+                                    context,
+                                    _shareCardKey,
+                                    origin:
+                                        box != null && box.hasSize
+                                            ? box.localToGlobal(Offset.zero) &
+                                                box.size
+                                            : null,
+                                  );
+                                },
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _backToRoot,
+                          child: const Text('Back to Roavvy'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 _CheckoutState.success => _CenterColumn(
                   children: [

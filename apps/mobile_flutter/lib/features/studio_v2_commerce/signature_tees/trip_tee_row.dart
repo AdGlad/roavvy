@@ -10,13 +10,14 @@ import 'signature_tees.dart';
 ///
 /// Offers the journey's two-country tee when one exists ([pair]), otherwise
 /// the country's own tee; hidden when neither has a design.
-class TripTeeRow extends ConsumerWidget {
+class TripTeeRow extends ConsumerStatefulWidget {
   const TripTeeRow({
     super.key,
     required this.countryCode,
     required this.pair,
     required this.onOpenCountry,
     required this.onOpenPair,
+    this.onShown,
   });
 
   final String countryCode;
@@ -24,14 +25,33 @@ class TripTeeRow extends ConsumerWidget {
   final void Function(BuildContext context) onOpenCountry;
   final void Function(BuildContext context, TeePair pair) onOpenPair;
 
+  /// Called once, the first time the row actually shows (M367 analytics).
+  final VoidCallback? onShown;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TripTeeRow> createState() => _TripTeeRowState();
+}
+
+class _TripTeeRowState extends ConsumerState<TripTeeRow> {
+  bool _reportedShown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final countryCode = widget.countryCode;
+    final onOpenPair = widget.onOpenPair;
+    final onOpenCountry = widget.onOpenCountry;
     final cc = countryCode.toUpperCase();
-    final p = pair;
+    final p = widget.pair;
     final hasPair =
         p != null && ref.watch(signaturePairTeesProvider(p)).isNotEmpty;
     final hasCountry = ref.watch(signatureTeesProvider(cc)).isNotEmpty;
     if (!hasPair && !hasCountry) return const SizedBox.shrink();
+    if (!_reportedShown && widget.onShown != null) {
+      _reportedShown = true;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => widget.onShown?.call(),
+      );
+    }
 
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
