@@ -13,7 +13,6 @@ import 'package:mobile_flutter/data/region_repository.dart';
 import 'package:mobile_flutter/data/trip_repository.dart';
 import 'package:mobile_flutter/data/visit_repository.dart';
 import 'package:mobile_flutter/data/xp_repository.dart';
-import 'package:mobile_flutter/features/journey/year_in_travel_providers.dart';
 import 'package:mobile_flutter/features/journey/year_in_travel_screen.dart';
 import 'package:mobile_flutter/features/journey/year_recap_flags.dart';
 import 'package:mobile_flutter/features/journey/year_recap_launcher.dart';

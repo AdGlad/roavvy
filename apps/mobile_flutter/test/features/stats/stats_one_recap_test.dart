@@ -80,6 +80,15 @@ void main() {
       expect(find.text('Your $year in Travel'), findsOneWidget);
       expect(find.text('$year in Review'), findsNothing);
       expect(find.byKey(const Key('year_in_travel_entry')), findsNothing);
+      // The count is the recap's (one country this year), not the old
+      // first-seen count (3).
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('year_in_review_card')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byKey(const Key('year_in_review_card')));
       await tester.pumpAndSettle();

@@ -12,9 +12,13 @@ class YearInReviewCard extends StatelessWidget {
     super.key,
     required this.thisYearCount,
     this.yearlyTarget = 5,
+    this.year,
     this.oneRecap = false,
     this.onTap,
   });
+
+  /// The year the card is about; null means the current calendar year.
+  final int? year;
 
   final int thisYearCount;
   final int yearlyTarget;
@@ -28,7 +32,7 @@ class YearInReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final year = DateTime.now().year;
+    final year = this.year ?? DateTime.now().year;
     final effective = yearlyTarget.clamp(1, 195);
     final progress = (thisYearCount / effective).clamp(0.0, 1.0);
     final remaining = (effective - thisYearCount).clamp(0, effective);

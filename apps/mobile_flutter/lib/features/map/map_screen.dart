@@ -1185,13 +1185,21 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
     if (now.month != 12 && now.month != 1) return const SizedBox.shrink();
     if (!_prefLoaded || _dismissed) return const SizedBox.shrink();
 
-    // Only show if there is data for the review year.
-    final dataAsync = ref.watch(yearInReviewDataProvider(_reviewYear));
-    if (!dataAsync.hasValue || dataAsync.valueOrNull == null) {
-      return const SizedBox.shrink();
+    // Only show if there is data for the review year. With year_recap_v2 on
+    // that is the recap's own data (M346: one data source).
+    final oneRecap = ref.watch(yearRecapV2Provider);
+    if (oneRecap) {
+      final recap = ref.watch(yearInTravelProvider(_reviewYear)).valueOrNull;
+      if (recap == null || recap.countryCodes.isEmpty) {
+        return const SizedBox.shrink();
+      }
+    } else {
+      final dataAsync = ref.watch(yearInReviewDataProvider(_reviewYear));
+      if (!dataAsync.hasValue || dataAsync.valueOrNull == null) {
+        return const SizedBox.shrink();
+      }
     }
 
-    final oneRecap = ref.watch(yearRecapV2Provider);
     final yirTheme = Theme.of(context);
     final yirOnSurface = yirTheme.colorScheme.onSurface;
     return Container(

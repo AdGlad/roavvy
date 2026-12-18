@@ -11,6 +11,7 @@ import 'widgets/achievement_gallery.dart';
 import 'widgets/achievement_timeline.dart';
 import 'widgets/daily_challenge_card.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../journey/year_in_travel_providers.dart';
 import '../journey/year_in_travel_screen.dart';
 import '../journey/year_recap_flags.dart';
 import '../journey/year_recap_launcher.dart';
@@ -140,6 +141,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
     // M345 / ADR-198: one recap. The year card opens Year in Travel and the
     // separate Year in Travel card is not shown.
     final oneRecap = ref.watch(yearRecapV2Provider);
+    // With it on, the card reads the recap's own numbers (M346: one data
+    // source), so it agrees with the story it opens.
+    final recapYear =
+        oneRecap ? ref.watch(currentYearInTravelProvider).valueOrNull : null;
+    final yearCardCount =
+        oneRecap ? (recapYear?.countryCodes.length ?? 0) : thisYearCount;
     final visits = visitsAsync.valueOrNull;
 
     // Schedule a streak-at-risk reminder at 8pm today (no-op if already past).
@@ -226,14 +233,15 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
               ),
 
             // ── Year in Review ────────────────────────────────────────────
-            if (thisYearCount > 0)
+            if (yearCardCount > 0)
               SliverToBoxAdapter(
                 child: _stagger(
                   _yearAnim,
                   Padding(
                     padding: const EdgeInsets.only(bottom: 20),
                     child: YearInReviewCard(
-                      thisYearCount: thisYearCount,
+                      thisYearCount: yearCardCount,
+                      year: recapYear?.year,
                       oneRecap: oneRecap,
                       onTap:
                           oneRecap
