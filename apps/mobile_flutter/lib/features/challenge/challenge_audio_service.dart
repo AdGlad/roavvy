@@ -19,12 +19,14 @@ import '../globe_replay/replay_tone_generator.dart';
 /// | wrong  | Dissonant buzz 220+233 Hz, 0.18 s        | Incorrect guess      |
 /// | solve  | Ascending arpeggio + chord fanfare, 1.2s | Challenge solved     |
 /// | fail   | Descending minor arpeggio, 0.84 s        | Challenge failed     |
+/// | soft   | Soft low bell 392+588 Hz, 0.32 s         | Gentle (M361)        |
 class ChallengeAudioService {
   ChallengeAudioService()
     : _clue = AudioPlayer(),
       _wrong = AudioPlayer(),
       _solve = AudioPlayer(),
-      _fail = AudioPlayer() {
+      _fail = AudioPlayer(),
+      _soft = AudioPlayer() {
     for (final p in _all) {
       p.setReleaseMode(ReleaseMode.stop).ignore();
     }
@@ -34,14 +36,16 @@ class ChallengeAudioService {
   final AudioPlayer _wrong;
   final AudioPlayer _solve;
   final AudioPlayer _fail;
+  final AudioPlayer _soft;
 
   // Pre-generated WAV bytes — one entry per clue number (index 0 = clue 1).
   final List<Uint8List?> _clueBytes = List.filled(5, null);
   Uint8List? _wrongBytes;
   Uint8List? _solveBytes;
   Uint8List? _failBytes;
+  Uint8List? _softBytes;
 
-  List<AudioPlayer> get _all => [_clue, _wrong, _solve, _fail];
+  List<AudioPlayer> get _all => [_clue, _wrong, _solve, _fail, _soft];
 
   // ── Public API ─────────────────────────────────────────────────────────────
 
@@ -53,6 +57,7 @@ class ChallengeAudioService {
     _wrongBytes ??= ReplayToneGenerator.challengeWrong();
     _solveBytes ??= ReplayToneGenerator.challengeSolve();
     _failBytes ??= ReplayToneGenerator.challengeFail();
+    _softBytes ??= ReplayToneGenerator.challengeSoft();
 
     // Warm up with the first clue tone.
     await Future.wait([
@@ -60,6 +65,7 @@ class ChallengeAudioService {
       _warmUp(_wrong, _wrongBytes!),
       _warmUp(_solve, _solveBytes!),
       _warmUp(_fail, _failBytes!),
+      _warmUp(_soft, _softBytes!),
     ]);
   }
 
@@ -71,6 +77,9 @@ class ChallengeAudioService {
 
   /// Plays the wrong-guess buzz.
   void playWrong() => _play(_wrong, _wrongBytes);
+
+  /// Plays the soft wrong-guess / played tone (M361, `ux_v3_habit`).
+  void playSoft() => _play(_soft, _softBytes);
 
   /// Plays the solve fanfare.
   void playSolve() => _play(_solve, _solveBytes);

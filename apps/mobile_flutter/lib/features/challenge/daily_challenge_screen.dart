@@ -7,15 +7,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_models/shared_models.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/country_names.dart';
 import '../../core/providers.dart';
 import '../../core/ux_v3_flags.dart';
+import '../celebration/celebration_mode.dart';
+import '../play/game_next_step.dart';
+import '../play/game_share_card.dart';
+import '../play/game_share_sheet.dart';
 import 'challenge_audio_service.dart';
 import 'challenge_stats_screen.dart';
 import 'daily_challenge_notifier.dart';
 import 'daily_challenge_service.dart';
+import 'gentle_feedback.dart';
 import 'guess_normalizer.dart';
 import 'habit_streak_strip.dart';
+import 'hot_cold_feedback.dart';
 
 /// Full-screen modal for the Daily Heritage Challenge.
 ///
@@ -220,6 +227,26 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
     if (siteName.isEmpty) return;
     final notifier = ref.read(dailyChallengeNotifierProvider.notifier);
     final correct = await notifier.submitGuess(siteName);
+    if (!correct && mounted && ref.read(uxV3FlagsProvider).habit) {
+      // M361: gentle feedback. A soft tone and a light haptic (per the
+      // celebration setting), no shake; the result overlay handles the end.
+      final nowOver =
+          ref
+              .read(dailyChallengeNotifierProvider)
+              .valueOrNull
+              ?.progress
+              .failed ??
+          false;
+      if (!nowOver) {
+        ref
+            .read(challengeFeedbackProvider)
+            .wrongGuess(gentleWrongGuessCue(ref.read(celebrationModeProvider)));
+        await ref
+            .read(dailyChallengeNotifierProvider.notifier)
+            .revealNextClue(costGuess: false);
+      }
+      return;
+    }
     if (!correct && mounted) {
       // If the game just ended (5th wrong guess), play the full fail fanfare.
       final nowOver =
@@ -245,7 +272,8 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
   }
 
   Future<void> _revealAnswer() async {
-    _audio.playFail();
+    // M361: with ux_v3_habit on the result overlay plays the (gentle) cue.
+    if (!ref.read(uxV3FlagsProvider).habit) _audio.playFail();
     await ref.read(dailyChallengeNotifierProvider.notifier).revealAnswer();
   }
 
@@ -260,6 +288,7 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
     final guessesLeft =
         DailyChallengeState.maxGuesses - progress.guesses.length;
     final gameOver = progress.solved || progress.failed;
+    final habitOn = ref.watch(uxV3FlagsProvider).habit;
 
     // Play clue-reveal chime and scroll newest-clue-into-view whenever one
     // becomes visible. New clues render at the top of the list (below), so
@@ -315,6 +344,7 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
             if (progress.guesses.where((g) => g.isNotEmpty).isNotEmpty)
               _GuessHistory(
                 guesses: progress.guesses.where((g) => g.isNotEmpty).toList(),
+                gentle: habitOn,
               ),
             if (!gameOver) ...[
               // Hot/cold chip — animated in after first wrong guess.
@@ -336,6 +366,7 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
                         ? _HotColdChip(
                           key: ValueKey(lastResult.guess),
                           result: lastResult,
+                          gentle: habitOn,
                         )
                         : const SizedBox.shrink(),
               ),
@@ -362,7 +393,9 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
               ),
               _HeritageSiteSearchInput(
                 sites: sites,
-                shakeAnimation: _shakeAnim,
+                // M361: no shake with ux_v3_habit on.
+                shakeAnimation:
+                    habitOn ? kAlwaysDismissedAnimation : _shakeAnim,
                 onSelected: _submit,
                 defaultRegion: state.site.region,
               ),
@@ -804,9 +837,12 @@ class _HeritageSiteSearchInputState extends State<_HeritageSiteSearchInput> {
 // ── Hot/cold chip ─────────────────────────────────────────────────────────────
 
 class _HotColdChip extends StatelessWidget {
-  const _HotColdChip({super.key, required this.result});
+  const _HotColdChip({super.key, required this.result, this.gentle = false});
 
   final GuessResult result;
+
+  /// M361: the helpful line ("So close: 240 km north").
+  final bool gentle;
 
   @override
   Widget build(BuildContext context) {
@@ -827,9 +863,11 @@ class _HotColdChip extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                '${result.hotColdLabel} — '
-                '${result.distanceKm.round()} km · '
-                'Travel ${result.direction}',
+                gentle
+                    ? gentleGuessLine(result.distanceKm, result.direction)
+                    : '${result.hotColdLabel} — '
+                        '${result.distanceKm.round()} km · '
+                        'Travel ${result.direction}',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: color,
                   fontWeight: FontWeight.w600,
@@ -846,9 +884,12 @@ class _HotColdChip extends StatelessWidget {
 // ── Guess history ─────────────────────────────────────────────────────────────
 
 class _GuessHistory extends StatelessWidget {
-  const _GuessHistory({required this.guesses});
+  const _GuessHistory({required this.guesses, this.gentle = false});
 
   final List<String> guesses;
+
+  /// M361: neutral chips, not error red.
+  final bool gentle;
 
   @override
   Widget build(BuildContext context) {
@@ -865,9 +906,18 @@ class _GuessHistory extends StatelessWidget {
                     child: Chip(
                       label: Text(g, style: const TextStyle(fontSize: 12)),
                       backgroundColor:
-                          Theme.of(context).colorScheme.errorContainer,
+                          gentle
+                              ? Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerHigh
+                              : Theme.of(context).colorScheme.errorContainer,
                       labelStyle: TextStyle(
-                        color: Theme.of(context).colorScheme.onErrorContainer,
+                        color:
+                            gentle
+                                ? Theme.of(context).colorScheme.onSurfaceVariant
+                                : Theme.of(
+                                  context,
+                                ).colorScheme.onErrorContainer,
                       ),
                       padding: EdgeInsets.zero,
                     ),
@@ -880,9 +930,6 @@ class _GuessHistory extends StatelessWidget {
 }
 
 // ── Result overlay ────────────────────────────────────────────────────────────
-
-/// Result header for a failed day with `ux_v3_habit` on (M359): no loss copy.
-const kPlayedStillCountsCopy = 'Played! Today still counts toward your streak';
 
 class _ChallengeResultOverlay extends ConsumerStatefulWidget {
   const _ChallengeResultOverlay({
@@ -919,7 +966,19 @@ class _ChallengeResultOverlayState
     WidgetsBinding.instance.addObserver(this);
     // Only play audio and confetti when the game was JUST finished this session.
     // On return visits the overlay appears silently so the user can review results.
-    if (!widget.isRestored) {
+    if (!widget.isRestored && ref.read(uxV3FlagsProvider).habit) {
+      // M361: the celebration setting and Reduce Motion decide.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final cue = gentleResultCue(
+          ref.read(celebrationModeProvider),
+          solved: widget.solved,
+          reduceMotion: MediaQuery.of(context).disableAnimations,
+        );
+        ref.read(challengeFeedbackProvider).result(cue, solved: widget.solved);
+        if (cue.motion) _confetti.play();
+      });
+    } else if (!widget.isRestored) {
       _audio.preload().then((_) {
         if (!mounted) return;
         if (widget.solved) {
@@ -975,6 +1034,66 @@ class _ChallengeResultOverlayState
       site.longitude,
     );
     Navigator.of(context).pop();
+  }
+
+  /// M361: the image card (with the text version kept for messages).
+  Future<void> _shareCard({int? streakDays}) async {
+    final state = widget.state;
+    final p = state.progress;
+    final site = state.site;
+    final sites = ref.read(allWhsSitesProvider).valueOrNull ?? const [];
+    final colors = <Color>[];
+    for (final g in p.guesses.where((g) => g.isNotEmpty)) {
+      final n = normalizeForGuess(g);
+      final match = sites.where((s) => normalizeForGuess(s.name) == n);
+      if (match.isEmpty) {
+        colors.add(const Color(0xFF8A9A98));
+        continue;
+      }
+      final km = distanceKm(
+        match.first.latitude,
+        match.first.longitude,
+        site.latitude,
+        site.longitude,
+      );
+      colors.add(hotColdRating(km).color);
+    }
+    final data = HeritageCardData(
+      challengeNumber: _challengeNumber(),
+      dateLabel: DateFormat('d MMMM yyyy').format(DateTime.now()),
+      siteName: site.name,
+      countryName: kCountryNames[site.countryCode] ?? site.countryCode,
+      solved: widget.solved,
+      cluesUsed: (p.solvedAtClue ?? p.cluesRevealed).clamp(1, 5),
+      guessColors: colors,
+      streakDays: streakDays,
+    );
+    await showGameShareSheet(
+      context,
+      painter: HeritageCardPainter(data),
+      text: heritageShareText(
+        challengeNumber: _challengeNumber(),
+        date: DateTime.now(),
+        clueCount: p.solvedAtClue ?? p.cluesRevealed,
+        streakDays: streakDays,
+      ),
+      title: 'Share your Heritage day',
+    );
+    if (mounted) setState(() {});
+  }
+
+  static int _challengeNumber() =>
+      DateTime.now().toUtc().difference(DateTime.utc(2026, 5, 31)).inDays + 1;
+
+  Future<void> _learnMore() async {
+    try {
+      await launchUrl(
+        heritageLearnMoreUri(widget.state.site.siteId),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // No browser: nothing to do.
+    }
   }
 
   Future<void> _share() async {
@@ -1115,7 +1234,7 @@ class _ChallengeResultOverlayState
                         widget.solved
                             ? '✅ Solved!'
                             : habitOn
-                            ? kPlayedStillCountsCopy
+                            ? failedDayCopy(site.name)
                             : '❌ Better luck tomorrow',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -1218,30 +1337,73 @@ class _ChallengeResultOverlayState
                         const HeritageReminderOptIn(),
                       ],
                       const SizedBox(height: 24),
-                      // Go to site
-                      FilledButton.icon(
-                        onPressed: _goToSite,
-                        icon: const Icon(Icons.public),
-                        label: const Text('Go to site on globe'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 48),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                      if (habitOn) ...[
+                        // M361: one next step, then Share and Learn more.
+                        FilledButton.icon(
+                          key: const Key('challenge-see-on-map'),
+                          onPressed:
+                              () => openMapAt(
+                                context,
+                                ref.read,
+                                lat: site.latitude,
+                                lng: site.longitude,
+                              ),
+                          icon: const Icon(Icons.public),
+                          label: Text(seeOnMapLabel(country)),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: _share,
-                        icon: const Icon(Icons.share),
-                        label: const Text('Share result'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 48),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          key: const Key('challenge-share'),
+                          onPressed:
+                              () => _shareCard(streakDays: habit?.current),
+                          icon: const Icon(Icons.ios_share),
+                          label: const Text('Share'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                         ),
-                      ),
+                        Center(
+                          child: TextButton(
+                            key: const Key('challenge-learn-more'),
+                            onPressed: _learnMore,
+                            child: const Text('Learn more'),
+                          ),
+                        ),
+                      ] else ...[
+                        // Go to site
+                        FilledButton.icon(
+                          onPressed: _goToSite,
+                          icon: const Icon(Icons.public),
+                          label: const Text('Go to site on globe'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _share,
+                          icon: const Icon(Icons.share),
+                          label: const Text('Share result'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ],
                       // View stats
                       Center(
                         child: TextButton(
