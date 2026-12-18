@@ -16,6 +16,11 @@ const int _kMemoryPulseNotificationId = 2;
 const int _kYearInReviewNotificationId = 3;
 const int _kExclusiveDesignNotificationId = 4;
 const int _kStreakReminderNotificationId = 5;
+
+/// "Your {year} in Travel… so far" on 1 December (M351). The 1 January
+/// "updated" notification reuses [_kYearInReviewNotificationId], so it
+/// replaces the legacy Year in Review one.
+const int _kYearRecapSoFarNotificationId = 6;
 const AppTab _kShopTab = AppTab.shop;
 
 /// Base ID for the memory pulse batch (IDs 200–263, max 64 slots).
@@ -360,6 +365,39 @@ class NotificationService {
         iOS: DarwinNotificationDetails(),
       ),
       payload: 'yearInReview:$reviewYear',
+      androidScheduleMode: AndroidScheduleMode.inexact,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+    );
+  }
+
+  /// Schedules (or, with [at] null, cancels) a Year in Travel notification
+  /// (M351, ADR-198 rule 8). [soFar] picks the 1 December "so far" slot,
+  /// else the 1 January "updated" slot. [at] is local wall-clock time, so
+  /// 09:00 means 09:00 wherever the user is. Tapping opens the recap for
+  /// [year] (payload `yearInReview:{year}`). Never asks for permission.
+  Future<void> scheduleYearRecap({
+    required bool soFar,
+    required int year,
+    required DateTime? at,
+    String title = '',
+    String body = '',
+  }) async {
+    if (!_initialized) return;
+    final id =
+        soFar ? _kYearRecapSoFarNotificationId : _kYearInReviewNotificationId;
+    await _plugin.cancel(id);
+    if (at == null || !at.isAfter(DateTime.now())) return;
+    await _plugin.zonedSchedule(
+      id,
+      title,
+      body,
+      tz.TZDateTime.from(at, tz.local),
+      const NotificationDetails(
+        android: _kAndroidDetails,
+        iOS: DarwinNotificationDetails(),
+      ),
+      payload: 'yearInReview:$year',
       androidScheduleMode: AndroidScheduleMode.inexact,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,

@@ -37,6 +37,7 @@ void main() {
           RecapSlideKind.progress,
           RecapSlideKind.records,
           RecapSlideKind.persona,
+          RecapSlideKind.next,
         ],
       );
       // The reserved M349–M351 slots are in the plan order, unrendered.
@@ -68,7 +69,7 @@ void main() {
           RecapSlideKind.intro,
           RecapSlideKind.map,
           RecapSlideKind.persona,
-          RecapSlideKind.nextYear,
+          RecapSlideKind.next,
         ],
       );
     });
@@ -123,7 +124,12 @@ void main() {
         ],
       );
       expect(s.map((x) => x.kind), isNot(contains(RecapSlideKind.guess)));
-      expect(s.every((x) => !x.waitsForInput), isTrue);
+      // Only the M351 Next slide waits among the rendered kinds.
+      expect(
+        [for (final x in s) if (x.waitsForInput) x.kind],
+        [RecapSlideKind.next],
+      );
+      expect(RecapSlideKind.next.interactive, isTrue);
       expect(RecapSlideKind.guess.interactive, isTrue);
       expect(RecapSlideKind.tripOfYear.interactive, isTrue);
       expect(RecapSlideKind.map.interactive, isFalse);

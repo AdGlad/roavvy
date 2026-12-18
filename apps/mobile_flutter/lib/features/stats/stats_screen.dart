@@ -11,7 +11,7 @@ import 'widgets/achievement_gallery.dart';
 import 'widgets/achievement_timeline.dart';
 import 'widgets/daily_challenge_card.dart';
 import '../commerce_entry/commerce_entry.dart';
-import '../journey/year_in_travel_providers.dart';
+import '../journey/recap/recap_archive.dart';
 import '../journey/year_in_travel_screen.dart';
 import '../journey/year_recap_flags.dart';
 import '../journey/year_recap_launcher.dart';
@@ -143,8 +143,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
     final oneRecap = ref.watch(yearRecapV2Provider);
     // With it on, the card reads the recap's own numbers (M346: one data
     // source), so it agrees with the story it opens.
+    // M351: from 1 Dec to 31 Jan it is the promoted year (in January, last
+    // year, not the near-empty new one); otherwise this year.
     final recapYear =
-        oneRecap ? ref.watch(currentYearInTravelProvider).valueOrNull : null;
+        oneRecap ? ref.watch(recapStatsYearDataProvider).valueOrNull : null;
     final yearCardCount =
         oneRecap ? (recapYear?.countryCodes.length ?? 0) : thisYearCount;
     final visits = visitsAsync.valueOrNull;
@@ -255,6 +257,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen>
                   ),
                 ),
               ),
+
+            // ── Earlier years (M351 archive, year_recap_v2) ───────────────
+            const SliverToBoxAdapter(child: RecapEarlierYearsRow()),
 
             // ── Year in Travel (M339, Dec–Jan, journey_v2_phase3) ─────────
             // Not shown with year_recap_v2 on: the year card above opens it.

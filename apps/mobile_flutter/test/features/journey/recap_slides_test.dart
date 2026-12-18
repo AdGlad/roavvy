@@ -362,8 +362,13 @@ void main() {
             findsOneWidget,
             reason: '$name slide ${i + 1}',
           );
+          // The M351 Next slide is interactive widgets, not a painting.
           final paint = tester.getSize(
-            find.byKey(const Key('yit_slide_paint')),
+            find.byKey(
+              kinds[i] == YearSlideKind.nextYear
+                  ? const Key('recap_next_slide')
+                  : const Key('yit_slide_paint'),
+            ),
           );
           expect(paint.width, 390);
           await pumpFor(tester, 2600); // through every beat

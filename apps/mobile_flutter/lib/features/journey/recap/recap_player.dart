@@ -50,6 +50,7 @@ class RecapPlayer extends StatefulWidget {
     this.onIndexChanged,
     this.onSlideViewed,
     this.onComplete,
+    this.header,
   });
 
   final List<RecapSlide> slides;
@@ -71,6 +72,9 @@ class RecapPlayer extends StatefulWidget {
 
   /// Measurement hook (M352): called once, when the last slide is reached.
   final VoidCallback? onComplete;
+
+  /// Shown under the title row (the archive's year chips, M351).
+  final Widget? header;
 
   @override
   State<RecapPlayer> createState() => RecapPlayerState();
@@ -295,6 +299,7 @@ class RecapPlayerState extends State<RecapPlayer>
             ),
           ],
         ),
+        if (widget.header != null) widget.header!,
         Expanded(
           child: LayoutBuilder(
             builder:

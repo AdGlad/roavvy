@@ -63,6 +63,8 @@ YearSlideKind? yearSlideKindOf(RecapSlideKind kind) => switch (kind) {
   RecapSlideKind.map => YearSlideKind.map,
   RecapSlideKind.persona => YearSlideKind.persona,
   RecapSlideKind.nextYear => YearSlideKind.nextYear,
+  // M351: the Next slide is interactive on screen; its card is this one.
+  RecapSlideKind.next => YearSlideKind.nextYear,
   _ => null,
 };
 
@@ -1306,7 +1308,7 @@ class YearInTravelSlideStyle extends ShareCardStyle {
     var y = b.top + 8;
     y += p.text('LOOKING AHEAD', _Pen.m, y, p.label(RecapColors.navy)) + 14;
     y += p.text(
-      'Planning ${data.year + 1}?',
+      'Make ${data.year + 1} yours.',
       _Pen.m,
       y,
       p.display(RecapType.personaName + 8, RecapColors.navy),
