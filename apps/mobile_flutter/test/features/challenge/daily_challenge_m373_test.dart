@@ -177,7 +177,9 @@ void main() {
   });
 
   Future<void> setSize(WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(400, 900));
+    // M375: the passport stamp section sits above the countdown; a taller
+    // surface keeps the countdown inside the lazily built sheet.
+    await tester.binding.setSurfaceSize(const Size(400, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
 

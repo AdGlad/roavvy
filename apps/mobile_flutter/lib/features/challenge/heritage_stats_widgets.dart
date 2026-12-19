@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/providers.dart';
+import '../heritage_passport/passport_providers.dart';
 import 'heritage_result_widgets.dart' show kHeritageStarGold;
 
 // Heritage Daily stats v2 (M374, ADR-200, flag `heritage_v2`): star chart,
@@ -14,10 +15,6 @@ import 'heritage_result_widgets.dart' show kHeritageStarGold;
 final heritageDayRowsProvider = FutureProvider<List<HeritageDayRow>>(
   (ref) => ref.watch(challengeStatsServiceProvider).heritageDayRows(),
 );
-
-/// Stamps in the Heritage Passport. Null until the passport exists (M375
-/// overrides or replaces this); the stats card hides while it is null.
-final heritagePassportCountProvider = Provider<int?>((_) => null);
 
 /// "Days played" with the habit streak (it counts played days, not solved
 /// ones); "Current Streak" otherwise.
@@ -213,7 +210,7 @@ class HeritageStarGrid extends StatelessWidget {
 // ── Section ──────────────────────────────────────────────────────────────────
 
 /// Stats v2: the star chart, best region, average clue solved, passport
-/// count (when M375 provides it) and the 30-day star grid.
+/// count (M375) and the 30-day star grid.
 class HeritageStatsV2Section extends ConsumerWidget {
   const HeritageStatsV2Section({super.key, this.today});
 
@@ -224,7 +221,8 @@ class HeritageStatsV2Section extends ConsumerWidget {
     final theme = Theme.of(context);
     final rows = ref.watch(heritageDayRowsProvider).valueOrNull ?? const [];
     final sites = ref.watch(allWhsSitesProvider).valueOrNull ?? const [];
-    final passport = ref.watch(heritagePassportCountProvider);
+    // M375: sites in the Heritage Passport; null hides the card.
+    final passport = ref.watch(passportCountProvider);
     final regionById = {for (final s in sites) s.siteId: s.region};
     final best = HeritageStats.bestRegion(rows, (id) => regionById[id]);
     final avg = HeritageStats.averageClueSolved(rows);
@@ -269,7 +267,7 @@ class HeritageStatsV2Section extends ConsumerWidget {
               _Fact(
                 key: const Key('heritage-passport-count'),
                 icon: Icons.menu_book_rounded,
-                label: 'Passport stamps',
+                label: 'Sites in your passport',
                 value: '$passport',
               ),
           ],

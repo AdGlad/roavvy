@@ -12,6 +12,7 @@ import '../challenge/daily_challenge_screen.dart';
 import '../challenge/habit_streak_strip.dart'
     show kHabitFlame, kHabitIce, kHabitGold;
 import '../challenge/heritage_naming.dart';
+import '../heritage_passport/passport_entry_points.dart';
 import '../journey/side_quests.dart';
 import '../map/country_profile_screen.dart';
 import '../share_card/share_card_sheet.dart';
@@ -51,6 +52,8 @@ class PlayHubScreen extends ConsumerWidget {
               _HeritageCard(
                 onTap: () => _push(context, ref, const DailyChallengeScreen()),
               ),
+              // M375 (heritage_v2): the Heritage Passport.
+              const HeritagePassportHubLink(),
               const SizedBox(height: 12),
               _WorldLeapCard(
                 onTap: () => _push(context, ref, const _WorldLeapRoute()),

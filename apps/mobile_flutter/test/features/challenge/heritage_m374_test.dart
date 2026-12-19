@@ -29,6 +29,7 @@ import 'package:mobile_flutter/features/challenge/heritage_fair_guessing.dart';
 import 'package:mobile_flutter/features/challenge/heritage_naming.dart';
 import 'package:mobile_flutter/features/challenge/heritage_result.dart';
 import 'package:mobile_flutter/features/challenge/heritage_stats_widgets.dart';
+import 'package:mobile_flutter/features/heritage_passport/passport_providers.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -499,7 +500,7 @@ void main() {
             ),
             heritageDayRowsProvider.overrideWith((_) async => rows),
             allWhsSitesProvider.overrideWith((_) async => _sites),
-            heritagePassportCountProvider.overrideWithValue(passport),
+            passportCountProvider.overrideWithValue(passport),
           ],
           child: const MaterialApp(home: ChallengeStatsScreen()),
         );
@@ -549,7 +550,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('passport count shows when M375 provides it', (tester) async {
+    testWidgets('passport count from the M375 passport', (tester) async {
       await setSize(tester, const Size(400, 1400));
       await tester.pumpWidget(stats(v2: true, passport: 7));
       await tester.pumpAndSettle();

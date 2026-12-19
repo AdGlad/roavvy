@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/experiments/experiment_service.dart';
+import '../../core/heritage_flags.dart';
 import '../../core/providers.dart';
+import '../heritage_passport/heritage_wishlist.dart';
 import '../xp/xp_event.dart';
 import 'data/journey_seen_store.dart';
 import 'journey_flags.dart';
@@ -59,7 +61,7 @@ final journeyGoalsProvider = Provider<List<NextGoal>>((ref) {
     heritageByCategory: byCategory,
   );
   final xp = _readXp(ref);
-  return NextGoalEngine.rank(
+  final ranked = NextGoalEngine.rank(
     // M343 `exp_next_goal_ranking`; reachable-first by default.
     ranking: ref.watch(experimentAssignmentsProvider).nextGoalRanking,
     achievements: kAchievements,
@@ -74,6 +76,14 @@ final journeyGoalsProvider = Provider<List<NextGoal>>((ref) {
               progressFraction: xp.progressFraction,
             )
             : null,
+  );
+  // M375 (heritage_v2): "Visit a site from your wishlist" as an option,
+  // after the top goal; the others keep their order.
+  if (!ref.watch(heritageV2Provider)) return ranked;
+  final wishlist = ref.watch(heritageWishlistProvider).valueOrNull;
+  return NextGoalEngine.withWishlist(
+    ranked,
+    wishlistSites: wishlist?.length ?? 0,
   );
 });
 

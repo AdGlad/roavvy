@@ -8,6 +8,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../core/country_names.dart';
 import '../../core/providers.dart';
 import '../celebration/celebration_mode.dart';
+import '../heritage_passport/passport_entry_points.dart';
 import '../journey/journey_providers.dart';
 import '../journey/widgets/journey_record_node.dart' show JourneyHexagon;
 import '../journey/widgets/journey_tokens.dart';
@@ -109,7 +110,11 @@ class _BadgesScreenState extends ConsumerState<BadgesScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(badgesModelProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Badges')),
+      appBar: AppBar(
+        title: const Text('Badges'),
+        // M375 (heritage_v2): link to the Heritage Passport.
+        actions: const [HeritagePassportBadgesAction()],
+      ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error:
@@ -228,6 +233,7 @@ String categoryLabel(AchievementCategory c) => switch (c) {
 /// Emblem for a surprise badge.
 String surpriseEmoji(String id) {
   if (SurpriseBadgeIds.yearOfYearInTravel(id) != null) return '📖';
+  if (SurpriseBadgeIds.slugOfHeritageRegion(id) != null) return '🏛️';
   return switch (id) {
     SurpriseBadgeIds.newYearAbroad => '🎆',
     SurpriseBadgeIds.threeCountriesOneDay => '🏃',

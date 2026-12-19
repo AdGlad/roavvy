@@ -238,6 +238,8 @@ Achievement? surpriseBadgeFor(String id) {
   }
   final quest = SurpriseBadgeIds.monthOfQuestMonth(id);
   if (quest != null) return questMonthBadge(quest.year, quest.month);
+  final region = heritageRegionBadgeFor(id); // M375
+  if (region != null) return region;
   final year = SurpriseBadgeIds.yearOfYearInTravel(id);
   return year == null ? null : yearInTravelBadge(year);
 }
