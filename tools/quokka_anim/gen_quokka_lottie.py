@@ -1,498 +1,650 @@
 """
-Roavvy Quokka Mascot — Lottie Animation Generator (v2)
-Character design based on official Roavvy brand reference images.
-Run:  python3 tools/quokka_anim/gen_quokka_lottie.py
+Roavvy Quokka Mascot — Lottie Animation Generator (v3, chibi mascot)
+
+A vector, chibi take on the Roavvy mascot art in
+apps/mobile_flutter/assets/mascot/quokka_*.png: big head, glossy eyes with a
+white rim, shiny dark nose, open smile with buck teeth, cream muzzle, rosy
+cheeks, navy Roavvy bandana with the orange pin, dark paws and a thin tail.
+It is drawn to read at the Journey guide's 64 px.
+
+Run:      python3 tools/quokka_anim/gen_quokka_lottie.py
+Preview:  open tools/quokka_anim/preview.html (serve the repo root)
+
+Canvas 200x200 @ 30 fps. Everything hangs off a Root null at the feet, so
+hops, squash and sway pivot from the ground.
 """
 
-import json, os
+import json
+import math
+import os
 
 OUT = os.path.join(os.path.dirname(__file__),
                    '../../apps/mobile_flutter/assets/lottie')
-os.makedirs(OUT, exist_ok=True)
+FPS = 30
 
-# ── Palette (Lottie 0-1 float colors) ────────────────────────────────────────
-# Based on official Roavvy quokka reference images
-def rgb(r, g, b): return [r/255, g/255, b/255, 1]
+
+# ── Palette ───────────────────────────────────────────────────────────────────
+def rgb(h):
+    h = h.lstrip('#')
+    return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)] + [1]
+
 
 C = dict(
-    fur      = rgb(200, 121, 58),   # warm golden-brown  #C8793A
-    furDark  = rgb(130,  74, 22),   # darker shading     #82481A
-    furMid   = rgb(162,  95, 40),   # mid shadow         #A25F28
-    furLight = rgb(220, 150, 80),   # highlight/rim      #DC9650
-    earInner = rgb(155,  82, 28),   # ear inner shade    #9B521C
-    eyeW     = rgb(252, 250, 248),  # eye sclera
-    eyeIris  = rgb( 92,  52, 18),   # brown iris         #5C3412
-    eyePupil = rgb( 14,   6,  2),   # near-black pupil
-    eyeHL    = rgb(255, 255, 255),  # specular highlight
-    eyeHL2   = rgb(200, 190, 180),  # soft secondary HL
-    nose     = rgb( 28,  12,  4),   # very dark nose     #1C0C04
-    noseMid  = rgb( 55,  28, 10),   # nose mid-tone
-    paw      = rgb( 92,  45, 10),   # dark paws/feet     #5C2D0A
-    tail     = rgb( 78,  36,  8),   # tail dark brown    #4E2408
-    bandana  = rgb( 31,  45, 74),   # navy bandana       #1F2D4A
-    bandHL   = rgb( 45,  65, 100),  # bandana highlight
-    mouth    = rgb( 18,   8,  2),   # open mouth dark
-    teeth    = rgb(245, 240, 232),  # cream teeth
-    tongue   = rgb(200, 105, 88),   # tongue pink        #C86958
-    mouthOut = rgb(115,  58, 18),   # mouth outline
+    fur=rgb('#C97F45'),        # warm caramel
+    furLight=rgb('#E2A468'),   # belly / highlight
+    furDark=rgb('#A3612E'),    # ear inner, shading
+    muzzle=rgb('#F0C795'),     # cream muzzle
+    outline=rgb('#5E3417'),    # toon outline
+    eye=rgb('#2A170D'),
+    white=rgb('#FFFFFF'),
+    nose=rgb('#2E1A12'),
+    mouth=rgb('#5A1E1A'),
+    tongue=rgb('#F07C7C'),
+    teeth=rgb('#FFFBF2'),
+    cheek=rgb('#FF8F8F'),
+    paw=rgb('#5B3420'),
+    tail=rgb('#7A4524'),
+    navy=rgb('#1F2D4A'),
+    navyLight=rgb('#33476E'),
+    navyDark=rgb('#121B30'),
+    orange=rgb('#F7941D'),
+    gold=rgb('#FFC93C'),
+    teal=rgb('#2EC4B6'),
+    pink=rgb('#FF6B8B'),
+    bubble=rgb('#FFFFFF'),
+    bubbleLine=rgb('#C9B8A6'),
 )
+OW = 3.0  # outline width
 
-SW = 3.0  # default stroke width
 
 # ── Lottie primitives ─────────────────────────────────────────────────────────
+def P(v):
+    return {"a": 0, "k": v}
 
-def P(v):    return {"a": 0, "k": v}
 
-def A(*keyframes):
-    """Animated property. keyframes = [(frame, value), ...] Last gets no ease."""
-    kfs = []
-    for idx, (t, v) in enumerate(keyframes):
-        s = v if isinstance(v, list) else [v]
-        entry = {"t": t, "s": s}
-        if idx < len(keyframes) - 1:
-            entry["i"] = {"x": [0.5], "y": [1.0]}
-            entry["o"] = {"x": [0.5], "y": [0.0]}
-        kfs.append(entry)
-    return {"a": 1, "k": kfs}
-
-def EL(cx, cy, w, h):
-    return {"ty": "el", "d": 1, "nm": "el", "p": P([cx, cy]), "s": P([w, h])}
-
-def RC(cx, cy, w, h, r=0):
-    return {"ty": "rc", "d": 1, "nm": "rc",
-            "p": P([cx, cy]), "s": P([w, h]), "r": P(r)}
-
-def SH(verts, inT, outT, closed=False):
-    return {"ty": "sh", "d": 1, "nm": "sh",
-            "ks": P({"v": verts, "i": inT, "o": outT, "c": closed})}
-
-def FL(c, op=100): return {"ty":"fl","c":P(c),"o":P(op),"r":1,"nm":"fl"}
-def ST(c, w, op=100): return {"ty":"st","c":P(c),"o":P(op),"w":P(w),"lc":2,"lj":2,"nm":"st"}
-
-def TR(px, py, ax=0, ay=0, sx=100, sy=100, rot=0, op=100):
-    return {"ty":"tr","p":P([px,py]),"a":P([ax,ay]),
-            "s":P([sx,sy]),"r":P(rot),"o":P(op),"sk":P(0),"sa":P(0),"nm":"tr"}
-
-def GR(items, name="g", px=0, py=0, ax=0, ay=0,
-       sx=100, sy=100, rot=0, op=100):
-    t = TR(px, py, ax, ay, sx, sy, rot, op)
-    it = list(items) + [t]
-    return {"ty":"gr","nm":name,"it":it,"np":len(it)}
-
-def KS(px=100, py=100, ax=100, ay=100, sx=100, sy=100, rot=0, op=100):
-    return {"o":P(op),"r":P(rot),"p":P([px,py,0]),"a":P([ax,ay,0]),"s":P([sx,sy,100])}
-
-def KSA(p=None, s=None, r=None, o=None,
-        px=100, py=100, ax=100, ay=100, sx=100, sy=100, rot=0, op=100):
-    return {
-        "o": o  if o else P(op),
-        "r": r  if r else P(rot),
-        "p": p  if p else P([px,py,0]),
-        "a": P([ax,ay,0]),
-        "s": s  if s else P([sx,sy,100]),
-    }
-
-def PA(*kfs):  return A(*[(t,[x,y,0]) for t,x,y in kfs])
-def SA(*kfs):  return A(*[(t,[x,y,100]) for t,x,y in kfs])
-def RA(*kfs):  return A(*kfs)
-def OA(*kfs):  return A(*kfs)
-
-def SL(name, ind, shapes, ip, op_f, layer_ks=None):
-    return {"ddd":0,"ind":ind,"ty":4,"nm":name,"sr":1,
-            "ks":layer_ks or KS(),"ao":0,
-            "shapes":shapes,"ip":ip,"op":op_f,"st":0,"bm":0}
-
-def DOC(name, dur_s, layers, fps=30):
-    op_f = round(dur_s * fps)
-    return {"v":"5.7.4","fr":fps,"ip":0,"op":op_f,
-            "w":200,"h":200,"nm":name,"ddd":0,"assets":[],"layers":layers}
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# CHARACTER SHAPE LIBRARY
-# Based on official Roavvy quokka reference images (200×200 canvas)
-#
-# Anatomy layout:
-#   Ear tops:    y ≈ 18  (round, no pink)
-#   Head centre: (100, 80)  size 106×100
-#   Eyes:        (80,74) / (120,74)  large with white sclera
-#   Nose:        (100, 96)  large dark oval
-#   Smile:       (100, 108)  open mouth
-#   Bandana:     triangle, top ~y=118, point y=155
-#   Body centre: (100, 158)  size 96×82
-#   Arms:        (63,148) / (137,148)
-#   Paws:        (60,167) / (140,167)
-#   Feet:        (82,186) / (118,186)
-#   Tail:        exits lower-right (150,168)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-def ear_shapes():
-    """Round ears — darker inside, no pink. Rendered behind head."""
-    return [
-        # Left ear: outer
-        GR([EL(0,0, 38, 38), FL(C['fur']), ST(C['furDark'], SW)], "EarLo", px=66, py=36),
-        # Left ear: inner shadow (slightly darker, centered)
-        GR([EL(0,0, 24, 24), FL(C['earInner'])], "EarLi", px=66, py=38),
-        # Right ear: outer
-        GR([EL(0,0, 38, 38), FL(C['fur']), ST(C['furDark'], SW)], "EarRo", px=134, py=36),
-        # Right ear: inner shadow
-        GR([EL(0,0, 24, 24), FL(C['earInner'])], "EarRi", px=134, py=38),
-    ]
-
-def head_shapes():
-    """Head base — round, large. Core fur body of the face."""
-    return [
-        # Head base
-        GR([EL(0,0, 108, 102), FL(C['fur']), ST(C['furDark'], SW)], "HeadBase", px=100, py=80),
-        # Subtle forehead highlight (lighter ellipse top-center)
-        GR([EL(0,0, 60, 36), FL(C['furLight'])], "HeadHL", px=100, py=60, op=35),
-        # Jaw/chin shadow
-        GR([EL(0,0, 70, 30), FL(C['furMid'])], "HeadShd", px=100, py=108, op=45),
-    ]
-
-def face_shapes():
-    """Face features: eyes, nose, mouth. Rendered on top of head."""
-    return [
-        # ── Eyes ─────────────────────────────────────────────────────────────
-        # Left: sclera → iris → pupil → highlight
-        GR([EL(0,0, 28, 30), FL(C['eyeW']), ST(C['furDark'], 1.5)], "EyLW", px=80, py=74),
-        GR([EL(0,0, 20, 22), FL(C['eyeIris'])],                      "EyLI", px=80, py=76),
-        GR([EL(0,0, 12, 14), FL(C['eyePupil'])],                     "EyLP", px=80, py=77),
-        GR([EL(0,0,  9,  9), FL(C['eyeHL'])],                        "EyLH", px=86, py=71),
-        GR([EL(0,0,  5,  5), FL(C['eyeHL2'])],                       "EyLH2",px=78, py=79, op=60),
-
-        # Right: sclera → iris → pupil → highlight
-        GR([EL(0,0, 28, 30), FL(C['eyeW']), ST(C['furDark'], 1.5)], "EyRW", px=120, py=74),
-        GR([EL(0,0, 20, 22), FL(C['eyeIris'])],                      "EyRI", px=120, py=76),
-        GR([EL(0,0, 12, 14), FL(C['eyePupil'])],                     "EyRP", px=121, py=77),
-        GR([EL(0,0,  9,  9), FL(C['eyeHL'])],                        "EyRH", px=126, py=71),
-        GR([EL(0,0,  5,  5), FL(C['eyeHL2'])],                       "EyRH2",px=118, py=79, op=60),
-
-        # ── Nose ──────────────────────────────────────────────────────────────
-        # Large dark oval — the quokka's most prominent feature
-        GR([EL(0,0, 26, 19), FL(C['nose'])],    "NoseBase",  px=100, py=97),
-        GR([EL(0,0, 14, 10), FL(C['noseMid'])], "NoseMid",   px=100, py=94, op=60),
-        GR([EL(0,0,  7,  5), FL(C['eyeHL'])],   "NoseHL",    px=103, py=92, op=50),
-
-        # ── Mouth ─────────────────────────────────────────────────────────────
-        # Open smile: dark interior + teeth strip + tongue hint
-        GR([EL(0,0, 30, 14), FL(C['mouth'])],    "MthDk",  px=100, py=110),
-        GR([RC(0,0, 24,  8, 4), FL(C['teeth'])], "MthTth", px=100, py=107),
-        GR([EL(0,0, 18,  8), FL(C['tongue'])],   "MthTng", px=100, py=113, op=80),
-
-        # Smile corner curves
-        GR([SH([[-14, -3],[0, 4],[14,-3]],
-               [[0,0],[-6,0],[0,0]],
-               [[6,0],[6,0],[0,0]], False),
-            ST(C['mouthOut'], 2.5)], "SmileCrv", px=100, py=108),
-
-        # Philtrum groove (subtle line from nose to upper lip)
-        GR([SH([[0,-8],[0,8]], [[0,0],[0,0]], [[0,0],[0,0]], False),
-            ST(C['furMid'], 1.5)], "Philt", px=100, py=103, op=40),
-    ]
-
-def body_shapes():
-    """Round plump body — same fur colour throughout, no belly patch."""
-    return [
-        # Main body ellipse — centred a bit higher so feet peek out below
-        GR([EL(0,0, 96, 74), FL(C['fur']), ST(C['furDark'], SW)], "BodyBase", px=100, py=153),
-        # Top highlight
-        GR([EL(0,0, 56, 28), FL(C['furLight'])], "BodyHL", px=100, py=136, op=30),
-        # Lower shadow
-        GR([EL(0,0, 76, 36), FL(C['furMid'])], "BodyShd", px=100, py=170, op=40),
-    ]
-
-def bandana_shapes():
-    """Navy Roavvy bandana (triangle V-shape)."""
-    front_v   = [[-38, -14], [38, -14], [0, 22]]
-    front_in  = [[0, 0], [0, 0], [0, 0]]
-    front_out = [[0, 0], [0, 0], [0, 0]]
-    return [
-        # Neck band strip
-        GR([RC(0,0, 80, 16, 4), FL(C['bandana'])],         "BandTop",   px=100, py=120),
-        # Bandana front triangle
-        GR([SH(front_v, front_in, front_out, True),
-            FL(C['bandana']), ST(C['furDark'], 1.0)],        "BandFront", px=100, py=136),
-        # Subtle highlight on bandana fold
-        GR([SH([[-28, -12],[0, 10]], [[0,0],[0,0]], [[0,0],[0,0]], False),
-            ST(C['bandHL'], 1.5)],                           "BandHL",    px=100, py=138, op=50),
-    ]
-
-def arm_left_shapes(rot=20):
-    """Left arm — short stubby with dark paw."""
-    return [
-        GR([RC(0,0, 22, 42, 11), FL(C['fur']), ST(C['furDark'], SW)],
-           "ArmL", px=62, py=145, ax=0, ay=-16, rot=rot),
-        GR([EL(0,0, 22, 18), FL(C['paw']), ST(C['furDark'], 2.0)],
-           "PawL", px=54, py=163),
-        # Toe divider lines
-        GR([SH([[0,-5],[0,5]], [[0,0],[0,0]], [[0,0],[0,0]], False),
-            ST(C['tail'], 1.5)], "ToeL1", px=50, py=163),
-        GR([SH([[0,-6],[0,6]], [[0,0],[0,0]], [[0,0],[0,0]], False),
-            ST(C['tail'], 1.5)], "ToeL2", px=55, py=163),
-        GR([SH([[0,-5],[0,5]], [[0,0],[0,0]], [[0,0],[0,0]], False),
-            ST(C['tail'], 1.5)], "ToeL3", px=60, py=163),
-    ]
-
-def arm_right_shapes(rot=-20):
-    """Right arm — short stubby with dark paw."""
-    return [
-        GR([RC(0,0, 22, 42, 11), FL(C['fur']), ST(C['furDark'], SW)],
-           "ArmR", px=138, py=145, ax=0, ay=-16, rot=rot),
-        GR([EL(0,0, 22, 18), FL(C['paw']), ST(C['furDark'], 2.0)],
-           "PawR", px=146, py=163),
-        GR([SH([[0,-5],[0,5]], [[0,0],[0,0]], [[0,0],[0,0]], False),
-            ST(C['tail'], 1.5)], "ToeR1", px=141, py=163),
-        GR([SH([[0,-6],[0,6]], [[0,0],[0,0]], [[0,0],[0,0]], False),
-            ST(C['tail'], 1.5)], "ToeR2", px=146, py=163),
-        GR([SH([[0,-5],[0,5]], [[0,0],[0,0]], [[0,0],[0,0]], False),
-            ST(C['tail'], 1.5)], "ToeR3", px=151, py=163),
-    ]
-
-def leg_left_shapes():
-    return [
-        GR([RC(0,0, 26, 28, 13), FL(C['fur']), ST(C['furDark'], SW)],
-           "LegL", px=80, py=182, ax=0, ay=-8),
-        GR([EL(0,0, 28, 15), FL(C['paw'])], "FootL", px=78, py=193),
-    ]
-
-def leg_right_shapes():
-    return [
-        GR([RC(0,0, 26, 28, 13), FL(C['fur']), ST(C['furDark'], SW)],
-           "LegR", px=120, py=182, ax=0, ay=-8),
-        GR([EL(0,0, 28, 15), FL(C['paw'])], "FootR", px=122, py=193),
-    ]
-
-def tail_shapes():
-    """Thin curved tail — exits lower-right side of body."""
-    return [
-        GR([EL(0,0, 18, 30), FL(C['tail']), ST(C['furDark'], 2.0)],
-           "TailBase", px=152, py=165, rot=-22),
-        GR([EL(0,0, 10, 18), FL(C['tail'])],
-           "TailTip", px=158, py=179, rot=-30),
-    ]
-
-# ── Layer assembler ───────────────────────────────────────────────────────────
-# Lottie render order: first in array = on top, last = background
-#   0 Face details  ← top
-#   1 Head base
-#   2 Ears
-#   3 Bandana
-#   4 Left arm (in front of legs + body)
-#   5 Right arm
-#   6 Left leg (in front of body so feet are visible)
-#   7 Right leg
-#   8 Body
-#   9 Tail          ← back
-
-def build_layers(ip, op_f, K=None):
-    K = K or {}
-    arm_l_rot = K.pop('armLrot', 20)
-    arm_r_rot = K.pop('armRrot', -20)
-    layers = []
-    i = 1
-    defs = [
-        ("Face",    face_shapes(),               "face"),
-        ("Head",    head_shapes(),               "head"),
-        ("Ears",    ear_shapes(),                "ears"),
-        ("Bandana", bandana_shapes(),            "band"),
-        ("ArmL",    arm_left_shapes(arm_l_rot),  "armL"),
-        ("ArmR",    arm_right_shapes(arm_r_rot), "armR"),
-        ("LegL",    leg_left_shapes(),           "legL"),
-        ("LegR",    leg_right_shapes(),          "legR"),
-        ("Body",    body_shapes(),               "body"),
-        ("Tail",    tail_shapes(),               "tail"),
-    ]
-    for name, shapes, key in defs:
-        layers.append(SL(name, i, shapes, ip, op_f, K.get(key)))
-        i += 1
-    return layers
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# ANIMATIONS
-# ═══════════════════════════════════════════════════════════════════════════════
-
-def anim_idle():
-    K = dict(
-        body = KSA(
-            s=SA((0,100,100),(45,102,102),(90,100,100)),
-            p=PA((0,100,100),(45,100,101),(90,100,100)),
-        ),
-        head = KSA(
-            s=SA((0,100,100),(45,101,101),(90,100,100)),
-            p=PA((0,100,100),(45,100,101),(90,100,100)),
-        ),
-        face = KSA(
-            s=SA((0,100,100),(45,101,101),(90,100,100)),
-            p=PA((0,100,100),(45,100,101),(90,100,100)),
-        ),
-        ears = KSA(
-            s=SA((0,100,100),(45,101,101),(90,100,100)),
-            p=PA((0,100,100),(45,100,101),(90,100,100)),
-        ),
-        band = KSA(
-            s=SA((0,100,100),(45,101.5,101.5),(90,100,100)),
-            p=PA((0,100,100),(45,100,101),(90,100,100)),
-        ),
-        armL = KSA(r=RA((0,0),(30,4),(60,0),(90,0))),
-        armR = KSA(r=RA((0,0),(30,-4),(60,0),(90,0))),
-    )
-    return DOC("Quokka Idle", 3.0, build_layers(0, 90, K))
-
-def anim_wave():
-    K = dict(
-        armRrot = -75,
-        head = KSA(r=RA((0,0),(10,-6),(25,5),(37,-4),(45,0))),
-        face = KSA(r=RA((0,0),(10,-6),(25,5),(37,-4),(45,0))),
-        ears = KSA(r=RA((0,0),(10,-6),(25,5),(37,-4),(45,0))),
-        body = KSA(r=RA((0,0),(12,3),(28,-2),(45,0))),
-        band = KSA(r=RA((0,0),(12,3),(28,-2),(45,0))),
-        armL = KSA(r=RA((0,0),(15,6),(30,-3),(45,0))),
-        armR = KSA(r=RA((0,0),(8,-25),(16,15),(24,-28),(32,10),(45,0))),
-    )
-    return DOC("Quokka Wave", 1.5, build_layers(0, 45, K))
-
-def anim_dance():
-    hop_p = PA((0,100,100),(8,100,92),(15,100,100),(23,100,92),(30,100,100),
-               (38,100,92),(45,100,100),(53,100,92),(60,100,100))
-    hop_s = SA((0,100,100),(8,104,96),(15,100,100),(23,104,96),(30,100,100),
-               (38,104,96),(45,100,100),(53,104,96),(60,100,100))
-    head_r = RA((0,0),(8,-10),(15,0),(23,10),(30,0),(38,-10),(45,0),(53,10),(60,0))
-    K = dict(
-        armLrot = 30, armRrot = -30,
-        body  = KSA(p=hop_p, s=hop_s),
-        head  = KSA(p=PA((0,100,100),(8,100,90),(15,100,100),(23,100,90),(30,100,100),
-                         (38,100,90),(45,100,100),(53,100,90),(60,100,100)), r=head_r),
-        face  = KSA(p=PA((0,100,100),(8,100,90),(15,100,100),(23,100,90),(30,100,100),
-                         (38,100,90),(45,100,100),(53,100,90),(60,100,100)), r=head_r),
-        ears  = KSA(p=PA((0,100,100),(8,100,90),(15,100,100),(23,100,90),(30,100,100),
-                         (38,100,90),(45,100,100),(53,100,90),(60,100,100)), r=head_r),
-        band  = KSA(p=hop_p),
-        armL  = KSA(r=RA((0,0),(15,-42),(30,0),(45,-42),(60,0))),
-        armR  = KSA(r=RA((0,0),(15,42),(30,0),(45,42),(60,0))),
-        legL  = KSA(r=RA((0,0),(10,14),(20,0),(30,-12),(40,0),(50,14),(60,0))),
-        legR  = KSA(r=RA((0,0),(10,-14),(20,0),(30,12),(40,0),(50,-14),(60,0))),
-    )
-    return DOC("Quokka Dance", 2.0, build_layers(0, 60, K))
-
-def anim_celebrate():
-    K = dict(
-        armLrot = -55, armRrot = 55,
-        body  = KSA(
-            p=PA((0,100,100),(12,100,76),(22,100,76),(35,100,104),(45,100,100),(60,100,100)),
-            s=SA((0,100,100),(12,114,114),(22,114,114),(35,98,98),(45,100,100),(60,100,100)),
-        ),
-        head  = KSA(
-            p=PA((0,100,100),(12,100,74),(22,100,74),(35,100,102),(45,100,100),(60,100,100)),
-            s=SA((0,100,100),(12,112,112),(22,112,112),(35,98,98),(45,100,100),(60,100,100)),
-            r=RA((0,0),(10,-12),(22,10),(35,0),(60,0)),
-        ),
-        face  = KSA(
-            p=PA((0,100,100),(12,100,74),(22,100,74),(35,100,102),(45,100,100),(60,100,100)),
-            s=SA((0,100,100),(12,112,112),(22,112,112),(35,98,98),(45,100,100),(60,100,100)),
-            r=RA((0,0),(10,-12),(22,10),(35,0),(60,0)),
-        ),
-        ears  = KSA(
-            p=PA((0,100,100),(12,100,74),(22,100,74),(35,100,102),(45,100,100),(60,100,100)),
-            s=SA((0,100,100),(12,112,112),(22,112,112),(35,98,98),(45,100,100),(60,100,100)),
-        ),
-        band  = KSA(
-            p=PA((0,100,100),(12,100,76),(22,100,76),(35,100,104),(45,100,100),(60,100,100)),
-            s=SA((0,100,100),(12,114,114),(22,114,114),(35,98,98),(45,100,100),(60,100,100)),
-        ),
-        armL  = KSA(
-            r=RA((0,0),(8,-72),(18,-82),(35,-70),(50,-25),(60,0)),
-            s=SA((0,100,100),(12,112,112),(22,112,112),(40,100,100),(60,100,100)),
-        ),
-        armR  = KSA(
-            r=RA((0,0),(8,72),(18,82),(35,70),(50,25),(60,0)),
-            s=SA((0,100,100),(12,112,112),(22,112,112),(40,100,100),(60,100,100)),
-        ),
-        legL  = KSA(p=PA((0,100,100),(12,98,90),(22,98,90),(35,100,100),(60,100,100))),
-        legR  = KSA(p=PA((0,100,100),(12,102,90),(22,102,90),(35,100,100),(60,100,100))),
-    )
-    return DOC("Quokka Celebrate", 2.0, build_layers(0, 60, K))
-
-def anim_walk():
-    def hop(phase):
-        frames = [(0+phase*8, 100, 100), (4+phase*8, 100, 96), (8+phase*8, 100, 100)]
-        return frames
-    body_p = PA((0,100,100),(8,100,96),(15,100,100),(23,100,96),(30,100,100),
-                (38,100,96),(45,100,100))
-    head_p = PA((0,100,100),(8,100,95),(15,100,100),(23,100,95),(30,100,100),
-                (38,100,95),(45,100,100))
-    K = dict(
-        body  = KSA(p=body_p, r=RA((0,0),(8,4),(15,0),(23,-4),(30,0),(38,4),(45,0))),
-        head  = KSA(p=head_p, r=RA((0,0),(8,-4),(15,0),(23,4),(30,0),(38,-4),(45,0))),
-        face  = KSA(p=head_p, r=RA((0,0),(8,-4),(15,0),(23,4),(30,0),(38,-4),(45,0))),
-        ears  = KSA(p=head_p, r=RA((0,0),(8,-4),(15,0),(23,4),(30,0),(38,-4),(45,0))),
-        band  = KSA(p=body_p, r=RA((0,0),(8,4),(15,0),(23,-4),(30,0),(38,4),(45,0))),
-        armL  = KSA(r=RA((0,-22),(8,22),(15,-22),(23,22),(30,-22),(38,22),(45,-22))),
-        armR  = KSA(r=RA((0,22),(8,-22),(15,22),(23,-22),(30,22),(38,-22),(45,22))),
-        legL  = KSA(r=RA((0,-18),(8,18),(15,-18),(23,18),(30,-18),(38,18),(45,-18))),
-        legR  = KSA(r=RA((0,18),(8,-18),(15,18),(23,-18),(30,18),(38,-18),(45,18))),
-    )
-    return DOC("Quokka Walk", 1.5, build_layers(0, 45, K))
-
-def anim_point():
-    K = dict(
-        armRrot = -88,
-        body  = KSA(r=RA((0,0),(15,7),(30,7),(50,4),(60,0)),
-                    s=SA((0,100,100),(15,104,96),(30,104,96),(50,102,98),(60,100,100))),
-        head  = KSA(r=RA((0,0),(15,-10),(30,-10),(50,-5),(60,0)),
-                    p=PA((0,100,100),(15,104,100),(30,104,100),(50,102,100),(60,100,100))),
-        face  = KSA(r=RA((0,0),(15,-10),(30,-10),(50,-5),(60,0)),
-                    p=PA((0,100,100),(15,104,100),(30,104,100),(50,102,100),(60,100,100))),
-        ears  = KSA(r=RA((0,0),(15,-10),(30,-10),(50,-5),(60,0)),
-                    p=PA((0,100,100),(15,104,100),(30,104,100),(50,102,100),(60,100,100))),
-        band  = KSA(r=RA((0,0),(15,7),(30,7),(50,4),(60,0)),
-                    s=SA((0,100,100),(15,104,96),(30,104,96),(50,102,98),(60,100,100))),
-        armL  = KSA(r=RA((0,0),(15,15),(30,15),(50,8),(60,0))),
-        armR  = KSA(r=RA((0,0),(12,-55),(22,-90),(38,-90),(52,-35),(60,0)),
-                    s=SA((0,100,100),(22,108,108),(38,108,108),(52,100,100),(60,100,100))),
-        legL  = KSA(r=RA((0,0),(15,-5),(30,-5),(50,-2),(60,0))),
-        legR  = KSA(r=RA((0,0),(15,5),(30,5),(50,2),(60,0))),
-    )
-    return DOC("Quokka Point", 2.0, build_layers(0, 60, K))
-
-def anim_think():
-    K = dict(
-        armLrot = 65,
-        head  = KSA(r=RA((0,0),(15,12),(30,8),(45,14),(60,10)),
-                    p=PA((0,100,100),(15,97,100),(30,97,100),(60,97,100))),
-        face  = KSA(r=RA((0,0),(15,12),(30,8),(45,14),(60,10)),
-                    p=PA((0,100,100),(15,97,100),(30,97,100),(60,97,100))),
-        ears  = KSA(r=RA((0,0),(15,12),(30,8),(45,14),(60,10)),
-                    p=PA((0,100,100),(15,97,100),(30,97,100),(60,97,100))),
-        body  = KSA(r=RA((0,0),(15,5),(30,5),(45,5),(60,5)),
-                    s=SA((0,100,100),(15,98,102),(30,98,102),(60,98,102))),
-        band  = KSA(r=RA((0,0),(15,5),(30,5),(45,5),(60,5))),
-        armL  = KSA(r=RA((0,0),(10,72),(20,62),(35,74),(50,66),(60,0))),
-        armR  = KSA(r=RA((0,0),(15,-8),(30,-5),(60,0))),
-        legL  = KSA(r=RA((0,0),(15,4),(30,4),(60,4))),
-        legR  = KSA(r=RA((0,0),(15,-4),(30,-4),(60,-4))),
-    )
-    return DOC("Quokka Think", 2.0, build_layers(0, 60, K))
-
-# ── Write all animations ──────────────────────────────────────────────────────
-
-ANIMATIONS = {
-    "quokka_idle.json":      anim_idle,
-    "quokka_wave.json":      anim_wave,
-    "quokka_dance.json":     anim_dance,
-    "quokka_celebrate.json": anim_celebrate,
-    "quokka_walk.json":      anim_walk,
-    "quokka_point.json":     anim_point,
-    "quokka_think.json":     anim_think,
+EASES = {
+    'io': ((0.42, 0.0), (0.58, 1.0)),
+    'out': ((0.2, 0.8), (0.3, 1.0)),
+    'in': ((0.55, 0.0), (1.0, 0.45)),
+    'back': ((0.34, 1.56), (0.64, 1.0)),
+    'lin': ((0.0, 0.0), (1.0, 1.0)),
 }
 
-print("Generating Roavvy Quokka Lottie animations (v2 — brand-matched)...")
-for filename, fn in ANIMATIONS.items():
-    data = fn()
-    path = os.path.join(OUT, filename)
-    with open(path, 'w') as f:
-        json.dump(data, f, separators=(',', ':'))
-    size_kb = os.path.getsize(path) / 1024
-    print(f"  {filename}: {data['op']} frames, {size_kb:.1f} KB")
 
-print(f"\nSaved to {OUT}")
-print("Reload preview.html to see updated character")
+def A(kfs):
+    """kfs: [(frame, value[, ease])]. ease applies to the segment after it."""
+    out = []
+    for i, kf in enumerate(kfs):
+        t, v = kf[0], kf[1]
+        ease = kf[2] if len(kf) > 2 else 'io'
+        e = {"t": t, "s": v if isinstance(v, list) else [v]}
+        if i < len(kfs) - 1:
+            if ease == 'hold':
+                e["h"] = 1
+            else:
+                (ox, oy), (ix, iy) = EASES[ease]
+                e["o"] = {"x": [ox], "y": [oy]}
+                e["i"] = {"x": [ix], "y": [iy]}
+        out.append(e)
+    return {"a": 1, "k": out}
+
+
+def prop(v):
+    """Static value, or animated if given a list of keyframe tuples."""
+    if isinstance(v, dict) and 'a' in v:
+        return v  # already a Lottie property
+    if isinstance(v, list) and v and isinstance(v[0], tuple):
+        return A(v)
+    return P(v)
+
+
+def el(x, y, w, h):
+    return {"ty": "el", "d": 1, "p": P([x, y]), "s": P([w, h])}
+
+
+def rc(x, y, w, h, r=0):
+    return {"ty": "rc", "d": 1, "p": P([x, y]), "s": P([w, h]), "r": P(r)}
+
+
+def sh(pts, closed=True):
+    """pts: [(x, y, in_dx, in_dy, out_dx, out_dy)] or [(x, y)] for corners."""
+    v, i, o = [], [], []
+    for p in pts:
+        v.append([p[0], p[1]])
+        if len(p) == 6:
+            i.append([p[2], p[3]])
+            o.append([p[4], p[5]])
+        else:
+            i.append([0, 0])
+            o.append([0, 0])
+    return {"ty": "sh", "d": 1, "ks": P({"v": v, "i": i, "o": o, "c": closed})}
+
+
+def fl(c, o=100):
+    return {"ty": "fl", "c": P(c), "o": P(o), "r": 1}
+
+
+def st(c, w=OW, o=100):
+    return {"ty": "st", "c": P(c), "o": P(o), "w": P(w), "lc": 2, "lj": 2}
+
+
+def gr(items, nm="g", p=(0, 0), a=(0, 0), s=(100, 100), r=0, o=100):
+    tr = {"ty": "tr", "p": prop(list(p) if not isinstance(p, list) else p),
+          "a": P(list(a)), "s": prop(list(s) if not isinstance(s, list) else s),
+          "r": prop(r), "o": prop(o), "sk": P(0), "sa": P(0)}
+    return {"ty": "gr", "nm": nm, "it": list(items) + [tr]}
+
+
+def layer(nm, shapes=None, p=(0, 0), a=(0, 0), s=(100, 100), r=0, o=100,
+          parent=None):
+    lay = {
+        "ddd": 0, "ty": 4 if shapes is not None else 3, "nm": nm, "sr": 1,
+        "ks": {"p": prop(list(p) if isinstance(p, tuple) else p),
+               "a": P(list(a)),
+               "s": prop(list(s) if isinstance(s, tuple) else s),
+               "r": prop(r), "o": prop(o)},
+        "ao": 0, "st": 0, "bm": 0,
+    }
+    if shapes is not None:
+        lay["shapes"] = shapes
+    if parent is not None:
+        lay["parent"] = parent
+    return lay
+
+
+# ── Character parts (root-local coords: origin = ground centre, y up = −) ────
+HEAD_C = (0, -108)
+HEAD_W, HEAD_H = 124, 104
+NECK = (0, -60)
+EYE_Y = -110
+EYE_DX = 25
+SHOULDER = (33, -60)
+ARM_LEN = 34
+
+
+def ear_shapes(side):
+    x = -44 * side
+    return [
+        gr([el(0, 2, 19, 21), fl(C['furDark'])], "inner", p=(x, -146)),
+        gr([el(0, 0, 36, 36), fl(C['fur']), st(C['outline'])], "outer",
+           p=(x, -146)),
+    ]
+
+
+def head_shapes(mouth='open'):
+    hx, hy = HEAD_C
+    items = []
+    # Brows: small happy arcs.
+    for side in (-1, 1):
+        x = EYE_DX * side
+        items.append(gr([
+            sh([(x - 7 * side, -127, 0, 0, 3 * side, -4),
+                (x + 7 * side, -129, -4 * side, -3, 0, 0)], closed=False),
+            st(C['outline'], 2.6)], "brow"))
+    # Nose with a shine.
+    items.append(gr([el(-4, -100, 7, 3.6), fl(C['white'], 75)], "noseShine"))
+    items.append(gr([
+        sh([(-11, -99, 0, -5, 0, 5), (0, -89, -7, 0, 7, 0),
+            (11, -99, 0, 5, 0, -5), (0, -105, 8, 0, -8, 0)]),
+        fl(C['nose'])], "nose"))
+    # Mouth.
+    if mouth == 'open':
+        items.append(gr([rc(-3.1, -84.2, 5.6, 6.4, 1.6), rc(3.1, -84.2, 5.6, 6.4, 1.6),
+                         fl(C['teeth']), st(C['outline'], 1.2)], "teeth"))
+        items.append(gr([el(0, -75.5, 13, 7), fl(C['tongue'])], "tongue"))
+        items.append(gr([
+            sh([(-15, -88, 0, 0, 9, 2.5), (15, -88, -9, 2.5, 0, 9),
+                (0, -71, 10, 0, -10, 0)]),
+            fl(C['mouth']), st(C['outline'], 2.4)], "mouth"))
+    elif mouth == 'smile':
+        items.append(gr([
+            sh([(-11, -86, 0, 0, 1, 4), (0, -85, -4, 5, 4, 5),
+                (11, -86, -1, 4, 0, 0)], closed=False),
+            st(C['outline'], 2.6)], "smile"))
+    elif mouth == 'o':
+        items.append(gr([el(0, -80, 9, 10), fl(C['mouth']),
+                         st(C['outline'], 2.2)], "oh"))
+    items.append(gr([sh([(0, -89), (0, -87)], closed=False),
+                     st(C['outline'], 2.2)], "philtrum"))
+    # Cheeks.
+    for side in (-1, 1):
+        items.append(gr([el(43 * side, -88, 17, 10), fl(C['cheek'], 55)],
+                        "cheek"))
+    # Muzzle.
+    items.append(gr([el(0, -86, 60, 40), fl(C['muzzle'])], "muzzle"))
+    # Soft forehead highlight.
+    items.append(gr([el(-16, -140, 46, 20), fl(C['furLight'], 45)], "shine"))
+    # Head base.
+    items.append(gr([el(hx, hy, HEAD_W, HEAD_H), fl(C['fur']),
+                     st(C['outline'])], "head"))
+    return items
+
+
+def eye_shapes():
+    items = []
+    for side in (-1, 1):
+        x = EYE_DX * side
+        items += [
+            gr([el(x - 4.8, EYE_Y + 6.5, 4, 4), fl(C['white'], 90)], "hl2"),
+            gr([el(x + 4, EYE_Y - 5, 9, 9), fl(C['white'])], "hl1"),
+            gr([el(x, EYE_Y + 1.2, 21, 24), fl(C['eye'])], "pupil"),
+            gr([el(x, EYE_Y, 27, 30), fl(C['white']), st(C['outline'], 2)],
+               "rim"),
+        ]
+    return items
+
+
+def closed_eye_shapes():
+    """Happy ^ ^ eyes for celebrate peaks."""
+    items = []
+    for side in (-1, 1):
+        x = EYE_DX * side
+        items.append(gr([sh([(x - 9, EYE_Y + 3, 0, 0, 3, -9),
+                             (x + 9, EYE_Y + 3, -3, -9, 0, 0)], closed=False),
+                         st(C['eye'], 4)], "happy"))
+    return items
+
+
+def bandana_shapes():
+    return [
+        # Roavvy pin.
+        gr([el(0, -51, 3.6, 3.6), fl(C['white'])], "pinDot"),
+        gr([sh([(0, -42), (-4.6, -49.5, 0, 3, 0, -3.5),
+                (0, -55.5, -3, 0, 3, 0), (4.6, -49.5, 0, -3.5, 0, 3)]),
+            fl(C['orange'])], "pin"),
+        gr([sh([(-30, -63), (30, -63), (8, -48)], closed=True),
+            fl(C['navyLight'], 70)], "fold"),
+        gr([sh([(-42, -66, 0, 0, 20, 8), (42, -66, -20, 8, 0, 0),
+                (4, -32, 9, -14, -4, 3), (-4, -32, 4, 3, -9, -14)]),
+            fl(C['navy']), st(C['navyDark'], 2.4)], "scarf"),
+    ]
+
+
+def arm_shapes():
+    # Drawn hanging down from the pivot at (0,0).
+    return [
+        gr([el(-4, ARM_LEN - 2, 3, 4), el(0, ARM_LEN - 0.5, 3, 4),
+            el(4, ARM_LEN - 2, 3, 4), fl(C['outline'], 45)], "toes"),
+        gr([el(0, ARM_LEN - 5, 17, 15), fl(C['paw']), st(C['outline'], 2.4)],
+           "paw"),
+        gr([rc(0, ARM_LEN / 2 - 4, 16, ARM_LEN, 8), fl(C['fur']),
+            st(C['outline'])], "arm"),
+    ]
+
+
+def foot_shapes():
+    return [gr([el(0, 0, 30, 15), fl(C['paw']), st(C['outline'], 2.6)], "foot")]
+
+
+def body_shapes():
+    return [
+        gr([el(0, -34, 54, 50), fl(C['furLight'])], "belly"),
+        gr([sh([(0, -84, -26, 0, 26, 0), (44, -40, 0, -26, 0, 22),
+                (0, -5, 30, 0, -30, 0), (-44, -40, 0, 22, 0, -26)]),
+            fl(C['fur']), st(C['outline'])], "body"),
+    ]
+
+
+def tail_shapes():
+    return [gr([sh([(0, 0, 0, 0, -16, 4), (-40, 4, 14, 4, -8, -2),
+                    (-48, -8, 0, 6, 0, 0)], closed=False),
+                 st(C['tail'], 8)], "tail"),
+            gr([sh([(0, 0, 0, 0, -16, 4), (-40, 4, 14, 4, -8, -2),
+                    (-48, -8, 0, 6, 0, 0)], closed=False),
+                st(C['outline'], 12)], "tailLine")]
+
+
+# ── Props ─────────────────────────────────────────────────────────────────────
+def star(r, c):
+    k = r * 0.32
+    return [sh([(0, -r), (k, -k), (r, 0), (k, k), (0, r), (-k, k), (-r, 0),
+                (-k, -k)]), fl(c)]
+
+
+def sparkle_layer(nm, x, y, r, c, t0, dur=18):
+    t1, t2 = t0 + dur * 0.4, t0 + dur
+    return layer(nm, [gr(star(r, c), "star")], p=(x, y),
+                 s=[(0, [0, 0], 'hold'), (t0, [0, 0], 'back'),
+                    (t1, [100, 100]), (t2, [0, 0])],
+                 r=[(t0, 0, 'lin'), (t2, 90)])
+
+
+def confetti_layer(nm, x0, y0, dx, dy, c, t0, shape='rc', rot=360, dur=28):
+    item = rc(0, 0, 7, 4, 1) if shape == 'rc' else el(0, 0, 6, 6)
+    return layer(nm, [gr([item, fl(c)], "bit")],
+                 p=[(0, [x0, y0], 'hold'), (t0, [x0, y0], 'out'),
+                    (t0 + dur, [x0 + dx, y0 + dy])],
+                 r=[(t0, 0, 'lin'), (t0 + dur, rot)],
+                 o=[(0, 0, 'hold'), (t0, 100, 'hold'), (t0 + dur - 8, 100),
+                    (t0 + dur, 0)])
+
+
+def note_layer(nm, x, y, c, t0, dur=36, drift=10):
+    shapes = [gr([el(0, 0, 9, 7), rc(3.6, -8, 2.2, 16, 0),
+                  sh([(4.5, -16), (11, -12, 0, -3, 0, 0), (4.5, -11)]),
+                  fl(c)], "note", r=-15)]
+    return layer(nm, shapes,
+                 p=[(t0, [x, y], 'out'), (t0 + dur, [x + drift, y - 34])],
+                 s=[(t0, [0, 0], 'back'), (t0 + 8, [100, 100], 'hold'),
+                    (t0 + dur, [100, 100])],
+                 o=[(t0, 100, 'hold'), (t0 + dur - 10, 100), (t0 + dur, 0)])
+
+
+# ── Rig assembler ─────────────────────────────────────────────────────────────
+def rest(side):
+    """Resting arm angle: paws held on the tummy."""
+    return 34 * side  # paws tilt inward onto the tummy
+
+
+def build(name, op, *, root=None, body=None, head=None, eyes=None,
+          ears=None, arms=None, feet=None, tail=None, mouth='open',
+          happy_eyes=None, props=(), back_props=(), arm_front=None, root_xy=(100, 186),
+          root_scale=100):
+    """Assemble one animation. Each override is a transform dict for a part.
+
+    arms / ears / feet: {side: {...}} with side −1 = viewer's left.
+    happy_eyes: opacity keyframes for ^ ^ eyes (open eyes get the inverse).
+    """
+    root = root or {}
+    ind = iter(range(1, 100))
+    ids = {}
+
+    def nid(k):
+        ids[k] = next(ind)
+        return ids[k]
+
+    L = {}
+    rx, ry = root_xy
+    L['root'] = layer("Root", None,
+                      p=root.get('p', (rx, ry)), a=(0, 0),
+                      s=root.get('s', (root_scale, root_scale)),
+                      r=root.get('r', 0))
+    L['root']['ind'] = nid('root')
+
+    b = body or {}
+    L['body'] = layer("Body", body_shapes(), p=b.get('p', (0, 0)),
+                      s=b.get('s', (100, 100)), r=b.get('r', 0),
+                      parent=ids['root'])
+    L['body']['ind'] = nid('body')
+
+    t = tail or {}
+    L['tail'] = layer("Tail", tail_shapes(), p=(-30, -16), a=(0, 0),
+                      r=t.get('r', 0), parent=ids['body'])
+    L['tail']['ind'] = nid('tail')
+
+    h = head or {}
+    L['head'] = layer("Head", head_shapes(mouth), p=h.get('p', NECK), a=NECK,
+                      r=h.get('r', 0), s=h.get('s', (100, 100)),
+                      parent=ids['body'])
+    L['head']['ind'] = nid('head')
+
+    e = eyes or {}
+    L['eyes'] = layer("Eyes", eye_shapes(), p=e.get('p', (0, EYE_Y)),
+                      a=(0, EYE_Y), s=e.get('s', (100, 100)),
+                      o=e.get('o', 100), parent=ids['head'])
+    L['eyes']['ind'] = nid('eyes')
+    if happy_eyes:
+        L['eyes']['ks']['o'] = A([(f, 100 - v, 'hold') for f, v in happy_eyes])
+        L['happy'] = layer("HappyEyes", closed_eye_shapes(),
+                           o=A([(f, v, 'hold') for f, v in happy_eyes]),
+                           parent=ids['head'])
+        L['happy']['ind'] = nid('happy')
+
+    for side, key in ((-1, 'earL'), (1, 'earR')):
+        er = (ears or {}).get(side, {})
+        px = -44 * side
+        L[key] = layer("Ear", ear_shapes(side), p=(px, -134), a=(px, -134),
+                       r=er.get('r', 0), parent=ids['head'])
+        L[key]['ind'] = nid(key)
+
+    L['bandana'] = layer("Bandana", bandana_shapes(), parent=ids['body'])
+    L['bandana']['ind'] = nid('bandana')
+
+    for side, key in ((-1, 'armL'), (1, 'armR')):
+        ar = (arms or {}).get(side, {})
+        sx = SHOULDER[0] * side
+        L[key] = layer("Arm", arm_shapes(), p=(sx, SHOULDER[1]), a=(0, 0),
+                       r=ar.get('r', rest(side)), parent=ids['body'])
+        L[key]['ind'] = nid(key)
+
+    for side, key in ((-1, 'footL'), (1, 'footR')):
+        ft = (feet or {}).get(side, {})
+        L[key] = layer("Foot", foot_shapes(), p=ft.get('p', (19 * side, -7)),
+                       r=ft.get('r', 0), parent=ids['root'])
+        L[key]['ind'] = nid(key)
+
+    prop_layers = []
+    for pl in props:
+        pl['ind'] = next(ind)
+        prop_layers.append(pl)
+    behind = []
+    for pl in back_props:  # drawn behind the character
+        pl['ind'] = next(ind)
+        behind.append(pl)
+
+    front = [L[k] for side, k in ((-1, 'armL'), (1, 'armR'))
+             if side in (arm_front or ())]
+    order = prop_layers + front + [L['eyes']] + (
+        [L['happy']] if 'happy' in L else []) + [
+        L['head'], L['earL'], L['earR'], L['bandana']] + [
+        x for x in (L['armL'], L['armR']) if x not in front] + [
+        L['footL'], L['footR'], L['body'], L['tail'], L['root']] + behind
+    for lay in order:
+        lay['ip'] = 0
+        lay['op'] = op
+    return {"v": "5.7.4", "fr": FPS, "ip": 0, "op": op, "w": 200, "h": 200,
+            "nm": name, "ddd": 0, "assets": [], "layers": order}
+
+
+def blink(at, base=100):
+    """Eye scale keyframes with a blink starting at each frame in `at`."""
+    kfs = [(0, [100, base])]
+    for f in at:
+        kfs += [(f, [100, base], 'in'), (f + 3, [100, 8], 'out'),
+                (f + 6, [100, base])]
+    return kfs
+
+
+def loop(frames, values, ease='io'):
+    return [(f, v, ease) for f, v in zip(frames, values)]
+
+
+# ── Animations ────────────────────────────────────────────────────────────────
+def anim_idle():
+    op = 120  # 4 s loop: breathe, glance, blink, ear twitch
+    return build(
+        "Quokka Idle", op,
+        root={'s': loop([0, 30, 60, 90, 120],
+                        [[100, 100], [102, 97.5], [100, 100], [102, 97.5],
+                         [100, 100]])},
+        head={'r': loop([0, 40, 60, 100, 120], [0, -4, -4, 3, 0])},
+        eyes={'s': blink([24, 84]),
+              'p': loop([0, 40, 60, 70, 100, 120],
+                        [[0, EYE_Y], [-2.5, EYE_Y], [-2.5, EYE_Y],
+                         [2, EYE_Y], [2, EYE_Y], [0, EYE_Y]])},
+        ears={1: {'r': loop([0, 50, 54, 58, 62, 120], [0, 0, 14, -4, 0, 0])}},
+        tail={'r': loop([0, 60, 120], [0, -10, 0])},
+    )
+
+
+def anim_wave():
+    op = 60
+    up = -132
+    wave = [(0, rest(1), 'back'), (10, up)]
+    for i, f in enumerate(range(16, 46, 6)):
+        wave.append((f, up + (22 if i % 2 == 0 else 0)))
+    wave += [(48, up, 'io'), (58, rest(1)), (60, rest(1))]
+    return build(
+        "Quokka Wave", op,
+        root={'s': [(0, [100, 100], 'io'), (6, [104, 95], 'back'),
+                    (14, [100, 100]), (60, [100, 100])]},
+        head={'r': [(0, 0), (12, 7), (46, 7), (58, 0), (60, 0)]},
+        eyes={'s': blink([30])},
+        ears={-1: {'r': [(0, 0), (12, -10, 'back'), (20, 0), (60, 0)]},
+              1: {'r': [(0, 0), (12, 10, 'back'), (20, 0), (60, 0)]}},
+        arms={1: {'r': wave}},
+        arm_front=(1,),
+        tail={'r': loop([0, 15, 30, 45, 60], [0, -12, 0, -12, 0])},
+    )
+
+
+def anim_point():
+    op = 60  # points right, toward the next Journey node
+    out = -104
+    return build(
+        "Quokka Point", op,
+        root={'s': [(0, [100, 100]), (6, [103, 96], 'back'), (14, [100, 100]),
+                    (60, [100, 100])],
+              'r': [(0, 0), (10, 4), (48, 4), (58, 0), (60, 0)]},
+        head={'r': [(0, 0), (10, 9), (48, 9), (58, 0), (60, 0)]},
+        eyes={'p': [(0, [0, EYE_Y]), (8, [4, EYE_Y - 1]), (48, [4, EYE_Y - 1]),
+                    (58, [0, EYE_Y]), (60, [0, EYE_Y])],
+              's': blink([34])},
+        arms={1: {'r': [(0, rest(1), 'back'), (10, out), (18, out + 8),
+                        (24, out), (30, out + 8), (36, out), (50, out),
+                        (58, rest(1)), (60, rest(1))]}},
+        props=[sparkle_layer("Spark", 182, 108, 8, C['gold'], 14),
+               sparkle_layer("Spark", 188, 132, 5, C['orange'], 22)],
+    )
+
+
+def anim_celebrate():
+    op = 60
+    jump = [(0, [100, 186], 'out'), (6, [100, 190], 'out'),
+            (16, [100, 170], 'in'), (26, [100, 186], 'out'),
+            (30, [100, 188], 'out'), (38, [100, 178], 'in'),
+            (46, [100, 186], 'io'), (60, [100, 186])]
+    squash = [(0, [88, 88]), (6, [97, 80], 'out'), (12, [84, 94]),
+              (24, [88, 88]), (27, [97, 81], 'out'), (32, [86, 92]),
+              (44, [88, 88]), (47, [93, 83], 'out'), (54, [88, 88]),
+              (60, [88, 88])]
+    arms_up = lambda side: [(0, rest(side), 'back'), (8, -128 * side),
+                            (16, -142 * side), (24, -128 * side),
+                            (36, -142 * side), (48, -128 * side, 'io'),
+                            (58, rest(side)), (60, rest(side))]
+    cols = [C['gold'], C['teal'], C['pink'], C['orange'], C['navyLight']]
+    confetti = []
+    bursts = [(-62, -58), (60, -64), (-40, -86), (44, -84), (-74, -20),
+              (76, -26), (-16, -92), (20, -96)]
+    for i, (dx, dy) in enumerate(bursts):
+        confetti.append(confetti_layer(
+            "Confetti", 100, 88, dx * 1.2, dy + 20, cols[i % len(cols)], 12 + i % 3,
+            shape='rc' if i % 2 == 0 else 'el', rot=300 if i % 2 else -320))
+    return build(
+        "Quokka Celebrate", op,
+        root={'p': jump, 's': squash},
+        root_scale=88, arm_front=(-1, 1),
+        head={'r': [(0, 0), (16, -5), (30, 5), (44, -3), (56, 0), (60, 0)]},
+        arms={-1: {'r': arms_up(-1)}, 1: {'r': arms_up(1)}},
+        ears={-1: {'r': [(0, 0), (16, -14), (26, 6), (36, -10), (48, 0),
+                         (60, 0)]},
+              1: {'r': [(0, 0), (16, 14), (26, -6), (36, 10), (48, 0),
+                        (60, 0)]}},
+        happy_eyes=[(0, 0), (12, 100), (50, 0)],
+        feet={-1: {'r': [(0, 0), (16, -18), (26, 0), (38, -12), (46, 0),
+                         (60, 0)]},
+              1: {'r': [(0, 0), (16, 18), (26, 0), (38, 12), (46, 0),
+                        (60, 0)]}},
+        tail={'r': [(0, 0), (16, -20), (30, 4), (40, -14), (52, 0), (60, 0)]},
+        back_props=confetti,
+        props=[
+            sparkle_layer("Spark", 34, 40, 9, C['gold'], 10),
+            sparkle_layer("Spark", 170, 34, 7, C['gold'], 16),
+            sparkle_layer("Spark", 176, 92, 6, C['teal'], 24),
+            sparkle_layer("Spark", 24, 98, 6, C['pink'], 30),
+        ],
+    )
+
+
+def anim_dance():
+    op = 60
+    sway = loop([0, 15, 30, 45, 60], [0, 8, 0, -8, 0])
+    bob = loop([0, 7.5, 15, 22.5, 30, 37.5, 45, 52.5, 60],
+               [[100, 186], [100, 180], [100, 186], [100, 180], [100, 186],
+                [100, 180], [100, 186], [100, 180], [100, 186]])
+    return build(
+        "Quokka Dance", op,
+        root={'r': sway, 'p': bob},
+        head={'r': loop([0, 15, 30, 45, 60], [0, -10, 0, 10, 0])},
+        arms={-1: {'r': loop([0, 15, 30, 45, 60], [120, 150, 120, 40, 120])},
+              1: {'r': loop([0, 15, 30, 45, 60], [-40, -120, -150, -120, -40])}},
+        eyes={'s': blink([40])},
+        feet={-1: {'p': loop([0, 15, 30, 60], [[-19, -7], [-19, -14],
+                                                [-19, -7], [-19, -7]])},
+              1: {'p': loop([0, 30, 45, 60], [[19, -7], [19, -7], [19, -14],
+                                               [19, -7]])}},
+        tail={'r': loop([0, 15, 30, 45, 60], [0, 14, 0, -14, 0])},
+        props=[note_layer("Note", 30, 84, C['navyLight'], 0),
+               note_layer("Note", 172, 76, C['orange'], 18, drift=-8),
+               note_layer("Note", 36, 112, C['teal'], 30, dur=28)],
+    )
+
+
+def anim_walk():
+    op = 30  # in-place walk cycle
+    return build(
+        "Quokka Walk", op,
+        root={'p': loop([0, 7.5, 15, 22.5, 30],
+                        [[100, 186], [100, 181], [100, 186], [100, 181],
+                         [100, 186]]),
+              'r': loop([0, 15, 30], [-3, 3, -3])},
+        head={'r': loop([0, 15, 30], [3, -3, 3])},
+        arms={-1: {'r': loop([0, 15, 30], [-10, -55, -10])},
+              1: {'r': loop([0, 15, 30], [55, 10, 55])}},
+        feet={-1: {'p': loop([0, 7.5, 15, 30], [[-19, -7], [-17, -15],
+                                                 [-19, -7], [-19, -7]]),
+                   'r': loop([0, 7.5, 15, 30], [0, -14, 0, 0])},
+              1: {'p': loop([0, 15, 22.5, 30], [[19, -7], [19, -7],
+                                                 [17, -15], [19, -7]]),
+                  'r': loop([0, 15, 22.5, 30], [0, 0, 14, 0])}},
+        tail={'r': loop([0, 15, 30], [-8, 8, -8])},
+    )
+
+
+def anim_think():
+    op = 90
+    dots = []
+    for i, x in enumerate((166, 177, 188)):
+        f = 10 + i * 8
+        dots.append(layer("Dot", [gr([el(0, 0, 6, 6), fl(C['bubbleLine'])],
+                                     "dot")],
+                          p=(x, 34),
+                          s=[(0, [0, 0], 'hold'), (f, [0, 0], 'back'),
+                             (f + 8, [100, 100], 'hold'), (70, [100, 100]),
+                             (78, [0, 0]), (90, [0, 0])]))
+    bubble = layer("Bubble", [
+        gr([el(162, 64, 6, 6), fl(C['bubble']), st(C['bubbleLine'], 2)], "b3"),
+        gr([el(170, 52, 10, 9), fl(C['bubble']), st(C['bubbleLine'], 2)], "b2"),
+        gr([rc(177, 34, 40, 26, 13), fl(C['bubble']), st(C['bubbleLine'], 2)],
+           "b1")],
+        s=[(0, [0, 0], 'back'), (8, [100, 100], 'hold'), (80, [100, 100], 'in'),
+           (88, [0, 0]), (90, [0, 0])],
+        a=(166, 60), p=(166, 60))
+    return build(
+        "Quokka Think", op,
+        root_xy=(92, 188), root_scale=90,
+        mouth='smile',
+        head={'r': loop([0, 20, 70, 90], [0, -9, -9, 0])},
+        eyes={'p': loop([0, 20, 70, 90], [[0, EYE_Y], [3, EYE_Y - 4],
+                                          [3, EYE_Y - 4], [0, EYE_Y]]),
+              's': blink([48])},
+        arms={1: {'r': loop([0, 14, 76, 90], [rest(1), 104, 104, rest(1)])}},
+        arm_front=(1,),
+        tail={'r': loop([0, 45, 90], [0, -10, 0])},
+        props=dots + [bubble],
+    )
+
+
+ANIMS = {
+    'idle': anim_idle, 'wave': anim_wave, 'point': anim_point,
+    'celebrate': anim_celebrate, 'dance': anim_dance, 'walk': anim_walk,
+    'think': anim_think,
+}
+
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    for key, fn in ANIMS.items():
+        path = os.path.join(OUT, f'quokka_{key}.json')
+        with open(path, 'w') as f:
+            json.dump(fn(), f, separators=(',', ':'))
+        print(f'wrote {os.path.relpath(path)} ({os.path.getsize(path)} B)')
