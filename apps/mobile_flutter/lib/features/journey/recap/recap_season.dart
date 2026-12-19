@@ -115,22 +115,24 @@ class RecapNotificationPlan {
   }) {
     if (!trips.any(isDatedTrip)) return none;
     final dec1 = DateTime(now.year, 12, 1, kRecapNotificationHour);
-    final soFar = now.isBefore(dec1)
-        ? RecapNotification(
-            year: now.year,
-            at: dec1,
-            title: RecapSeasonCopy.soFarTitle(now.year),
-            body: 'Your year as a story, ready to share.',
-          )
-        : null;
+    final soFar =
+        now.isBefore(dec1)
+            ? RecapNotification(
+              year: now.year,
+              at: dec1,
+              title: RecapSeasonCopy.soFarTitle(now.year),
+              body: 'Your year as a story, ready to share.',
+            )
+            : null;
     // The January update is decided during December, from what December
     // added; it is re-planned on every app open until it fires.
     final jan1 = DateTime(now.year, 1, 1, kRecapNotificationHour);
-    final decYear = now.month == 12
-        ? now.year
-        : now.isBefore(jan1)
-        ? now.year - 1
-        : null;
+    final decYear =
+        now.month == 12
+            ? now.year
+            : now.isBefore(jan1)
+            ? now.year - 1
+            : null;
     RecapNotification? updated;
     if (decYear != null &&
         decemberAddedTravel(decYear, trips, firstSeen: firstSeen)) {

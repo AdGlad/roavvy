@@ -145,9 +145,7 @@ void main() {
       return logger;
     }
 
-    testWidgets('shares the referral text and logs the source', (
-      tester,
-    ) async {
+    testWidgets('shares the referral text and logs the source', (tester) async {
       final sent = <String>[];
       final logger = await pump(tester, sent: sent);
       expect(find.text('Invite friends'), findsOneWidget);

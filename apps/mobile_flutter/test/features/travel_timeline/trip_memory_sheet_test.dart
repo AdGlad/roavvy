@@ -252,10 +252,7 @@ void main() {
     ) async {
       await _open(
         tester,
-        _overrides(
-          photos: ['a', 'b'],
-          uxV3: const UxV3Flags(structure: true),
-        ),
+        _overrides(photos: ['a', 'b'], uxV3: const UxV3Flags(structure: true)),
       );
       await tester.tap(find.byKey(const Key('trip-invite-companion')));
       await tester.pumpAndSettle();

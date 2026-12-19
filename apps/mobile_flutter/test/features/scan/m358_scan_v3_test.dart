@@ -435,10 +435,7 @@ void main() {
     final h = await _start(
       tester,
       batches: [
-        {
-          'GB': CountryAccum(photoCount: 2),
-          'FR': CountryAccum(photoCount: 2),
-        },
+        {'GB': CountryAccum(photoCount: 2), 'FR': CountryAccum(photoCount: 2)},
       ],
     );
     h.events.add(ScanBatchEvent(photos: _photos(5)));
@@ -470,9 +467,7 @@ void main() {
     expect(reveal?.newCodes, ['FR', 'GB']);
   });
 
-  testWidgets('nothing new: one Journey button, no auto close', (
-    tester,
-  ) async {
+  testWidgets('nothing new: one Journey button, no auto close', (tester) async {
     final h = await _start(
       tester,
       existing: ['GB'],

@@ -76,11 +76,6 @@ final uxV3FlagsProvider = Provider<UxV3Flags>((ref) {
     );
   } catch (_) {
     final on = uxV3Default(AppEnv.current);
-    return UxV3Flags(
-      firstRun: on,
-      habit: on,
-      progress: on,
-      structure: on,
-    );
+    return UxV3Flags(firstRun: on, habit: on, progress: on, structure: on);
   }
 });

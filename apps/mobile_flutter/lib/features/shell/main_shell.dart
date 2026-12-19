@@ -150,9 +150,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     _lifecycleListener.dispose();
     NotificationService.instance.pendingTab.removeListener(_onPendingTab);
     NotificationService.instance.pendingScan.removeListener(_onPendingScan);
-    NotificationService.instance.pendingOrderId.removeListener(
-      _onPendingOrder,
-    );
+    NotificationService.instance.pendingOrderId.removeListener(_onPendingOrder);
     NotificationService.instance.pendingDailyChallenge.removeListener(
       _onPendingDailyChallenge,
     );

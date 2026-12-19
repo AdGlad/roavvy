@@ -8,7 +8,10 @@ import 'package:mobile_flutter/features/auth/welcome_screen.dart';
 void main() {
   late List<String> calls;
 
-  Future<GoRouter> pump(WidgetTester tester, {bool termsAccepted = false}) async {
+  Future<GoRouter> pump(
+    WidgetTester tester, {
+    bool termsAccepted = false,
+  }) async {
     await tester.binding.setSurfaceSize(const Size(400, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final router = GoRouter(
@@ -48,7 +51,10 @@ void main() {
     expect(find.text('Discover everywhere you’ve been'), findsOneWidget);
     expect(find.text('Start exploring'), findsOneWidget);
     expect(find.text('I already have an account'), findsOneWidget);
-    expect(find.textContaining('By continuing you agree to the'), findsOneWidget);
+    expect(
+      find.textContaining('By continuing you agree to the'),
+      findsOneWidget,
+    );
     expect(find.text('Sign in to continue'), findsNothing);
   });
 

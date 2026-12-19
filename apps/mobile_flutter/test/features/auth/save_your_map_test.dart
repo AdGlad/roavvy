@@ -67,9 +67,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) {
-                return _ResultHolder(
-                  open: () => showSaveYourMapSheet(context),
-                );
+                return _ResultHolder(open: () => showSaveYourMapSheet(context));
               },
             ),
           ),

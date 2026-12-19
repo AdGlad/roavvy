@@ -27,8 +27,7 @@ import 'package:mobile_flutter/features/shell/main_shell.dart';
 class _RouteCounter extends NavigatorObserver {
   int pushes = 0;
   @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      pushes++;
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => pushes++;
 }
 
 Future<ProviderContainer> _pump(

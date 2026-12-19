@@ -37,17 +37,17 @@ class XpRepository {
 
   /// Whether an XP event with [id] has been recorded.
   Future<bool> hasEvent(String id) async {
-    final row = await (_db.select(
-      _db.xpEvents,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    final row =
+        await (_db.select(_db.xpEvents)
+          ..where((t) => t.id.equals(id))).getSingleOrNull();
     return row != null;
   }
 
   /// Returns all XP events, ordered by [awardedAt] ascending.
   Future<List<XpEvent>> loadAll() async {
-    final rows = await (_db.select(
-      _db.xpEvents,
-    )..orderBy([(t) => OrderingTerm.asc(t.awardedAt)])).get();
+    final rows =
+        await (_db.select(_db.xpEvents)
+          ..orderBy([(t) => OrderingTerm.asc(t.awardedAt)])).get();
     return rows.map(_rowToEvent).toList();
   }
 

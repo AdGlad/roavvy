@@ -38,13 +38,24 @@ void main() {
 
     test('after showing, waits for the next new country', () {
       final s = SaveYourMapPromptRules.recordShown(fresh, 5);
-      expect(s, const SaveYourMapPromptState(timesShown: 1, lastShownAtCount: 5));
       expect(
-        SaveYourMapPromptRules.shouldShow(s, countryCount: 5, isAnonymous: true),
+        s,
+        const SaveYourMapPromptState(timesShown: 1, lastShownAtCount: 5),
+      );
+      expect(
+        SaveYourMapPromptRules.shouldShow(
+          s,
+          countryCount: 5,
+          isAnonymous: true,
+        ),
         isFalse,
       );
       expect(
-        SaveYourMapPromptRules.shouldShow(s, countryCount: 6, isAnonymous: true),
+        SaveYourMapPromptRules.shouldShow(
+          s,
+          countryCount: 6,
+          isAnonymous: true,
+        ),
         isTrue,
       );
     });

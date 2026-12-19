@@ -13,7 +13,10 @@ void main() {
   late _MockAuth auth;
   late _MockUser user;
   late AccountLinkService service;
-  final credential = GoogleAuthProvider.credential(idToken: 'id', accessToken: 'a');
+  final credential = GoogleAuthProvider.credential(
+    idToken: 'id',
+    accessToken: 'a',
+  );
 
   setUpAll(() {
     registerFallbackValue(credential);
@@ -41,9 +44,9 @@ void main() {
 
   for (final code in kLinkConflictCodes) {
     test('$code is a conflict, not a silent switch', () async {
-      when(() => user.linkWithCredential(any())).thenThrow(
-        FirebaseAuthException(code: code),
-      );
+      when(
+        () => user.linkWithCredential(any()),
+      ).thenThrow(FirebaseAuthException(code: code));
 
       final outcome = await service.link(credential);
 
@@ -68,9 +71,9 @@ void main() {
   });
 
   test('other errors fail with a friendly message', () async {
-    when(() => user.linkWithCredential(any())).thenThrow(
-      FirebaseAuthException(code: 'network-request-failed'),
-    );
+    when(
+      () => user.linkWithCredential(any()),
+    ).thenThrow(FirebaseAuthException(code: 'network-request-failed'));
 
     final outcome = await service.link(credential);
 

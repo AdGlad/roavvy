@@ -69,16 +69,17 @@ class RecapYearChips extends ConsumerWidget {
                 selectedColor: RecapColors.gold,
                 backgroundColor: Colors.black.withValues(alpha: 0.25),
                 side: BorderSide(color: Colors.white.withValues(alpha: 0.4)),
-                onSelected: y == year
-                    ? null
-                    : (_) => unawaited(
-                        openYearRecap(
-                          context,
-                          y,
-                          YearRecapSource.archive,
-                          replace: true,
+                onSelected:
+                    y == year
+                        ? null
+                        : (_) => unawaited(
+                          openYearRecap(
+                            context,
+                            y,
+                            YearRecapSource.archive,
+                            replace: true,
+                          ),
                         ),
-                      ),
               ),
             ),
         ],
@@ -132,9 +133,10 @@ class RecapEarlierYearsRow extends ConsumerWidget {
                   key: Key('recap_archive_$y'),
                   avatar: const Icon(Icons.play_circle_outline, size: 18),
                   label: Text('$y'),
-                  onPressed: () => unawaited(
-                    openYearRecap(context, y, YearRecapSource.archive),
-                  ),
+                  onPressed:
+                      () => unawaited(
+                        openYearRecap(context, y, YearRecapSource.archive),
+                      ),
                 ),
             ],
           ),

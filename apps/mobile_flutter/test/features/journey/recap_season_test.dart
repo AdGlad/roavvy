@@ -137,13 +137,14 @@ void main() {
     late List<_Call> calls;
     RecapNotificationScheduler scheduler(DateTime now, {bool? enabled}) =>
         RecapNotificationScheduler(
-          sink: ({
-            required bool soFar,
-            required int year,
-            required DateTime? at,
-            String title = '',
-            String body = '',
-          }) async => calls.add(_Call(soFar, year, at, title, body)),
+          sink:
+              ({
+                required bool soFar,
+                required int year,
+                required DateTime? at,
+                String title = '',
+                String body = '',
+              }) async => calls.add(_Call(soFar, year, at, title, body)),
           notificationsEnabled: () async => enabled,
           now: () => now,
         );

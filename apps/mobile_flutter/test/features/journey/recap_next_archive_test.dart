@@ -16,7 +16,8 @@ import 'package:mobile_flutter/features/journey/recap/slides/recap_next_slide.da
 import 'package:mobile_flutter/features/journey/year_in_travel_providers.dart';
 import 'package:mobile_flutter/features/journey/year_in_travel_screen.dart';
 import 'package:mobile_flutter/features/journey/year_recap_flags.dart';
-import 'package:mobile_flutter/features/share_card/year_in_travel_style.dart' show RecapSlideAssets;
+import 'package:mobile_flutter/features/share_card/year_in_travel_style.dart'
+    show RecapSlideAssets;
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -104,8 +105,7 @@ void main() {
       }
       expect(find.byKey(const Key('recap_next_slide')), findsOneWidget);
       // …persona, next (M351), share (M350): Share is still to come.
-      final n =
-          RecapScript.build(YearInTravelData.build(_trips, year)).length;
+      final n = RecapScript.build(YearInTravelData.build(_trips, year)).length;
       expect(find.byKey(Key('yit_segment_${n - 1}')), findsOneWidget);
       expect(find.byKey(const Key('recap_share_slide')), findsNothing);
     }

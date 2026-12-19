@@ -81,9 +81,7 @@ final saveMapCredentialsProvider = Provider<SaveMapCredentials>(
 
 /// Pushes this account's local data to Firestore after a successful link.
 /// Fire-and-forget; tests override it with a no-op.
-final saveMapFlushProvider = Provider<Future<void> Function(String uid)>((
-  ref,
-) {
+final saveMapFlushProvider = Provider<Future<void> Function(String uid)>((ref) {
   return (uid) => FirestoreSyncService().flushDirty(
     uid,
     ref.read(visitRepositoryProvider),
@@ -375,7 +373,8 @@ Future<LinkConflictChoice> showLinkConflictDialog(BuildContext context) async {
               key: const Key('save-map-conflict-keep'),
               style: FilledButton.styleFrom(backgroundColor: _kTeal),
               onPressed:
-                  () => Navigator.of(context).pop(LinkConflictChoice.keepThisMap),
+                  () =>
+                      Navigator.of(context).pop(LinkConflictChoice.keepThisMap),
               child: const Text('Keep this map'),
             ),
           ],

@@ -279,20 +279,23 @@ void main() {
   });
 
   group('M373 star history conversion', () {
-    test('existing rows become stars by clues used; streaks unchanged', () async {
-      final svc = _makeService();
-      await _record(svc, daysAgo: 0, solved: true, clues: 2); // 3★
-      await _record(svc, daysAgo: 1, solved: true, clues: 4); // 2★
-      await _record(svc, daysAgo: 2, solved: true, clues: 5); // 1★
-      await _record(svc, daysAgo: 3, solved: false, clues: 5); // 0
-      final agg = await svc.loadAggregate();
-      expect(agg.stars.counts, [1, 1, 1, 1]);
-      expect(agg.stars.totalStars, 6);
-      // Stars never touch streaks.
-      expect(agg.currentStreak, 3);
-      final habit = await svc.loadAggregate(habit: true);
-      expect(habit.currentStreak, 4);
-    });
+    test(
+      'existing rows become stars by clues used; streaks unchanged',
+      () async {
+        final svc = _makeService();
+        await _record(svc, daysAgo: 0, solved: true, clues: 2); // 3★
+        await _record(svc, daysAgo: 1, solved: true, clues: 4); // 2★
+        await _record(svc, daysAgo: 2, solved: true, clues: 5); // 1★
+        await _record(svc, daysAgo: 3, solved: false, clues: 5); // 0
+        final agg = await svc.loadAggregate();
+        expect(agg.stars.counts, [1, 1, 1, 1]);
+        expect(agg.stars.totalStars, 6);
+        // Stars never touch streaks.
+        expect(agg.currentStreak, 3);
+        final habit = await svc.loadAggregate(habit: true);
+        expect(habit.currentStreak, 4);
+      },
+    );
 
     test('no rows: empty distribution', () async {
       final agg = await _makeService().loadAggregate();

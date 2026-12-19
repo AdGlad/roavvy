@@ -106,9 +106,10 @@ class _YouScreenState extends ConsumerState<YouScreen> {
     if (ctx == null || !ctx.mounted) return;
     await Scrollable.ensureVisible(
       ctx,
-      duration: MediaQuery.of(ctx).disableAnimations
-          ? Duration.zero
-          : const Duration(milliseconds: 350),
+      duration:
+          MediaQuery.of(ctx).disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 350),
       curve: Curves.easeOutCubic,
     );
   }
@@ -450,9 +451,10 @@ class YouSettingsSection extends ConsumerWidget {
                 : (account.email ?? 'Signed in'),
           ),
           trailing: const Icon(Icons.chevron_right),
-          onTap: account.anonymous
-              ? () => unawaited(showSaveYourMapSheet(context))
-              : () => _push(context, const PrivacyAccountScreen()),
+          onTap:
+              account.anonymous
+                  ? () => unawaited(showSaveYourMapSheet(context))
+                  : () => _push(context, const PrivacyAccountScreen()),
         ),
         ListTile(
           key: const Key('you-legal'),
@@ -465,22 +467,25 @@ class YouSettingsSection extends ConsumerWidget {
           key: const Key('you-privacy-policy'),
           leading: const Icon(Icons.policy_outlined),
           title: const Text('Privacy Policy'),
-          onTap: () => launchUrl(
-            Uri.parse('https://www.roavvy.com/privacy'),
-            mode: LaunchMode.externalApplication,
-          ),
+          onTap:
+              () => launchUrl(
+                Uri.parse('https://www.roavvy.com/privacy'),
+                mode: LaunchMode.externalApplication,
+              ),
         ),
         ListTile(
           key: const Key('you-about'),
           leading: const Icon(Icons.info_outline),
           title: const Text('About'),
-          onTap: () => showAboutDialog(
-            context: context,
-            applicationName: 'Roavvy',
-            applicationLegalese: AppEnv.current.isProd
-                ? null
-                : '${AppEnv.current.name} · ${AppEnv.current.projectId}',
-          ),
+          onTap:
+              () => showAboutDialog(
+                context: context,
+                applicationName: 'Roavvy',
+                applicationLegalese:
+                    AppEnv.current.isProd
+                        ? null
+                        : '${AppEnv.current.name} · ${AppEnv.current.projectId}',
+              ),
         ),
         SwitchListTile(
           key: const Key('you-dark-mode'),
@@ -489,9 +494,10 @@ class YouSettingsSection extends ConsumerWidget {
           ),
           title: const Text('Dark mode'),
           value: isDark,
-          onChanged: (on) => ref
-              .read(themeModeProvider.notifier)
-              .setMode(on ? ThemeMode.dark : ThemeMode.light),
+          onChanged:
+              (on) => ref
+                  .read(themeModeProvider.notifier)
+                  .setMode(on ? ThemeMode.dark : ThemeMode.light),
         ),
         ListTile(
           key: const Key('you-clear-history'),

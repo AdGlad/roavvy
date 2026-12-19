@@ -290,10 +290,12 @@ void main() {
       await tester.pump();
       // The slide's switcher (the header's year chips have their own).
       final switcher = tester.widget<AnimatedSwitcher>(
-        find.descendant(
-          of: find.byKey(const Key('yit_slide_area')),
-          matching: find.byType(AnimatedSwitcher),
-        ).first,
+        find
+            .descendant(
+              of: find.byKey(const Key('yit_slide_area')),
+              matching: find.byType(AnimatedSwitcher),
+            )
+            .first,
       );
       expect(switcher.duration, const Duration(milliseconds: 200));
       await _step(tester);

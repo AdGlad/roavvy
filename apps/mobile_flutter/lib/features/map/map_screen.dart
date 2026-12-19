@@ -225,18 +225,20 @@ class MapScreen extends ConsumerWidget {
       // Unvisited country → lightweight add sheet.
       showModalBottomSheet<bool>(
         context: context,
-        builder: (_) => CountryDetailSheet(
-          isoCode: code,
-          visit: null,
-          onAdd: () => ref
-              .read(visitRepositoryProvider)
-              .saveAdded(
-                UserAddedCountry(
-                  countryCode: code,
-                  addedAt: DateTime.now().toUtc(),
-                ),
-              ),
-        ),
+        builder:
+            (_) => CountryDetailSheet(
+              isoCode: code,
+              visit: null,
+              onAdd:
+                  () => ref
+                      .read(visitRepositoryProvider)
+                      .saveAdded(
+                        UserAddedCountry(
+                          countryCode: code,
+                          addedAt: DateTime.now().toUtc(),
+                        ),
+                      ),
+            ),
       ).then((added) {
         if (added != true) return;
         ref.invalidate(effectiveVisitsProvider);
@@ -311,10 +313,11 @@ class MapScreen extends ConsumerWidget {
       previous,
       next,
     ) {
-      final prevOneAway = (previous ?? const <RegionProgressData>[])
-          .where((r) => r.remaining == 1 && r.visitedCount > 0)
-          .map((r) => r.region)
-          .toSet();
+      final prevOneAway =
+          (previous ?? const <RegionProgressData>[])
+              .where((r) => r.remaining == 1 && r.visitedCount > 0)
+              .map((r) => r.region)
+              .toSet();
       for (final data in next) {
         if (data.remaining == 1 &&
             data.visitedCount > 0 &&
@@ -345,9 +348,9 @@ class MapScreen extends ConsumerWidget {
     final photoGridH =
         (showPhotoGrid
             ? MapPhotoStrip.panelHeight(
-                screenWidth,
-                expanded: photoPanelExpanded,
-              )
+              screenWidth,
+              expanded: photoPanelExpanded,
+            )
             : 0.0) +
         (showFlagStripAboveGrid ? _VisitedCountryFlagStrip.height : 0.0);
     final filteredVisits =
@@ -360,9 +363,8 @@ class MapScreen extends ConsumerWidget {
     final mapIsDark = mapTheme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: mapIsDark
-          ? const Color(0xFF030D1A)
-          : mapTheme.colorScheme.surface,
+      backgroundColor:
+          mapIsDark ? const Color(0xFF030D1A) : mapTheme.colorScheme.surface,
       body: Stack(
         children: [
           // Deep-space starfield — visible in dark mode only.
@@ -374,8 +376,8 @@ class MapScreen extends ConsumerWidget {
 
           if (globeMode)
             _GlobeWithHeroPin(
-              onCountryTap: (code) =>
-                  _onGlobeTap(context, ref, code, visitedByCode),
+              onCountryTap:
+                  (code) => _onGlobeTap(context, ref, code, visitedByCode),
               showHeroPin: overlayMode == MapOverlayMode.heatmap,
             )
           else
@@ -386,9 +388,10 @@ class MapScreen extends ConsumerWidget {
                 // Flat map uses a solid ocean colour — no stars visible through
                 // the ocean gaps. Globe mode uses transparent so stars fill the
                 // corners outside the disk (handled by GlobeMapWidget instead).
-                backgroundColor: mapIsDark
-                    ? const Color(0xFF0D2137) // dark ocean blue
-                    : const Color(0xFFB8D4E8), // light ocean blue
+                backgroundColor:
+                    mapIsDark
+                        ? const Color(0xFF0D2137) // dark ocean blue
+                        : const Color(0xFFB8D4E8), // light ocean blue
                 // Rotation left out deliberately — a two-finger twist gesture
                 // could otherwise skew the map off the horizontal with no way
                 // back to level short of restarting the gesture. Every other
@@ -397,8 +400,9 @@ class MapScreen extends ConsumerWidget {
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
-                onTap: (pos, latlng) =>
-                    _onMapTap(context, ref, visitedByCode, pos, latlng),
+                onTap:
+                    (pos, latlng) =>
+                        _onMapTap(context, ref, visitedByCode, pos, latlng),
                 onPositionChanged: (camera, _) {
                   final b = camera.visibleBounds;
                   ref.read(mapViewportProvider.notifier).state = (
@@ -448,9 +452,7 @@ class MapScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (slotOn
-                      ? activeBanner == MapBanner.scanNudge
-                      : showNudge)
+                  if (slotOn ? activeBanner == MapBanner.scanNudge : showNudge)
                     _ScanNudgeBanner(
                       onScan: onNavigateToScan,
                       onDismiss: () {
@@ -472,9 +474,10 @@ class MapScreen extends ConsumerWidget {
                       child: _GlobeActionBar(
                         onFullScan: onNavigateToScanFull,
                         onNewPhotos: onNavigateToScanPartial,
-                        onReplay: globeMode
-                            ? () => showReplayEntrySheet(context)
-                            : null,
+                        onReplay:
+                            globeMode
+                                ? () => showReplayEntrySheet(context)
+                                : null,
                       ),
                     ),
                   ),
@@ -483,9 +486,12 @@ class MapScreen extends ConsumerWidget {
                       AnimatedSize(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
-                        child: photoPanelExpanded
-                            ? const SizedBox.shrink()
-                            : _VisitedCountryFlagStrip(visits: filteredVisits),
+                        child:
+                            photoPanelExpanded
+                                ? const SizedBox.shrink()
+                                : _VisitedCountryFlagStrip(
+                                  visits: filteredVisits,
+                                ),
                       ),
                     const MapPhotoStrip(),
                   ] else if (visitedByCode.isNotEmpty)
@@ -648,108 +654,113 @@ class MapScreen extends ConsumerWidget {
                       ref.invalidate(todaysMemoriesProvider);
                     }
                   },
-                  itemBuilder: (_) => [
-                    // M365 (ux_v3_structure): account and settings items
-                    // live in the You tab; the menu keeps map actions only.
-                    if (!youTab && isAnonymous && apple.isAppleSignInAvailable)
-                      const PopupMenuItem(
-                        value: _MapMenuAction.signInWithApple,
-                        child: ListTile(
-                          leading: Icon(Icons.person_add_outlined),
-                          title: Text('Sign in with Apple'),
-                        ),
-                      )
-                    else if (!youTab &&
-                        !isAnonymous &&
-                        apple.isAppleSignInAvailable)
-                      const PopupMenuItem(
-                        enabled: false,
-                        value: _MapMenuAction.signInWithApple,
-                        child: ListTile(
-                          leading: Icon(Icons.check_circle_outline),
-                          title: Text('Signed in with Apple'),
-                        ),
-                      ),
-                    if (hasVisits)
-                      const PopupMenuItem(
-                        value: _MapMenuAction.shareMyMap,
-                        child: ListTile(
-                          leading: Icon(Icons.share),
-                          title: Text('Share travel card'),
-                        ),
-                      ),
-                    if (hasVisits)
-                      const PopupMenuItem(
-                        value: _MapMenuAction.createCard,
-                        child: ListTile(
-                          leading: Icon(Icons.style_outlined),
-                          title: Text('Create card'),
-                        ),
-                      ),
-                    if (!youTab) ...[
-                    PopupMenuItem(
-                      value: _MapMenuAction.deleteHistory,
-                      child: ListTile(
-                        leading: Icon(
-                          Icons.delete_outline,
-                          color: Colors.red.shade600,
-                        ),
-                        title: Text(
-                          'Clear travel history',
-                          style: TextStyle(color: Colors.red.shade600),
-                        ),
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: _MapMenuAction.privacyAccount,
-                      child: ListTile(
-                        leading: Icon(Icons.security),
-                        title: Text('Privacy & account'),
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: _MapMenuAction.toggleDarkMode,
-                      child: ListTile(
-                        leading: Icon(
-                          isDarkMode
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                        ),
-                        title: Text(isDarkMode ? 'Light mode' : 'Dark mode'),
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: _MapMenuAction.signOut,
-                      child: ListTile(
-                        leading: Icon(Icons.logout),
-                        title: Text('Sign out'),
-                      ),
-                    ),
-                    ],
-                    if (showFilterByYear)
-                      PopupMenuItem(
-                        value: _MapMenuAction.filterByYear,
-                        child: ListTile(
-                          leading: const Icon(Icons.timeline),
-                          title: Text(
-                            yearFilter != null
-                                ? 'Clear year filter'
-                                : 'Filter by year',
+                  itemBuilder:
+                      (_) => [
+                        // M365 (ux_v3_structure): account and settings items
+                        // live in the You tab; the menu keeps map actions only.
+                        if (!youTab &&
+                            isAnonymous &&
+                            apple.isAppleSignInAvailable)
+                          const PopupMenuItem(
+                            value: _MapMenuAction.signInWithApple,
+                            child: ListTile(
+                              leading: Icon(Icons.person_add_outlined),
+                              title: Text('Sign in with Apple'),
+                            ),
+                          )
+                        else if (!youTab &&
+                            !isAnonymous &&
+                            apple.isAppleSignInAvailable)
+                          const PopupMenuItem(
+                            enabled: false,
+                            value: _MapMenuAction.signInWithApple,
+                            child: ListTile(
+                              leading: Icon(Icons.check_circle_outline),
+                              title: Text('Signed in with Apple'),
+                            ),
+                          ),
+                        if (hasVisits)
+                          const PopupMenuItem(
+                            value: _MapMenuAction.shareMyMap,
+                            child: ListTile(
+                              leading: Icon(Icons.share),
+                              title: Text('Share travel card'),
+                            ),
+                          ),
+                        if (hasVisits)
+                          const PopupMenuItem(
+                            value: _MapMenuAction.createCard,
+                            child: ListTile(
+                              leading: Icon(Icons.style_outlined),
+                              title: Text('Create card'),
+                            ),
+                          ),
+                        if (!youTab) ...[
+                          PopupMenuItem(
+                            value: _MapMenuAction.deleteHistory,
+                            child: ListTile(
+                              leading: Icon(
+                                Icons.delete_outline,
+                                color: Colors.red.shade600,
+                              ),
+                              title: Text(
+                                'Clear travel history',
+                                style: TextStyle(color: Colors.red.shade600),
+                              ),
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: _MapMenuAction.privacyAccount,
+                            child: ListTile(
+                              leading: Icon(Icons.security),
+                              title: Text('Privacy & account'),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: _MapMenuAction.toggleDarkMode,
+                            child: ListTile(
+                              leading: Icon(
+                                isDarkMode
+                                    ? Icons.light_mode_outlined
+                                    : Icons.dark_mode_outlined,
+                              ),
+                              title: Text(
+                                isDarkMode ? 'Light mode' : 'Dark mode',
+                              ),
+                            ),
+                          ),
+                          const PopupMenuItem(
+                            value: _MapMenuAction.signOut,
+                            child: ListTile(
+                              leading: Icon(Icons.logout),
+                              title: Text('Sign out'),
+                            ),
+                          ),
+                        ],
+                        if (showFilterByYear)
+                          PopupMenuItem(
+                            value: _MapMenuAction.filterByYear,
+                            child: ListTile(
+                              leading: const Icon(Icons.timeline),
+                              title: Text(
+                                yearFilter != null
+                                    ? 'Clear year filter'
+                                    : 'Filter by year',
+                              ),
+                            ),
+                          ),
+                        PopupMenuItem(
+                          value: _MapMenuAction.debugMemoryPulse,
+                          child: ListTile(
+                            leading: const Icon(Icons.history_toggle_off),
+                            title: Text(
+                              ref.watch(memoryPulseDebugOverrideProvider)
+                                  ? 'Hide memory pulse'
+                                  : 'Show memory pulse',
+                            ),
                           ),
                         ),
-                      ),
-                    PopupMenuItem(
-                      value: _MapMenuAction.debugMemoryPulse,
-                      child: ListTile(
-                        leading: const Icon(Icons.history_toggle_off),
-                        title: Text(
-                          ref.watch(memoryPulseDebugOverrideProvider)
-                              ? 'Hide memory pulse'
-                              : 'Show memory pulse',
-                        ),
-                      ),
-                    ),
-                  ],
+                      ],
                 ),
               ),
             ),
@@ -853,15 +864,14 @@ class _VisitedCountryFlagStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Sort by firstSeen ascending; null dates (manually added) go to the end.
-    final sorted = [...visits]
-      ..sort((a, b) {
-        final fa = a.firstSeen;
-        final fb = b.firstSeen;
-        if (fa == null && fb == null) return 0;
-        if (fa == null) return 1;
-        if (fb == null) return -1;
-        return fa.compareTo(fb);
-      });
+    final sorted = [...visits]..sort((a, b) {
+      final fa = a.firstSeen;
+      final fb = b.firstSeen;
+      if (fa == null && fb == null) return 0;
+      if (fa == null) return 1;
+      if (fb == null) return -1;
+      return fa.compareTo(fb);
+    });
 
     return SizedBox(
       height: height,
@@ -876,12 +886,14 @@ class _VisitedCountryFlagStrip extends ConsumerWidget {
             message: code,
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
-              onTap: centroid == null
-                  ? null
-                  : () => ref.read(globeTargetProvider.notifier).state = (
-                      centroid.$1,
-                      centroid.$2,
-                    ),
+              onTap:
+                  centroid == null
+                      ? null
+                      : () =>
+                          ref.read(globeTargetProvider.notifier).state = (
+                            centroid.$1,
+                            centroid.$2,
+                          ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 // height: 1.0 tightens the emoji's tall default line box so it
@@ -1018,13 +1030,14 @@ class _ScanPromptGateState extends ConsumerState<_ScanPromptGate> {
         isDismissible: true,
         // Close with the sheet's own context: the map's context can resolve
         // to a different navigator, leaving the sheet on screen.
-        builder: (sheetContext) => DiscoverNewCountriesSheet(
-          onScanNow: () {
-            scanNow = true;
-            Navigator.of(sheetContext).pop();
-          },
-          onLater: () => Navigator.of(sheetContext).pop(),
-        ),
+        builder:
+            (sheetContext) => DiscoverNewCountriesSheet(
+              onScanNow: () {
+                scanNow = true;
+                Navigator.of(sheetContext).pop();
+              },
+              onLater: () => Navigator.of(sheetContext).pop(),
+            ),
       );
     } finally {
       _sheetOpen = false;
@@ -1175,9 +1188,7 @@ class _YearInReviewBannerState extends ConsumerState<_YearInReviewBanner> {
     setState(() => _dismissed = true);
     if (ref.read(mapBannerSlotActiveProvider)) {
       unawaited(
-        ref
-            .read(mapBannerDismissalsProvider.notifier)
-            .dismiss(MapBanner.recap),
+        ref.read(mapBannerDismissalsProvider.notifier).dismiss(MapBanner.recap),
       );
     }
     final prefs = await SharedPreferences.getInstance();
@@ -1343,9 +1354,8 @@ class _MemoryPulseSectionState extends ConsumerState<_MemoryPulseSection>
     final service = ref.read(memoryPulseServiceProvider);
 
     final memories = memoriesAsync.valueOrNull ?? const [];
-    final visible = memories
-        .where((m) => !dismissed.contains(m.assetId))
-        .toList();
+    final visible =
+        memories.where((m) => !dismissed.contains(m.assetId)).toList();
 
     if (visible.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1574,8 +1584,9 @@ class _GlobeWithHeroPinState extends ConsumerState<_GlobeWithHeroPin> {
         if (widget.showHeroPin)
           ValueListenableBuilder<(GlobeProjection, Size)>(
             valueListenable: _projectionNotifier,
-            builder: (context, value, _) =>
-                GlobeHeroPin(projection: value.$1, canvasSize: value.$2),
+            builder:
+                (context, value, _) =>
+                    GlobeHeroPin(projection: value.$1, canvasSize: value.$2),
           ),
       ],
     );
@@ -1601,8 +1612,9 @@ class _GlobeRotationToggle extends ConsumerWidget {
         color: Colors.white,
         iconSize: 22,
         tooltip: paused ? 'Resume rotation' : 'Pause rotation',
-        onPressed: () =>
-            ref.read(globeRotationPausedProvider.notifier).state = !paused,
+        onPressed:
+            () =>
+                ref.read(globeRotationPausedProvider.notifier).state = !paused,
       ),
     );
   }
@@ -1628,11 +1640,16 @@ class _MapOverlayModeToggle extends ConsumerWidget {
         ),
         color: isHeatmap ? const Color(0xFFF2C94C) : Colors.white,
         iconSize: 22,
-        tooltip: isHeatmap
-            ? 'Showing photo heatmap — tap for UNESCO sites'
-            : 'Showing UNESCO sites — tap for photo heatmap',
-        onPressed: () => ref.read(mapOverlayModeProvider.notifier).state =
-            isHeatmap ? MapOverlayMode.heritage : MapOverlayMode.heatmap,
+        tooltip:
+            isHeatmap
+                ? 'Showing photo heatmap — tap for UNESCO sites'
+                : 'Showing UNESCO sites — tap for photo heatmap',
+        onPressed:
+            () =>
+                ref.read(mapOverlayModeProvider.notifier).state =
+                    isHeatmap
+                        ? MapOverlayMode.heritage
+                        : MapOverlayMode.heatmap,
       ),
     );
   }
@@ -1655,8 +1672,8 @@ class _MapViewToggle extends ConsumerWidget {
         color: Colors.white,
         iconSize: 22,
         tooltip: globeMode ? 'Switch to flat map' : 'Switch to globe',
-        onPressed: () =>
-            ref.read(globeModeProvider.notifier).state = !globeMode,
+        onPressed:
+            () => ref.read(globeModeProvider.notifier).state = !globeMode,
       ),
     );
   }
@@ -1678,12 +1695,18 @@ class _DailyChallengeChip extends ConsumerWidget {
         ref.watch(challengeAggregateProvider).valueOrNull?.currentStreak ?? 0;
 
     return GestureDetector(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const DailyChallengeScreen()),
-      ),
-      onLongPress: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const ChallengeStatsScreen()),
-      ),
+      onTap:
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const DailyChallengeScreen(),
+            ),
+          ),
+      onLongPress:
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ChallengeStatsScreen(),
+            ),
+          ),
       child: Material(
         color: Colors.black45,
         borderRadius: BorderRadius.circular(20),
@@ -1733,11 +1756,12 @@ class _UnescoNearbyChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const UnescoNearbyExplorerScreen(),
-        ),
-      ),
+      onTap:
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const UnescoNearbyExplorerScreen(),
+            ),
+          ),
       child: Material(
         color: Colors.black45,
         borderRadius: BorderRadius.circular(20),

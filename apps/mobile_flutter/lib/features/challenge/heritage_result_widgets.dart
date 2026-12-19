@@ -62,14 +62,15 @@ class _HeritageStarsRowState extends State<HeritageStarsRow>
       child: ExcludeSemantics(
         child: AnimatedBuilder(
           animation: _ctrl,
-          builder: (context, _) => Row(
-            key: const Key('heritage-stars'),
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < HeritageScore.maxStars; i++)
-                _star(i, outline),
-            ],
-          ),
+          builder:
+              (context, _) => Row(
+                key: const Key('heritage-stars'),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < HeritageScore.maxStars; i++)
+                    _star(i, outline),
+                ],
+              ),
         ),
       ),
     );

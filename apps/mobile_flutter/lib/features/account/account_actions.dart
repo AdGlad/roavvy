@@ -44,23 +44,24 @@ Future<void> confirmAndClearTravelHistory(
 ) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (_) => AlertDialog(
-      title: const Text('Delete all travel history?'),
-      content: const Text(
-        'This will remove all scanned and manually added countries.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+    builder:
+        (_) => AlertDialog(
+          title: const Text('Delete all travel history?'),
+          content: const Text(
+            'This will remove all scanned and manually added countries.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              key: const Key('clear-history-confirm'),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete'),
+            ),
+          ],
         ),
-        TextButton(
-          key: const Key('clear-history-confirm'),
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Delete'),
-        ),
-      ],
-    ),
   );
   if (confirmed != true) return;
   await ref.read(visitRepositoryProvider).clearAll();

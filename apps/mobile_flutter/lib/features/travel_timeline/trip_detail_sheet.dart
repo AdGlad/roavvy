@@ -45,12 +45,13 @@ class TripDetailSheet extends ConsumerWidget {
         minChildSize: 0.40,
         maxChildSize: 0.92,
         expand: false,
-        builder: (context, scrollController) => TripMemoryContent(
-          trip: trip,
-          isFirstVisit: isFirstVisit,
-          onViewOnMap: onViewOnMap,
-          scrollController: scrollController,
-        ),
+        builder:
+            (context, scrollController) => TripMemoryContent(
+              trip: trip,
+              isFirstVisit: isFirstVisit,
+              onViewOnMap: onViewOnMap,
+              scrollController: scrollController,
+            ),
       );
     }
     return DraggableScrollableSheet(
@@ -422,11 +423,15 @@ class TripFlagHero extends StatelessWidget {
           SvgPicture.asset(
             'assets/flags/svg/${cc.toLowerCase()}.svg',
             fit: BoxFit.cover,
-            placeholderBuilder: (_) => Container(
-              color: cs.surfaceContainerHighest,
-              alignment: Alignment.center,
-              child: Text(flagEmoji(cc), style: const TextStyle(fontSize: 64)),
-            ),
+            placeholderBuilder:
+                (_) => Container(
+                  color: cs.surfaceContainerHighest,
+                  alignment: Alignment.center,
+                  child: Text(
+                    flagEmoji(cc),
+                    style: const TextStyle(fontSize: 64),
+                  ),
+                ),
           ),
           // Gradient overlay
           Positioned.fill(

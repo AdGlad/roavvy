@@ -247,9 +247,8 @@ class _RecapNextSlideState extends ConsumerState<RecapNextSlide> {
       label: '$n new ${n == 1 ? 'place' : 'places'}',
       excludeSemantics: true,
       child: Material(
-        color: selected
-            ? RecapColors.navy
-            : Colors.white.withValues(alpha: 0.6),
+        color:
+            selected ? RecapColors.navy : Colors.white.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           key: Key('recap_next_target_$n'),

@@ -219,11 +219,8 @@ class _TermsLine extends StatelessWidget {
       fontWeight: FontWeight.w600,
       decoration: TextDecoration.underline,
     );
-    Widget linkText(String label, VoidCallback onTap, Key key) => InkWell(
-      key: key,
-      onTap: onTap,
-      child: Text(label, style: link),
-    );
+    Widget linkText(String label, VoidCallback onTap, Key key) =>
+        InkWell(key: key, onTap: onTap, child: Text(label, style: link));
     return Row(
       children: [
         Checkbox(
