@@ -19,6 +19,7 @@ class GuessResult {
     required this.hotColdLabel,
     required this.hotColdEmoji,
     required this.hotColdColor,
+    this.rightCountry = false,
   });
 
   final String guess;
@@ -29,6 +30,10 @@ class GuessResult {
   final String hotColdLabel;
   final String hotColdEmoji;
   final Color hotColdColor;
+
+  /// A different site in the answer's country (M372, ADR-200 §2). Partial
+  /// credit only: not solved, and the guess still uses a slot.
+  final bool rightCountry;
 }
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -92,6 +97,7 @@ class DailyChallengeNotifier
     required List<WorldHeritageSite> allSites,
     required ChallengeStatsService statsService,
     Future<void> Function()? onGameEnded,
+    this.freeReveals = false,
   }) : _repo = repo,
        _allSites = allSites,
        _stats = statsService,
@@ -101,6 +107,16 @@ class DailyChallengeNotifier
   final DailyChallengeRepository _repo;
   final List<WorldHeritageSite> _allSites;
   final ChallengeStatsService _stats;
+
+  /// M372 (`heritage_v2`): hand reveals are free. They are still counted in
+  /// [DailyChallengeProgress.reveals] (for M373 stars) but never use one of
+  /// the five guesses, so only wrong guesses (or giving up) end the game.
+  final bool freeReveals;
+
+  /// Guesses left of [DailyChallengeState.maxGuesses] under the active rules.
+  int guessesLeft(DailyChallengeProgress progress) =>
+      DailyChallengeState.maxGuesses -
+      progress.slotsUsedWith(freeReveals: freeReveals);
 
   /// Runs after today's game ends (solved or failed) and is recorded; the
   /// provider uses it to cancel the streak reminder (M355 B2).
@@ -161,7 +177,8 @@ class DailyChallengeNotifier
   /// [costGuess] — when true (default), the reveal uses one of the five slots
   /// and is counted in [DailyChallengeProgress.reveals] (never as a guess,
   /// M371 H3). Pass false when the reveal is triggered automatically after a
-  /// wrong guess (that guess already cost a slot).
+  /// wrong guess (that guess already cost a slot). With [freeReveals] a hand
+  /// reveal is still counted in `reveals` but never uses a slot (M372).
   Future<void> revealNextClue({bool costGuess = true}) async {
     final current = state.valueOrNull;
     if (current == null || current.progress.solved || current.progress.failed) {
@@ -173,9 +190,12 @@ class DailyChallengeNotifier
       cluesRevealed: current.progress.cluesRevealed + 1,
       reveals: current.progress.reveals + (costGuess ? 1 : 0),
     );
-    // If spending the last guess slot on a reveal, fail the game.
+    // If spending the last guess slot on a reveal, fail the game. With free
+    // reveals (M372) a reveal never uses a slot.
     final slotsExhausted =
-        costGuess && updated.slotsUsed >= DailyChallengeState.maxGuesses;
+        costGuess &&
+        !freeReveals &&
+        updated.slotsUsed >= DailyChallengeState.maxGuesses;
     final finalProgress =
         slotsExhausted ? updated.copyWith(failed: true) : updated;
     if (slotsExhausted) {
@@ -247,7 +267,9 @@ class DailyChallengeNotifier
     final guessResult = _buildGuessResult(input, siteId, current.site);
     final newGuesses = [...current.progress.guesses, input.trim()];
     final withGuess = current.progress.copyWith(guesses: newGuesses);
-    final exhausted = withGuess.slotsUsed >= DailyChallengeState.maxGuesses;
+    final exhausted =
+        withGuess.slotsUsedWith(freeReveals: freeReveals) >=
+        DailyChallengeState.maxGuesses;
     final updated = withGuess.copyWith(failed: exhausted);
     await _repo.save(updated);
     if (exhausted) {
@@ -309,6 +331,15 @@ class DailyChallengeNotifier
     );
     final direction = cardinalDirection(bearing);
     final rating = hotColdRating(km);
+    final rightCountry = isRightCountryGuess(
+      guessSiteId: guessedSite.siteId,
+      guessCountryCodes: countryCodesOfSite(guessedSite.siteId, _allSites),
+      answerSiteId: target.siteId,
+      answerCountryCodes: {
+        target.countryCode,
+        ...countryCodesOfSite(target.siteId, _allSites),
+      },
+    );
     return GuessResult(
       guess: input.trim(),
       distanceKm: km,
@@ -316,6 +347,7 @@ class DailyChallengeNotifier
       hotColdLabel: rating.label,
       hotColdEmoji: rating.emoji,
       hotColdColor: rating.color,
+      rightCountry: rightCountry,
     );
   }
 }

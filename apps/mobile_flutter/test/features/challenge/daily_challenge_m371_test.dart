@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/notification_service.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/heritage_flags.dart';
 import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/daily_challenge_repository.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
@@ -135,6 +136,7 @@ Widget _app(
   return ProviderScope(
     overrides: [
       uxV3FlagsProvider.overrideWithValue(flags),
+      heritageV2Provider.overrideWithValue(false),
       roavvyDatabaseProvider.overrideWithValue(db),
       dailyChallengeRepositoryProvider.overrideWithValue(repo),
       challengeStatsServiceProvider.overrideWithValue(stats),
