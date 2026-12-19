@@ -98,6 +98,7 @@ class DailyChallengeNotifier
     required ChallengeStatsService statsService,
     Future<void> Function()? onGameEnded,
     this.freeReveals = false,
+    this.practice = false,
   }) : _repo = repo,
        _allSites = allSites,
        _stats = statsService,
@@ -112,6 +113,14 @@ class DailyChallengeNotifier
   /// [DailyChallengeProgress.reveals] (for M373 stars) but never use one of
   /// the five guesses, so only wrong guesses (or giving up) end the game.
   final bool freeReveals;
+
+  /// M377 (`heritage_v2`): a past day played from the practice archive.
+  /// Rows are saved and recorded as practice, so the streak never sees them.
+  final bool practice;
+
+  /// Saves [progress], marked as practice in practice mode.
+  Future<void> _save(DailyChallengeProgress progress) =>
+      _repo.save(progress, practice: practice);
 
   /// Guesses left of [DailyChallengeState.maxGuesses] under the active rules.
   int guessesLeft(DailyChallengeProgress progress) =>
@@ -136,6 +145,7 @@ class DailyChallengeNotifier
       solved: solved,
       guessesUsed: guessesUsed,
       cluesUsed: cluesUsed,
+      practice: practice,
     );
     await _onGameEnded?.call();
   }
@@ -157,7 +167,7 @@ class DailyChallengeNotifier
       return;
     }
     final updated = current.progress.copyWith(failed: true);
-    await _repo.save(updated);
+    await _save(updated);
     await _record(
       date: updated.date,
       siteId: updated.siteId,
@@ -208,7 +218,7 @@ class DailyChallengeNotifier
       );
     }
     state = AsyncValue.data(current.copyWith(progress: finalProgress));
-    await _repo.save(finalProgress);
+    await _save(finalProgress);
   }
 
   /// Submits [input] (an official site name from autocomplete) as a guess.
@@ -243,7 +253,7 @@ class DailyChallengeNotifier
         solved: true,
         solvedAtClue: current.progress.cluesRevealed,
       );
-      await _repo.save(updated);
+      await _save(updated);
       await _record(
         date: updated.date,
         siteId: updated.siteId,
@@ -271,7 +281,7 @@ class DailyChallengeNotifier
         withGuess.slotsUsedWith(freeReveals: freeReveals) >=
         DailyChallengeState.maxGuesses;
     final updated = withGuess.copyWith(failed: exhausted);
-    await _repo.save(updated);
+    await _save(updated);
     if (exhausted) {
       await _record(
         date: updated.date,
@@ -362,6 +372,7 @@ DailyChallengeState buildInitialChallengeState({
   required DailyChallenge challenge,
   required DailyChallengeProgress? savedProgress,
   required List<WorldHeritageSite> allSites,
+  String? date,
 }) {
   final site = allSites.where((s) => s.siteId == challenge.siteId).firstOrNull;
   if (site == null) {
@@ -369,7 +380,8 @@ DailyChallengeState buildInitialChallengeState({
       'WHS site ${challenge.siteId} not found in bundled dataset',
     );
   }
-  final today = todayLocal();
+  // M377: a practice day plays the puzzle of its own (past) date.
+  final today = date ?? todayLocal();
   // Discard saved progress if the siteId changed (e.g. challenge was corrected
   // server-side). Using stale progress for a different site would show the
   // challenge as already solved / partially played when it is actually fresh.

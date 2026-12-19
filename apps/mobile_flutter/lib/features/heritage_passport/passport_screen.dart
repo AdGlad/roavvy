@@ -4,6 +4,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../core/country_names.dart';
 import '../challenge/heritage_result_widgets.dart' show kHeritageStarGold;
+import '../challenge/practice/practice_screen.dart';
 import 'heritage_wishlist.dart';
 import 'passport_navigation.dart';
 import 'passport_providers.dart';
@@ -62,7 +63,11 @@ class _HeritagePassportScreenState
   Widget build(BuildContext context) {
     final async = ref.watch(heritagePassportProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Heritage Passport')),
+      appBar: AppBar(
+        title: const Text('Heritage Passport'),
+        // M377: practice missed days for more stamps.
+        actions: const [PracticeEntryButton()],
+      ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error:

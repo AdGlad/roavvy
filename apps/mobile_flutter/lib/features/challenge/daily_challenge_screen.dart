@@ -32,6 +32,8 @@ import 'heritage_naming.dart';
 import 'heritage_result.dart';
 import 'heritage_result_widgets.dart';
 import 'hot_cold_feedback.dart';
+import 'practice/practice_providers.dart';
+import 'practice/practice_widgets.dart';
 
 /// Full-screen modal for the Daily Heritage Challenge.
 ///
@@ -43,6 +45,8 @@ class DailyChallengeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stateAsync = ref.watch(dailyChallengeNotifierProvider);
+    // M377 (heritage_v2): a past day played from the practice archive.
+    final practiceDate = ref.watch(challengePracticeDateProvider);
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -52,11 +56,17 @@ class DailyChallengeScreen extends ConsumerWidget {
           children: [
             // M374: one name, "Heritage Daily" (heritage_v2).
             Text(
-              heritageGameName(v2: ref.watch(heritageV2Provider)),
+              practiceDate != null
+                  ? kPracticeTitle
+                  : heritageGameName(v2: ref.watch(heritageV2Provider)),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
             Text(
-              DateFormat('d MMMM yyyy').format(DateTime.now()),
+              DateFormat('d MMMM yyyy').format(
+                practiceDate != null
+                    ? DateTime.parse(practiceDate)
+                    : DateTime.now(),
+              ),
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -98,11 +108,12 @@ class DailyChallengeScreen extends ConsumerWidget {
                           .read(heritageCoachMarksVisibleProvider.notifier)
                           .state = true,
             ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh challenge',
-            onPressed: () => _forceRefresh(context, ref),
-          ),
+          if (practiceDate == null)
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh challenge',
+              onPressed: () => _forceRefresh(context, ref),
+            ),
         ],
       ),
       body: stateAsync.when(
@@ -123,6 +134,10 @@ class DailyChallengeScreen extends ConsumerWidget {
         error:
             (e, _) => _ErrorState(
               onRetry: () {
+                if (practiceDate != null) {
+                  ref.invalidate(practiceInitProvider(practiceDate));
+                  return;
+                }
                 // Kick off background generation then re-fetch.
                 const DailyChallengeService().prefetch();
                 ref.invalidate(dailyChallengeProvider);
@@ -1413,8 +1428,10 @@ class _ChallengeResultOverlayState
     final country = kCountryNames[site.countryCode] ?? site.countryCode;
     // M359 (ux_v3_habit): playing counts, solved or not.
     final habitOn = ref.watch(uxV3FlagsProvider).habit;
+    // M377: practice never shows or changes the streak.
+    final practice = ref.watch(challengePracticeDateProvider) != null;
     final habit =
-        habitOn
+        habitOn && !practice
             ? ref.watch(challengeAggregateProvider).valueOrNull?.habit
             : null;
     if (habit != null &&
@@ -1628,9 +1645,13 @@ class _ChallengeResultOverlayState
                         const SizedBox(height: 20),
                         HabitStreakPanel(streak: habit),
                       ],
-                      if (habitOn && !widget.isRestored) ...[
+                      if (habitOn && !practice && !widget.isRestored) ...[
                         const SizedBox(height: 12),
                         const HeritageReminderOptIn(),
+                      ],
+                      if (practice) ...[
+                        const SizedBox(height: 16),
+                        const PracticeResultNote(),
                       ],
                       // M373: the closing beat, then one next step.
                       if (_heritageV2) ...[
@@ -1667,20 +1688,23 @@ class _ChallengeResultOverlayState
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          key: const Key('challenge-share'),
-                          onPressed:
-                              () => _shareCard(streakDays: habit?.current),
-                          icon: const Icon(Icons.ios_share),
-                          label: const Text('Share'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                        // M377: a practice day has no share card (it would
+                        // carry today's puzzle number).
+                        if (!practice) const SizedBox(height: 8),
+                        if (!practice)
+                          OutlinedButton.icon(
+                            key: const Key('challenge-share'),
+                            onPressed:
+                                () => _shareCard(streakDays: habit?.current),
+                            icon: const Icon(Icons.ios_share),
+                            label: const Text('Share'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(double.infinity, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                           ),
-                        ),
                         // M374: with heritage_v2 Learn more lives in the
                         // learning card.
                         if (!_heritageV2)
@@ -1704,20 +1728,21 @@ class _ChallengeResultOverlayState
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: _share,
-                          icon: const Icon(Icons.share),
-                          label: const Text('Share result'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                        if (!practice) const SizedBox(height: 8),
+                        if (!practice)
+                          OutlinedButton.icon(
+                            onPressed: _share,
+                            icon: const Icon(Icons.share),
+                            label: const Text('Share result'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(double.infinity, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                           ),
-                        ),
                       ],
-                      if (_heritageV2) ...[
+                      if (_heritageV2 && !practice) ...[
                         const SizedBox(height: 16),
                         HeritageNextSiteCountdown(
                           nextRegion: state.challenge.nextRegion,

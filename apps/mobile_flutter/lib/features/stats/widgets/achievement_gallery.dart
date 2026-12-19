@@ -8,7 +8,9 @@ import '../../../core/providers.dart';
 import '../../../core/ux_v3_flags.dart';
 import '../../../core/theme/roavvy_colours.dart';
 import '../../badges/badges_providers.dart' show openBadges;
+import '../../../core/heritage_flags.dart';
 import '../../challenge/daily_challenge_stats.dart';
+import '../../challenge/heritage_naming.dart';
 import '../../commerce_entry/commerce_entry.dart';
 
 /// Tabbed achievement gallery for the Stats screen (M97, ADR-148).
@@ -183,8 +185,9 @@ class _UnescoTab extends ConsumerWidget {
         if (agg != null) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            // M374/M377: one name, "Heritage Daily" (heritage_v2).
             child: Text(
-              'Daily Challenge',
+              heritageGameName(v2: ref.watch(heritageV2Provider)),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
