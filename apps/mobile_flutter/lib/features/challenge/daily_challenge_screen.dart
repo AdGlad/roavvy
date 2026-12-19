@@ -27,6 +27,8 @@ import 'habit_streak_strip.dart';
 import '../heritage_passport/passport_result_section.dart';
 import 'heritage_coach_marks.dart';
 import 'heritage_fair_guessing.dart';
+import 'heritage_learning_card.dart';
+import 'heritage_naming.dart';
 import 'heritage_result.dart';
 import 'heritage_result_widgets.dart';
 import 'hot_cold_feedback.dart';
@@ -48,9 +50,10 @@ class DailyChallengeScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Daily Challenge',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            // M374: one name, "Heritage Daily" (heritage_v2).
+            Text(
+              heritageGameName(v2: ref.watch(heritageV2Provider)),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
             Text(
               DateFormat('d MMMM yyyy').format(DateTime.now()),
@@ -303,7 +306,11 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
         if (!ref.read(heritageV2Provider)) _audio.playFail();
       } else {
         _audio.playWrong();
-        await _shakeCtrl.forward(from: 0);
+        // M374 (heritage_v2): no shake under Reduce Motion.
+        final still =
+            ref.read(heritageV2Provider) &&
+            MediaQuery.of(context).disableAnimations;
+        if (!still) await _shakeCtrl.forward(from: 0);
         // Auto-reveal next clue after each wrong guess (does not cost a slot).
         if (mounted) {
           await ref
@@ -411,7 +418,11 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
               ),
             ),
             if (progress.guesses.isNotEmpty)
-              _GuessHistory(guesses: progress.guesses, gentle: habitOn),
+              _GuessHistory(
+                guesses: progress.guesses,
+                gentle: habitOn,
+                scalable: heritageV2,
+              ),
             if (!gameOver) ...[
               // Hot/cold chip — animated in after first wrong guess.
               AnimatedSwitcher(
@@ -1030,17 +1041,25 @@ class _HotColdChip extends StatelessWidget {
 // ── Guess history ─────────────────────────────────────────────────────────────
 
 class _GuessHistory extends StatelessWidget {
-  const _GuessHistory({required this.guesses, this.gentle = false});
+  const _GuessHistory({
+    required this.guesses,
+    this.gentle = false,
+    this.scalable = false,
+  });
 
   final List<String> guesses;
+
+  /// M374 (heritage_v2): the row grows with Dynamic Type and reads as one
+  /// "Your guesses: …" label.
+  final bool scalable;
 
   /// M361: neutral chips, not error red.
   final bool gentle;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
+    final row = SizedBox(
+      height: scalable ? guessRowHeight(MediaQuery.textScalerOf(context)) : 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -1072,8 +1091,23 @@ class _GuessHistory extends StatelessWidget {
                 .toList(),
       ),
     );
+    if (!scalable) return row;
+    return Semantics(
+      container: true,
+      label: guessHistorySemanticsLabel(guesses),
+      excludeSemantics: true,
+      child: row,
+    );
   }
 }
+
+/// M374: the guess row's height for a text scale, so chips never clip at
+/// the largest Dynamic Type size (44 at 1.0×).
+double guessRowHeight(TextScaler scaler) => scaler.scale(12) * 1.5 + 26;
+
+/// M374: "Your guesses: Petra, Angkor".
+String guessHistorySemanticsLabel(List<String> guesses) =>
+    'Your guesses: ${guesses.join(', ')}';
 
 // ── Result overlay ────────────────────────────────────────────────────────────
 
@@ -1203,6 +1237,11 @@ class _ChallengeResultOverlayState
     if (state == AppLifecycleState.resumed && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _sheetCtrl.isAttached) {
+          // M374 (heritage_v2): Reduce Motion jumps instead.
+          if (_heritageV2 && MediaQuery.of(context).disableAnimations) {
+            _sheetCtrl.jumpTo(0.82);
+            return;
+          }
           _sheetCtrl.animateTo(
             0.82,
             duration: const Duration(milliseconds: 250),
@@ -1267,7 +1306,7 @@ class _ChallengeResultOverlayState
         streakDays: streakDays,
         stars: _heritageV2 ? _stars : null,
       ),
-      title: 'Share your Heritage day',
+      title: heritageShareSheetTitle(v2: _heritageV2),
     );
     if (mounted) setState(() {});
   }
@@ -1459,20 +1498,30 @@ class _ChallengeResultOverlayState
                         ),
                       ),
                       // ── Hero image ────────────────────────────────────────────
-                      if (site.imageUrl != null &&
+                      if (!_heritageV2 &&
+                          site.imageUrl != null &&
                           site.imageUrl!.isNotEmpty) ...[
                         _RevealHeroImage(imageUrl: site.imageUrl!),
                         const SizedBox(height: 16),
                       ],
                       // Solve / fail header
-                      if (_heritageV2)
+                      if (_heritageV2) ...[
                         HeritageResultHeader(
                           stars: _stars,
                           cluesSeen: _cluesSeen,
                           siteName: site.name,
                           animate: !widget.isRestored,
-                        )
-                      else
+                        ),
+                        // M374: the learning card — photo, one memorable
+                        // line, why it's World Heritage, facts, Learn more.
+                        const SizedBox(height: 16),
+                        HeritageLearningCard(
+                          site: site,
+                          countryLabel: '$flag $country',
+                          hook: state.challenge.hook,
+                          onLearnMore: _learnMore,
+                        ),
+                      ] else ...[
                         Text(
                           widget.solved
                               ? '✅ Solved!'
@@ -1488,48 +1537,49 @@ class _ChallengeResultOverlayState
                                     : theme.colorScheme.error,
                           ),
                         ),
-                      const SizedBox(height: 16),
-                      // Site name
-                      Text(
-                        site.name,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      // Country
-                      Text(
-                        '$flag $country',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      // Metadata chips
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          _MetaChip(label: site.inscriptionYear.toString()),
-                          _MetaChip(label: _capitalise(site.category)),
-                          _MetaChip(label: site.region),
-                          if (site.criteria.isNotEmpty)
-                            _MetaChip(
-                              label: site.criteria
-                                  .map((c) => 'Criterion $c')
-                                  .join(' · '),
-                            ),
-                        ],
-                      ),
-                      if (site.shortDescription != null) ...[
                         const SizedBox(height: 16),
+                        // Site name
                         Text(
-                          site.shortDescription!,
-                          style: theme.textTheme.bodyMedium,
+                          site.name,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
+                        const SizedBox(height: 4),
+                        // Country
+                        Text(
+                          '$flag $country',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Metadata chips
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            _MetaChip(label: site.inscriptionYear.toString()),
+                            _MetaChip(label: _capitalise(site.category)),
+                            _MetaChip(label: site.region),
+                            if (site.criteria.isNotEmpty)
+                              _MetaChip(
+                                label: site.criteria
+                                    .map((c) => 'Criterion $c')
+                                    .join(' · '),
+                              ),
+                          ],
+                        ),
+                        if (site.shortDescription != null) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            site.shortDescription!,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
                       ],
                       const SizedBox(height: 20),
                       // Score summary (M373: the stars say it)
@@ -1558,7 +1608,9 @@ class _ChallengeResultOverlayState
                           children: List.generate(5, (i) {
                             final revealed = i < clueCount;
                             return Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
                               child: Icon(
                                 revealed
                                     ? Icons.square_rounded
@@ -1629,13 +1681,16 @@ class _ChallengeResultOverlayState
                             ),
                           ),
                         ),
-                        Center(
-                          child: TextButton(
-                            key: const Key('challenge-learn-more'),
-                            onPressed: _learnMore,
-                            child: const Text('Learn more'),
+                        // M374: with heritage_v2 Learn more lives in the
+                        // learning card.
+                        if (!_heritageV2)
+                          Center(
+                            child: TextButton(
+                              key: const Key('challenge-learn-more'),
+                              onPressed: _learnMore,
+                              child: const Text('Learn more'),
+                            ),
                           ),
-                        ),
                       ] else ...[
                         // Go to site
                         FilledButton.icon(

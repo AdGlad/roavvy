@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/heritage_flags.dart';
 import '../../core/notification_service.dart';
 import '../../core/providers.dart';
 import '../../core/ux_v3_flags.dart';
@@ -38,8 +39,10 @@ void syncNotificationPolicy(
   T Function<T>(ProviderListenable<T> provider) read,
 ) {
   try {
-    final on = read(uxV3FlagsProvider).structure;
     final service = NotificationService.instance;
+    // M374: "Heritage Daily" in reminder copy with heritage_v2.
+    service.heritageDailyNaming = read(heritageV2Provider);
+    final on = read(uxV3FlagsProvider).structure;
     if (!on) {
       service.policy = null;
       return;

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/commerce/commerce_flag.dart';
+import '../../core/heritage_flags.dart';
 import '../../core/notification_service.dart';
+import '../challenge/heritage_naming.dart';
 import '../notifications/notification_kind.dart';
 import '../notifications/notification_prefs.dart';
 
@@ -44,6 +46,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefsAsync = ref.watch(notificationPrefsProvider);
     final commerce = ref.watch(commerceEnabledProvider);
+    // M374: one name, "Heritage Daily" (heritage_v2).
+    final heritageV2 = ref.watch(heritageV2Provider);
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
       body: prefsAsync.when(
@@ -62,7 +66,11 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   if (kind != NotificationKind.orderUpdate || commerce)
                     SwitchListTile(
                       key: Key('notif-${kind.name}'),
-                      title: Text(title),
+                      title: Text(
+                        kind == NotificationKind.challenge
+                            ? heritageGameName(v2: heritageV2)
+                            : title,
+                      ),
                       subtitle: Text('“$example”'),
                       value: prefs.allows(kind),
                       onChanged: (v) => _save(ref, prefs.withKind(kind, v)),

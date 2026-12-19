@@ -4,6 +4,7 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/core/heritage_flags.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/achievement_repository.dart';
@@ -40,6 +41,8 @@ Widget _pumpMapScreen(
   final helperDb = _makeDb();
   return ProviderScope(
     overrides: [
+      // M374 renames the chip with heritage_v2; these tests pin it off.
+      heritageV2Provider.overrideWithValue(false),
       roavvyDatabaseProvider.overrideWithValue(helperDb),
       visitRepositoryProvider.overrideWithValue(repo),
       achievementRepositoryProvider.overrideWithValue(
@@ -644,6 +647,7 @@ void main() {
     final helperDb = _makeDb();
     return ProviderScope(
       overrides: [
+        heritageV2Provider.overrideWithValue(false),
         roavvyDatabaseProvider.overrideWithValue(helperDb),
         visitRepositoryProvider.overrideWithValue(_makeRepo()),
         achievementRepositoryProvider.overrideWithValue(

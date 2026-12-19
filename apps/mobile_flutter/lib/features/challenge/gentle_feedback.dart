@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart' show HeritageScore;
 
 import '../celebration/celebration_mode.dart';
 import 'challenge_audio_service.dart';
+import 'heritage_naming.dart';
 
 // Gentle Heritage feedback (M361, ADR-199 principle 3 "Playing counts"):
 // with `ux_v3_habit` on a wrong guess is a soft tone, a light haptic and a
@@ -58,7 +59,9 @@ String heritageShareText({
           : List.generate(5, (i) => i < clueCount ? '⬛' : '⬜').join();
   final streak =
       streakDays != null && streakDays > 0 ? '\n🔥 $streakDays-day streak' : '';
-  return 'Roavvy Daily #$challengeNumber — $day\n$grid$streak';
+  // M374: with stars (heritage_v2) the one name "Heritage Daily".
+  final headline = heritageShareHeadline(challengeNumber, v2: stars != null);
+  return '$headline — $day\n$grid$streak';
 }
 
 /// UNESCO's page for a World Heritage site ("Learn more").

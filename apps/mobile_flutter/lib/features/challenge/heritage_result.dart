@@ -78,6 +78,19 @@ String nextSiteLabel(Duration left) {
   return 'Next site in ${h}h ${m}m';
 }
 
+/// What VoiceOver reads for the countdown: "Next site in 9 hours 12
+/// minutes" (M374).
+String nextSiteSemanticsLabel(Duration left) {
+  if (left <= Duration.zero) return 'Next site is ready';
+  final minutes = (left.inSeconds + 59) ~/ 60;
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  String unit(int n, String w) => '$n $w${n == 1 ? '' : 's'}';
+  if (h == 0) return 'Next site in ${unit(m, 'minute')}';
+  if (m == 0) return 'Next site in ${unit(h, 'hour')}';
+  return 'Next site in ${unit(h, 'hour')} ${unit(m, 'minute')}';
+}
+
 /// "Tomorrow: somewhere in Africa" from the server's `nextRegion`; null when
 /// it is missing (the teaser is hidden).
 String? tomorrowTeaser(String? nextRegion) {
@@ -162,7 +175,7 @@ final heritageCelebrationOutputProvider =
 ///
 /// | Tier | Full | Calm | Off |
 /// |---|---|---|---|
-/// | 3★ moment | heavy haptic, `celebration.mp3`, large confetti | heavy haptic | none |
+/// | 3★ moment | heavy haptic, `celebration.mp3`, large confetti | light haptic | none |
 /// | 2★ beat | medium haptic, small confetti | medium haptic | none |
 /// | 1★ beat | light haptic | light haptic | none |
 /// | miss | none (no failure sound) | none | none |
@@ -206,7 +219,12 @@ class HeritageCelebrationPresenter implements CelebrationPresenter {
     if (moment.kind != CelebrationMomentKind.heritageExpert) {
       return MomentOutcome.next;
     }
-    if (mode.haptics) output.heavyHaptic();
+    // M374: Calm is a light haptic (CelebrationMode docs); Full stays heavy.
+    if (mode == CelebrationMode.full) {
+      output.heavyHaptic();
+    } else if (mode.haptics) {
+      output.lightHaptic();
+    }
     if (!still && mode.sound) output.celebrationSound();
     if (!still && _motion) onConfetti(HeritageConfetti.large);
     return MomentOutcome.next;
