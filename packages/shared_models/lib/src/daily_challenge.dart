@@ -29,7 +29,43 @@ class DailyChallenge {
     required this.siteId,
     required this.clues,
     this.difficulty = 'medium',
+    this.difficultyLevel,
+    this.hook,
+    this.nextRegion,
   });
+
+  /// Parses a `daily_challenge/{date}` document. Tolerant: every M376 field
+  /// is optional, and `difficulty` may be a String tier or (defensively) an
+  /// int level.
+  factory DailyChallenge.fromFirestore(Map<String, dynamic> data) {
+    final rawDifficulty = data['difficulty'];
+    final rawLevel = data['difficultyLevel'] ??
+        (rawDifficulty is num ? rawDifficulty : null);
+    final level = rawLevel is num ? rawLevel.toInt() : null;
+    final validLevel = (level != null && level >= 1 && level <= 5) ? level : null;
+    final String tier;
+    if (rawDifficulty is String) {
+      tier = rawDifficulty;
+    } else if (validLevel == null) {
+      tier = 'medium';
+    } else {
+      tier = validLevel <= 2 ? 'easy' : (validLevel == 3 ? 'medium' : 'hard');
+    }
+    final rawClues = data['clues'] as List<dynamic>? ?? const [];
+    return DailyChallenge(
+      siteId: data['siteId'] as String,
+      clues: rawClues
+          .map<ChallengeClue>((e) => ChallengeClue.fromJson(e as Object))
+          .toList(),
+      difficulty: tier,
+      difficultyLevel: validLevel,
+      hook: _nonEmpty(data['hook']),
+      nextRegion: _nonEmpty(data['nextRegion']),
+    );
+  }
+
+  static String? _nonEmpty(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v : null;
 
   /// UNESCO `id_no` matching [WorldHeritageSite.siteId] in the bundled dataset.
   final String siteId;
@@ -39,6 +75,18 @@ class DailyChallenge {
 
   /// Difficulty tier: `'easy'`, `'medium'`, or `'hard'`.
   final String difficulty;
+
+  /// Difficulty level 1 (famous) – 5 (obscure) from the server schedule
+  /// (M376). Null for documents written before M376.
+  final int? difficultyLevel;
+
+  /// One memorable line about the site, safe to show after the answer
+  /// (never contains the site name). Null before M376.
+  final String? hook;
+
+  /// UNESCO region of the next day's site, for the "tomorrow" teaser.
+  /// Null when unknown or before M376.
+  final String? nextRegion;
 }
 
 /// Local progress state for a single day's Daily Heritage Challenge.
