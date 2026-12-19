@@ -15,7 +15,7 @@ const kWhsAliasesAsset = 'assets/geodata/whs_aliases.json';
 const kRightCountryTeal = Color(0xFF0F9D8A);
 
 /// `siteId → aliases`, merged from the bundled alias table and any `aliases`
-/// lists inside `whs_sites.json` (M376 may add them; missing or empty lists
+/// lists inside `whs_sites.json` (the main source, written by M376; missing or empty lists
 /// are fine). A missing alias asset gives an empty table.
 final whsAliasesProvider = FutureProvider<Map<String, List<String>>>((
   ref,

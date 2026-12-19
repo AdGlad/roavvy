@@ -375,10 +375,12 @@ void main() {
   });
 
   group('bundled alias table', () {
-    final sites = parseWhsSitesJson(
-      File('assets/geodata/whs_sites.json').readAsStringSync(),
-    );
+    final sitesJson = File('assets/geodata/whs_sites.json').readAsStringSync();
+    final sites = parseWhsSitesJson(sitesJson);
+    // Both sources, as whsAliasesProvider merges them: `aliases` inside
+    // whs_sites.json (M376) and the M372 curated/derived file.
     final aliases = parseWhsAliases(
+      sitesJson: sitesJson,
       aliasesJson: File('assets/geodata/whs_aliases.json').readAsStringSync(),
     );
     final index = HeritageSearchIndex(sites, aliases: aliases);
@@ -402,6 +404,10 @@ void main() {
       ('Chichen Itza', '483'),
       ('Göreme', '357'),
       ('Goreme', '357'),
+      // From whs_sites.json `aliases` (M376).
+      ('Minaret of Jam', '211'),
+      ('Buddhas of Bamiyan', '208'),
+      ('Budj Bim', '1577'),
     ]) {
       test('"$query" finds $id first', () => expect(top(query), id));
     }
