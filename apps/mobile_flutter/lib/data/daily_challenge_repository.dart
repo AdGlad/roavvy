@@ -49,6 +49,7 @@ class DailyChallengeRepository {
                     ? const Value.absent()
                     : Value(progress.solvedAtClue!),
             failed: Value(progress.failed ? 1 : 0),
+            reveals: Value(progress.reveals),
           ),
         );
   }
@@ -56,12 +57,16 @@ class DailyChallengeRepository {
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   static DailyChallengeProgress _fromRow(DailyChallengeProgressRow row) {
-    final guesses = (jsonDecode(row.guesses) as List<dynamic>).cast<String>();
+    // M371 H3: any '' reveal entry left from before v17 is read as a reveal.
+    final split = DailyChallengeProgress.splitLegacyGuesses(
+      (jsonDecode(row.guesses) as List<dynamic>).cast<String>(),
+    );
     return DailyChallengeProgress(
       date: row.date,
       siteId: row.siteId,
       cluesRevealed: row.cluesRevealed,
-      guesses: guesses,
+      guesses: split.guesses,
+      reveals: row.reveals + split.reveals,
       solved: row.solved == 1,
       solvedAtClue: row.solvedAtClue,
       failed: row.failed == 1,

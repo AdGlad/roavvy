@@ -88,6 +88,20 @@ class GentleCue {
 GentleCue gentleWrongGuessCue(CelebrationMode mode) =>
     GentleCue(sound: mode.sound, haptic: mode.haptics, motion: false);
 
+/// A new clue appearing (M371 H8): the chime needs Full. Calm and Off are
+/// silent (Calm has no sound anywhere); a new clue is not worth a haptic.
+GentleCue gentleClueCue(CelebrationMode mode) =>
+    GentleCue(sound: mode.sound, haptic: false, motion: false);
+
+/// What VoiceOver reads for a clue card: "Clue 2 of 5: Built in the 1600s".
+String clueSemanticsLabel(int number, int total, String text) =>
+    'Clue $number of $total: $text';
+
+/// What VoiceOver reads for the hot/cold chip: "Warm, 812 kilometres
+/// north-east" ([direction] is where to travel from the guess).
+String hotColdSemanticsLabel(String label, double km, String direction) =>
+    '$label, ${km.round()} kilometres $direction';
+
 /// The game ending. Confetti (solved only) needs Full and no Reduce Motion;
 /// sound needs Full; the haptic needs Full or Calm.
 GentleCue gentleResultCue(
@@ -112,6 +126,14 @@ abstract class ChallengeFeedback {
 
   /// A light haptic tap.
   void lightHaptic();
+
+  /// The chime for clue [clue] (1–5). Silent unless overridden.
+  void clueTone(int clue) {}
+
+  /// Plays [cue] for a newly shown clue.
+  void newClue(GentleCue cue, int clue) {
+    if (cue.sound) clueTone(clue);
+  }
 
   /// Plays [cue] for a wrong guess.
   void wrongGuess(GentleCue cue) {
@@ -143,10 +165,14 @@ class AudioChallengeFeedback extends ChallengeFeedback {
   @override
   void lightHaptic() => HapticFeedback.lightImpact();
 
+  @override
+  void clueTone(int clue) => _audio.playClue(clue);
+
   void dispose() => _audio.dispose();
 }
 
-/// The cues used by the Heritage screen with `ux_v3_habit` on.
+/// The cues used by the Heritage screen (wrong guess and result with
+/// `ux_v3_habit` on; the clue chime always, M371).
 final challengeFeedbackProvider = Provider.autoDispose<ChallengeFeedback>((
   ref,
 ) {

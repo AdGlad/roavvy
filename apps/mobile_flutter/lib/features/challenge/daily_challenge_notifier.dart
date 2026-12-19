@@ -55,7 +55,8 @@ class DailyChallengeState {
   /// True while a guess is being persisted. Prevents double-submit.
   final bool submitting;
 
-  /// Hot/cold result from the most recent wrong guess. Null until first guess.
+  /// Hot/cold result from the most recent wrong guess. Null until first guess,
+  /// and null after a guess that can't be located (M371 H5).
   final GuessResult? lastGuessResult;
 
   /// Maximum number of wrong guesses allowed before game ends.
@@ -157,9 +158,10 @@ class DailyChallengeNotifier
 
   /// Reveals the next clue. No-op if already at clue 5 or solved/failed.
   ///
-  /// [costGuess] — when true (default), the reveal consumes one guess slot by
-  /// appending an empty sentinel to [guesses]. Pass false when the reveal is
-  /// triggered automatically after a wrong guess (that guess already cost a slot).
+  /// [costGuess] — when true (default), the reveal uses one of the five slots
+  /// and is counted in [DailyChallengeProgress.reveals] (never as a guess,
+  /// M371 H3). Pass false when the reveal is triggered automatically after a
+  /// wrong guess (that guess already cost a slot).
   Future<void> revealNextClue({bool costGuess = true}) async {
     final current = state.valueOrNull;
     if (current == null || current.progress.solved || current.progress.failed) {
@@ -167,17 +169,13 @@ class DailyChallengeNotifier
     }
     if (current.progress.cluesRevealed >= 5) return;
 
-    final newGuesses =
-        costGuess
-            ? [...current.progress.guesses, '']
-            : current.progress.guesses;
     final updated = current.progress.copyWith(
       cluesRevealed: current.progress.cluesRevealed + 1,
-      guesses: newGuesses,
+      reveals: current.progress.reveals + (costGuess ? 1 : 0),
     );
     // If spending the last guess slot on a reveal, fail the game.
     final slotsExhausted =
-        costGuess && newGuesses.length >= DailyChallengeState.maxGuesses;
+        costGuess && updated.slotsUsed >= DailyChallengeState.maxGuesses;
     final finalProgress =
         slotsExhausted ? updated.copyWith(failed: true) : updated;
     if (slotsExhausted) {
@@ -196,9 +194,13 @@ class DailyChallengeNotifier
   /// Submits [input] (an official site name from autocomplete) as a guess.
   /// Returns true if correct.
   ///
+  /// [siteId] is the id of the autocomplete pick: the guess is correct only
+  /// when it equals the answer's id (M371 H1). Without it, only an exact
+  /// name match counts.
+  ///
   /// No-op if already solved, failed, or submitting.
   /// On the 5th wrong guess, sets `failed = true` and triggers the result overlay.
-  Future<bool> submitGuess(String input) async {
+  Future<bool> submitGuess(String input, {String? siteId}) async {
     final current = state.valueOrNull;
     if (current == null ||
         current.progress.solved ||
@@ -209,7 +211,12 @@ class DailyChallengeNotifier
 
     state = AsyncValue.data(current.copyWith(submitting: true));
 
-    final isCorrect = guessMatches(input, current.site.name);
+    final isCorrect = isCorrectGuess(
+      input: input,
+      pickedSiteId: siteId,
+      answerSiteId: current.site.siteId,
+      answerName: current.site.name,
+    );
 
     if (isCorrect) {
       final updated = current.progress.copyWith(
@@ -237,13 +244,11 @@ class DailyChallengeNotifier
     }
 
     // Wrong guess — compute hot/cold feedback.
-    final guessResult = _buildGuessResult(input, current.site);
+    final guessResult = _buildGuessResult(input, siteId, current.site);
     final newGuesses = [...current.progress.guesses, input.trim()];
-    final exhausted = newGuesses.length >= DailyChallengeState.maxGuesses;
-    final updated = current.progress.copyWith(
-      guesses: newGuesses,
-      failed: exhausted,
-    );
+    final withGuess = current.progress.copyWith(guesses: newGuesses);
+    final exhausted = withGuess.slotsUsed >= DailyChallengeState.maxGuesses;
+    final updated = withGuess.copyWith(failed: exhausted);
     await _repo.save(updated);
     if (exhausted) {
       await _record(
@@ -260,6 +265,8 @@ class DailyChallengeNotifier
           progress: updated,
           submitting: false,
           lastGuessResult: guessResult,
+          // H5: no hot/cold chip when the guess can't be located.
+          clearLastGuessResult: guessResult == null,
         ),
       );
     }
@@ -268,20 +275,26 @@ class DailyChallengeNotifier
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  /// Builds a [GuessResult] by finding the guessed site in [_allSites] and
-  /// computing distance + bearing to the challenge [target].
-  GuessResult? _buildGuessResult(String input, WorldHeritageSite target) {
+  /// Builds a [GuessResult] by finding the guessed site in [_allSites] (by
+  /// [siteId], else by exact name) and computing distance + bearing to the
+  /// challenge [target]. Null when the guess can't be located (M371 H5):
+  /// falling back to the target used to show "0 km, On fire".
+  GuessResult? _buildGuessResult(
+    String input,
+    String? siteId,
+    WorldHeritageSite target,
+  ) {
     final normalised = normalizeForGuess(input);
-    final guessedSite = _allSites.firstWhere(
-      (s) => normalizeForGuess(s.name) == normalised,
-      orElse:
-          () => _allSites.firstWhere(
-            (s) =>
-                normalizeForGuess(s.name).contains(normalised) &&
-                normalised.length >= 4,
-            orElse: () => target, // fallback: use target (distance = 0)
-          ),
-    );
+    final guessedSite =
+        (siteId != null
+            ? _allSites.where((s) => s.siteId == siteId).firstOrNull
+            : null) ??
+        (normalised.isEmpty
+            ? null
+            : _allSites
+                .where((s) => normalizeForGuess(s.name) == normalised)
+                .firstOrNull);
+    if (guessedSite == null) return null;
     final km = distanceKm(
       guessedSite.latitude,
       guessedSite.longitude,
