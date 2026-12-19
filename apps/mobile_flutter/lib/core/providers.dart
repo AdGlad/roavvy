@@ -24,6 +24,8 @@ import '../data/region_repository.dart';
 import '../data/trip_repository.dart';
 import '../data/visit_repository.dart';
 import '../data/xp_repository.dart';
+import '../features/heritage_passport/passport_providers.dart'
+    show passportDayRowsProvider;
 import '../features/memory/memory_anniversary_photo.dart';
 import '../features/memory/memory_pulse_service.dart';
 import '../features/scan/hero_analysis_channel.dart';
@@ -547,6 +549,10 @@ final dailyChallengeNotifierProvider = StateNotifierProvider.autoDispose<
         ref.invalidate(challengeAggregateProvider);
         // M360: a played day completes the Heritage daily quest.
         recordQuestEvent(ref.read, QuestEvent.challengePlayed);
+      }
+      // M375 (heritage_v2): the new stamp reaches the passport.
+      if (ref.read(heritageV2Provider)) {
+        ref.invalidate(passportDayRowsProvider);
       }
       await ref.read(streakReminderProvider).sync();
     },

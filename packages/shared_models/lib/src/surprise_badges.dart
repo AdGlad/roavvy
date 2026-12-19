@@ -37,6 +37,58 @@ abstract final class SurpriseBadgeIds {
     if (y == null || m == null || m < 1 || m > 12) return null;
     return (year: y, month: m);
   }
+
+  /// Prefix of the Heritage Passport region badge (M375, ADR-200 §5).
+  static const heritageRegionPrefix = 'surprise_heritage_region_';
+
+  /// The region badge for UNESCO [region], e.g.
+  /// `surprise_heritage_region_asia_and_the_pacific`.
+  static String heritageRegion(String region) =>
+      '$heritageRegionPrefix${heritageRegionSlug(region)}';
+
+  /// The region slug of a [heritageRegion] id, or null for any other id.
+  static String? slugOfHeritageRegion(String id) =>
+      id.startsWith(heritageRegionPrefix)
+          ? id.substring(heritageRegionPrefix.length)
+          : null;
+}
+
+/// `Asia and the Pacific` → `asia_and_the_pacific`.
+String heritageRegionSlug(String region) => region
+    .toLowerCase()
+    .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+    .replaceAll(RegExp(r'^_+|_+$'), '');
+
+/// The five UNESCO regions, in passport order.
+const List<String> kHeritageRegions = [
+  'Africa',
+  'Arab States',
+  'Asia and the Pacific',
+  'Europe and North America',
+  'Latin America and the Caribbean',
+];
+
+/// The hidden Heritage Passport region badge (M375): 10 distinct sites met
+/// in one UNESCO region in Heritage Daily. One per region, earned once.
+/// Kept out of [kSurpriseBadges] because the daily game, not trips, earns it.
+Achievement heritageRegionBadge(String region) => Achievement(
+      id: SurpriseBadgeIds.heritageRegion(region),
+      title: '$region Passport',
+      description: 'Met 10 World Heritage sites in $region in Heritage Daily.',
+      category: AchievementCategory.heritageSites,
+      progressTarget: 10,
+      hidden: true,
+    );
+
+/// The region badge for [id], or null when [id] is not one or the region is
+/// not one of [kHeritageRegions].
+Achievement? heritageRegionBadgeFor(String id) {
+  final slug = SurpriseBadgeIds.slugOfHeritageRegion(id);
+  if (slug == null) return null;
+  for (final r in kHeritageRegions) {
+    if (heritageRegionSlug(r) == slug) return heritageRegionBadge(r);
+  }
+  return null;
 }
 
 const _kMonthNames = [
@@ -292,6 +344,26 @@ abstract final class SurpriseBadgeEngine {
             tripIds: const [],
           ),
       };
+
+  /// The Heritage Passport region badges (M375) earned, keyed by badge id.
+  /// [reachedOn] maps a UNESCO region to the local date (`YYYY-MM-DD`) its
+  /// 10th distinct site was met ([HeritagePassport.regionBadgeDates]).
+  static Map<String, SurpriseUnlock> heritageRegionUnlocks(
+    Map<String, String> reachedOn,
+  ) {
+    final out = <String, SurpriseUnlock>{};
+    for (final e in reachedOn.entries) {
+      final d = DateTime.tryParse(e.value);
+      if (d == null) continue;
+      final id = SurpriseBadgeIds.heritageRegion(e.key);
+      out[id] = SurpriseUnlock(
+        badgeId: id,
+        unlockedAt: DateTime.utc(d.year, d.month, d.day),
+        tripIds: const [],
+      );
+    }
+    return out;
+  }
 
   /// The monthly quest badges (M360) earned, keyed by badge id.
   /// [awardedAt] maps `YYYY-MM` to when that month's badge was earned.

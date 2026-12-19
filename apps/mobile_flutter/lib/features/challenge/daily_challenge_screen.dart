@@ -24,6 +24,7 @@ import 'daily_challenge_service.dart';
 import 'gentle_feedback.dart';
 import 'guess_normalizer.dart';
 import 'habit_streak_strip.dart';
+import '../heritage_passport/passport_result_section.dart';
 import 'heritage_coach_marks.dart';
 import 'heritage_fair_guessing.dart';
 import 'heritage_result.dart';
@@ -1583,6 +1584,15 @@ class _ChallengeResultOverlayState
                       if (_heritageV2) ...[
                         const SizedBox(height: 16),
                         HeritageClosingBeat(xp: _awardedXp(), habit: habit),
+                        // M375: the passport stamp lands.
+                        const SizedBox(height: 16),
+                        HeritagePassportStampSection(
+                          site: site,
+                          date: progress.date,
+                          stars: _stars,
+                          solved: widget.solved,
+                          animate: !widget.isRestored,
+                        ),
                       ],
                       const SizedBox(height: 24),
                       if (habitOn) ...[
