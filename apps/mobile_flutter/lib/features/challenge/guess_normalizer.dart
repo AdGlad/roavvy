@@ -26,16 +26,30 @@ String normalizeForGuess(String s) {
   return result;
 }
 
-/// Returns true if [input] is a matching guess for [siteName].
+/// Returns true if [input] names the same site as [siteName].
 ///
-/// Rules:
-/// - Normalized [input] must equal normalized [siteName], OR
-/// - Normalized [siteName] must contain normalized [input] where input length >= 4.
+/// Exact equality after [normalizeForGuess] only (M371 H1). The old rule also
+/// accepted any input of 4+ characters *contained* in the answer, which marked
+/// wrong sites correct ("Anjar" solved Kilimanjaro National Park).
 bool guessMatches(String input, String siteName) {
   final n = normalizeForGuess(input);
-  final m = normalizeForGuess(siteName);
   if (n.isEmpty) return false;
-  return n == m || (n.length >= 4 && m.contains(n));
+  return n == normalizeForGuess(siteName);
+}
+
+/// Whether a guess solves the day (M371 H1).
+///
+/// The autocomplete pick carries the site id, so a guess is correct only when
+/// [pickedSiteId] equals [answerSiteId]. Without an id (free text), the guess
+/// must name the answer exactly ([guessMatches]); never by containment.
+bool isCorrectGuess({
+  required String input,
+  required String? pickedSiteId,
+  required String answerSiteId,
+  required String answerName,
+}) {
+  if (pickedSiteId != null) return pickedSiteId == answerSiteId;
+  return guessMatches(input, answerName);
 }
 
 // ── Diacritic stripping ───────────────────────────────────────────────────────

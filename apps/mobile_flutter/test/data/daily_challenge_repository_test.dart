@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/data/daily_challenge_repository.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
+import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
 import 'package:shared_models/shared_models.dart';
 
 DailyChallengeRepository _makeRepo() =>
@@ -216,6 +218,101 @@ void main() {
         expect(loaded!.siteId, '${i + 1}');
       }
     });
+
+    test('M371 H3: reveals round-trip separately from guesses', () async {
+      final repo = _makeRepo();
+      await repo.save(
+        const DailyChallengeProgress(
+          date: '2026-12-19',
+          siteId: '1',
+          cluesRevealed: 3,
+          guesses: ['Petra'],
+          solved: false,
+          reveals: 1,
+        ),
+      );
+      final loaded = await repo.loadToday('2026-12-19');
+      expect(loaded!.guesses, ['Petra']);
+      expect(loaded.reveals, 1);
+    });
+
+    test(
+      'M371 H3: a legacy row with empty entries reads them as reveals',
+      () async {
+        final db = RoavvyDatabase(NativeDatabase.memory());
+        await db
+            .into(db.dailyChallengeProgressTable)
+            .insert(
+              DailyChallengeProgressTableCompanion.insert(
+                date: '2026-12-18',
+                siteId: '1',
+                guesses: const Value('["","Petra",""]'),
+              ),
+            );
+        final loaded = await DailyChallengeRepository(
+          db,
+        ).loadToday('2026-12-18');
+        expect(loaded!.guesses, ['Petra']);
+        expect(loaded.reveals, 2);
+        expect(loaded.slotsUsed, 3);
+      },
+    );
+
+    test(
+      'M371 H3: v17 migration moves reveals and fixes stats, streak kept',
+      () async {
+        final db = RoavvyDatabase(NativeDatabase.memory());
+        final stats = ChallengeStatsService(
+          db,
+          clock: () => DateTime(2026, 12, 19, 9),
+        );
+        // Two solved days, each with a hand reveal stored the old way.
+        for (final (date, stored) in [
+          ('2026-12-18', '["","Taj Mahal"]'),
+          ('2026-12-19', '["",""]'),
+        ]) {
+          await db
+              .into(db.dailyChallengeProgressTable)
+              .insert(
+                DailyChallengeProgressTableCompanion.insert(
+                  date: date,
+                  siteId: '1',
+                  cluesRevealed: const Value(3),
+                  guesses: Value(stored),
+                  solved: const Value(1),
+                  solvedAtClue: const Value(3),
+                ),
+              );
+          await stats.record(
+            date: date,
+            siteId: '1',
+            solved: true,
+            guessesUsed: 2,
+            cluesUsed: 3,
+          );
+        }
+        final before = await stats.loadAggregate();
+        expect(before.avgGuesses, 2);
+
+        await db.migrateChallengeRevealsV17();
+        await db.migrateChallengeRevealsV17(); // idempotent
+
+        final rows = await db.select(db.dailyChallengeProgressTable).get();
+        final byDate = {for (final r in rows) r.date: r};
+        expect(byDate['2026-12-18']!.guesses, '["Taj Mahal"]');
+        expect(byDate['2026-12-18']!.reveals, 1);
+        expect(byDate['2026-12-19']!.guesses, '[]');
+        expect(byDate['2026-12-19']!.reveals, 2);
+
+        final after = await stats.loadAggregate();
+        expect(after.avgGuesses, 0.5);
+        expect(after.totalPlayed, before.totalPlayed);
+        expect(after.totalSolved, before.totalSolved);
+        expect(after.currentStreak, before.currentStreak);
+        expect(after.currentStreak, 2);
+        expect(after.bestStreak, before.bestStreak);
+      },
+    );
 
     test('loading progress for a date not saved returns null', () async {
       final repo = _makeRepo();

@@ -223,10 +223,11 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
     super.dispose();
   }
 
-  Future<void> _submit(String siteName) async {
-    if (siteName.isEmpty) return;
+  Future<void> _submit(WorldHeritageSite site) async {
+    if (site.name.isEmpty) return;
     final notifier = ref.read(dailyChallengeNotifierProvider.notifier);
-    final correct = await notifier.submitGuess(siteName);
+    // M371 H1: the pick carries its id; only the answer's id is correct.
+    final correct = await notifier.submitGuess(site.name, siteId: site.siteId);
     if (!correct && mounted && ref.read(uxV3FlagsProvider).habit) {
       // M361: gentle feedback. A soft tone and a light haptic (per the
       // celebration setting), no shake; the result overlay handles the end.
@@ -285,10 +286,12 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
     final clues = state.challenge.clues;
     final lastResult = state.lastGuessResult;
     final sites = ref.watch(allWhsSitesProvider).valueOrNull ?? const [];
-    final guessesLeft =
-        DailyChallengeState.maxGuesses - progress.guesses.length;
+    final guessesLeft = DailyChallengeState.maxGuesses - progress.slotsUsed;
     final gameOver = progress.solved || progress.failed;
     final habitOn = ref.watch(uxV3FlagsProvider).habit;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    // Watched so the (auto-dispose) cues stay alive while the screen is up.
+    final feedback = ref.watch(challengeFeedbackProvider);
 
     // Play clue-reveal chime and scroll newest-clue-into-view whenever one
     // becomes visible. New clues render at the top of the list (below), so
@@ -300,15 +303,23 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
       (_, next) {
         final revealed = next.valueOrNull?.progress.cluesRevealed ?? 0;
         if (revealed > _lastCluesRevealed) {
-          _audio.playClue(revealed);
+          // M371 H8: the chime follows the Celebrations setting.
+          feedback.newClue(
+            gentleClueCue(ref.read(celebrationModeProvider)),
+            revealed,
+          );
           _lastCluesRevealed = revealed;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (_scrollCtrl.hasClients) {
-              _scrollCtrl.animateTo(
-                0,
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeOut,
-              );
+              if (reduceMotion) {
+                _scrollCtrl.jumpTo(0);
+              } else {
+                _scrollCtrl.animateTo(
+                  0,
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeOut,
+                );
+              }
             }
           });
         }
@@ -332,8 +343,10 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
                   for (var i = revealedCount - 1; i >= 0; i--)
                     _AnimatedClueEntry(
                       key: ValueKey('clue-$i'),
+                      animate: !reduceMotion,
                       child: _ClueCard(
                         number: i + 1,
+                        total: clues.length,
                         clue: clues[i],
                         imageUrl: i == 4 ? state.site.imageUrl : null,
                       ),
@@ -341,15 +354,15 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
                 ],
               ),
             ),
-            if (progress.guesses.where((g) => g.isNotEmpty).isNotEmpty)
-              _GuessHistory(
-                guesses: progress.guesses.where((g) => g.isNotEmpty).toList(),
-                gentle: habitOn,
-              ),
+            if (progress.guesses.isNotEmpty)
+              _GuessHistory(guesses: progress.guesses, gentle: habitOn),
             if (!gameOver) ...[
               // Hot/cold chip — animated in after first wrong guess.
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
+                duration:
+                    reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 300),
                 transitionBuilder:
                     (child, animation) => FadeTransition(
                       opacity: animation,
@@ -382,6 +395,9 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
                     guessesLeft == 1
                         ? '1 guess left'
                         : '$guessesLeft guesses left',
+                    semanticsLabel:
+                        '$guessesLeft of ${DailyChallengeState.maxGuesses} '
+                        'guess${guessesLeft == 1 ? '' : 'es'} left',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color:
                           guessesLeft <= 1
@@ -397,7 +413,6 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
                 shakeAnimation:
                     habitOn ? kAlwaysDismissedAnimation : _shakeAnim,
                 onSelected: _submit,
-                defaultRegion: state.site.region,
               ),
               if (progress.cluesRevealed >= 5)
                 _RevealAnswerButton(onPressed: _revealAnswer)
@@ -433,9 +448,16 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
 /// index so the animation only plays once, on first build, and never replays
 /// as older clues are pushed down the list by later reveals.
 class _AnimatedClueEntry extends StatefulWidget {
-  const _AnimatedClueEntry({super.key, required this.child});
+  const _AnimatedClueEntry({
+    super.key,
+    required this.child,
+    this.animate = true,
+  });
 
   final Widget child;
+
+  /// False under Reduce Motion (M371 H8): the clue appears in place.
+  final bool animate;
 
   @override
   State<_AnimatedClueEntry> createState() => _AnimatedClueEntryState();
@@ -443,10 +465,17 @@ class _AnimatedClueEntry extends StatefulWidget {
 
 class _AnimatedClueEntryState extends State<_AnimatedClueEntry>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 320),
-  )..forward();
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+      value: widget.animate ? 0 : 1,
+    )..forward();
+  }
 
   @override
   void dispose() {
@@ -456,6 +485,7 @@ class _AnimatedClueEntryState extends State<_AnimatedClueEntry>
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.animate) return widget.child;
     final curved = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
     return FadeTransition(
       opacity: curved,
@@ -473,9 +503,15 @@ class _AnimatedClueEntryState extends State<_AnimatedClueEntry>
 // ── Clue card ─────────────────────────────────────────────────────────────────
 
 class _ClueCard extends StatelessWidget {
-  const _ClueCard({required this.number, required this.clue, this.imageUrl});
+  const _ClueCard({
+    required this.number,
+    required this.total,
+    required this.clue,
+    this.imageUrl,
+  });
 
   final int number;
+  final int total;
   final ChallengeClue clue;
   final String? imageUrl;
 
@@ -509,68 +545,73 @@ class _ClueCard extends StatelessWidget {
     final theme = Theme.of(context);
     final style = _typeStyle(clue.type);
     final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: style.color.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: style.color.withValues(alpha: 0.5),
+    return Semantics(
+      container: true,
+      label: clueSemanticsLabel(number, total, clue.text),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: style.color.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: style.color.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(style.icon, size: 13, color: style.color),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Clue $number',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: style.color,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(clue.text, style: theme.textTheme.bodyMedium),
+                        ],
                       ),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(style.icon, size: 13, color: style.color),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Clue $number',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: style.color,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(clue.text, style: theme.textTheme.bodyMedium),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (hasImage)
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(12),
-                ),
-                child: Image.network(
-                  imageUrl!,
-                  height: 180,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ],
                 ),
               ),
-          ],
+              if (hasImage)
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(12),
+                  ),
+                  child: Image.network(
+                    imageUrl!,
+                    height: 180,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -644,23 +685,19 @@ class _RevealAnswerButton extends StatelessWidget {
 /// Suggestions open upward (above the keyboard). Selecting a site immediately
 /// submits it as a guess — the autocomplete selection IS the confirmation.
 ///
-/// Includes a region dropdown pre-filled with [defaultRegion] (from the first
-/// clue) so the user can narrow guesses to a UNESCO region.
+/// Includes a region dropdown, starting on "All regions" (M371 H2: pre-setting
+/// it to the answer's region gave the answer away), so the user can narrow
+/// guesses to a UNESCO region.
 class _HeritageSiteSearchInput extends StatefulWidget {
   const _HeritageSiteSearchInput({
     required this.sites,
     required this.shakeAnimation,
     required this.onSelected,
-    required this.defaultRegion,
   });
 
   final List<WorldHeritageSite> sites;
   final Animation<double> shakeAnimation;
-  final void Function(String siteName) onSelected;
-
-  /// The challenge site's UNESCO region — pre-fills the region dropdown since
-  /// the first clue already reveals this information.
-  final String defaultRegion;
+  final void Function(WorldHeritageSite site) onSelected;
 
   @override
   State<_HeritageSiteSearchInput> createState() =>
@@ -690,16 +727,12 @@ String _shortSiteName(String name) {
 
 class _HeritageSiteSearchInputState extends State<_HeritageSiteSearchInput> {
   Key _key = UniqueKey();
-  late String? _regionFilter;
 
-  @override
-  void initState() {
-    super.initState();
-    _regionFilter = widget.defaultRegion;
-  }
+  /// Null = All regions (the default).
+  String? _regionFilter;
 
   void _onSelected(WorldHeritageSite site) {
-    widget.onSelected(site.name);
+    widget.onSelected(site);
     setState(() => _key = UniqueKey());
   }
 
@@ -780,16 +813,19 @@ class _HeritageSiteSearchInputState extends State<_HeritageSiteSearchInput> {
               },
               onSelected: _onSelected,
               fieldViewBuilder: (ctx, textCtrl, focusNode, onFieldSubmitted) {
-                return TextField(
-                  controller: textCtrl,
-                  focusNode: focusNode,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Search World Heritage Sites…',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                return Semantics(
+                  label: "Guess today's World Heritage site",
+                  child: TextField(
+                    controller: textCtrl,
+                    focusNode: focusNode,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search World Heritage Sites…',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      prefixIcon: const Icon(Icons.search_rounded),
                     ),
-                    prefixIcon: const Icon(Icons.search_rounded),
                   ),
                 );
               },
@@ -847,34 +883,44 @@ class _HotColdChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = result.hotColdColor;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          border: Border.all(color: color.withValues(alpha: 0.5)),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(result.hotColdEmoji, style: const TextStyle(fontSize: 16)),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                gentle
-                    ? gentleGuessLine(result.distanceKm, result.direction)
-                    : '${result.hotColdLabel} — '
-                        '${result.distanceKm.round()} km · '
-                        'Travel ${result.direction}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w600,
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: hotColdSemanticsLabel(
+        result.hotColdLabel,
+        result.distanceKm,
+        result.direction,
+      ),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            border: Border.all(color: color.withValues(alpha: 0.5)),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(result.hotColdEmoji, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  gentle
+                      ? gentleGuessLine(result.distanceKm, result.direction)
+                      : '${result.hotColdLabel} — '
+                          '${result.distanceKm.round()} km · '
+                          'Travel ${result.direction}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1043,7 +1089,7 @@ class _ChallengeResultOverlayState
     final site = state.site;
     final sites = ref.read(allWhsSitesProvider).valueOrNull ?? const [];
     final colors = <Color>[];
-    for (final g in p.guesses.where((g) => g.isNotEmpty)) {
+    for (final g in p.guesses) {
       final n = normalizeForGuess(g);
       final match = sites.where((s) => normalizeForGuess(s.name) == n);
       if (match.isEmpty) {
@@ -1061,8 +1107,6 @@ class _ChallengeResultOverlayState
     final data = HeritageCardData(
       challengeNumber: _challengeNumber(),
       dateLabel: DateFormat('d MMMM yyyy').format(DateTime.now()),
-      siteName: site.name,
-      countryName: kCountryNames[site.countryCode] ?? site.countryCode,
       solved: widget.solved,
       cluesUsed: (p.solvedAtClue ?? p.cluesRevealed).clamp(1, 5),
       guessColors: colors,
@@ -1082,8 +1126,8 @@ class _ChallengeResultOverlayState
     if (mounted) setState(() {});
   }
 
-  static int _challengeNumber() =>
-      DateTime.now().toUtc().difference(DateTime.utc(2026, 5, 31)).inDays + 1;
+  /// M371 H6: from the local date, like the puzzle itself.
+  static int _challengeNumber() => heritagePuzzleNumber(DateTime.now());
 
   Future<void> _learnMore() async {
     try {
@@ -1100,8 +1144,7 @@ class _ChallengeResultOverlayState
     final p = widget.state.progress;
     final clueCount = p.solvedAtClue ?? p.cluesRevealed;
     final date = DateFormat('d MMMM yyyy').format(DateTime.now());
-    final challengeNumber =
-        DateTime.now().toUtc().difference(DateTime.utc(2026, 5, 31)).inDays + 1;
+    final challengeNumber = _challengeNumber();
     final grid = List.generate(5, (i) => i < clueCount ? '⬛' : '⬜').join();
     final text = 'Roavvy Daily #$challengeNumber — $date\n$grid';
 
