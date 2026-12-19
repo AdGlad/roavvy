@@ -42,6 +42,7 @@ import '../features/challenge/daily_challenge_notifier.dart';
 import '../features/challenge/daily_challenge_stats.dart';
 import '../features/challenge/streak_reminder.dart';
 import '../features/challenge/habit_streak_xp.dart';
+import 'heritage_flags.dart';
 import 'ux_v3_flags.dart';
 import '../features/map/photo_gps_fetch_service.dart';
 import 'commerce/commerce_flag.dart';
@@ -523,6 +524,8 @@ final dailyChallengeNotifierProvider = StateNotifierProvider.autoDispose<
     repo: repo,
     allSites: allSites,
     statsService: statsService,
+    // M372 (heritage_v2): hand reveals no longer use a guess.
+    freeReveals: ref.read(heritageV2Provider),
     // M355 B2: today is played, so the streak reminder is cancelled.
     // M359 (ux_v3_habit): a played day earns +10 XP once, inside the
     // side-quest cap, and the streak (played days) refreshes.

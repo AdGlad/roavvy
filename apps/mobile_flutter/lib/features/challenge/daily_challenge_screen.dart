@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/country_names.dart';
+import '../../core/heritage_flags.dart';
 import '../../core/providers.dart';
 import '../../core/ux_v3_flags.dart';
 import '../celebration/celebration_mode.dart';
@@ -22,6 +23,8 @@ import 'daily_challenge_service.dart';
 import 'gentle_feedback.dart';
 import 'guess_normalizer.dart';
 import 'habit_streak_strip.dart';
+import 'heritage_coach_marks.dart';
+import 'heritage_fair_guessing.dart';
 import 'hot_cold_feedback.dart';
 
 /// Full-screen modal for the Daily Heritage Challenge.
@@ -74,6 +77,20 @@ class DailyChallengeScreen extends ConsumerWidget {
           },
         ),
         actions: [
+          // M372 (heritage_v2): replay the first-run tips.
+          if (ref.watch(heritageV2Provider) &&
+              stateAsync.valueOrNull != null &&
+              !stateAsync.valueOrNull!.progress.solved &&
+              !stateAsync.valueOrNull!.progress.failed)
+            IconButton(
+              icon: const Icon(Icons.help_outline_rounded),
+              tooltip: 'How to play',
+              onPressed:
+                  () =>
+                      ref
+                          .read(heritageCoachMarksVisibleProvider.notifier)
+                          .state = true,
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh challenge',
@@ -213,6 +230,26 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
     // If already solved/failed when screen opened, this is a return visit.
     _gameWasAlreadyOver =
         widget.state.progress.solved || widget.state.progress.failed;
+    // M372 (heritage_v2): first-run tips on the real puzzle, once.
+    if (!_gameWasAlreadyOver && ref.read(heritageV2Provider)) {
+      _maybeShowCoachMarks();
+    }
+  }
+
+  // M372: coach-mark targets (newest clue, guess counter, guess field).
+  final _clueKey = GlobalKey(debugLabel: 'heritage-coach-clue');
+  final _counterKey = GlobalKey(debugLabel: 'heritage-coach-counter');
+  final _searchKey = GlobalKey(debugLabel: 'heritage-coach-search');
+
+  Future<void> _maybeShowCoachMarks() async {
+    final seen = await ref.read(heritageCoachMarkStoreProvider).seen();
+    if (seen || !mounted) return;
+    ref.read(heritageCoachMarksVisibleProvider.notifier).state = true;
+  }
+
+  void _coachMarksDone() {
+    ref.read(heritageCoachMarkStoreProvider).markSeen();
+    ref.read(heritageCoachMarksVisibleProvider.notifier).state = false;
   }
 
   @override
@@ -286,9 +323,17 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
     final clues = state.challenge.clues;
     final lastResult = state.lastGuessResult;
     final sites = ref.watch(allWhsSitesProvider).valueOrNull ?? const [];
-    final guessesLeft = DailyChallengeState.maxGuesses - progress.slotsUsed;
+    // M372: the notifier knows whether reveals use a guess (heritage_v2).
+    final guessesLeft = ref
+        .read(dailyChallengeNotifierProvider.notifier)
+        .guessesLeft(progress);
     final gameOver = progress.solved || progress.failed;
     final habitOn = ref.watch(uxV3FlagsProvider).habit;
+    final heritageV2 = ref.watch(heritageV2Provider);
+    final searchIndex =
+        heritageV2 ? ref.watch(heritageSearchIndexProvider) : null;
+    final showCoachMarks =
+        heritageV2 && !gameOver && ref.watch(heritageCoachMarksVisibleProvider);
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     // Watched so the (auto-dispose) cues stay alive while the screen is up.
     final feedback = ref.watch(challengeFeedbackProvider);
@@ -344,11 +389,14 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
                     _AnimatedClueEntry(
                       key: ValueKey('clue-$i'),
                       animate: !reduceMotion,
-                      child: _ClueCard(
-                        number: i + 1,
-                        total: clues.length,
-                        clue: clues[i],
-                        imageUrl: i == 4 ? state.site.imageUrl : null,
+                      child: KeyedSubtree(
+                        key: i == revealedCount - 1 ? _clueKey : null,
+                        child: _ClueCard(
+                          number: i + 1,
+                          total: clues.length,
+                          clue: clues[i],
+                          imageUrl: i == 4 ? state.site.imageUrl : null,
+                        ),
                       ),
                     ),
                 ],
@@ -383,8 +431,15 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
                         )
                         : const SizedBox.shrink(),
               ),
+              // M372: partial credit for a wrong site in the right country.
+              if (heritageV2 && lastResult != null && lastResult.rightCountry)
+                RightCountryChip(
+                  key: ValueKey('right-country-${lastResult.guess}'),
+                  distanceKm: lastResult.distanceKm,
+                ),
               // Remaining guess counter.
               Padding(
+                key: _counterKey,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 2,
@@ -408,7 +463,9 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
                 ),
               ),
               _HeritageSiteSearchInput(
+                key: _searchKey,
                 sites: sites,
+                searchIndex: searchIndex,
                 // M361: no shake with ux_v3_habit on.
                 shakeAnimation:
                     habitOn ? kAlwaysDismissedAnimation : _shakeAnim,
@@ -416,7 +473,8 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
               ),
               if (progress.cluesRevealed >= 5)
                 _RevealAnswerButton(onPressed: _revealAnswer)
-              else if (guessesLeft > 1)
+              // M372: with free reveals the button stays until clue 5.
+              else if (guessesLeft > 1 || heritageV2)
                 _RevealClueButton(
                   nextClueNumber: progress.cluesRevealed + 1,
                   onPressed:
@@ -434,6 +492,13 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
             state: state,
             solved: progress.solved,
             isRestored: _gameWasAlreadyOver,
+          ),
+        if (showCoachMarks)
+          Positioned.fill(
+            child: HeritageCoachMarks(
+              targets: [_clueKey, _searchKey, _counterKey],
+              onDone: _coachMarksDone,
+            ),
           ),
       ],
     );
@@ -690,12 +755,18 @@ class _RevealAnswerButton extends StatelessWidget {
 /// guesses to a UNESCO region.
 class _HeritageSiteSearchInput extends StatefulWidget {
   const _HeritageSiteSearchInput({
+    super.key,
     required this.sites,
     required this.shakeAnimation,
     required this.onSelected,
+    this.searchIndex,
   });
 
   final List<WorldHeritageSite> sites;
+
+  /// M372 (heritage_v2): accent/typo-tolerant search with aliases. Null keeps
+  /// the M371 "name contains" search.
+  final HeritageSearchIndex? searchIndex;
   final Animation<double> shakeAnimation;
   final void Function(WorldHeritageSite site) onSelected;
 
@@ -731,10 +802,36 @@ class _HeritageSiteSearchInputState extends State<_HeritageSiteSearchInput> {
   /// Null = All regions (the default).
   String? _regionFilter;
 
-  void _onSelected(WorldHeritageSite site) {
-    widget.onSelected(site);
+  void _onSelected(HeritageSearchHit hit) {
+    widget.onSelected(hit.site);
     setState(() => _key = UniqueKey());
   }
+
+  Iterable<HeritageSearchHit> _options(String text) {
+    final index = widget.searchIndex;
+    if (index != null) {
+      final region = _regionFilter;
+      return index.search(
+        text,
+        where: region == null ? null : (s) => s.region == region,
+      );
+    }
+    final q = normalizeForGuess(text);
+    if (q.length < 2) return const Iterable.empty();
+    return _filteredSites
+        .where((s) => normalizeForGuess(s.name).contains(q))
+        .take(8)
+        .map(HeritageSearchHit.new);
+  }
+
+  /// Option title: M371 short name, or with heritage_v2 the alias label
+  /// ("Machu Picchu · Historic Sanctuary of Machu Picchu").
+  String _optionTitle(HeritageSearchHit hit) =>
+      widget.searchIndex == null
+          ? _shortSiteName(hit.site.name)
+          : hit.alias == null
+          ? _shortSiteName(stripHtmlTags(hit.site.name))
+          : hit.label;
 
   List<WorldHeritageSite> get _filteredSites =>
       _regionFilter == null
@@ -800,17 +897,11 @@ class _HeritageSiteSearchInputState extends State<_HeritageSiteSearchInput> {
                 child: child,
               );
             },
-            child: Autocomplete<WorldHeritageSite>(
+            child: Autocomplete<HeritageSearchHit>(
               key: _key,
-              displayStringForOption: (s) => _shortSiteName(s.name),
+              displayStringForOption: (h) => _shortSiteName(h.site.name),
               optionsViewOpenDirection: OptionsViewOpenDirection.up,
-              optionsBuilder: (value) {
-                final q = normalizeForGuess(value.text);
-                if (q.length < 2) return const Iterable.empty();
-                return _filteredSites
-                    .where((s) => normalizeForGuess(s.name).contains(q))
-                    .take(8);
-              },
+              optionsBuilder: (value) => _options(value.text),
               onSelected: _onSelected,
               fieldViewBuilder: (ctx, textCtrl, focusNode, onFieldSubmitted) {
                 return Semantics(
@@ -840,7 +931,8 @@ class _HeritageSiteSearchInputState extends State<_HeritageSiteSearchInput> {
                       shrinkWrap: true,
                       itemCount: options.length,
                       itemBuilder: (_, i) {
-                        final site = options.elementAt(i);
+                        final hit = options.elementAt(i);
+                        final site = hit.site;
                         return ListTile(
                           dense: true,
                           leading: Text(
@@ -848,14 +940,14 @@ class _HeritageSiteSearchInputState extends State<_HeritageSiteSearchInput> {
                             style: const TextStyle(fontSize: 20),
                           ),
                           title: Text(
-                            _shortSiteName(site.name),
+                            _optionTitle(hit),
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontWeight: FontWeight.w500,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          onTap: () => onSelected(site),
+                          onTap: () => onSelected(hit),
                         );
                       },
                     ),

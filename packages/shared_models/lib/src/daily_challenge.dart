@@ -129,6 +129,13 @@ class DailyChallengeProgress {
   /// Slots used of the five: real guesses plus hand reveals.
   int get slotsUsed => guesses.length + reveals;
 
+  /// Slots used of the five under the active rules. With [freeReveals]
+  /// (M372, `heritage_v2`) a hand reveal is free: only wrong guesses use a
+  /// slot, and [reveals] is kept for scoring (M373 stars). Without it, the
+  /// M371 rule ([slotsUsed]).
+  int slotsUsedWith({required bool freeReveals}) =>
+      freeReveals ? guesses.length : slotsUsed;
+
   /// True once the user has correctly identified the site.
   final bool solved;
 
