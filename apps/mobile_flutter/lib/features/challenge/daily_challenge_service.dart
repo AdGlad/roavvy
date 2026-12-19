@@ -85,17 +85,10 @@ class DailyChallengeService {
     }
   }
 
-  static DailyChallenge _parse(Map<String, dynamic> data) {
-    final rawClues = data['clues'] as List<dynamic>;
-    return DailyChallenge(
-      siteId: data['siteId'] as String,
-      clues:
-          rawClues
-              .map<ChallengeClue>((e) => ChallengeClue.fromJson(e as Object))
-              .toList(),
-      difficulty: data['difficulty'] as String? ?? 'medium',
-    );
-  }
+  /// M373: reads the M376 fields too (`difficultyLevel`, `hook`,
+  /// `nextRegion`); all optional, so older documents still parse.
+  static DailyChallenge _parse(Map<String, dynamic> data) =>
+      DailyChallenge.fromFirestore(data);
 }
 
 /// Thrown when today's challenge document is missing or unreachable.

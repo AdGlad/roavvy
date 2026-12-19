@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_models/shared_models.dart' show HeritageScore;
 
 import '../celebration/celebration_mode.dart';
 import 'challenge_audio_service.dart';
@@ -39,15 +40,22 @@ String failedDayCopy(String siteName) =>
 String seeOnMapLabel(String country) => 'See $country on your map';
 
 /// The text share for messages (kept beside the image card): the day, the
-/// clue grid and, when known, the streak.
+/// clue grid (or, with [stars], the star line) and, when known, the streak.
+/// Spoiler-free: never names the site.
 String heritageShareText({
   required int challengeNumber,
   required DateTime date,
   required int clueCount,
   int? streakDays,
+  int? stars,
 }) {
   final day = DateFormat('d MMMM yyyy').format(date);
-  final grid = List.generate(5, (i) => i < clueCount ? '⬛' : '⬜').join();
+  // M373 (heritage_v2): stars (shapes, not colour) replace the clue grid.
+  final grid =
+      stars != null
+          ? '${HeritageScore.starLine(stars)} · '
+              '${stars > 0 ? '$clueCount/5 clues' : 'played'}'
+          : List.generate(5, (i) => i < clueCount ? '⬛' : '⬜').join();
   final streak =
       streakDays != null && streakDays > 0 ? '\n🔥 $streakDays-day streak' : '';
   return 'Roavvy Daily #$challengeNumber — $day\n$grid$streak';

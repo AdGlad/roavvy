@@ -116,9 +116,17 @@ class HeritageCardData {
     required this.cluesUsed,
     this.guessColors = const [],
     this.streakDays,
+    this.stars,
   });
 
   final int challengeNumber;
+
+  /// Stars earned (0–3) with `heritage_v2` (M373); null keeps the M371 card.
+  /// Painted as filled vs outline star shapes, never colour alone.
+  final int? stars;
+
+  /// "2 of 3 stars" for the star row, or null without stars.
+  String? get starsLabel => stars == null ? null : '$stars of 3 stars';
   final String dateLabel;
   final bool solved;
 
@@ -205,6 +213,22 @@ class HeritageCardPainter extends GameCardPainter {
           maxLines: 2,
         ).height;
     y += story ? 110 : 50;
+
+    // M373: the star row (filled vs outline shapes), above the grid.
+    final stars = data.stars;
+    if (stars != null) {
+      final size = story ? 120.0 : 96.0;
+      final starGap = story ? 28.0 : 22.0;
+      for (var i = 0; i < 3; i++) {
+        _star(
+          canvas,
+          Offset(side + i * (size + starGap) + size / 2, y + size / 2),
+          size / 2,
+          filled: i < stars,
+        );
+      }
+      y += size + (story ? 70 : 36);
+    }
 
     // Clue row.
     final cell = story ? 132.0 : 104.0;
@@ -438,6 +462,33 @@ void _background(Canvas canvas, double w, double h) {
         end: Alignment.bottomRight,
         colors: [_kTealDeep, _kPrimary],
       ).createShader(rect),
+  );
+}
+
+/// A five-point star centred on [c]: gold fill when [filled], else a soft
+/// outline (a different shape, so it reads without colour).
+void _star(Canvas canvas, Offset c, double r, {required bool filled}) {
+  final path = Path();
+  for (var i = 0; i < 10; i++) {
+    final radius = i.isEven ? r : r * 0.45;
+    final a = -math.pi / 2 + i * math.pi / 5;
+    final p = Offset(c.dx + radius * math.cos(a), c.dy + radius * math.sin(a));
+    if (i == 0) {
+      path.moveTo(p.dx, p.dy);
+    } else {
+      path.lineTo(p.dx, p.dy);
+    }
+  }
+  path.close();
+  canvas.drawPath(
+    path,
+    filled
+        ? (Paint()..color = _kGold)
+        : (Paint()
+          ..color = const Color(0x66FFFFFF)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * 0.12
+          ..strokeJoin = StrokeJoin.round),
   );
 }
 

@@ -1,7 +1,11 @@
 import 'package:drift/drift.dart' show Value, OrderingTerm;
 import 'package:intl/intl.dart';
 import 'package:shared_models/shared_models.dart'
-    show HabitPlay, HabitStreak, HabitStreakResult;
+    show
+        HabitPlay,
+        HabitStreak,
+        HabitStreakResult,
+        HeritageStarDistribution;
 
 import '../../data/db/roavvy_database.dart';
 
@@ -17,9 +21,14 @@ class ChallengeAggregate {
     required this.avgGuesses,
     required this.avgClues,
     this.habit,
+    this.stars = HeritageStarDistribution.empty,
   });
 
   final int totalPlayed;
+
+  /// Days by stars (M373), converted from history: solved rows earn stars by
+  /// clues used, misses 0. For stats only; streaks never read it.
+  final HeritageStarDistribution stars;
   final int totalSolved;
 
   /// Consecutive days the user solved the challenge ending today (or yesterday).
@@ -143,6 +152,10 @@ class ChallengeStatsService {
                 totalSolved
             : 0.0;
 
+    final stars = HeritageStarDistribution.fromHistory([
+      for (final r in rows) (solved: r.solved == 1, cluesUsed: r.cluesUsed),
+    ]);
+
     final currentStreak = _currentStreak(rows);
     final bestStreak = _bestStreak(rows);
 
@@ -169,6 +182,7 @@ class ChallengeStatsService {
       avgGuesses: avgGuesses,
       avgClues: avgClues,
       habit: habitResult,
+      stars: stars,
     );
   }
 

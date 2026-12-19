@@ -13,6 +13,7 @@ import '../../core/heritage_flags.dart';
 import '../../core/providers.dart';
 import '../../core/ux_v3_flags.dart';
 import '../celebration/celebration_mode.dart';
+import '../celebration/celebration_queue.dart';
 import '../play/game_next_step.dart';
 import '../play/game_share_card.dart';
 import '../play/game_share_sheet.dart';
@@ -25,6 +26,8 @@ import 'guess_normalizer.dart';
 import 'habit_streak_strip.dart';
 import 'heritage_coach_marks.dart';
 import 'heritage_fair_guessing.dart';
+import 'heritage_result.dart';
+import 'heritage_result_widgets.dart';
 import 'hot_cold_feedback.dart';
 
 /// Full-screen modal for the Daily Heritage Challenge.
@@ -295,7 +298,8 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
               .failed ??
           false;
       if (nowOver) {
-        _audio.playFail();
+        // M373 (heritage_v2): a miss has no failure sound.
+        if (!ref.read(heritageV2Provider)) _audio.playFail();
       } else {
         _audio.playWrong();
         await _shakeCtrl.forward(from: 0);
@@ -311,7 +315,10 @@ class _ChallengeBodyState extends ConsumerState<_ChallengeBody>
 
   Future<void> _revealAnswer() async {
     // M361: with ux_v3_habit on the result overlay plays the (gentle) cue.
-    if (!ref.read(uxV3FlagsProvider).habit) _audio.playFail();
+    // M373 (heritage_v2): a miss has no failure sound.
+    if (!ref.read(uxV3FlagsProvider).habit && !ref.read(heritageV2Provider)) {
+      _audio.playFail();
+    }
     await ref.read(dailyChallengeNotifierProvider.notifier).revealAnswer();
   }
 
@@ -1092,6 +1099,10 @@ class _ChallengeResultOverlayState
     extends ConsumerState<_ChallengeResultOverlay>
     with WidgetsBindingObserver {
   late final ConfettiController _confetti;
+  // M373 (heritage_v2): tiered confetti replaces the flat 20 particles.
+  late final ConfettiController _confettiSmall;
+  late final ConfettiController _confettiLarge;
+  late final bool _heritageV2;
   late final DraggableScrollableController _sheetCtrl;
   bool _freezeHapticDone = false;
   final _audio = ChallengeAudioService();
@@ -1101,10 +1112,22 @@ class _ChallengeResultOverlayState
     super.initState();
     _sheetCtrl = DraggableScrollableController();
     _confetti = ConfettiController(duration: const Duration(seconds: 3));
+    _confettiSmall = ConfettiController(
+      duration: const Duration(milliseconds: 1200),
+    );
+    _confettiLarge = ConfettiController(duration: const Duration(seconds: 3));
+    _heritageV2 = ref.read(heritageV2Provider);
     WidgetsBinding.instance.addObserver(this);
     // Only play audio and confetti when the game was JUST finished this session.
     // On return visits the overlay appears silently so the user can review results.
-    if (!widget.isRestored && ref.read(uxV3FlagsProvider).habit) {
+    if (_heritageV2) {
+      // M373: one celebration per result, by stars, via the queue.
+      final celebrated = ref.read(heritageCelebratedDaysProvider);
+      final day = widget.state.progress.date;
+      if (!widget.isRestored && celebrated.add(day)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _celebrate());
+      }
+    } else if (!widget.isRestored && ref.read(uxV3FlagsProvider).habit) {
       // M361: the celebration setting and Reduce Motion decide.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -1133,11 +1156,39 @@ class _ChallengeResultOverlayState
     }
   }
 
+  int get _stars => HeritageScore.ofProgress(widget.state.progress);
+
+  int get _cluesSeen => HeritageScore.cluesSeenOf(widget.state.progress);
+
+  /// M373: 3★ moment, 1–2★ beat, miss nothing; the mode and Reduce Motion
+  /// decide what plays (see [HeritageCelebrationPresenter]).
+  Future<void> _celebrate() async {
+    if (!mounted) return;
+    final presenter = HeritageCelebrationPresenter(
+      output: ref.read(heritageCelebrationOutputProvider),
+      mode: ref.read(celebrationModeProvider),
+      reduceMotion: MediaQuery.of(context).disableAnimations,
+      onConfetti: (size) {
+        if (!mounted) return;
+        (size == HeritageConfetti.large ? _confettiLarge : _confettiSmall)
+            .play();
+      },
+    );
+    await celebrateHeritageResult(
+      queue: ref.read(celebrationQueueProvider),
+      presenter: presenter,
+      stars: _stars,
+      cluesSeen: _cluesSeen,
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sheetCtrl.dispose();
     _confetti.dispose();
+    _confettiSmall.dispose();
+    _confettiLarge.dispose();
     _audio.dispose();
     super.dispose();
   }
@@ -1203,6 +1254,7 @@ class _ChallengeResultOverlayState
       cluesUsed: (p.solvedAtClue ?? p.cluesRevealed).clamp(1, 5),
       guessColors: colors,
       streakDays: streakDays,
+      stars: _heritageV2 ? _stars : null,
     );
     await showGameShareSheet(
       context,
@@ -1212,6 +1264,7 @@ class _ChallengeResultOverlayState
         date: DateTime.now(),
         clueCount: p.solvedAtClue ?? p.cluesRevealed,
         streakDays: streakDays,
+        stars: _heritageV2 ? _stars : null,
       ),
       title: 'Share your Heritage day',
     );
@@ -1238,7 +1291,15 @@ class _ChallengeResultOverlayState
     final date = DateFormat('d MMMM yyyy').format(DateTime.now());
     final challengeNumber = _challengeNumber();
     final grid = List.generate(5, (i) => i < clueCount ? '⬛' : '⬜').join();
-    final text = 'Roavvy Daily #$challengeNumber — $date\n$grid';
+    final text =
+        _heritageV2
+            ? heritageShareText(
+              challengeNumber: challengeNumber,
+              date: DateTime.now(),
+              clueCount: clueCount,
+              stars: _stars,
+            )
+            : 'Roavvy Daily #$challengeNumber — $date\n$grid';
 
     // iOS 16+ requires a non-empty sourceRect even on iPhone because
     // UIActivityViewController always has a non-null popoverPresentationController.
@@ -1265,6 +1326,40 @@ class _ChallengeResultOverlayState
     // state. A setState forces the sheet controller to re-sync.
     if (mounted) setState(() {});
   }
+
+  /// XP today's play really earned (0 when capped or already awarded).
+  int _awardedXp() {
+    final a = ref.watch(heritageAwardedXpProvider);
+    return a != null && a.date == widget.state.progress.date ? a.xp : 0;
+  }
+
+  Widget _tierConfetti(
+    ConfettiController ctrl, {
+    required int particles,
+    required double maxForce,
+  }) => Positioned(
+    top: 0,
+    left: 0,
+    right: 0,
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConfettiWidget(
+        confettiController: ctrl,
+        blastDirectionality: BlastDirectionality.explosive,
+        numberOfParticles: particles,
+        maxBlastForce: maxForce,
+        minBlastForce: 6,
+        emissionFrequency: 0.05,
+        gravity: 0.3,
+        colors: const [
+          kHeritageStarGold,
+          Color(0xFF0F9D8A),
+          Colors.white,
+          Colors.orange,
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1301,7 +1396,11 @@ class _ChallengeResultOverlayState
           ),
         ),
         // Confetti falls from top center (solved only).
-        if (widget.solved)
+        if (widget.solved && _heritageV2) ...[
+          _tierConfetti(_confettiSmall, particles: 12, maxForce: 12),
+          _tierConfetti(_confettiLarge, particles: 60, maxForce: 24),
+        ],
+        if (widget.solved && !_heritageV2)
           Positioned(
             top: 0,
             left: 0,
@@ -1365,21 +1464,29 @@ class _ChallengeResultOverlayState
                         const SizedBox(height: 16),
                       ],
                       // Solve / fail header
-                      Text(
-                        widget.solved
-                            ? '✅ Solved!'
-                            : habitOn
-                            ? failedDayCopy(site.name)
-                            : '❌ Better luck tomorrow',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color:
-                              widget.solved || habitOn
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.error,
+                      if (_heritageV2)
+                        HeritageResultHeader(
+                          stars: _stars,
+                          cluesSeen: _cluesSeen,
+                          siteName: site.name,
+                          animate: !widget.isRestored,
+                        )
+                      else
+                        Text(
+                          widget.solved
+                              ? '✅ Solved!'
+                              : habitOn
+                              ? failedDayCopy(site.name)
+                              : '❌ Better luck tomorrow',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color:
+                                widget.solved || habitOn
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.error,
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 16),
                       // Site name
                       Text(
@@ -1424,8 +1531,8 @@ class _ChallengeResultOverlayState
                         ),
                       ],
                       const SizedBox(height: 20),
-                      // Score summary
-                      if (widget.solved) ...[
+                      // Score summary (M373: the stars say it)
+                      if (widget.solved && !_heritageV2) ...[
                         Text(
                           'Solved in $clueCount clue${clueCount == 1 ? '' : 's'}',
                           textAlign: TextAlign.center,
@@ -1444,25 +1551,26 @@ class _ChallengeResultOverlayState
                       ],
                       const SizedBox(height: 12),
                       // Clue grid
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(5, (i) {
-                          final revealed = i < clueCount;
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: Icon(
-                              revealed
-                                  ? Icons.square_rounded
-                                  : Icons.square_outlined,
-                              size: 24,
-                              color:
-                                  revealed
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.outline,
-                            ),
-                          );
-                        }),
-                      ),
+                      if (!_heritageV2)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(5, (i) {
+                            final revealed = i < clueCount;
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 3),
+                              child: Icon(
+                                revealed
+                                    ? Icons.square_rounded
+                                    : Icons.square_outlined,
+                                size: 24,
+                                color:
+                                    revealed
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.outline,
+                              ),
+                            );
+                          }),
+                        ),
                       if (habit != null) ...[
                         const SizedBox(height: 20),
                         HabitStreakPanel(streak: habit),
@@ -1470,6 +1578,11 @@ class _ChallengeResultOverlayState
                       if (habitOn && !widget.isRestored) ...[
                         const SizedBox(height: 12),
                         const HeritageReminderOptIn(),
+                      ],
+                      // M373: the closing beat, then one next step.
+                      if (_heritageV2) ...[
+                        const SizedBox(height: 16),
+                        HeritageClosingBeat(xp: _awardedXp(), habit: habit),
                       ],
                       const SizedBox(height: 24),
                       if (habitOn) ...[
@@ -1538,6 +1651,13 @@ class _ChallengeResultOverlayState
                             ),
                           ),
                         ),
+                      ],
+                      if (_heritageV2) ...[
+                        const SizedBox(height: 16),
+                        HeritageNextSiteCountdown(
+                          nextRegion: state.challenge.nextRegion,
+                        ),
+                        const SizedBox(height: 8),
                       ],
                       // View stats
                       Center(
