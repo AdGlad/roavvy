@@ -44,6 +44,8 @@ import 'globe_projection.dart';
 import 'map_banner_slot.dart';
 import '../challenge/challenge_stats_screen.dart';
 import '../challenge/daily_challenge_screen.dart';
+import '../challenge/heritage_naming.dart';
+import '../../core/heritage_flags.dart';
 import '../heritage/unesco_nearby_explorer_screen.dart';
 import 'region_chips_marker_layer.dart';
 import 'world_heritage_marker_layer.dart';
@@ -1696,9 +1698,10 @@ class _DailyChallengeChip extends ConsumerWidget {
                 size: 16,
               ),
               const SizedBox(width: 6),
-              const Text(
-                'Daily Challenge',
-                style: TextStyle(color: Colors.white, fontSize: 12),
+              // M374: "Heritage Daily" with heritage_v2.
+              Text(
+                heritageGameName(v2: ref.watch(heritageV2Provider)),
+                style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
               if (streak >= 2) ...[
                 const SizedBox(width: 6),

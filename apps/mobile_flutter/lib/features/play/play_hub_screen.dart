@@ -6,10 +6,12 @@ import 'package:intl/intl.dart';
 import 'package:shared_models/shared_models.dart' show questMonthName;
 
 import '../../core/country_names.dart';
+import '../../core/heritage_flags.dart';
 import '../../core/providers.dart';
 import '../challenge/daily_challenge_screen.dart';
 import '../challenge/habit_streak_strip.dart'
     show kHabitFlame, kHabitIce, kHabitGold;
+import '../challenge/heritage_naming.dart';
 import '../heritage_passport/passport_entry_points.dart';
 import '../journey/side_quests.dart';
 import '../map/country_profile_screen.dart';
@@ -384,7 +386,8 @@ class _HeritageCard extends ConsumerWidget {
     return _GameCard(
       key: const Key('play_hub_heritage'),
       icon: Icons.account_balance,
-      title: "Today's Heritage site",
+      // M374: one name, "Heritage Daily" (heritage_v2).
+      title: heritagePlayHubTitle(v2: ref.watch(heritageV2Provider)),
       subtitle:
           !played
               ? '5 clues · about 2 minutes'
