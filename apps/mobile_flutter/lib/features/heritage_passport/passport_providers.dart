@@ -37,6 +37,7 @@ final passportDayRowsProvider = FutureProvider<
           solved: r.solved == 1,
           finished: true,
           cluesUsed: r.cluesUsed,
+          practice: r.practice != 0,
         ),
     ],
     progress: [
@@ -47,6 +48,7 @@ final passportDayRowsProvider = FutureProvider<
           solved: r.solved == 1,
           finished: r.solved == 1 || r.failed == 1,
           cluesUsed: r.solvedAtClue ?? r.cluesRevealed,
+          practice: r.practice != 0,
         ),
     ],
   );

@@ -35,8 +35,13 @@ class DailyChallengeService {
   /// is missing (generation still in progress) or on network errors.
   /// Callers should show a retry prompt; [prefetch] generates the doc in the
   /// background and the retry will succeed once it's written.
-  Future<DailyChallenge> fetchToday() async {
-    final date = todayLocal();
+  Future<DailyChallenge> fetchToday() => fetchForDate(todayLocal());
+
+  /// Reads `daily_challenge/{date}` for any [date] (`YYYY-MM-DD`). Used for
+  /// today and, in the practice archive (M377), for past days: the rules let
+  /// any signed-in user read every date's document. Throws
+  /// [DailyChallengeUnavailable] when missing or unreachable.
+  Future<DailyChallenge> fetchForDate(String date) async {
     try {
       final doc = await _fs
           .collection('daily_challenge')
@@ -48,6 +53,43 @@ class DailyChallengeService {
         throw const DailyChallengeUnavailable();
       }
       return _parse(doc.data()!);
+    } on TimeoutException {
+      throw const DailyChallengeUnavailable();
+    } on FirebaseException {
+      throw const DailyChallengeUnavailable();
+    }
+  }
+
+  /// M377: the puzzles from [from] (inclusive) to [toExclusive], by document
+  /// id (local date keys sort as strings). Only the date and difficulty are
+  /// returned, so the practice list never spoils a site. Throws
+  /// [DailyChallengeUnavailable] on network errors.
+  Future<List<PracticeCandidate>> listRange({
+    required String from,
+    required String toExclusive,
+  }) async {
+    try {
+      final snap = await _fs
+          .collection('daily_challenge')
+          .where(FieldPath.documentId, isGreaterThanOrEqualTo: from)
+          .where(FieldPath.documentId, isLessThan: toExclusive)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      final out = <PracticeCandidate>[];
+      for (final doc in snap.docs) {
+        final data = doc.data();
+        if (data['siteId'] is! String) continue;
+        final c = _parse(data);
+        if (c.clues.isEmpty) continue;
+        out.add(
+          PracticeCandidate(
+            date: doc.id,
+            difficulty: c.difficulty,
+            difficultyLevel: c.difficultyLevel,
+          ),
+        );
+      }
+      return out;
     } on TimeoutException {
       throw const DailyChallengeUnavailable();
     } on FirebaseException {

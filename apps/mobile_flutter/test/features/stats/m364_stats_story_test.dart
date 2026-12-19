@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/core/heritage_flags.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/achievement_repository.dart';
@@ -42,6 +43,8 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // M377: pin heritage_v2 off; the card says "Heritage Daily" with it.
+        heritageV2Provider.overrideWithValue(false),
         roavvyDatabaseProvider.overrideWithValue(db),
         visitRepositoryProvider.overrideWithValue(visits),
         achievementRepositoryProvider.overrideWithValue(

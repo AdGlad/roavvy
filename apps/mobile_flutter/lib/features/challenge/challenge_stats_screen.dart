@@ -8,6 +8,7 @@ import 'daily_challenge_stats.dart';
 import 'habit_streak_strip.dart';
 import 'heritage_naming.dart';
 import 'heritage_stats_widgets.dart';
+import 'practice/practice_screen.dart';
 
 /// Full-screen modal showing the user's Daily Heritage Challenge statistics.
 ///
@@ -31,6 +32,8 @@ class ChallengeStatsScreen extends ConsumerWidget {
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
+        // M377 (heritage_v2): the practice archive.
+        actions: const [PracticeEntryButton()],
       ),
       body: aggregateAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -174,6 +177,9 @@ class _StatsBody extends StatelessWidget {
         if (heritageV2) ...[
           const SizedBox(height: 12),
           const HeritageStatsV2Section(),
+          // M377: practice days, counted apart from everything above.
+          const SizedBox(height: 12),
+          const PracticeStatsCard(),
         ],
         // ── Averages row ──────────────────────────────────────────────────
         if (!heritageV2 && aggregate.totalSolved > 0)

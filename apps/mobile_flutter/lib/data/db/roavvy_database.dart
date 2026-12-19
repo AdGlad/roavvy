@@ -299,6 +299,10 @@ class DailyChallengeProgressTable extends Table {
   /// entries in [guesses]; the v17 migration moves them here.
   IntColumn get reveals => integer().withDefault(const Constant(0))();
 
+  /// 1 when this past day is played from the practice archive (M377), 0 for
+  /// the day's own daily game. Practice never counts for the streak.
+  IntColumn get practice => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column> get primaryKey => {date};
 }
@@ -326,6 +330,10 @@ class ChallengeStatsTable extends Table {
 
   /// Seconds elapsed from game open to solve/fail. 0 if not tracked.
   IntColumn get durationSecs => integer().withDefault(const Constant(0))();
+
+  /// 1 when the day was finished in the practice archive (M377). Practice
+  /// rows are stamps and practice stats, never streak or win-rate rows.
+  IntColumn get practice => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {date};
@@ -400,7 +408,7 @@ class RoavvyDatabase extends _$RoavvyDatabase {
   RoavvyDatabase(super.e);
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -467,6 +475,19 @@ class RoavvyDatabase extends _$RoavvyDatabase {
       }
       if (from < 16) {
         await m.createTable(photoGpsCache);
+      }
+      if (from < 18) {
+        // M377: practice archive rows. Tables created above already have the
+        // column. Added before the v17 data step, which reads whole rows.
+        if (from >= 14) {
+          await m.addColumn(
+            dailyChallengeProgressTable,
+            dailyChallengeProgressTable.practice,
+          );
+        }
+        if (from >= 15) {
+          await m.addColumn(challengeStatsTable, challengeStatsTable.practice);
+        }
       }
       if (from < 17) {
         // M371 H3: hand reveals move out of the guess list. Tables created
