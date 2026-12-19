@@ -6,6 +6,10 @@ enum CelebrationEventType {
   levelUp,
   recordSet,
   surpriseBadge,
+
+  /// A finished Heritage Daily day (M373, ADR-200 §4): 3 stars is a moment,
+  /// 1–2 stars a beat, a miss nothing.
+  heritageResult,
 }
 
 /// Short or full-screen (ADR-197 decision 3).
@@ -26,7 +30,10 @@ enum CelebrationMomentKind {
   newContinent(90),
   levelUp(80),
   record(70),
-  surpriseBadge(60);
+  surpriseBadge(60),
+
+  /// A three-star Heritage Daily solve (M373).
+  heritageExpert(50);
 
   const CelebrationMomentKind(this.importance);
 
@@ -48,6 +55,7 @@ class CelebrationEvent {
     this.levelLabel,
     this.title,
     this.detail,
+    this.stars = 0,
   });
 
   /// New trips (always a beat).
@@ -109,7 +117,20 @@ class CelebrationEvent {
     detail: detail,
   );
 
+  /// A Heritage Daily result (M373): [stars] (0–3) and the clues seen.
+  factory CelebrationEvent.heritageResult({
+    required int stars,
+    required int cluesSeen,
+  }) => CelebrationEvent._(
+    CelebrationEventType.heritageResult,
+    stars: stars,
+    countAfter: cluesSeen,
+  );
+
   final CelebrationEventType type;
+
+  /// Heritage Daily stars (0–3); 0 for every other event.
+  final int stars;
   final List<String> codes;
   final List<String> ids;
   final int countBefore;
@@ -137,9 +158,14 @@ class CelebrationMoment {
     this.number,
     this.rank = 0,
     this.codes = const [],
+    this.badgeId,
   });
 
   final CelebrationMomentKind kind;
+
+  /// The record or surprise badge id the moment is about, for "See all
+  /// badges" (M363). Null for other moments.
+  final String? badgeId;
 
   /// Big Archivo Black text, e.g. "COUNTRIES" under [number], or
   /// "NEW CONTINENT · ASIA".

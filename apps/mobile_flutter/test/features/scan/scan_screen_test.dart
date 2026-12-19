@@ -5,11 +5,10 @@
 //   - autoStart is false (default)
 //   - no prior scan data → lastScanAt is null → permission check is skipped
 
-import 'dart:typed_data';
-
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/providers.dart';
@@ -95,5 +94,72 @@ void main() {
       // The loading indicator disappears after _loadPersisted completes
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
+  });
+
+  // M355 B9: photo access denied used to show only a snackbar.
+  testWidgets('denied photo access offers Open Settings', (tester) async {
+    final calls = <String>[];
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('roavvy/photo_scan');
+    m.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'requestPermission') return 2; // denied
+      return null;
+    });
+    addTearDown(() => m.setMockMethodCallHandler(channel, null));
+
+    final db = _makeDb();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          roavvyDatabaseProvider.overrideWithValue(db),
+          visitRepositoryProvider.overrideWithValue(VisitRepository(db)),
+          achievementRepositoryProvider.overrideWithValue(
+            AchievementRepository(db),
+          ),
+          tripRepositoryProvider.overrideWithValue(TripRepository(db)),
+          regionRepositoryProvider.overrideWithValue(RegionRepository(db)),
+          heritageRepositoryProvider.overrideWithValue(HeritageRepository(db)),
+          polygonsProvider.overrideWithValue(const []),
+          geodataBytesProvider.overrideWithValue(_emptyBytes),
+          regionGeodataBytesProvider.overrideWithValue(_emptyBytes),
+          currentUidProvider.overrideWithValue(null),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder:
+                  (context) => TextButton(
+                    onPressed:
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ScanScreen(autoStart: true),
+                          ),
+                        ),
+                    child: const Text('start'),
+                  ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('start'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.byType(ScanScreen), findsNothing); // popped itself
+    expect(
+      find.text('Photo access is denied — enable it in Settings to scan.'),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(SnackBarAction, 'Open Settings'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Open Settings'));
+    await tester.pump();
+    expect(calls, contains('openSettings'));
+    await tester.pump(const Duration(seconds: 10));
   });
 }

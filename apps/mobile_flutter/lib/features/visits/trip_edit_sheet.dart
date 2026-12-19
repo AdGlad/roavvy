@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/providers.dart';
+import '../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 /// Modal bottom sheet for adding or editing a manual trip.
 ///
@@ -108,6 +109,8 @@ class _TripEditSheetState extends ConsumerState<TripEditSheet> {
     );
 
     await ref.read(tripRepositoryProvider).upsertAll([trip]);
+    // M360: dates saved complete the "add dates" quest.
+    recordQuestEvent(ref.read, QuestEvent.tripDatesAdded);
     if (mounted) Navigator.of(context).pop(true);
   }
 

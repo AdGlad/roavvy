@@ -1,8 +1,17 @@
 // lib/features/world_leap/presentation/screens/world_leap_result_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
+import 'package:mobile_flutter/features/journey/side_quests.dart'
+    show worldLeapWeekBestProvider;
+import 'package:mobile_flutter/features/play/game_next_step.dart';
+import 'package:mobile_flutter/features/play/game_share_card.dart';
+import 'package:mobile_flutter/features/play/game_share_sheet.dart';
+import 'package:mobile_flutter/features/world_leap/presentation/world_leap_feedback.dart';
 
 import 'package:mobile_flutter/features/world_leap/domain/models/world_leap_failure_reason.dart';
 import 'package:mobile_flutter/features/world_leap/domain/models/world_leap_run.dart';
@@ -40,7 +49,7 @@ List<String> runTrail(WorldLeapRun run) => [
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
-class WorldLeapResultScreen extends StatefulWidget {
+class WorldLeapResultScreen extends ConsumerStatefulWidget {
   final WorldLeapRun run;
 
   /// Resets the run and plays again (stays in game).
@@ -57,10 +66,12 @@ class WorldLeapResultScreen extends StatefulWidget {
   });
 
   @override
-  State<WorldLeapResultScreen> createState() => _WorldLeapResultScreenState();
+  ConsumerState<WorldLeapResultScreen> createState() =>
+      _WorldLeapResultScreenState();
 }
 
-class _WorldLeapResultScreenState extends State<WorldLeapResultScreen> {
+class _WorldLeapResultScreenState extends ConsumerState<WorldLeapResultScreen> {
+  static const _primary = Color(0xFF0F6E66);
   static const _gold = Color(0xFFFFD700);
   static const _darkGreen = Color(0xFF1A2A1A);
   static const _kBestScoreKey = 'world_leap_best_score';
@@ -83,8 +94,12 @@ class _WorldLeapResultScreenState extends State<WorldLeapResultScreen> {
     }
   }
 
-  String get _headerEmoji {
+  String _headerEmoji(bool gentle) {
     if (widget.run.failureReason == null) return '🌍';
+    if (gentle &&
+        widget.run.failureReason == WorldLeapFailureReason.invalidDestination) {
+      return '🧭';
+    }
     switch (widget.run.failureReason!) {
       case WorldLeapFailureReason.water:
         return '💦';
@@ -106,11 +121,28 @@ class _WorldLeapResultScreenState extends State<WorldLeapResultScreen> {
     await Share.share(shareText, subject: 'World Leap — ${widget.run.date}');
   }
 
+  /// M361: the image card, with the text version kept for messages.
+  Future<void> _shareCard(int? weekBest) => showGameShareSheet(
+    context,
+    painter: WorldLeapCardPainter(
+      worldLeapCardData(widget.run, weekBest: weekBest),
+    ),
+    text: worldLeapKindShareText(widget.run, weekBest: weekBest),
+    title: 'Share your World Leap',
+  );
+
   @override
   Widget build(BuildContext context) {
     final run = widget.run;
     final trail = runTrail(run);
-    final header = resultHeader(run);
+    // M361 (ux_v3_habit): kind end copy, image share, one next step.
+    final gentle = ref.watch(uxV3FlagsProvider).habit;
+    final weekBest =
+        gentle ? ref.watch(worldLeapWeekBestProvider).valueOrNull : null;
+    final header =
+        gentle
+            ? worldLeapKindHeadline(run, weekBest: weekBest)
+            : resultHeader(run);
 
     return Scaffold(
       body: Container(
@@ -129,7 +161,7 @@ class _WorldLeapResultScreenState extends State<WorldLeapResultScreen> {
               children: [
                 // ── Header ─────────────────────────────────────────────────
                 _Header(
-                  emoji: _headerEmoji,
+                  emoji: _headerEmoji(gentle),
                   title: header,
                   isSuccess: run.failureReason == null,
                   goldColor: _gold,
@@ -250,47 +282,94 @@ class _WorldLeapResultScreenState extends State<WorldLeapResultScreen> {
                 ],
 
                 // ── Actions ────────────────────────────────────────────────
-                ElevatedButton.icon(
-                  onPressed: () => _shareResult(context),
-                  icon: const Icon(Icons.share),
-                  label: const Text('Share'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _gold,
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    textStyle: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: widget.onPlayAgain,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white12,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                if (gentle) ...[
+                  FilledButton.icon(
+                    key: const Key('world-leap-back-to-quests'),
+                    onPressed: () => openPlayHub(context),
+                    icon: const Icon(Icons.checklist_rounded),
+                    label: const Text(kBackToQuestsLabel),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      textStyle: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
-                  child: const Text(
-                    'Play Again',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const Key('world-leap-share'),
+                    onPressed: () => _shareCard(weekBest),
+                    icon: const Icon(Icons.ios_share),
+                    label: const Text('Share'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextButton(
-                  onPressed: widget.onDone,
-                  child: const Text(
-                    'Done',
-                    style: TextStyle(color: Colors.white38, fontSize: 15),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: widget.onPlayAgain,
+                    child: const Text(
+                      'Play again',
+                      style: TextStyle(color: Colors.white70, fontSize: 15),
+                    ),
                   ),
-                ),
+                ] else ...[
+                  ElevatedButton.icon(
+                    onPressed: () => _shareResult(context),
+                    icon: const Icon(Icons.share),
+                    label: const Text('Share'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _gold,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      textStyle: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: widget.onPlayAgain,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white12,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Play Again',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: widget.onDone,
+                    child: const Text(
+                      'Done',
+                      style: TextStyle(color: Colors.white38, fontSize: 15),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

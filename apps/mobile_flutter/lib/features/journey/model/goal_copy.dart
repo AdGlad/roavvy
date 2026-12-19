@@ -9,6 +9,10 @@ import 'package:shared_models/shared_models.dart';
 String goalUnit(NextGoal g, {required int count}) {
   final one = count == 1;
   if (g.kind == NextGoalKind.level) return 'XP';
+  // M375 (heritage_v2): the Heritage wishlist goal.
+  if (g.kind == NextGoalKind.wishlist) {
+    return one ? 'wishlist site' : 'wishlist sites';
+  }
   final a = g.achievement!;
   switch (a.category) {
     case AchievementCategory.countries:
@@ -37,6 +41,7 @@ String goalUnit(NextGoal g, {required int count}) {
 String goalLabel(NextGoal g) {
   final n = g.remaining;
   if (g.kind == NextGoalKind.level) return '$n XP to ${g.title}';
+  if (g.kind == NextGoalKind.wishlist) return g.title;
   return '$n more ${goalUnit(g, count: n)} → ${g.title}';
 }
 
@@ -44,6 +49,10 @@ String goalLabel(NextGoal g) {
 String goalHint(NextGoal g) {
   if (g.kind == NextGoalKind.level) {
     return 'Scan new photos, add dates to a trip or share your journey.';
+  }
+  if (g.kind == NextGoalKind.wishlist) {
+    return 'Pick a World Heritage site you saved in your Heritage Passport '
+        'and plan a trip there.';
   }
   final a = g.achievement!;
   switch (a.category) {

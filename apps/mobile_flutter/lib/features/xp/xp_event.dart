@@ -1,3 +1,5 @@
+import 'package:shared_models/shared_models.dart';
+
 /// Reason an XP award was made.
 ///
 /// Stored by name in the `xp_events` table, so values may be added but never
@@ -8,10 +10,11 @@ enum XpReason {
   scanCompleted,
   share,
 
-  /// M335 personal records — reserved by M330, not yet awarded.
+  /// M335 personal records (+40), once per record value: by the scan's
+  /// celebration and, outside a scan, by the Badges sync (M363).
   recordSet,
 
-  /// Surprise badges — reserved by M330, not yet awarded.
+  /// Surprise badges (+60), once per badge; awarded like [recordSet].
   surpriseBadge,
 
   /// M336 side quests — reserved by M330, not yet awarded (daily cap 30).
@@ -85,6 +88,11 @@ abstract final class XpAwardKeys {
   static String dailySlot(XpReason reason, DateTime when, int slot) =>
       'cap:${reason.name}:${_day(when)}:$slot';
 
+  /// A country added by hand (M364): new-country XP once per country code,
+  /// however often it is removed and added again.
+  static String newCountry(String countryCode) =>
+      'country:${countryCode.toUpperCase()}';
+
   /// Region achievement bonus: once per achievement id.
   static String regionCompleted(String achievementId) =>
       'region:$achievementId';
@@ -145,50 +153,39 @@ class XpState {
 }
 
 // ── Level thresholds ──────────────────────────────────────────────────────────
+//
+// M362: the ladder itself lives in `LevelTable` (packages/shared_models), the
+// one source for names, emoji, thresholds and colours. These lists are views
+// of it, kept for existing callers.
 
 /// XP required to reach each level (index = level - 1).
-const kXpThresholds = [0, 100, 250, 500, 1000, 2000, 4000, 8000];
+final List<int> kXpThresholds = List.unmodifiable(LevelTable.thresholds);
 
-/// Label for each level (index = level - 1).
-///
-/// Names align with the identity-driven commerce tier system (ADR-091):
-/// Traveller → Explorer → Navigator → Globetrotter → Pathfinder → (Voyager →
-/// Pioneer) → Legend. Voyager and Pioneer bridge Pathfinder and Legend within
-/// the 8-level XP progression.
-const kLevelLabels = [
-  'Traveller',
-  'Explorer',
-  'Navigator',
-  'Globetrotter',
-  'Pathfinder',
-  'Voyager',
-  'Pioneer',
-  'Legend',
-];
+/// Label for each level (index = level - 1), from [LevelTable].
+final List<String> kLevelLabels = List.unmodifiable(LevelTable.names);
+
+/// Emoji for each level (index = level - 1), from [LevelTable].
+final List<String> kLevelEmojis = List.unmodifiable(LevelTable.emojis);
+
+/// Emoji for [levelLabel] from [LevelTable]; '✈️' for an unknown label.
+String levelEmojiForLabel(String levelLabel) =>
+    LevelTable.byName(levelLabel)?.emoji ?? '✈️';
 
 /// Computes [XpState] from a total XP value.
 XpState xpStateFromTotal(int totalXp) {
-  int level = 1;
-  for (int i = kXpThresholds.length - 1; i >= 0; i--) {
-    if (totalXp >= kXpThresholds[i]) {
-      level = i + 1;
-      break;
-    }
-  }
-
-  final isMaxLevel = level == kXpThresholds.length;
-  final levelStart = kXpThresholds[level - 1];
-  final levelEnd = isMaxLevel ? null : kXpThresholds[level];
+  final def = LevelTable.forXp(totalXp);
+  final next = LevelTable.next(def.level);
 
   final progressFraction =
-      isMaxLevel ? 1.0 : (totalXp - levelStart) / (levelEnd! - levelStart);
-
-  final xpToNextLevel = isMaxLevel ? 0 : levelEnd! - totalXp;
+      next == null
+          ? 1.0
+          : (totalXp - def.xpRequired) / (next.xpRequired - def.xpRequired);
+  final xpToNextLevel = next == null ? 0 : next.xpRequired - totalXp;
 
   return XpState(
     totalXp: totalXp,
-    level: level,
-    levelLabel: kLevelLabels[level - 1],
+    level: def.level,
+    levelLabel: def.name,
     progressFraction: progressFraction.clamp(0.0, 1.0),
     xpToNextLevel: xpToNextLevel < 0 ? 0 : xpToNextLevel,
   );

@@ -3,18 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/roavvy_colours.dart';
-
-/// Emoji shown per level label on the level-up sheet.
-const _kLevelEmoji = {
-  'Traveller': '🌱',
-  'Explorer': '🧭',
-  'Navigator': '🗺️',
-  'Globetrotter': '✈️',
-  'Pathfinder': '🌍',
-  'Voyager': '⚓',
-  'Pioneer': '🔭',
-  'Legend': '🏆',
-};
+import '../xp/xp_event.dart';
 
 /// Celebratory sheet shown when the user reaches a new XP level.
 ///
@@ -43,7 +32,7 @@ class LevelUpSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final emoji = _kLevelEmoji[levelLabel] ?? '✈️';
+    final emoji = levelEmojiForLabel(levelLabel);
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),

@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/analytics/app_analytics.dart';
+import '../../../core/heritage_flags.dart';
 import '../../../core/providers.dart';
 import '../../challenge/daily_challenge_screen.dart';
+import '../../challenge/heritage_naming.dart';
 import '../../world_leap/presentation/screens/world_leap_lobby_screen.dart';
 import '../journey_feedback.dart';
 import '../side_quests.dart';
@@ -67,7 +69,8 @@ class JourneySideQuests extends ConsumerWidget {
             icon: Icons.account_balance,
             label: heritageLabel,
             semantics:
-                'Heritage Challenge, ${streak > 0 ? '$streak day streak' : heritageLabel}',
+                '${heritageSideQuestName(v2: ref.watch(heritageV2Provider))}, '
+                '${streak > 0 ? '$streak day streak' : heritageLabel}',
             onTap: () => _open(context, ref, 'heritage'),
           ),
         ),

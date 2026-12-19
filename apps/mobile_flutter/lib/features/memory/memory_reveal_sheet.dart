@@ -10,6 +10,7 @@ import '../shared/hero_image_view.dart';
 import 'memory_anniversary_photo.dart';
 import 'memory_pulse_service.dart';
 import 'memory_share_service.dart';
+import '../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 /// Full-screen modal bottom sheet with a two-phase memory reveal (M95, M114).
 ///
@@ -72,6 +73,8 @@ class _MemoryRevealSheetState extends ConsumerState<MemoryRevealSheet>
   @override
   void initState() {
     super.initState();
+    // M360: a memory opened completes the memory quest.
+    recordQuestEvent(ref.read, QuestEvent.memoryOpened);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 350),

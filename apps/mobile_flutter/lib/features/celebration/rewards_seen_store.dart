@@ -27,6 +27,9 @@ class RewardsSeenStore {
   static const kSurprisesKey = 'celebrated_surprises_v1';
   static const kSeededKey = 'celebrated_rewards_seeded_v1';
 
+  /// True once [takeNew] has run (and seeded the history) at least once.
+  Future<bool> isSeeded() async => (await _prefs()).getBool(kSeededKey) == true;
+
   /// The rewards in [records] / [surprises] not yet celebrated, and marks
   /// them celebrated. On first run, marks everything and returns nothing.
   Future<JourneyRewardsDiff> takeNew({
@@ -106,25 +109,34 @@ class RewardsCollector {
 
   final Ref _ref;
 
-  Future<JourneyRewardsDiff> collect() async {
+  ///
+  /// [source] prefixes the XP award source: the scan flow's `celebration`
+  /// leaves the level-up to the scan summary; any other prefix (the Badges
+  /// sync, M363) lets `LevelUpCelebrator` play it. With [seed] false nothing
+  /// happens until a scan has seeded the store, so the first scan's
+  /// back-filled history stays silent (M332).
+  Future<JourneyRewardsDiff> collect({
+    String source = 'celebration',
+    bool seed = true,
+  }) async {
+    final store = _ref.read(rewardsSeenStoreProvider);
+    if (!seed && !await store.isSeeded()) return const JourneyRewardsDiff();
     final records = await _ref.read(personalRecordsProvider.future);
     final surprises = await _ref.read(surpriseBadgesProvider.future);
-    final diff = await _ref
-        .read(rewardsSeenStoreProvider)
-        .takeNew(records: records, surprises: surprises);
+    final diff = await store.takeNew(records: records, surprises: surprises);
     final xp = _ref.read(xpNotifierProvider.notifier);
     for (final r in diff.newRecords) {
       await xp.awardOnce(
         key: recordXpKey(r),
         reason: XpReason.recordSet,
-        source: 'celebration:record',
+        source: '$source:record',
       );
     }
     for (final s in diff.newSurprises) {
       await xp.awardOnce(
         key: surpriseXpKey(s.badgeId),
         reason: XpReason.surpriseBadge,
-        source: 'celebration:surprise',
+        source: '$source:surprise',
       );
     }
     return diff;

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/features/commerce_entry/commerce_entry.dart';
 import 'package:mobile_flutter/features/map/country_celebration_carousel.dart';
 import 'package:mobile_flutter/features/map/country_visual_state.dart';
@@ -67,6 +68,8 @@ List<Override> _overrides({
   List<SignatureRecipe>? packs,
 }) => [
   commerceBuildProvider.overrideWithValue(commerce),
+  // M367 moves the sheet to the next app open; these cover the flag off.
+  uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
   commerceRemoteSwitchProvider.overrideWithValue(true),
   signatureCatalogProvider.overrideWith(
     (ref) async => SignatureCatalog(packs ?? [_single, _pair]),

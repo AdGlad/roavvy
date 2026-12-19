@@ -122,6 +122,7 @@ flutter:
     - assets/geodata/ne_countries.bin
     - assets/geodata/ne_admin1.bin
     - assets/geodata/whs_sites.json
+    - assets/geodata/whs_aliases.json
     - assets/flags/svg/
     - assets/flags/svg/official/
     - assets/mobile_meta/

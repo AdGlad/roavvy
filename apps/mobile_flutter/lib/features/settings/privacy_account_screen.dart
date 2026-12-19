@@ -23,8 +23,9 @@ import 'journey_settings_tiles.dart';
 /// Privacy & account settings screen (ADR-042).
 ///
 /// Entry point for sharing management (create / revoke link) and account
-/// deletion. Reachable via the MapScreen overflow "Privacy & account" item.
-/// Will migrate to the Profile tab in Phase 5.
+/// deletion. Reachable via the MapScreen overflow "Privacy & account" item,
+/// or, with `ux_v3_structure` on, from the You tab's Privacy and Account
+/// rows (M365; Notifications then sit in You).
 class PrivacyAccountScreen extends ConsumerStatefulWidget {
   const PrivacyAccountScreen({super.key, this.deleteAccountOverride});
 
@@ -292,17 +293,17 @@ class _PrivacyAccountScreenState extends ConsumerState<PrivacyAccountScreen> {
                                 .read(showPhotoThumbnailsProvider.notifier)
                                 .state = v,
                   ),
-                  // M329: Journey celebrations (phase 1 only).
-                  if (ref.watch(journeyFlagsProvider).phase1) ...[
-                    _SectionHeader('Celebrations'),
-                    const CelebrationModeTile(),
-                    // M337: the Journey Quokka guide (phase 2).
-                    if (ref.watch(journeyFlagsProvider).phase2)
-                      const QuokkaGuideSwitch(),
-                    // M340: travel seasons can be hidden.
-                    if (ref.watch(journeyFlagsProvider).phase2)
-                      const TravelSeasonsSwitch(),
-                  ],
+                  // M329: Celebrations Full/Calm/Off. Always shown (M355
+                  // B10): it governs Stats, scan and the recap too, not only
+                  // the Journey.
+                  _SectionHeader('Celebrations'),
+                  const CelebrationModeTile(),
+                  // M337: the Journey Quokka guide (phase 2).
+                  if (ref.watch(journeyFlagsProvider).phase2)
+                    const QuokkaGuideSwitch(),
+                  // M340: travel seasons can be hidden.
+                  if (ref.watch(journeyFlagsProvider).phase2)
+                    const TravelSeasonsSwitch(),
                   if (kMapSharingEnabled || _shareToken != null) ...[
                     _SectionHeader('Sharing'),
                     _shareToken != null
