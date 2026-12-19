@@ -171,11 +171,15 @@ void main() {
       expect(b.nightsAway, a.nightsAway);
     });
 
-    test('a travel year has six slides', () {
-      expect(
-        YearInTravelSlideStyle.slidesFor(YearInTravelData.build(history, 2026)),
-        hasLength(6),
+    test('a travel year opens with the intro and ends with next', () {
+      final slides = YearInTravelSlideStyle.slidesFor(
+        YearInTravelData.build(history, 2026),
       );
+      expect(slides.first, YearSlideKind.intro);
+      // M351: persona, then the Next slide (drawn as the next-year card).
+      expect(slides[slides.length - 2], YearSlideKind.persona);
+      expect(slides.last, YearSlideKind.nextYear);
+      expect(slides, contains(YearSlideKind.numbers));
     });
 
     test('season years end with the recap year', () {

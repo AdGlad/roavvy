@@ -3,8 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:shared_models/shared_models.dart';
+
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
 import '../xp/xp_event.dart';
+import '../xp/level_style.dart';
+import 'world_share_chip.dart';
 
 /// Top strip on [MapScreen] showing the user's current XP level and progress.
 ///
@@ -56,6 +61,11 @@ class _XpLevelBarState extends ConsumerState<XpLevelBar> {
   @override
   Widget build(BuildContext context) {
     final xp = ref.watch(xpNotifierProvider);
+    // M362: with ux_v3_progress the chip takes its colour and emoji from
+    // LevelTable, the one ladder.
+    final ladder = ref.watch(uxV3FlagsProvider).progress;
+    final def = LevelTable.forLevel(xp.level);
+    final chipColour = ladder ? levelColour(xp.level) : const Color(0xFFFFD700);
 
     final xpTheme = Theme.of(context);
     final xpIsDark = xpTheme.brightness == Brightness.dark;
@@ -80,10 +90,11 @@ class _XpLevelBarState extends ConsumerState<XpLevelBar> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
+                        key: const Key('xp_level_chip'),
                         width: 28,
                         height: 28,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFFFD700),
+                        decoration: BoxDecoration(
+                          color: chipColour,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -98,16 +109,21 @@ class _XpLevelBarState extends ConsumerState<XpLevelBar> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        xp.levelLabel,
+                        ladder ? '${def.emoji} ${def.name}' : xp.levelLabel,
                         style: TextStyle(
                           color: xpCs.onSurface,
-                          fontSize: 11,
+                          fontSize: ladder ? 12 : 11,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
                 ),
+                // M364: "17% of the world" next to the level chip.
+                if (ladder) ...[
+                  const SizedBox(width: 8),
+                  const WorldShareChip(),
+                ],
                 const SizedBox(width: 8),
                 // Progress bar
                 Expanded(
@@ -189,8 +205,6 @@ class _XpProgressionSheet extends StatelessWidget {
 
   final XpState xp;
 
-  static const _levelEmojis = ['✈️', '🧭', '🗺️', '🌍', '🏕️', '⚓', '🚀', '👑'];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -238,14 +252,14 @@ class _XpProgressionSheet extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 16),
-              for (int i = 0; i < kLevelLabels.length; i++)
+              for (final l in LevelTable.levels)
                 _LevelRow(
-                  level: i + 1,
-                  label: kLevelLabels[i],
-                  emoji: _levelEmojis[i],
-                  xpRequired: kXpThresholds[i],
-                  isCurrent: xp.level == i + 1,
-                  isUnlocked: xp.level > i + 1,
+                  level: l.level,
+                  label: l.name,
+                  emoji: l.emoji,
+                  xpRequired: l.xpRequired,
+                  isCurrent: xp.level == l.level,
+                  isUnlocked: xp.level > l.level,
                 ),
             ],
           ),

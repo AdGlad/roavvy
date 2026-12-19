@@ -18,6 +18,8 @@ import 'package:mobile_flutter/features/world_leap/presentation/widgets/world_le
 import 'package:mobile_flutter/features/world_leap/world_leap_config.dart';
 import '../../../journey/side_quests.dart';
 import 'world_leap_result_screen.dart';
+import '../../../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
+import '../../../../core/ux_v3_flags.dart';
 
 // ── Landing particle burst ────────────────────────────────────────────────────
 
@@ -645,7 +647,13 @@ class _WorldLeapScreenState extends ConsumerState<WorldLeapScreen>
 
               // Detect state transitions and trigger shake.
               final newState = currentState;
-              if (_prevState is! WorldLeapStateLaunching &&
+              // M361 (ux_v3_habit): Reduce Motion means no screen shake.
+              final noShake =
+                  ref.read(uxV3FlagsProvider).habit &&
+                  MediaQuery.disableAnimationsOf(context);
+              if (noShake) {
+                // Skip the shake; state tracking below still runs.
+              } else if (_prevState is! WorldLeapStateLaunching &&
                   newState is WorldLeapStateLaunching) {
                 _shakeController.forward(from: 0);
               } else if (_prevState is! WorldLeapStateLanded &&
@@ -681,6 +689,8 @@ class _WorldLeapScreenState extends ConsumerState<WorldLeapScreen>
                     score: run.totalScore,
                   ),
                 );
+                // M360: a finished run completes the World Leap quest.
+                recordQuestEvent(container.read, QuestEvent.worldLeapRun);
               }
               _prevState = newState;
 

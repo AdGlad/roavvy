@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/achievement_repository.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/data/heritage_repository.dart';
@@ -38,6 +40,11 @@ Future<void> _pumpStats(
         tripRepositoryProvider.overrideWithValue(TripRepository(db)),
         heritageRepositoryProvider.overrideWithValue(HeritageRepository(db)),
         polygonsProvider.overrideWithValue(const []),
+        // M364 adds the banner slot / Stats story behind ux_v3_progress; these
+        // tests cover the legacy layout.
+        uxV3FlagsProvider.overrideWithValue(
+          const UxV3Flags(firstRun: true, habit: true, structure: true),
+        ),
       ],
       child: const MaterialApp(home: Scaffold(body: StatsScreen())),
     ),
@@ -270,5 +277,35 @@ void main() {
         expect(find.text('15 Mar 2024'), findsOneWidget);
       },
     );
+  });
+
+  // M355 B3: opening Stats used to play celebration.mp3 every time.
+  testWidgets('opening Stats with unlocked achievements plays no sound', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    for (final name in [
+      'xyz.luan/audioplayers',
+      'xyz.luan/audioplayers.global',
+    ]) {
+      m.setMockMethodCallHandler(MethodChannel(name), (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => m.setMockMethodCallHandler(MethodChannel(name), null));
+    }
+    final db = _makeDb();
+    final achievementRepo = AchievementRepository(db);
+    await achievementRepo.upsertAll({'countries_1'}, DateTime.utc(2024, 1, 14));
+
+    await _pumpStats(
+      tester,
+      visitRepo: VisitRepository(db),
+      achievementRepo: achievementRepo,
+      regionRepo: RegionRepository(db),
+    );
+
+    expect(calls, isEmpty);
   });
 }

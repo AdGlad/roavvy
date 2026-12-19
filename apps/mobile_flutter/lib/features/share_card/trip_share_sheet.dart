@@ -47,18 +47,28 @@ Future<ui.Image?> _loadPhoto(String assetId) async {
 
 /// Opens the Trip card sheet (M333). [assetIds] are the trip's photos to pick
 /// from; none are selected at first. [onShared] gets the share outcome.
+/// [title] and [shareText] override the sheet title and the message sent
+/// with the card (M369 companion invite).
 Future<void> showTripShareSheet(
   BuildContext context, {
   required TripCardData data,
   required List<String> assetIds,
   void Function(ShareResult result)? onShared,
+  String? title,
+  String? shareText,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
   builder:
-      (_) => TripShareSheet(data: data, assetIds: assetIds, onShared: onShared),
+      (_) => TripShareSheet(
+        data: data,
+        assetIds: assetIds,
+        onShared: onShared,
+        title: title,
+        shareText: shareText,
+      ),
 );
 
 class TripShareSheet extends StatefulWidget {
@@ -70,9 +80,17 @@ class TripShareSheet extends StatefulWidget {
     this.send = _shareTripCard,
     this.loadPhoto = _loadPhoto,
     this.tempDir,
+    this.title,
+    this.shareText,
   });
 
   final TripCardData data;
+
+  /// Sheet title; defaults to "Share your trip".
+  final String? title;
+
+  /// Message sent with the card; defaults to [TripCardData.shareText].
+  final String? shareText;
   final List<String> assetIds;
   final void Function(ShareResult result)? onShared;
   final TripCardSender send;
@@ -165,7 +183,7 @@ class _TripShareSheetState extends State<TripShareSheet> {
       );
       final result = await widget.send(
         file.path,
-        widget.data.shareText,
+        widget.shareText ?? widget.data.shareText,
         origin,
       );
       widget.onShared?.call(result);
@@ -193,7 +211,7 @@ class _TripShareSheetState extends State<TripShareSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Share your trip',
+              widget.title ?? 'Share your trip',
               style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
@@ -247,7 +265,7 @@ class _TripShareSheetState extends State<TripShareSheet> {
                   itemBuilder: (context, i) {
                     final id = widget.assetIds[i];
                     final order = _picked.indexOf(id);
-                    return _PickTile(
+                    return TripPhotoPickTile(
                       key: Key('trip-card-pick-$i'),
                       assetId: id,
                       order: order,
@@ -288,8 +306,10 @@ class _TripShareSheetState extends State<TripShareSheet> {
   }
 }
 
-class _PickTile extends StatelessWidget {
-  const _PickTile({
+/// One photo in the pick strip, numbered when picked (M333; reused by the
+/// recap photo picker, M349).
+class TripPhotoPickTile extends StatelessWidget {
+  const TripPhotoPickTile({
     super.key,
     required this.assetId,
     required this.order,

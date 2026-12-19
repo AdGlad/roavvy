@@ -54,7 +54,8 @@ void main() {
       for (final k in YearInTravelSlideStyle.slidesFor(d))
         YearInTravelSlideStyle(d, k).id,
     ];
-    expect(ids.toSet(), hasLength(6));
+    expect(ids.toSet(), hasLength(ids.length));
+    expect(ids, hasLength(greaterThanOrEqualTo(7)));
     expect(ids.every((id) => id.startsWith('year_2026_')), isTrue);
   });
 

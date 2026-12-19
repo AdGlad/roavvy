@@ -300,6 +300,86 @@ These are **not done**. The owner does them. Do dev first with fake traffic
    privacy label (analytics, as in the M325 note). Then follow the duration
    rule above.
 
+## Year in Travel recap (M352, ADR-198)
+
+The recap (M345–M354) has its own funnel and two experiments on the same
+M343 service. Events go through the same consent-gated `AppAnalytics`
+(nothing before opt-in). Parameters are enums and buckets only: no places,
+photos, country codes or exact counts. Code:
+`lib/features/journey/recap/recap_analytics.dart`.
+
+### Recap events
+
+| Event | Parameters | Logged from |
+|---|---|---|
+| `recap_open` | `source` (`map_banner`, `stats_card`, `journey_node`, `notification`, `archive`); `year_offset` (current year minus recap year, 0–10, capped); `so_far` (`true` / `false`: the year is still in progress) | `openYearRecap` (the one launcher) |
+| `recap_slide_view` | `index` (0–20, capped); `kind` (`RecapSlideKind` name: `intro`, `guess`, `map`, …); `ms_viewed` bucket (`lt_1s`, `1_3s`, `3_6s`, `6_10s`, `10s_plus`); `skipped` (`true` / `false`) | `RecapPlayer.onSlideViewed`, when each slide leaves the screen |
+| `recap_complete` | none | `RecapPlayer.onComplete`, once, when the last slide is reached |
+| `recap_share` | `kind` (the shared slide's kind, or `all` for Share all); `persona` (`TravellerPersona.id`) | Year in Travel screen, after the share sheet returns |
+| `recap_guess` | `delta` (`exact`, `under`, `over`) | M349 guess slide (API ready, `RecapAnalytics.recapGuess`) |
+
+`skipped` is true when the user moves on (tap, Next) or closes before the
+slide's timer finished, or skips an interactive slide without answering.
+Going back is never a skip. With VoiceOver / TalkBack nothing auto-advances,
+so only unanswered interactive slides count as skipped there.
+
+### Funnel
+
+open → slide views → complete → share:
+
+1. `recap_open` users (split by `source`, `so_far`).
+2. Of those, users with `recap_slide_view` at each `index` (drop-off curve).
+3. `recap_complete` / `recap_open` = **completion rate**.
+4. `recap_share` / `recap_open` = **share rate**, split by `persona` and
+   `kind`.
+
+### Success measures and guard rails
+
+- **Completion rate** (reached the last slide). Primary for the timing test.
+- **Share rate per persona.** The gap between the top and bottom persona
+  should shrink against the M339 baseline.
+- **7-day return after viewing** (`session_start` 1 hour–7 days after
+  `recap_open`) and **scans in the following week** (`scan_completed`).
+- **Guard rail: skip rate per slide.** `skipped = true` / all
+  `recap_slide_view` for that `kind`. **Any slide kind skipped by more than
+  50 % is reworked** (or dropped from the script).
+- **Guard rail:** share cards never include unpicked photos (checked in
+  review and tests, not analytics).
+
+### Recap experiments
+
+Both defaults are today's behaviour (`kExperimentRemoteConfigDefaults`), and
+both variants are set as user properties with the other `exp_*` keys.
+
+- **`exp_recap_guess`** (`on` control/default, `off`): whether the recap asks
+  "guess how many countries" before it tells (M349 reads
+  `recapGuessEnabledProvider`). Hypothesis: asking first raises completion
+  and share rate. Extra metric: `recap_guess` delta mix; guard rail: skip
+  rate of the `guess` slide.
+- **`exp_recap_slide_ms`** (`control` default, `4000`, `6000`): forces the
+  slide length (map +2 s). `control` leaves the `recap_slide_ms` tuning key
+  (default 5000) in charge. Hypothesis: shorter slides raise completion
+  without raising per-slide skip rate; longer ones lower skips but cost
+  completion. Primary: completion rate; guard rail: per-slide skip rate.
+
+The recap is seasonal (late December into January), so run these for the
+whole season rather than the 14-day minimum, and read them per `so_far`.
+
+**Skip rate per slide (BigQuery):**
+
+```sql
+SELECT
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'kind') AS kind,
+  COUNTIF((SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'skipped') = 'true')
+    / COUNT(*) AS skip_rate,
+  COUNT(*) AS views
+FROM `PROJECT.analytics_XXXX.events_*`
+WHERE event_name = 'recap_slide_view'
+  AND _TABLE_SUFFIX BETWEEN '20261215' AND '20270131'
+GROUP BY kind
+ORDER BY skip_rate DESC;
+```
+
 ## Results
 
 _No experiment has run yet._
@@ -307,3 +387,5 @@ _No experiment has run yet._
 - Celebration tiers: —
 - Next-goal ranking: —
 - Quokka guide: —
+- Recap guess: —
+- Recap slide timing: —

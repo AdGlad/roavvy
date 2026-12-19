@@ -104,6 +104,83 @@ void main() {
       expect(seen, TravellerPersona.values.toSet());
     });
 
+    group('reason', () {
+      PersonaInput input({
+        int countries = 1,
+        int trips = 1,
+        int newContinents = 0,
+        int longest = 2,
+        int short = 0,
+        int returns = 0,
+      }) =>
+          PersonaInput(
+            countryCount: countries,
+            tripCount: trips,
+            newContinentCount: newContinents,
+            longestTripNights: longest,
+            shortTripCount: short,
+            returnTripCount: returns,
+            returnVisitCount: trips,
+          );
+
+      test('every persona has a kind, data-backed reason', () {
+        final i = input(
+            countries: 6, trips: 4, newContinents: 2, longest: 9, short: 3,
+            returns: 3);
+        for (final p in TravellerPersona.values) {
+          final r = p.reason(i);
+          expect(r, startsWith('because '), reason: p.id);
+          expect(r.length, lessThan(60), reason: p.id);
+        }
+        expect(TravellerPersona.collector.reason(i),
+            'because you visited 6 countries this year');
+        expect(TravellerPersona.trailblazer.reason(i),
+            'because you set foot on 2 new continents');
+        expect(TravellerPersona.deepDiver.reason(i),
+            'because you spent 9 nights in one place');
+        expect(TravellerPersona.returner.reason(i),
+            'because you went back to places you love 3 times');
+        expect(TravellerPersona.weekender.reason(i),
+            'because you squeezed in 3 short trips');
+        expect(TravellerPersona.homeYear.reason(i),
+            'because every great trip starts with a dream');
+      });
+
+      test('singulars and zero counts read well', () {
+        expect(TravellerPersona.trailblazer.reason(input(newContinents: 1)),
+            'because you set foot on a new continent');
+        expect(TravellerPersona.deepDiver.reason(input(longest: 1)),
+            'because you spent 1 night in one place');
+        expect(TravellerPersona.deepDiver.reason(input(longest: 0)),
+            'because you took your time in one place');
+        expect(TravellerPersona.returner.reason(input(returns: 1)),
+            'because you went back to a place you love');
+        expect(TravellerPersona.weekender.reason(input(short: 1)),
+            'because you made the most of a short trip');
+        expect(TravellerPersona.weekender.reason(input(trips: 2)),
+            'because you made 2 trips count');
+        expect(TravellerPersona.weekender.reason(input()),
+            'because you made your trip count');
+        expect(
+            TravellerPersona.homeYear
+                .reason(const PersonaInput(countryCount: 0, tripCount: 0)),
+            'because every great trip starts with a dream');
+      });
+
+      test('the picked persona always has a reason', () {
+        for (var c = 0; c <= 6; c++) {
+          for (var t = 0; t <= 3; t++) {
+            for (final l in [0, 3, 8]) {
+              final i = input(countries: c, trips: t, longest: l, short: t);
+              final r = PersonaRules.pick(i).reason(i);
+              expect(r, startsWith('because '));
+              expect(r, isNot(contains(' 0 ')));
+            }
+          }
+        }
+      });
+    });
+
     test('ids are stable and unique', () {
       expect(TravellerPersona.values.map((p) => p.id).toSet().length,
           TravellerPersona.values.length);

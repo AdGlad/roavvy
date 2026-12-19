@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:shared_models/shared_models.dart';
+
+import '../../xp/level_style.dart';
 import '../../xp/xp_event.dart';
 import '../model/journey_model.dart';
 import 'journey_tokens.dart';
@@ -11,17 +14,17 @@ const kJourneyExpandAt = 8.0;
 
 /// "120 XP to Pathfinder", or "Top level reached".
 String journeyXpCaption(JourneyXp xp) {
-  if (xp.xpToNextLevel <= 0 || xp.level >= kLevelLabels.length) {
-    return 'Top level reached';
-  }
-  return '${xp.xpToNextLevel} XP to ${kLevelLabels[xp.level]}';
+  final next = LevelTable.next(xp.level);
+  if (xp.xpToNextLevel <= 0 || next == null) return 'Top level reached';
+  return '${xp.xpToNextLevel} XP to ${next.name}';
 }
 
 /// [XpState] for the shared levels sheet, from the Journey snapshot.
 XpState journeyXpState(JourneyXp xp) => XpState(
   totalXp: xp.totalXp,
   level: xp.level,
-  levelLabel: xp.levelLabel.isEmpty ? kLevelLabels[0] : xp.levelLabel,
+  levelLabel:
+      xp.levelLabel.isEmpty ? LevelTable.levels.first.name : xp.levelLabel,
   progressFraction: xp.progressFraction,
   xpToNextLevel: xp.xpToNextLevel,
 );
@@ -34,9 +37,14 @@ class JourneyCollapsedBar extends StatelessWidget {
     required this.xp,
     required this.onLevelsTap,
     required this.onShare,
+    this.ladder = false,
   });
 
   static const height = 56.0;
+
+  /// M362 (`ux_v3_progress`): the level pill takes its colour from
+  /// [LevelTable] (white text) instead of gold.
+  final bool ladder;
 
   final JourneyXp xp;
   final VoidCallback onLevelsTap;
@@ -46,7 +54,8 @@ class JourneyCollapsedBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final label = xp.levelLabel.isEmpty ? kLevelLabels[0] : xp.levelLabel;
+    final label =
+        xp.levelLabel.isEmpty ? LevelTable.levels.first.name : xp.levelLabel;
     // Dynamic Type: the bar is a fixed 56 pt, so cap the scale inside it.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
@@ -75,14 +84,18 @@ class JourneyCollapsedBar extends StatelessWidget {
                               horizontal: 8,
                               vertical: 3,
                             ),
+                            key: const Key('journey_level_pill'),
                             decoration: BoxDecoration(
-                              color: JourneyTokens.gold,
+                              color:
+                                  ladder
+                                      ? levelColour(xp.level)
+                                      : JourneyTokens.gold,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               'Lv${xp.level}',
-                              style: const TextStyle(
-                                color: Colors.black,
+                              style: TextStyle(
+                                color: ladder ? Colors.white : Colors.black,
                                 fontWeight: FontWeight.w800,
                                 fontSize: JourneyTokens.minLabel,
                               ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/features/onboarding/onboarding_flow.dart';
 
@@ -18,7 +19,11 @@ Future<RoavvyDatabase> pumpOnboarding(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+      overrides: [
+        roavvyDatabaseProvider.overrideWithValue(db),
+        // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+        uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+      ],
       child: MaterialApp(
         home: OnboardingFlow(
           onComplete: ({bool goToScan = false}) async {
@@ -72,6 +77,23 @@ void main() {
       expect(find.text('Not now'), findsOneWidget);
     });
 
+    // M355 B4: the scan overlay blocks the app, so the copy must not promise
+    // the user can explore while it runs.
+    testWidgets('screen 3 does not promise exploring during the scan', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester);
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Scanning usually takes a few minutes.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('explore the app'), findsNothing);
+    });
+
     testWidgets('Skip on screen 1 calls onComplete with goToScan=false', (
       tester,
     ) async {
@@ -80,7 +102,11 @@ void main() {
       bool? captured;
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+          overrides: [
+            roavvyDatabaseProvider.overrideWithValue(db),
+            // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+            uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+          ],
           child: MaterialApp(
             home: OnboardingFlow(
               onComplete: ({bool goToScan = false}) async {
@@ -102,7 +128,11 @@ void main() {
         bool? captured;
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+            overrides: [
+              roavvyDatabaseProvider.overrideWithValue(db),
+              // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+              uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+            ],
             child: MaterialApp(
               home: OnboardingFlow(
                 onComplete: ({bool goToScan = false}) async {
@@ -129,7 +159,11 @@ void main() {
       bool? captured;
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+          overrides: [
+            roavvyDatabaseProvider.overrideWithValue(db),
+            // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+            uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+          ],
           child: MaterialApp(
             home: OnboardingFlow(
               onComplete: ({bool goToScan = false}) async {
@@ -154,7 +188,11 @@ void main() {
       final db = _makeDb();
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [roavvyDatabaseProvider.overrideWithValue(db)],
+          overrides: [
+            roavvyDatabaseProvider.overrideWithValue(db),
+            // The legacy flow; v3 is covered by onboarding_v3_test.dart.
+            uxV3FlagsProvider.overrideWithValue(UxV3Flags.off),
+          ],
           child: MaterialApp(
             home: OnboardingFlow(
               onComplete: ({bool goToScan = false}) async {},

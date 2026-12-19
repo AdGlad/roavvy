@@ -28,6 +28,46 @@ enum TravellerPersona {
 
   /// Default English title ("The Deep Diver").
   final String title;
+
+  /// A one-line, data-backed reason for this persona (M346, ADR-198), in
+  /// English: "because you spent 9 nights in one place".
+  ///
+  /// Pure: reads only the plain counts in [input], so the app and the web
+  /// can share it. Every persona has a kind reason, including the home year,
+  /// and the reason never ranks the person against anybody else.
+  String reason(PersonaInput input) {
+    String plural(int n, String one, [String? many]) =>
+        '$n ${n == 1 ? one : (many ?? '${one}s')}';
+    switch (this) {
+      case TravellerPersona.collector:
+        return 'because you visited '
+            '${plural(input.countryCount, 'country', 'countries')} this year';
+      case TravellerPersona.trailblazer:
+        return input.newContinentCount == 1
+            ? 'because you set foot on a new continent'
+            : 'because you set foot on '
+                '${input.newContinentCount} new continents';
+      case TravellerPersona.deepDiver:
+        final n = input.longestTripNights;
+        return n > 0
+            ? 'because you spent ${plural(n, 'night')} in one place'
+            : 'because you took your time in one place';
+      case TravellerPersona.returner:
+        final n = input.returnTripCount;
+        return n > 1
+            ? 'because you went back to places you love $n times'
+            : 'because you went back to a place you love';
+      case TravellerPersona.weekender:
+        final n = input.shortTripCount;
+        if (n > 1) return 'because you squeezed in $n short trips';
+        if (n == 1) return 'because you made the most of a short trip';
+        return input.tripCount > 1
+            ? 'because you made ${input.tripCount} trips count'
+            : 'because you made your trip count';
+      case TravellerPersona.homeYear:
+        return 'because every great trip starts with a dream';
+    }
+  }
 }
 
 /// The numbers the persona rules read for one year. Plain counts, so the web

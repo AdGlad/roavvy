@@ -24,6 +24,7 @@ import '../visits/trip_edit_sheet.dart';
 import 'country_region_map_screen.dart';
 import 'country_stats.dart';
 import 'photo_gallery_screen.dart';
+import '../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 // ── Region map constants (matches CountryRegionMapScreen) ─────────────────────
 
@@ -90,6 +91,13 @@ class CountryProfileScreen extends ConsumerStatefulWidget {
 class _CountryProfileScreenState extends ConsumerState<CountryProfileScreen> {
   bool _contentVisible = false;
   bool _unescoCelebrated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // M360: opening a country page completes the country-page quest.
+    recordQuestEvent(ref.read, QuestEvent.countryPageOpened);
+  }
 
   void _reload() => ref.invalidate(countryDetailProvider(widget.isoCode));
 

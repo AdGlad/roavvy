@@ -71,6 +71,10 @@ class ReplayToneGenerator {
   /// Descending minor arpeggio for a failed challenge.
   static Uint8List challengeFail() => _wav(_failDescend());
 
+  /// Soft low bell for a wrong guess or a missed day (M361): a perfect fifth,
+  /// quiet and short, never dissonant.
+  static Uint8List challengeSoft() => _wav(_softBell());
+
   // ── Synthesis ──────────────────────────────────────────────────────────────
 
   /// Band-limited noise burst with a rising sine tone.
@@ -247,6 +251,23 @@ class ReplayToneGenerator {
               math.sin(2 * math.pi * 1320.0 * t) * 0.08) *
           env *
           _vol;
+      return (s * 32767).round().clamp(-32767, 32767);
+    });
+  }
+
+  /// Gentle G4 + D5 bell at low volume with a slow attack (M361).
+  static List<int> _softBell() {
+    const dur = 0.32;
+    final n = (dur * _sr).round();
+    return List.generate(n, (i) {
+      final t = i / _sr;
+      final env = t < 0.02 ? t / 0.02 : math.exp(-(t - 0.02) * 10.0);
+      final s =
+          (math.sin(2 * math.pi * 392.0 * t) * 0.6 +
+              math.sin(2 * math.pi * 588.0 * t) * 0.25) *
+          env *
+          _vol *
+          0.5;
       return (s * 32767).round().clamp(-32767, 32767);
     });
   }

@@ -27,3 +27,12 @@ final yearInTravelProvider = FutureProvider.family<YearInTravelData, int>((
   final gap = ref.watch(journeyTripUnitGapDaysProvider);
   return YearInTravelData.build(trips, year, gapDays: gap);
 });
+
+/// The current calendar year's recap ("your year so far"), for surfaces that
+/// show this year's counts outside the recap: the Stats year card and the
+/// Map banner (M346, ADR-198: one data source). Not gated by the phase-3
+/// flag or the December/January window.
+final currentYearInTravelProvider = FutureProvider<YearInTravelData>((ref) {
+  final year = ref.watch(yearInTravelClockProvider)().year;
+  return ref.watch(yearInTravelProvider(year).future);
+});

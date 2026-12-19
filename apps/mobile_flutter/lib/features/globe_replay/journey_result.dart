@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/commerce/commerce_flag.dart';
+import '../../core/ux_v3_flags.dart';
+import '../auth/save_your_map.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../onboarding/first_result_extras.dart';
 import '../share_card/share_card_sheet.dart';
 
 // M254 — the end of a scan or replay on the home globe: what happened, and
@@ -105,6 +108,13 @@ class JourneyResult {
   /// An unchanged scan only needs brief feedback: the panel dismisses itself.
   bool get autoDismiss =>
       kind == JourneyResultKind.unchanged && !limitedAccess && !stoppedEarly;
+
+  /// Whether the result may offer "Save your map" (M356): a scan that put
+  /// new countries on the map.
+  bool get offersSaveYourMap =>
+      hasMap &&
+      (kind == JourneyResultKind.firstScan ||
+          kind == JourneyResultKind.newCountries);
 
   /// The countries a shirt starts with: the new ones when a scan found
   /// some, otherwise every country.
@@ -221,9 +231,12 @@ class ScanStatsStrip extends ConsumerWidget {
 /// The panel shown after the globe presentation is skipped while photos are
 /// still being processed. It turns into the result panel when they finish.
 class ScanProgressPanel extends ConsumerWidget {
-  const ScanProgressPanel({super.key, required this.onCancel});
+  const ScanProgressPanel({super.key, required this.onCancel, this.onMinimise});
 
   final VoidCallback onCancel;
+
+  /// M358: back to exploring while the scan runs on (the scan pill).
+  final VoidCallback? onMinimise;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -253,10 +266,21 @@ class ScanProgressPanel extends ConsumerWidget {
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton(
-            key: const Key('scan-progress-cancel'),
-            onPressed: onCancel,
-            child: const Text('Stop scanning'),
+          child: Wrap(
+            spacing: 4,
+            children: [
+              TextButton(
+                key: const Key('scan-progress-cancel'),
+                onPressed: onCancel,
+                child: const Text('Stop scanning'),
+              ),
+              if (onMinimise != null)
+                FilledButton(
+                  key: const Key('scan-progress-minimise'),
+                  onPressed: onMinimise,
+                  child: const Text('Keep exploring'),
+                ),
+            ],
           ),
         ),
       ],
@@ -273,6 +297,8 @@ class JourneyResultPanel extends ConsumerWidget {
     this.onHighlights,
     this.onRetry,
     this.onOpenSettings,
+    this.onSeeOnJourney,
+    this.xpEarned = 0,
   });
 
   final JourneyResult result;
@@ -287,10 +313,25 @@ class JourneyResultPanel extends ConsumerWidget {
   /// Limited access: open Settings to allow every photo.
   final VoidCallback? onOpenSettings;
 
+  /// M358 (`ux_v3_first_run`): the one primary button, which plays the M332
+  /// Journey reveal and its celebrations.
+  final VoidCallback? onSeeOnJourney;
+
+  /// M358: XP this scan actually awarded.
+  final int xpEarned;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(uxV3FlagsProvider).firstRun && onSeeOnJourney != null) {
+      return _buildV3(context);
+    }
     final text = Theme.of(context).textTheme;
-    final shirtOn = ref.watch(commerceEnabledProvider);
+    // M367 (`ux_v3_structure`): no tee at the moment of discovery; the next
+    // app open offers it instead. A replay keeps it.
+    final shirtOn =
+        ref.watch(commerceEnabledProvider) &&
+        !(ref.watch(uxV3FlagsProvider).structure &&
+            result.kind != JourneyResultKind.replay);
     final detail = result.detail;
     return _PanelCard(
       key: const Key('journey-result-panel'),
@@ -314,6 +355,9 @@ class JourneyResultPanel extends ConsumerWidget {
             ),
           ],
         ),
+        // M357: "You guessed 8. You've been to 13!" (ux_v3_first_run, once).
+        if (result.offersSaveYourMap)
+          FirstGuessLine(countryCount: result.total),
         if (detail != null) ...[
           const SizedBox(height: 4),
           Text(detail, style: text.bodyMedium),
@@ -348,6 +392,13 @@ class JourneyResultPanel extends ConsumerWidget {
               ),
             ),
           ],
+          // M357: the one-time notification ask (ux_v3_first_run).
+          if (result.kind != JourneyResultKind.replay)
+            const NotificationAskRow(),
+          // M356: "Save your map" for anonymous users (ux_v3_first_run;
+          // renders nothing otherwise). M358 moves it to the new result.
+          if (result.offersSaveYourMap)
+            SaveYourMapResultPrompt(countryCount: result.total),
         ],
         if (onHighlights != null ||
             onRetry != null ||
@@ -375,6 +426,129 @@ class JourneyResultPanel extends ConsumerWidget {
                     key: const Key('journey-highlights'),
                     onPressed: onHighlights,
                     child: const Text('See highlights'),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// M358: one result, one next step.
+extension on JourneyResultPanel {
+  Widget _buildV3(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final nothingNew = result.kind == JourneyResultKind.unchanged;
+    final detail =
+        nothingNew && !result.stoppedEarly && !result.limitedAccess
+            ? 'Your map is up to date · ${result.total} '
+                '${result.total == 1 ? 'country' : 'countries'}'
+            : result.detail;
+    final journeyButton = result.hasMap || nothingNew;
+    return _PanelCard(
+      key: const Key('journey-result-panel'),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                nothingNew ? 'Nothing new this time' : result.headline,
+                key: const Key('journey-result-headline'),
+                style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            IconButton(
+              key: const Key('journey-result-close'),
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Close',
+              icon: const Icon(Icons.close),
+              onPressed: onDismiss,
+            ),
+          ],
+        ),
+        if (result.offersSaveYourMap)
+          FirstGuessLine(countryCount: result.total),
+        if (detail != null) ...[
+          const SizedBox(height: 4),
+          Text(detail, style: text.bodyMedium),
+        ],
+        if (xpEarned > 0) ...[
+          const SizedBox(height: 6),
+          Text(
+            '+$xpEarned XP',
+            key: const Key('journey-result-xp'),
+            style: text.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              // Gold for rewards; a deeper gold on light surfaces for contrast.
+              color:
+                  Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFF5B301)
+                      : const Color(0xFF8A6500),
+            ),
+          ),
+        ],
+        if (journeyButton) ...[
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('journey-see-on-journey'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF0F6E66),
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+              ),
+              icon: const Icon(Icons.route),
+              label: Text(
+                nothingNew ? 'Go to your Journey' : 'See it on your Journey',
+              ),
+              onPressed: onSeeOnJourney,
+            ),
+          ),
+        ],
+        if (result.hasMap && !nothingNew) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('journey-share'),
+              icon: const Icon(Icons.ios_share),
+              label: const Text('Share my map'),
+              onPressed:
+                  () => showShareCardSheet(
+                    context,
+                    codes: result.totalCodes,
+                    newCodes: result.newCodes,
+                  ),
+            ),
+          ),
+        ],
+        // M356: "Save your map" for anonymous users (renders nothing
+        // otherwise), then the M357 one-time notification ask.
+        if (result.offersSaveYourMap)
+          SaveYourMapResultPrompt(countryCount: result.total),
+        if (result.hasMap && result.kind != JourneyResultKind.replay)
+          const NotificationAskRow(),
+        if (onRetry != null || (result.limitedAccess && onOpenSettings != null))
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              children: [
+                if (result.limitedAccess && onOpenSettings != null)
+                  TextButton(
+                    key: const Key('journey-open-settings'),
+                    onPressed: onOpenSettings,
+                    child: const Text('Allow all photos'),
+                  ),
+                if (onRetry != null)
+                  TextButton(
+                    key: const Key('journey-retry'),
+                    onPressed: onRetry,
+                    child: const Text('Scan again'),
                   ),
               ],
             ),

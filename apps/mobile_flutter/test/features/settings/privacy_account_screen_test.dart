@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/data/achievement_repository.dart';
 import 'package:mobile_flutter/data/db/roavvy_database.dart';
 import 'package:mobile_flutter/data/visit_repository.dart';
@@ -25,6 +26,8 @@ Widget _pumpScreen(
   Future<void> Function(String uid, {String? shareToken})?
   deleteAccountOverride,
   bool commerce = false,
+  UxV3Flags uxV3 = UxV3Flags.off,
+  JourneyFlags journeyFlags = const JourneyFlags(phase1: true),
 }) {
   final user = mockUser ?? MockUser(isAnonymous: false, uid: 'apple-uid');
   final mockAuth = MockFirebaseAuth(signedIn: true, mockUser: user);
@@ -33,7 +36,9 @@ Widget _pumpScreen(
       commerceBuildProvider.overrideWithValue(commerce),
       commerceRemoteSwitchProvider.overrideWithValue(true),
       // Phase 2 adds Journey switches; these tests cover the rest.
-      journeyFlagsProvider.overrideWithValue(const JourneyFlags(phase1: true)),
+      journeyFlagsProvider.overrideWithValue(journeyFlags),
+      // M366 adds a Notifications row with ux_v3_structure; pinned off here.
+      uxV3FlagsProvider.overrideWithValue(uxV3),
       visitRepositoryProvider.overrideWithValue(repo),
       achievementRepositoryProvider.overrideWithValue(
         AchievementRepository(_makeDb()),
@@ -68,7 +73,40 @@ void main() {
     });
   }
 
+  // M355 B10: Celebrations Full/Calm/Off no longer needs the Journey flag.
+  for (final phase1 in [false, true]) {
+    testWidgets('Celebrations setting shown with Journey phase1=$phase1', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _pumpScreen(_makeRepo(), journeyFlags: JourneyFlags(phase1: phase1)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('CELEBRATIONS'), findsOneWidget);
+      expect(find.byKey(const Key('celebration-mode')), findsOneWidget);
+    });
+  }
+
   // ── Sharing section — inactive state ──────────────────────────────────────
+
+  testWidgets('M365: Notifications moved to You (not here) with the flag on', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _pumpScreen(_makeRepo(), uxV3: const UxV3Flags(structure: true)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('notification-settings')), findsNothing);
+  });
+
+  testWidgets('M366: no Notifications row with the flag off', (tester) async {
+    await tester.pumpWidget(_pumpScreen(_makeRepo()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('notification-settings')), findsNothing);
+  });
 
   testWidgets('hides Share your map while map sharing is off for v1.0', (
     tester,

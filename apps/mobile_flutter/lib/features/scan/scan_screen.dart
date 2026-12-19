@@ -47,6 +47,11 @@ import 'live_scan_replay_data_source.dart';
 import 'hero_analysis_service.dart';
 import 'hero_image_repository.dart';
 import 'scan_summary_screen.dart';
+import '../celebration/celebration_mode.dart';
+import '../journey/journey_flags.dart';
+import 'scan_journey_reveal.dart';
+import 'scan_session.dart';
+import '../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 // ── Background isolate helpers ─────────────────────────────────────────────────
 
@@ -525,7 +530,25 @@ class ScanScreen extends ConsumerStatefulWidget {
     this.syncService,
     this.autoStart = false,
     this.initialForceFullScan = false,
+    this.onHostedClose,
+    this.onOpenJourney,
+    this.pillOnTap,
   });
+
+  /// M358 (`ux_v3_first_run`): non-null when [MainShell] hosts this scan in
+  /// its own body (no route), so the tabs stay usable and the scan survives
+  /// tab switches. Called instead of popping a route when the scan and its
+  /// result are done with. Hosted scans collapse to a [ScanPill] after the
+  /// first reveal and end on the one-button result.
+  final VoidCallback? onHostedClose;
+
+  /// M358: opens the Journey tab (the result's button when there is nothing
+  /// for the M332 reveal to play).
+  final VoidCallback? onOpenJourney;
+
+  /// M358: the scan pill was tapped (the shell switches to Map and expands).
+  /// Null expands in place.
+  final VoidCallback? pillOnTap;
 
   /// Called after a scan finishes successfully. Used by [MainShell] to
   /// navigate to the Map tab.
@@ -666,9 +689,33 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   Timer? _autoDismiss;
 
+  // ── M358: hosted by the shell (ux_v3_first_run) ──────────────────────────
+
+  bool get _hosted => widget.onHostedClose != null;
+
+  /// Checks the first-reveal collapse rule while the scan runs.
+  Timer? _revealTimer;
+
+  /// Light haptic per newly found country, throttled.
+  final CountryFoundHaptics _countryHaptics = CountryFoundHaptics();
+
+  /// Pauses the scan clock in the background (the estimate). The scan is
+  /// never restarted on resume, so nothing is awarded twice.
+  AppLifecycleListener? _lifecycle;
+
+  /// What "See it on your Journey" plays.
+  ScanRevealData? _revealData;
+
+  /// XP this scan actually awarded (scan + new countries + region bonuses).
+  int _xpEarned = 0;
+
+  ScanSessionNotifier? _session;
+
   @override
   void dispose() {
     _cancelled = true;
+    _revealTimer?.cancel();
+    _lifecycle?.dispose();
     _statsFlush?.cancel();
     _autoDismiss?.cancel();
     _yearBannerTimer?.cancel();
@@ -685,7 +732,57 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     _tripRepo = ref.read(tripRepositoryProvider);
     _regionRepo = ref.read(regionRepositoryProvider);
     _heritageRepo = ref.read(heritageRepositoryProvider);
+    if (_hosted) {
+      _session = ref.read(scanSessionProvider.notifier);
+      _lifecycle = AppLifecycleListener(
+        onHide: () => _session?.pause(),
+        onShow: () => _session?.resume(),
+      );
+    }
     _loadPersisted();
+  }
+
+  /// M358: the first reveal is over — collapse to the pill. The globe jumps
+  /// to its final state; photos keep processing.
+  void _collapse() {
+    if (!_hosted) return;
+    _revealTimer?.cancel();
+    _skipPresentation();
+    _session?.collapse();
+  }
+
+  /// M358: collapses once [shouldCollapseReveal] says so.
+  void _maybeCollapse() {
+    final session = _session;
+    if (session == null || !mounted || _result != null) return;
+    if (!_scanning || ref.read(scanSessionProvider).collapsed) {
+      _revealTimer?.cancel();
+      return;
+    }
+    if (shouldCollapseReveal(
+      countriesFound: _liveNewEntries.length,
+      elapsed: session.elapsed,
+    )) {
+      _collapse();
+    }
+  }
+
+  /// M358: the result's one button. Plays the M332 reveal on Journey (when
+  /// the Journey path is on) and closes the scan.
+  Future<void> _seeOnJourney() async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final data = _revealData;
+    final reveal =
+        data != null &&
+        (data.newCodes.isNotEmpty || data.newTripIds.isNotEmpty) &&
+        ref.read(journeyFlagsProvider).phase2;
+    final openJourney = widget.onOpenJourney;
+    _dismissResult(notify: false);
+    if (reveal) {
+      await launchScanJourneyReveal(container, data);
+    } else {
+      openJourney?.call();
+    }
   }
 
   /// Startup-style breadcrumb (plain print so release builds emit it too) —
@@ -762,8 +859,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           // cannot start, it must pop itself or its barrier silently blocks
           // every tap and the app appears frozen.
           _crumb('permission-denied-popping');
+          // M355 B9: offer a way to fix it, not just a message.
           _popWithMessage(
             'Photo access is denied — enable it in Settings to scan.',
+            action: SnackBarAction(
+              label: 'Open Settings',
+              onPressed: () => unawaited(_openAppSettingsSafely()),
+            ),
           );
         }
       }
@@ -840,7 +942,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           limitedAccess: _permission == PhotoPermissionStatus.limited,
         );
     setState(() => _result = result);
-    if (result.autoDismiss) {
+    _revealTimer?.cancel();
+    // M358: a hosted result waits for the traveller ("Nothing new this
+    // time" included) and the pill turns into "See result".
+    _session?.markResultReady();
+    if (result.autoDismiss && !_hosted) {
       _autoDismiss = Timer(const Duration(seconds: 4), () {
         if (mounted && _result == result) _dismissResult();
       });
@@ -849,11 +955,16 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   /// Closes the result: the overlay goes, the globe returns to normal (with
   /// the new countries), and this invisible route pops.
-  void _dismissResult() {
+  void _dismissResult({bool notify = true}) {
     _autoDismiss?.cancel();
     ref.read(globeOverlayProvider.notifier).hide();
     ref.read(scanProgressProvider.notifier).state = null;
     if (!mounted) return;
+    if (_hosted) {
+      if (notify) widget.onScanComplete?.call();
+      widget.onHostedClose!();
+      return;
+    }
     Navigator.of(context).pop();
     widget.onScanComplete?.call();
   }
@@ -873,10 +984,36 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   /// Pops the (invisible) autoStart route and surfaces [message] on the
   /// underlying screen's ScaffoldMessenger.
-  void _popWithMessage(String message) {
+  void _popWithMessage(String message, {SnackBarAction? action}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    Navigator.of(context).pop();
-    messenger?.showSnackBar(SnackBar(content: Text(message)));
+    if (_hosted) {
+      ref.read(globeOverlayProvider.notifier).hide();
+      ref.read(scanProgressProvider.notifier).state = null;
+      widget.onHostedClose!();
+    } else {
+      Navigator.of(context).pop();
+    }
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: action,
+        // Long enough to reach the action.
+        duration:
+            action == null
+                ? const Duration(milliseconds: 4000)
+                : const Duration(seconds: 8),
+      ),
+    );
+  }
+
+  /// Opens the app's Settings page; this screen has already popped, so
+  /// errors are only logged.
+  static Future<void> _openAppSettingsSafely() async {
+    try {
+      await openAppSettings();
+    } catch (e) {
+      debugPrint('[scan] open settings failed: $e');
+    }
   }
 
   /// M254: the scan's controls and panels, over the home globe. This route
@@ -885,6 +1022,21 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final result = _result;
     final muted = ref.watch(globeAudioMutedProvider);
     final showControls = result == null && _scanning && !_presentationSkipped;
+    // M358: collapsed — only the pill, above the tab bar; the tabs take taps.
+    if (_hosted && ref.watch(scanSessionProvider.select((s) => s.collapsed))) {
+      return Stack(
+        children: [
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 12,
+            child: Center(child: ScanPill(
+                onTap: widget.pillOnTap ?? () => _session?.expand(),
+              )),
+          ),
+        ],
+      );
+    }
     return Stack(
       children: [
         if (showControls)
@@ -907,7 +1059,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 _ScanControlButton(
                   key: const Key('scan-skip'),
                   label: 'Skip',
-                  onPressed: _skipPresentation,
+                  // M358: hosted, Skip leaves the scan running in the pill.
+                  onPressed: _hosted ? _collapse : _skipPresentation,
                 ),
                 const SizedBox(width: 6),
                 _ScanControlButton(
@@ -928,9 +1081,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   onDismiss: _dismissResult,
                   onHighlights: _highlights == null ? null : _openHighlights,
                   onOpenSettings: _openSettings,
+                  onSeeOnJourney: _hosted ? _seeOnJourney : null,
+                  xpEarned: _xpEarned,
                 )
               : _presentationSkipped && _scanning
-              ? ScanProgressPanel(onCancel: _stopScan)
+              ? ScanProgressPanel(
+                  onCancel: _stopScan,
+                  onMinimise: _hosted ? _collapse : null,
+                )
               : const SizedBox.shrink(),
         ),
       ],
@@ -973,8 +1131,17 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   }
 
   Future<void> _scan() async {
+    // M358: one scan per runner — never a second (and a second XP award).
+    if (_scanning) return;
     // Capture navigator before any async gap.
     final nav = Navigator.of(context);
+    if (_hosted) {
+      _revealTimer?.cancel();
+      _revealTimer = Timer.periodic(
+        const Duration(milliseconds: 500),
+        (_) => _maybeCollapse(),
+      );
+    }
 
     // Snapshot before scan starts to diff new countries afterwards (ADR-024).
     final preScanCodes = _effectiveVisits.map((v) => v.countryCode).toSet();
@@ -1274,6 +1441,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           final existingEntryCodes = _liveNewEntries
               .map((e) => e.isoCode)
               .toSet();
+          final newEntriesBefore = _liveNewEntries.length;
           for (final entry in batchResult.accum.entries) {
             final code = entry.key;
             if (!preScanCodes.contains(code) &&
@@ -1296,6 +1464,16 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 ),
               );
             }
+          }
+
+          // M358: a light haptic for new countries (throttled, Celebrations
+          // mode), then maybe end the first reveal.
+          if (_hosted && mounted) {
+            _countryHaptics.countriesFound(
+              _liveNewEntries.length - newEntriesBefore,
+              ref.read(celebrationModeProvider),
+            );
+            _maybeCollapse();
           }
 
           // M185 T3: computed once per batch from the incremental state
@@ -1651,21 +1829,26 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         final newCountryCount = scanResult is _NewCountriesFound
             ? scanResult.newCodes.length
             : 0;
+        final scanXp = scanXpFor(
+          newTripCount: newTripCount,
+          newCountryCount: newCountryCount,
+        );
+        // M360: a finished scan completes the scan quest.
+        recordQuestEvent(ref.read, QuestEvent.scanCompleted);
         unawaited(
           xpNotifier.award(
             XpEvent(
               id: '${preScanTimestamp.microsecondsSinceEpoch}-scan',
               reason: XpReason.scanCompleted,
-              amount: scanXpFor(
-                newTripCount: newTripCount,
-                newCountryCount: newCountryCount,
-              ),
+              amount: scanXp,
               awardedAt: preScanTimestamp,
             ),
             source:
                 'scan(newTrips=$newTripCount,newCountries=$newCountryCount)',
           ),
         );
+        // M355 B6: the summary shows this same per-country amount.
+        final countryXp = xpAmountFor(XpReason.newCountry);
         if (scanResult is _NewCountriesFound) {
           for (var i = 0; i < scanResult.newCodes.length; i++) {
             unawaited(
@@ -1673,7 +1856,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 XpEvent(
                   id: '${preScanTimestamp.microsecondsSinceEpoch}-country-$i',
                   reason: XpReason.newCountry,
-                  amount: xpAmountFor(XpReason.newCountry),
+                  amount: countryXp,
                   awardedAt: preScanTimestamp,
                 ),
                 source: 'scan:${scanResult.newCodes[i]}',
@@ -1689,9 +1872,29 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 foundNew: newTripCount > 0 || newCountryCount > 0,
               ),
         );
+        // M358: the result shows what was actually awarded.
+        _xpEarned = (scanXp > 0 ? scanXp : 0) + countryXp * newCountryCount;
         // M330: +100 once per region achievement unlocked by this scan.
         unawaited(
-          xpNotifier.awardRegionBonuses(newlyUnlockedIds, source: 'scan'),
+          xpNotifier
+              .awardRegionBonuses(newlyUnlockedIds, source: 'scan')
+              .then((bonus) {
+                if (bonus > 0 && mounted) {
+                  setState(() => _xpEarned += bonus);
+                }
+              }),
+        );
+        _revealData = ScanRevealData(
+          allCodes: [for (final v in effective) v.countryCode],
+          newCodes: scanResult is _NewCountriesFound
+              ? scanResult.newCodes
+              : const [],
+          newTripIds: inferredTrips
+              .where((t) => !preScanTripIds.contains(t.id))
+              .map((t) => t.id)
+              .toList(),
+          newAchievementIds: newlyUnlockedIds.toList(),
+          isFirstImport: preScanCodes.isEmpty,
         );
 
         // M132: wire the buildSummary factory before marking scan complete.
@@ -1720,8 +1923,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             newHeritageSiteNames: heritageNames,
             totalTripCount: tripCount,
             isFirstImport: preScanCodes.isEmpty,
+            xpPerCountry: countryXp,
             onDone: () {
               nav.pop(); // pop ScanSummaryScreen
+              if (_hosted) {
+                widget.onScanComplete?.call();
+                widget.onHostedClose?.call();
+                return;
+              }
               nav.pop(); // pop ScanScreen (opaque:false — stays on stack otherwise, blocks all touches)
               widget.onScanComplete?.call();
             },
@@ -1737,6 +1946,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             totalTripCount: tripCount,
             onDone: () {
               nav.pop(); // pop ScanSummaryScreen
+              if (_hosted) {
+                widget.onScanComplete?.call();
+                widget.onHostedClose?.call();
+                return;
+              }
               nav.pop(); // pop ScanScreen (opaque:false — stays on stack otherwise, blocks all touches)
               widget.onScanComplete?.call();
             },

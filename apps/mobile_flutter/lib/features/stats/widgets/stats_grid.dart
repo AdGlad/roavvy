@@ -19,7 +19,12 @@ class StatsGrid extends StatelessWidget {
     required this.tripCount,
     required this.heritageCount,
     this.visits,
+    this.showCountries = true,
   });
+
+  /// M364: false on the Stats story, where the country count shows once in
+  /// the header; the other three cards then sit in one row.
+  final bool showCountries;
 
   final int countryCount;
   final int continentCount;
@@ -32,32 +37,33 @@ class StatsGrid extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: GridView.count(
-        crossAxisCount: 2,
+        crossAxisCount: showCountries ? 2 : 3,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio: 1.7,
+        childAspectRatio: showCountries ? 1.7 : 1.05,
         children: [
-          _AnimatedStatCard(
-            value: countryCount,
-            total: 195,
-            label: 'Countries',
-            icon: Icons.public_outlined,
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1565C0), Color(0xFF2F80ED)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+          if (showCountries)
+            _AnimatedStatCard(
+              value: countryCount,
+              total: 195,
+              label: 'Countries',
+              icon: Icons.public_outlined,
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1565C0), Color(0xFF2F80ED)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              onTap:
+                  (visits != null && visits!.isNotEmpty)
+                      ? () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const FlagMosaicScreen(),
+                        ),
+                      )
+                      : null,
             ),
-            onTap:
-                (visits != null && visits!.isNotEmpty)
-                    ? () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const FlagMosaicScreen(),
-                      ),
-                    )
-                    : null,
-          ),
           _AnimatedStatCard(
             value: continentCount,
             total: 6,
