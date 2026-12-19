@@ -1,0 +1,6411 @@
+{
+ "source": "Wikidata sitelinks count (language editions with an article) per UNESCO WHS id (P757): max over the listing item and its parts (P361/P527). Stored under \"views\" as the popularity score.",
+ "fetchedAt": "2026-12-19",
+ "sites": {
+  "1": {
+   "views": 134,
+   "article": "Galápagos Islands",
+   "topPart": null
+  },
+  "2": {
+   "views": 15,
+   "article": null,
+   "topPart": "Quito Metropolitan Cathedral"
+  },
+  "3": {
+   "views": 64,
+   "article": "Aachen Cathedral",
+   "topPart": null
+  },
+  "4": {
+   "views": 55,
+   "article": "L'Anse aux Meadows",
+   "topPart": null
+  },
+  "8": {
+   "views": 40,
+   "article": "Ichkeul National Park",
+   "topPart": null
+  },
+  "9": {
+   "views": 56,
+   "article": "Simien Mountains National Park",
+   "topPart": null
+  },
+  "10": {
+   "views": 10,
+   "article": null,
+   "topPart": null
+  },
+  "12": {
+   "views": 16,
+   "article": "Tiya (archaeological site)",
+   "topPart": null
+  },
+  "13": {
+   "views": 21,
+   "article": "Melka Kunture",
+   "topPart": null
+  },
+  "15": {
+   "views": 89,
+   "article": "Axum",
+   "topPart": null
+  },
+  "17": {
+   "views": 61,
+   "article": "Omo River",
+   "topPart": null
+  },
+  "18": {
+   "views": 36,
+   "article": "Rock-Hewn Churches, Lalibela",
+   "topPart": null
+  },
+  "19": {
+   "views": 49,
+   "article": "Fasil Ghebbi",
+   "topPart": null
+  },
+  "20": {
+   "views": 78,
+   "article": "Old city of Damascus",
+   "topPart": "Umayyad Mosque"
+  },
+  "21": {
+   "views": 34,
+   "article": "Ancient Aleppo",
+   "topPart": null
+  },
+  "22": {
+   "views": 18,
+   "article": "Ancient City of Bosra",
+   "topPart": "Roman Theatre at Bosra"
+  },
+  "23": {
+   "views": 109,
+   "article": "Palmyra",
+   "topPart": null
+  },
+  "24": {
+   "views": 48,
+   "article": "Nahanni National Park Reserve",
+   "topPart": null
+  },
+  "25": {
+   "views": 47,
+   "article": "Djoudj National Bird Sanctuary",
+   "topPart": null
+  },
+  "26": {
+   "views": 59,
+   "article": "Gorée",
+   "topPart": null
+  },
+  "27": {
+   "views": 61,
+   "article": "Mesa Verde National Park",
+   "topPart": null
+  },
+  "28": {
+   "views": 117,
+   "article": "Yellowstone National Park",
+   "topPart": null
+  },
+  "29": {
+   "views": 32,
+   "article": "Kraków Old Town",
+   "topPart": null
+  },
+  "30": {
+   "views": 43,
+   "article": "Old Town, Warsaw",
+   "topPart": null
+  },
+  "31": {
+   "views": 129,
+   "article": "Auschwitz concentration camp",
+   "topPart": null
+  },
+  "32": {
+   "views": 50,
+   "article": "Wieliczka Salt Mine",
+   "topPart": null
+  },
+  "33": {
+   "views": 63,
+   "article": "Białowieża Forest",
+   "topPart": null
+  },
+  "34": {
+   "views": 35,
+   "article": "Elmina Castle",
+   "topPart": null
+  },
+  "35": {
+   "views": 34,
+   "article": "Asante Traditional Buildings",
+   "topPart": null
+  },
+  "36": {
+   "views": 22,
+   "article": "Medina of Tunis",
+   "topPart": null
+  },
+  "37": {
+   "views": 20,
+   "article": "Archaeological site of Carthage",
+   "topPart": "Byrsa"
+  },
+  "38": {
+   "views": 41,
+   "article": "Amphitheatre of El Jem",
+   "topPart": null
+  },
+  "39": {
+   "views": 68,
+   "article": "Ngorongoro Conservation Area",
+   "topPart": null
+  },
+  "42": {
+   "views": 50,
+   "article": "Boyana Church",
+   "topPart": null
+  },
+  "43": {
+   "views": 49,
+   "article": "Madara Rider",
+   "topPart": null
+  },
+  "44": {
+   "views": 43,
+   "article": "Thracian Tomb of Kazanlak",
+   "topPart": null
+  },
+  "45": {
+   "views": 44,
+   "article": "Rock-hewn Churches of Ivanovo",
+   "topPart": null
+  },
+  "55": {
+   "views": 11,
+   "article": null,
+   "topPart": "Røros (town)"
+  },
+  "58": {
+   "views": 49,
+   "article": "Urnes Stave Church",
+   "topPart": null
+  },
+  "59": {
+   "views": 47,
+   "article": "Bryggen",
+   "topPart": null
+  },
+  "63": {
+   "views": 79,
+   "article": "Virunga National Park",
+   "topPart": null
+  },
+  "64": {
+   "views": 75,
+   "article": "Tikal National Park",
+   "topPart": "Tikal"
+  },
+  "65": {
+   "views": 70,
+   "article": "Antigua Guatemala",
+   "topPart": null
+  },
+  "71": {
+   "views": 44,
+   "article": "Dinosaur Provincial Park",
+   "topPart": null
+  },
+  "72": {
+   "views": 46,
+   "article": "Kluane National Park and Reserve",
+   "topPart": "Glacier Bay National Park and Preserve"
+  },
+  "75": {
+   "views": 116,
+   "article": "Grand Canyon National Park",
+   "topPart": "Grand Canyon"
+  },
+  "76": {
+   "views": 72,
+   "article": "Everglades National Park",
+   "topPart": null
+  },
+  "78": {
+   "views": 48,
+   "article": "Independence Hall",
+   "topPart": null
+  },
+  "79": {
+   "views": 21,
+   "article": "Tombs of the Kings (Paphos)",
+   "topPart": null
+  },
+  "80": {
+   "views": 21,
+   "article": null,
+   "topPart": "Mont-Saint-Michel Abbey"
+  },
+  "81": {
+   "views": 73,
+   "article": "Chartres Cathedral",
+   "topPart": null
+  },
+  "83": {
+   "views": 109,
+   "article": "Palace of Versailles",
+   "topPart": null
+  },
+  "84": {
+   "views": 41,
+   "article": "Vézelay Abbey",
+   "topPart": null
+  },
+  "85": {
+   "views": 69,
+   "article": "Lascaux",
+   "topPart": null
+  },
+  "86": {
+   "views": 87,
+   "article": "Memphis, Egypt",
+   "topPart": null
+  },
+  "87": {
+   "views": 89,
+   "article": "Karnak",
+   "topPart": "Valley of the Kings"
+  },
+  "88": {
+   "views": 94,
+   "article": "Abu Simbel",
+   "topPart": null
+  },
+  "89": {
+   "views": 81,
+   "article": "Islamic Cairo",
+   "topPart": "Mausoleum"
+  },
+  "90": {
+   "views": 64,
+   "article": "Abu Mena",
+   "topPart": null
+  },
+  "91": {
+   "views": 63,
+   "article": "Archbasilica of Saint John Lateran",
+   "topPart": null
+  },
+  "091": {
+   "views": 20,
+   "article": null,
+   "topPart": "Pontifical Urban University"
+  },
+  "93": {
+   "views": 89,
+   "article": "Santa Maria delle Grazie, Milan",
+   "topPart": "The Last Supper (Leonardo)"
+  },
+  "94": {
+   "views": 43,
+   "article": "Rock Drawings in Valcamonica",
+   "topPart": null
+  },
+  "95": {
+   "views": 28,
+   "article": "Lokrum",
+   "topPart": null
+  },
+  "96": {
+   "views": 41,
+   "article": "Stari Ras",
+   "topPart": null
+  },
+  "97": {
+   "views": 52,
+   "article": "Diocletian's Palace",
+   "topPart": null
+  },
+  "98": {
+   "views": 71,
+   "article": "Plitvice Lakes National Park",
+   "topPart": null
+  },
+  "99": {
+   "views": 90,
+   "article": "Natural and Cultural Heritage of the Ohrid Region (Albania)",
+   "topPart": "Ohrid"
+  },
+  "100": {
+   "views": 20,
+   "article": "Tara River Canyon",
+   "topPart": null
+  },
+  "102": {
+   "views": 51,
+   "article": "Qal'at Bani Hammad",
+   "topPart": null
+  },
+  "111": {
+   "views": 37,
+   "article": "Bale Mountains National Park",
+   "topPart": null
+  },
+  "113": {
+   "views": 68,
+   "article": "Chogha Zanbil",
+   "topPart": null
+  },
+  "114": {
+   "views": 104,
+   "article": "Persepolis",
+   "topPart": null
+  },
+  "115": {
+   "views": 68,
+   "article": "Naqsh-e Jahan Square",
+   "topPart": null
+  },
+  "116": {
+   "views": 68,
+   "article": "Djenné",
+   "topPart": null
+  },
+  "119": {
+   "views": 131,
+   "article": "Timbuktu",
+   "topPart": null
+  },
+  "120": {
+   "views": 60,
+   "article": "Sagarmatha National Park",
+   "topPart": null
+  },
+  "121": {
+   "views": 68,
+   "article": "Kathmandu Valley",
+   "topPart": null
+  },
+  "124": {
+   "views": 6,
+   "article": null,
+   "topPart": null
+  },
+  "125": {
+   "views": 80,
+   "article": "Natural and Culturo-Historical Region of Kotor",
+   "topPart": "Kotor"
+  },
+  "129": {
+   "views": 57,
+   "article": "Copán",
+   "topPart": null
+  },
+  "130": {
+   "views": 47,
+   "article": "Ħal Saflieni Hypogeum",
+   "topPart": null
+  },
+  "131": {
+   "views": 181,
+   "article": "Valletta",
+   "topPart": null
+  },
+  "132": {
+   "views": 49,
+   "article": "Ġgantija",
+   "topPart": null
+  },
+  "133": {
+   "views": 30,
+   "article": "Burgess Shale",
+   "topPart": null
+  },
+  "134": {
+   "views": 35,
+   "article": "Redwood National and State Parks",
+   "topPart": "Redwood National Park"
+  },
+  "135": {
+   "views": 39,
+   "article": "Portobelo",
+   "topPart": null
+  },
+  "136": {
+   "views": 60,
+   "article": "Garamba National Park",
+   "topPart": null
+  },
+  "137": {
+   "views": 57,
+   "article": "Kahuzi-Biéga National Park",
+   "topPart": null
+  },
+  "138": {
+   "views": 99,
+   "article": "Mohenjo-daro",
+   "topPart": null
+  },
+  "139": {
+   "views": 75,
+   "article": "Taxila",
+   "topPart": null
+  },
+  "140": {
+   "views": 48,
+   "article": "Takht-i-Bahi",
+   "topPart": null
+  },
+  "143": {
+   "views": 37,
+   "article": null,
+   "topPart": "Makli Necropolis"
+  },
+  "144": {
+   "views": 50,
+   "article": "Kilwa Kisiwani",
+   "topPart": null
+  },
+  "145": {
+   "views": 61,
+   "article": "Los Glaciares National Park",
+   "topPart": null
+  },
+  "147": {
+   "views": 66,
+   "article": "Kakadu National Park",
+   "topPart": null
+  },
+  "148": {
+   "views": 85,
+   "article": "Old City of Jerusalem and its Walls",
+   "topPart": "Old City of Jerusalem"
+  },
+  "149": {
+   "views": 51,
+   "article": "Quiriguá",
+   "topPart": null
+  },
+  "150": {
+   "views": 55,
+   "article": "Mammoth Cave National Park",
+   "topPart": null
+  },
+  "151": {
+   "views": 57,
+   "article": "Olympic National Park",
+   "topPart": null
+  },
+  "153": {
+   "views": 60,
+   "article": "Niokolo-Koba National Park",
+   "topPart": null
+  },
+  "154": {
+   "views": 158,
+   "article": "Great Barrier Reef",
+   "topPart": null
+  },
+  "155": {
+   "views": 48,
+   "article": "Mount Nimba Strict Nature Reserve",
+   "topPart": null
+  },
+  "156": {
+   "views": 78,
+   "article": "Serengeti National Park",
+   "topPart": null
+  },
+  "157": {
+   "views": 26,
+   "article": "Ninstints",
+   "topPart": null
+  },
+  "158": {
+   "views": 36,
+   "article": "Head-Smashed-In Buffalo Jump",
+   "topPart": null
+  },
+  "159": {
+   "views": 41,
+   "article": "Darién National Park",
+   "topPart": null
+  },
+  "160": {
+   "views": 56,
+   "article": "Palace of Fontainebleau",
+   "topPart": null
+  },
+  "161": {
+   "views": 55,
+   "article": "Château de Chambord",
+   "topPart": null
+  },
+  "162": {
+   "views": 57,
+   "article": "Amiens Cathedral",
+   "topPart": null
+  },
+  "163": {
+   "views": 39,
+   "article": "Roman Theatre of Orange",
+   "topPart": null
+  },
+  "164": {
+   "views": 21,
+   "article": "Arles, Roman and Romanesque Monuments",
+   "topPart": "Church of St. Trophime, Arles"
+  },
+  "165": {
+   "views": 40,
+   "article": "Abbey of Fontenay",
+   "topPart": null
+  },
+  "166": {
+   "views": 99,
+   "article": "Sydney Opera House",
+   "topPart": null
+  },
+  "167": {
+   "views": 42,
+   "article": "Willandra Lakes Region",
+   "topPart": null
+  },
+  "168": {
+   "views": 57,
+   "article": "Speyer Cathedral",
+   "topPart": null
+  },
+  "169": {
+   "views": 46,
+   "article": "Würzburg Residence",
+   "topPart": null
+  },
+  "170": {
+   "views": 68,
+   "article": "Fes el Bali",
+   "topPart": "University of al-Qarawiyyin"
+  },
+  "171": {
+   "views": 54,
+   "article": "Shalamar Gardens, Lahore",
+   "topPart": null
+  },
+  "173": {
+   "views": 55,
+   "article": "Stone Town",
+   "topPart": null
+  },
+  "174": {
+   "views": 71,
+   "article": "Historic Centre of Florence",
+   "topPart": "Florence Cathedral"
+  },
+  "175": {
+   "views": 39,
+   "article": "Medici villas",
+   "topPart": null
+  },
+  "179": {
+   "views": 71,
+   "article": "Tassili n'Ajjer",
+   "topPart": null
+  },
+  "180": {
+   "views": 32,
+   "article": "National History Park",
+   "topPart": "Citadelle Laferrière"
+  },
+  "181": {
+   "views": 46,
+   "article": "Tasmanian Wilderness World Heritage Area",
+   "topPart": null
+  },
+  "183": {
+   "views": 69,
+   "article": "Leptis Magna",
+   "topPart": null
+  },
+  "184": {
+   "views": 19,
+   "article": "Archaeological Site of Sabratha",
+   "topPart": null
+  },
+  "185": {
+   "views": 52,
+   "article": "Aldabra",
+   "topPart": null
+  },
+  "186": {
+   "views": 74,
+   "article": null,
+   "topPart": "Lord Howe Island"
+  },
+  "187": {
+   "views": 36,
+   "article": "St. Michael's Church, Hildesheim",
+   "topPart": null
+  },
+  "188": {
+   "views": 50,
+   "article": "M'zab",
+   "topPart": "Ghardaïa"
+  },
+  "189": {
+   "views": 4,
+   "article": null,
+   "topPart": null
+  },
+  "190": {
+   "views": 75,
+   "article": "Cyrene, Libya",
+   "topPart": null
+  },
+  "191": {
+   "views": 56,
+   "article": "Djémila",
+   "topPart": null
+  },
+  "192": {
+   "views": 70,
+   "article": "Shibam",
+   "topPart": null
+  },
+  "193": {
+   "views": 22,
+   "article": "Tipasa",
+   "topPart": null
+  },
+  "194": {
+   "views": 60,
+   "article": "Timgad",
+   "topPart": null
+  },
+  "195": {
+   "views": 53,
+   "article": "Taï National Park",
+   "topPart": null
+  },
+  "196": {
+   "views": 47,
+   "article": "Río Plátano Biosphere Reserve",
+   "topPart": null
+  },
+  "198": {
+   "views": 54,
+   "article": "Cahokia",
+   "topPart": null
+  },
+  "199": {
+   "views": 57,
+   "article": "Selous Game Reserve",
+   "topPart": null
+  },
+  "200": {
+   "views": 81,
+   "article": "Anuradhapura",
+   "topPart": null
+  },
+  "201": {
+   "views": 57,
+   "article": "Polonnaruwa",
+   "topPart": null
+  },
+  "202": {
+   "views": 66,
+   "article": "Sigiriya",
+   "topPart": null
+  },
+  "203": {
+   "views": 35,
+   "article": "Royal Saltworks at Arc-et-Senans",
+   "topPart": null
+  },
+  "204": {
+   "views": 42,
+   "article": "Old Havana",
+   "topPart": null
+  },
+  "205": {
+   "views": 52,
+   "article": null,
+   "topPart": "La Amistad International Park"
+  },
+  "206": {
+   "views": 9,
+   "article": "Centro Histórico de Angra do Heroísmo",
+   "topPart": null
+  },
+  "208": {
+   "views": 87,
+   "article": "Buddhas of Bamiyan",
+   "topPart": null
+  },
+  "211": {
+   "views": 76,
+   "article": "Minaret of Jam",
+   "topPart": null
+  },
+  "216": {
+   "views": 51,
+   "article": "Rila Monastery",
+   "topPart": null
+  },
+  "217": {
+   "views": 2,
+   "article": null,
+   "topPart": null
+  },
+  "219": {
+   "views": 47,
+   "article": "Srebarna Nature Reserve",
+   "topPart": null
+  },
+  "225": {
+   "views": 53,
+   "article": "Pirin National Park",
+   "topPart": null
+  },
+  "227": {
+   "views": 60,
+   "article": "Comoé National Park",
+   "topPart": null
+  },
+  "228": {
+   "views": 46,
+   "article": null,
+   "topPart": "Palais des Papes"
+  },
+  "229": {
+   "views": 33,
+   "article": null,
+   "topPart": "Place Stanislas"
+  },
+  "230": {
+   "views": 39,
+   "article": "Saint-Savin, Vienne",
+   "topPart": null
+  },
+  "231": {
+   "views": 76,
+   "article": "Red Fort",
+   "topPart": null
+  },
+  "232": {
+   "views": 70,
+   "article": "Humayun's tomb",
+   "topPart": null
+  },
+  "233": {
+   "views": 74,
+   "article": "Qutb Minar complex",
+   "topPart": "Qutb Minar"
+  },
+  "234": {
+   "views": 25,
+   "article": "Churches and convents of Goa",
+   "topPart": "Basilica of Bom Jesus"
+  },
+  "239": {
+   "views": 49,
+   "article": "Pattadakal",
+   "topPart": null
+  },
+  "240": {
+   "views": 31,
+   "article": "Khajuraho Group of Monuments",
+   "topPart": null
+  },
+  "241": {
+   "views": 71,
+   "article": "Hampi",
+   "topPart": null
+  },
+  "242": {
+   "views": 83,
+   "article": "Ajanta Caves",
+   "topPart": null
+  },
+  "243": {
+   "views": 77,
+   "article": "Ellora Caves",
+   "topPart": null
+  },
+  "244": {
+   "views": 57,
+   "article": "Elephanta Caves",
+   "topPart": null
+  },
+  "246": {
+   "views": 57,
+   "article": "Konark Sun Temple",
+   "topPart": null
+  },
+  "247": {
+   "views": 46,
+   "article": "Amber Fort",
+   "topPart": null
+  },
+  "249": {
+   "views": 28,
+   "article": "Group of Monuments at Mahabalipuram",
+   "topPart": null
+  },
+  "250": {
+   "views": 56,
+   "article": "Brihadisvara Temple",
+   "topPart": null
+  },
+  "251": {
+   "views": 78,
+   "article": "Agra Fort",
+   "topPart": null
+  },
+  "252": {
+   "views": 188,
+   "article": "Taj Mahal",
+   "topPart": null
+  },
+  "255": {
+   "views": 86,
+   "article": "Fatehpur Sikri",
+   "topPart": null
+  },
+  "256": {
+   "views": 53,
+   "article": "Wood Buffalo National Park",
+   "topPart": null
+  },
+  "258": {
+   "views": 27,
+   "article": null,
+   "topPart": "Scandola Nature Reserve"
+  },
+  "259": {
+   "views": 52,
+   "article": "Great Smoky Mountains National Park",
+   "topPart": null
+  },
+  "260": {
+   "views": 47,
+   "article": "Sangay National Park",
+   "topPart": null
+  },
+  "261": {
+   "views": 40,
+   "article": "Vallée de Mai",
+   "topPart": null
+  },
+  "262": {
+   "views": 20,
+   "article": "Dungonab Bay",
+   "topPart": null
+  },
+  "263": {
+   "views": 57,
+   "article": "Belém Tower",
+   "topPart": null
+  },
+  "264": {
+   "views": 43,
+   "article": "Batalha Monastery",
+   "topPart": null
+  },
+  "265": {
+   "views": 39,
+   "article": "Convent of Christ (Tomar)",
+   "topPart": null
+  },
+  "266": {
+   "views": 22,
+   "article": "Castillo San Felipe del Morro",
+   "topPart": "La Fortaleza"
+  },
+  "267": {
+   "views": 29,
+   "article": "Old City (Bern)",
+   "topPart": "Federal Palace of Switzerland"
+  },
+  "268": {
+   "views": 46,
+   "article": "Abbey of Saint Gall",
+   "topPart": null
+  },
+  "269": {
+   "views": 37,
+   "article": "Saint John Abbey, Müstair",
+   "topPart": null
+  },
+  "271": {
+   "views": 45,
+   "article": "Wieskirche",
+   "topPart": null
+  },
+  "272": {
+   "views": 31,
+   "article": null,
+   "topPart": "Holsten Gate"
+  },
+  "273": {
+   "views": 117,
+   "article": "Cusco",
+   "topPart": null
+  },
+  "274": {
+   "views": 152,
+   "article": "Historic Sanctuary of Machu Picchu",
+   "topPart": "Machu Picchu"
+  },
+  "275": {
+   "views": 35,
+   "article": "San Ignacio Miní",
+   "topPart": "São Miguel das Missões"
+  },
+  "276": {
+   "views": 94,
+   "article": "Samarra",
+   "topPart": null
+  },
+  "277": {
+   "views": 64,
+   "article": "Hatra",
+   "topPart": null
+  },
+  "278": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "280": {
+   "views": 59,
+   "article": "Salonga National Park",
+   "topPart": null
+  },
+  "284": {
+   "views": 62,
+   "article": "Chitwan National Park",
+   "topPart": null
+  },
+  "285": {
+   "views": 15,
+   "article": null,
+   "topPart": "Castillo San Felipe de Barajas"
+  },
+  "286": {
+   "views": 345,
+   "article": "Vatican City",
+   "topPart": null
+  },
+  "287": {
+   "views": 55,
+   "article": "Acacus Mountains",
+   "topPart": null
+  },
+  "288": {
+   "views": 45,
+   "article": "Augustusburg and Falkenlust Palaces, Brühl",
+   "topPart": null
+  },
+  "289": {
+   "views": 107,
+   "article": "Lake Malawi National Park",
+   "topPart": "Lake Malawi"
+  },
+  "291": {
+   "views": 25,
+   "article": "Nuestra Señora de Loreto",
+   "topPart": null
+  },
+  "292": {
+   "views": 86,
+   "article": "Cologne Cathedral",
+   "topPart": null
+  },
+  "293": {
+   "views": 54,
+   "article": "Anjar, Lebanon",
+   "topPart": null
+  },
+  "294": {
+   "views": 88,
+   "article": "Baalbek",
+   "topPart": null
+  },
+  "295": {
+   "views": 85,
+   "article": "Byblos",
+   "topPart": null
+  },
+  "299": {
+   "views": 4,
+   "article": null,
+   "topPart": null
+  },
+  "300": {
+   "views": 36,
+   "article": "Old Quebec",
+   "topPart": "Château Frontenac"
+  },
+  "302": {
+   "views": 46,
+   "article": null,
+   "topPart": "Mana Pools National Park"
+  },
+  "303": {
+   "views": 51,
+   "article": null,
+   "topPart": "Iguazú National Park"
+  },
+  "304": {
+   "views": 71,
+   "article": "Canadian Rocky Mountain Parks World Heritage Site",
+   "topPart": "Banff National Park"
+  },
+  "306": {
+   "views": 26,
+   "article": "Matobo Hills",
+   "topPart": null
+  },
+  "307": {
+   "views": 58,
+   "article": "Liberty Island",
+   "topPart": null
+  },
+  "308": {
+   "views": 87,
+   "article": "Yosemite National Park",
+   "topPart": null
+  },
+  "309": {
+   "views": 14,
+   "article": "Historic Center of Salvador",
+   "topPart": null
+  },
+  "310": {
+   "views": 76,
+   "article": "Cave of Altamira",
+   "topPart": null
+  },
+  "311": {
+   "views": 58,
+   "article": "Aqueduct of Segovia",
+   "topPart": null
+  },
+  "312": {
+   "views": 31,
+   "article": "Santa María del Naranco",
+   "topPart": null
+  },
+  "313": {
+   "views": 62,
+   "article": "Historic centre of Córdoba",
+   "topPart": "Mosque–Cathedral of Córdoba"
+  },
+  "314": {
+   "views": 96,
+   "article": "Alhambra",
+   "topPart": null
+  },
+  "316": {
+   "views": 55,
+   "article": "Burgos Cathedral",
+   "topPart": null
+  },
+  "318": {
+   "views": 82,
+   "article": "El Escorial",
+   "topPart": null
+  },
+  "320": {
+   "views": 55,
+   "article": "Park Güell",
+   "topPart": null
+  },
+  "321": {
+   "views": 51,
+   "article": "Mosque City of Bagerhat",
+   "topPart": null
+  },
+  "322": {
+   "views": 61,
+   "article": "Somapura Mahavihara",
+   "topPart": null
+  },
+  "323": {
+   "views": 39,
+   "article": "Royal Palaces of Abomey",
+   "topPart": null
+  },
+  "326": {
+   "views": 117,
+   "article": "Petra",
+   "topPart": null
+  },
+  "327": {
+   "views": 47,
+   "article": "Qusayr 'Amra",
+   "topPart": null
+  },
+  "330": {
+   "views": 44,
+   "article": "Chavín de Huántar",
+   "topPart": null
+  },
+  "331": {
+   "views": 43,
+   "article": "Menara Gardens",
+   "topPart": "Kutubiyya Mosque"
+  },
+  "332": {
+   "views": 45,
+   "article": "Kerkouane",
+   "topPart": null
+  },
+  "333": {
+   "views": 43,
+   "article": "Huascarán National Park",
+   "topPart": null
+  },
+  "334": {
+   "views": 24,
+   "article": "Sanctuary of Bom Jesus de Matosinhos",
+   "topPart": null
+  },
+  "335": {
+   "views": 48,
+   "article": "Valley of Flowers National Park",
+   "topPart": null
+  },
+  "337": {
+   "views": 77,
+   "article": "Kaziranga National Park",
+   "topPart": null
+  },
+  "338": {
+   "views": 51,
+   "article": "Manas National Park",
+   "topPart": null
+  },
+  "340": {
+   "views": 58,
+   "article": "Keoladeo National Park",
+   "topPart": null
+  },
+  "344": {
+   "views": 59,
+   "article": "Pont du Gard",
+   "topPart": null
+  },
+  "345": {
+   "views": 38,
+   "article": "Cité de Carcassonne",
+   "topPart": null
+  },
+  "347": {
+   "views": 4,
+   "article": "Old Town of Santiago de Compostela",
+   "topPart": null
+  },
+  "348": {
+   "views": 26,
+   "article": "Basilica of San Vicente",
+   "topPart": "Ávila Cathedral"
+  },
+  "351": {
+   "views": 35,
+   "article": "Painted Churches in the Troodos Region",
+   "topPart": null
+  },
+  "352": {
+   "views": 38,
+   "article": "Rock carvings at Alta",
+   "topPart": null
+  },
+  "353": {
+   "views": 51,
+   "article": "Pueblo Pintado, New Mexico",
+   "topPart": "Chaco Culture National Historical Park"
+  },
+  "354": {
+   "views": 58,
+   "article": "Waterton-Glacier International Peace Park",
+   "topPart": "Glacier National Park (U.S.)"
+  },
+  "355": {
+   "views": 48,
+   "article": "Iguaçu National Park",
+   "topPart": "Atlantic Forest"
+  },
+  "356": {
+   "views": 152,
+   "article": "Hagia Sophia",
+   "topPart": null
+  },
+  "357": {
+   "views": 38,
+   "article": "Göreme Historical National Park",
+   "topPart": null
+  },
+  "358": {
+   "views": 41,
+   "article": "Divriği Great Mosque and Hospital",
+   "topPart": null
+  },
+  "359": {
+   "views": 43,
+   "article": "Thracian Tomb of Sveshtari",
+   "topPart": null
+  },
+  "361": {
+   "views": 20,
+   "article": null,
+   "topPart": "Cathedral of Évora"
+  },
+  "362": {
+   "views": 69,
+   "article": "Ghadames",
+   "topPart": null
+  },
+  "364": {
+   "views": 75,
+   "article": "Great Zimbabwe",
+   "topPart": null
+  },
+  "365": {
+   "views": 39,
+   "article": "Khami",
+   "topPart": null
+  },
+  "366": {
+   "views": 53,
+   "article": "Chan Chan",
+   "topPart": null
+  },
+  "367": {
+   "views": 49,
+   "article": "Porta Nigra",
+   "topPart": null
+  },
+  "368": {
+   "views": 43,
+   "article": "Gondwana Rainforests",
+   "topPart": null
+  },
+  "369": {
+   "views": 75,
+   "article": "Giant's Causeway",
+   "topPart": null
+  },
+  "370": {
+   "views": 46,
+   "article": "Durham Castle",
+   "topPart": null
+  },
+  "371": {
+   "views": 33,
+   "article": "Ironbridge Gorge",
+   "topPart": null
+  },
+  "372": {
+   "views": 33,
+   "article": "Fountains Abbey",
+   "topPart": null
+  },
+  "373": {
+   "views": 136,
+   "article": "Stonehenge",
+   "topPart": null
+  },
+  "374": {
+   "views": 41,
+   "article": "Castles and Town Walls of King Edward in Gwynedd",
+   "topPart": null
+  },
+  "377": {
+   "views": 72,
+   "article": "Hattusa",
+   "topPart": null
+  },
+  "378": {
+   "views": 33,
+   "article": "Aljafería",
+   "topPart": null
+  },
+  "379": {
+   "views": 20,
+   "article": null,
+   "topPart": "Synagogue of El Tránsito"
+  },
+  "380": {
+   "views": 54,
+   "article": "Garajonay National Park",
+   "topPart": null
+  },
+  "381": {
+   "views": 6,
+   "article": "Church of Sancti Spiritus",
+   "topPart": null
+  },
+  "383": {
+   "views": 63,
+   "article": "Seville Cathedral",
+   "topPart": null
+  },
+  "384": {
+   "views": 9,
+   "article": "Old Town of Cáceres",
+   "topPart": null
+  },
+  "385": {
+   "views": 22,
+   "article": "Old City of Sana'a",
+   "topPart": "Great Mosque of Sanaa"
+  },
+  "387": {
+   "views": 53,
+   "article": "St Kilda, Scotland",
+   "topPart": null
+  },
+  "389": {
+   "views": 44,
+   "article": "Studenica Monastery",
+   "topPart": null
+  },
+  "390": {
+   "views": 48,
+   "article": "Škocjan Caves",
+   "topPart": null
+  },
+  "392": {
+   "views": 27,
+   "article": "Temple of Apollo at Bassae",
+   "topPart": null
+  },
+  "393": {
+   "views": 21,
+   "article": null,
+   "topPart": "Castalian Spring"
+  },
+  "394": {
+   "views": 232,
+   "article": "Venice",
+   "topPart": null
+  },
+  "395": {
+   "views": 119,
+   "article": "Piazza dei Miracoli",
+   "topPart": "Leaning Tower of Pisa"
+  },
+  "398": {
+   "views": 58,
+   "article": "Castel del Monte, Apulia",
+   "topPart": null
+  },
+  "400": {
+   "views": 260,
+   "article": "Buda Castle",
+   "topPart": "Budapest"
+  },
+  "401": {
+   "views": 52,
+   "article": "Hollókő",
+   "topPart": null
+  },
+  "402": {
+   "views": 48,
+   "article": "Manu National Park",
+   "topPart": null
+  },
+  "403": {
+   "views": 48,
+   "article": "Kilimanjaro National Park",
+   "topPart": null
+  },
+  "404": {
+   "views": 139,
+   "article": "Parthenon",
+   "topPart": null
+  },
+  "405": {
+   "views": 46,
+   "article": "Sinharaja Forest Reserve",
+   "topPart": null
+  },
+  "407": {
+   "views": 40,
+   "article": "Dja Faunal Reserve",
+   "topPart": null
+  },
+  "409": {
+   "views": 78,
+   "article": "Hawaiʻi Volcanoes National Park",
+   "topPart": "Mauna Loa"
+  },
+  "410": {
+   "views": 39,
+   "article": "Sian Kaʼan Biosphere Reserve",
+   "topPart": null
+  },
+  "411": {
+   "views": 67,
+   "article": "Palenque",
+   "topPart": null
+  },
+  "412": {
+   "views": 55,
+   "article": "Xochimilco",
+   "topPart": null
+  },
+  "414": {
+   "views": 80,
+   "article": "Teotihuacan",
+   "topPart": null
+  },
+  "415": {
+   "views": 51,
+   "article": "Monte Albán",
+   "topPart": null
+  },
+  "416": {
+   "views": 8,
+   "article": "Historic centre of Puebla",
+   "topPart": null
+  },
+  "417": {
+   "views": 105,
+   "article": "Ibiza",
+   "topPart": null
+  },
+  "419": {
+   "views": 46,
+   "article": "Gros Morne National Park",
+   "topPart": null
+  },
+  "420": {
+   "views": 85,
+   "article": "Potosí",
+   "topPart": null
+  },
+  "421": {
+   "views": 49,
+   "article": "Tongariro National Park",
+   "topPart": null
+  },
+  "422": {
+   "views": 60,
+   "article": "Lake District",
+   "topPart": null
+  },
+  "425": {
+   "views": 54,
+   "article": "Blenheim Palace",
+   "topPart": null
+  },
+  "426": {
+   "views": 91,
+   "article": null,
+   "topPart": "Westminster Abbey"
+  },
+  "428": {
+   "views": 112,
+   "article": "Bath, Somerset",
+   "topPart": null
+  },
+  "429": {
+   "views": 42,
+   "article": "New Lanark",
+   "topPart": null
+  },
+  "430": {
+   "views": 83,
+   "article": "Hadrian's Wall",
+   "topPart": null
+  },
+  "433": {
+   "views": 45,
+   "article": "Bahla Fort",
+   "topPart": null
+  },
+  "434": {
+   "views": 31,
+   "article": "Archaeological Sites of Bat, Al-Khutm and Al-Ayn",
+   "topPart": null
+  },
+  "437": {
+   "views": 72,
+   "article": "Mount Tai",
+   "topPart": null
+  },
+  "438": {
+   "views": 43,
+   "article": "Shanhai Pass",
+   "topPart": null
+  },
+  "439": {
+   "views": 108,
+   "article": "Forbidden City",
+   "topPart": null
+  },
+  "440": {
+   "views": 66,
+   "article": "Mogao Caves",
+   "topPart": null
+  },
+  "441": {
+   "views": 93,
+   "article": "Mausoleum of Qin Shi Huang",
+   "topPart": "Terracotta Army"
+  },
+  "442": {
+   "views": 66,
+   "article": "University of Virginia",
+   "topPart": null
+  },
+  "444": {
+   "views": 68,
+   "article": "Aït Benhaddou",
+   "topPart": null
+  },
+  "445": {
+   "views": 226,
+   "article": "Brasília",
+   "topPart": null
+  },
+  "447": {
+   "views": 48,
+   "article": "Uluṟu-Kata Tjuṯa National Park",
+   "topPart": null
+  },
+  "448": {
+   "views": 62,
+   "article": "Mount Nemrut",
+   "topPart": null
+  },
+  "449": {
+   "views": 45,
+   "article": "Zhoukoudian Peking Man Site",
+   "topPart": null
+  },
+  "450": {
+   "views": 89,
+   "article": "Kandy",
+   "topPart": null
+  },
+  "451": {
+   "views": 72,
+   "article": null,
+   "topPart": "Galle"
+  },
+  "452": {
+   "views": 58,
+   "article": "Sundarbans National Park",
+   "topPart": null
+  },
+  "454": {
+   "views": 87,
+   "article": null,
+   "topPart": "Mount Athos"
+  },
+  "455": {
+   "views": 71,
+   "article": "Meteora",
+   "topPart": null
+  },
+  "456": {
+   "views": 36,
+   "article": "Hagios Demetrios",
+   "topPart": null
+  },
+  "460": {
+   "views": 31,
+   "article": "Valle de los Ingenios",
+   "topPart": null
+  },
+  "474": {
+   "views": 54,
+   "article": "Hortobágy National Park",
+   "topPart": null
+  },
+  "475": {
+   "views": 56,
+   "article": "Manovo-Gounda St. Floris National Park",
+   "topPart": null
+  },
+  "476": {
+   "views": 36,
+   "article": "Chongoni Rock Art Area",
+   "topPart": null
+  },
+  "479": {
+   "views": 92,
+   "article": "Luang Prabang",
+   "topPart": null
+  },
+  "481": {
+   "views": 47,
+   "article": null,
+   "topPart": "Vat Phou"
+  },
+  "482": {
+   "views": 71,
+   "article": "Guanajuato (city)",
+   "topPart": null
+  },
+  "483": {
+   "views": 110,
+   "article": "Chichen Itza",
+   "topPart": null
+  },
+  "484": {
+   "views": 43,
+   "article": "Xanthos",
+   "topPart": null
+  },
+  "485": {
+   "views": 67,
+   "article": null,
+   "topPart": "Pamukkale"
+  },
+  "486": {
+   "views": 36,
+   "article": "Wet Tropics of Queensland",
+   "topPart": null
+  },
+  "487": {
+   "views": 52,
+   "article": "Henderson Island (Pitcairn Islands)",
+   "topPart": null
+  },
+  "488": {
+   "views": 88,
+   "article": "Tower of London",
+   "topPart": null
+  },
+  "491": {
+   "views": 30,
+   "article": "Sanctuary of Asclepius, Epidaurus",
+   "topPart": "Ancient Theatre of Epidaurus"
+  },
+  "492": {
+   "views": 43,
+   "article": "Taos Pueblo",
+   "topPart": null
+  },
+  "493": {
+   "views": 24,
+   "article": "Medieval City of Rhodes",
+   "topPart": "Palace of the Grand Master of the Knights of Rhodes"
+  },
+  "494": {
+   "views": 48,
+   "article": "Tsingy de Bemaraha Strict Nature Reserve",
+   "topPart": null
+  },
+  "495": {
+   "views": 25,
+   "article": null,
+   "topPart": "Grande Île, Strasbourg"
+  },
+  "496": {
+   "views": 66,
+   "article": "Canterbury Cathedral",
+   "topPart": null
+  },
+  "498": {
+   "views": 22,
+   "article": "Medina of Sousse",
+   "topPart": null
+  },
+  "499": {
+   "views": 81,
+   "article": "Kairouan",
+   "topPart": null
+  },
+  "500": {
+   "views": 18,
+   "article": "Historic Centre of Lima",
+   "topPart": null
+  },
+  "502": {
+   "views": 72,
+   "article": "Vigan",
+   "topPart": null
+  },
+  "505": {
+   "views": 41,
+   "article": "Alcobaça Monastery",
+   "topPart": null
+  },
+  "506": {
+   "views": 51,
+   "article": "Banc d'Arguin National Park",
+   "topPart": null
+  },
+  "509": {
+   "views": 111,
+   "article": null,
+   "topPart": "Victoria Falls"
+  },
+  "511": {
+   "views": 54,
+   "article": "Mystras",
+   "topPart": null
+  },
+  "514": {
+   "views": 49,
+   "article": "Skara Brae",
+   "topPart": null
+  },
+  "515": {
+   "views": 44,
+   "article": "Lorsch Abbey",
+   "topPart": null
+  },
+  "516": {
+   "views": 46,
+   "article": "Bandiagara Escarpment",
+   "topPart": null
+  },
+  "517": {
+   "views": 90,
+   "article": "Olympia, Greece",
+   "topPart": null
+  },
+  "518": {
+   "views": 48,
+   "article": "Poblet Abbey",
+   "topPart": null
+  },
+  "522": {
+   "views": 6,
+   "article": null,
+   "topPart": "Vázquez de Molina Palace"
+  },
+  "524": {
+   "views": 55,
+   "article": "Sanchi Stupa",
+   "topPart": null
+  },
+  "526": {
+   "views": 20,
+   "article": "Ciudad Colonial (Santo Domingo)",
+   "topPart": null
+  },
+  "527": {
+   "views": 68,
+   "article": "Kyiv Pechersk Lavra",
+   "topPart": null
+  },
+  "529": {
+   "views": 32,
+   "article": "Jesuit Missions of Chiquitos",
+   "topPart": null
+  },
+  "530": {
+   "views": 80,
+   "article": "Delos",
+   "topPart": null
+  },
+  "532": {
+   "views": 53,
+   "article": "Palaces and Parks of Potsdam and Berlin",
+   "topPart": "Sanssouci"
+  },
+  "534": {
+   "views": 37,
+   "article": "Dessau-Wörlitz Garden Realm",
+   "topPart": null
+  },
+  "535": {
+   "views": 25,
+   "article": null,
+   "topPart": "Quedlinburg Abbey"
+  },
+  "537": {
+   "views": 45,
+   "article": "Daphni Monastery",
+   "topPart": null
+  },
+  "540": {
+   "views": 76,
+   "article": "Shlisselburg",
+   "topPart": "Winter Palace"
+  },
+  "541": {
+   "views": 54,
+   "article": "Vilnius Old Town",
+   "topPart": "Vilnius University"
+  },
+  "543": {
+   "views": 53,
+   "article": "Itchan Kala",
+   "topPart": null
+  },
+  "544": {
+   "views": 35,
+   "article": "Kizhi Pogost",
+   "topPart": null
+  },
+  "545": {
+   "views": 102,
+   "article": "Red Square",
+   "topPart": null
+  },
+  "546": {
+   "views": 45,
+   "article": "Maulbronn Monastery",
+   "topPart": null
+  },
+  "547": {
+   "views": 67,
+   "article": "Huangshan",
+   "topPart": null
+  },
+  "548": {
+   "views": 38,
+   "article": "Rio Abiseo National Park",
+   "topPart": null
+  },
+  "549": {
+   "views": 54,
+   "article": null,
+   "topPart": "Royal Palace of Caserta"
+  },
+  "550": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "551": {
+   "views": 41,
+   "article": "Te Wahipounamu",
+   "topPart": null
+  },
+  "554": {
+   "views": 8,
+   "article": "Ojo de Liebre Lagoon",
+   "topPart": null
+  },
+  "555": {
+   "views": 51,
+   "article": "Birka",
+   "topPart": null
+  },
+  "556": {
+   "views": 44,
+   "article": "Engelsberg Ironworks",
+   "topPart": null
+  },
+  "557": {
+   "views": 64,
+   "article": "Rock Carvings in Tanum",
+   "topPart": "Petroglyph"
+  },
+  "558": {
+   "views": 44,
+   "article": "Skogskyrkogården",
+   "topPart": null
+  },
+  "559": {
+   "views": 59,
+   "article": "Drottningholm Palace",
+   "topPart": null
+  },
+  "560": {
+   "views": 30,
+   "article": "Casas Grandes",
+   "topPart": null
+  },
+  "561": {
+   "views": 40,
+   "article": "Dambulla cave temple",
+   "topPart": null
+  },
+  "564": {
+   "views": 19,
+   "article": "Old City (Zamość)",
+   "topPart": null
+  },
+  "565": {
+   "views": 44,
+   "article": "Casbah of Algiers",
+   "topPart": null
+  },
+  "566": {
+   "views": 1,
+   "article": null,
+   "topPart": null
+  },
+  "567": {
+   "views": 70,
+   "article": "Tiwanaku",
+   "topPart": null
+  },
+  "569": {
+   "views": 17,
+   "article": "Historic Centres of Berat and Gjirokastër",
+   "topPart": null
+  },
+  "570": {
+   "views": 62,
+   "article": "Butrint",
+   "topPart": null
+  },
+  "573": {
+   "views": 36,
+   "article": "Aïr and Ténéré National Nature Reserve",
+   "topPart": null
+  },
+  "574": {
+   "views": 37,
+   "article": "Sukhothai Historical Park",
+   "topPart": null
+  },
+  "575": {
+   "views": 43,
+   "article": "Ban Chiang",
+   "topPart": null
+  },
+  "576": {
+   "views": 45,
+   "article": "Ayutthaya Historical Park",
+   "topPart": null
+  },
+  "577": {
+   "views": 97,
+   "article": "Heard Island and McDonald Islands",
+   "topPart": null
+  },
+  "578": {
+   "views": 4,
+   "article": null,
+   "topPart": "Shark Bay Marine Park"
+  },
+  "579": {
+   "views": 40,
+   "article": "Sammallahdenmäki",
+   "topPart": null
+  },
+  "582": {
+   "views": 37,
+   "article": "Old Rauma",
+   "topPart": null
+  },
+  "583": {
+   "views": 54,
+   "article": "Suomenlinna",
+   "topPart": null
+  },
+  "584": {
+   "views": 42,
+   "article": "Petäjävesi Old Church",
+   "topPart": null
+  },
+  "585": {
+   "views": 4,
+   "article": null,
+   "topPart": null
+  },
+  "586": {
+   "views": 49,
+   "article": "Rohtas Fort",
+   "topPart": null
+  },
+  "588": {
+   "views": 68,
+   "article": "Danube Delta",
+   "topPart": null
+  },
+  "590": {
+   "views": 45,
+   "article": "Khao Yai National Park",
+   "topPart": null
+  },
+  "591": {
+   "views": 31,
+   "article": "Thung Yai Naresuan Wildlife Sanctuary",
+   "topPart": "Huai Kha Khaeng Wildlife Sanctuary"
+  },
+  "592": {
+   "views": 104,
+   "article": "Borobudur",
+   "topPart": null
+  },
+  "593": {
+   "views": 42,
+   "article": "Sangiran",
+   "topPart": null
+  },
+  "595": {
+   "views": 37,
+   "article": "Heraion of Samos",
+   "topPart": null
+  },
+  "596": {
+   "views": 39,
+   "article": "Villages with fortified churches in Transylvania",
+   "topPart": null
+  },
+  "597": {
+   "views": 43,
+   "article": "Horezu Monastery",
+   "topPart": null
+  },
+  "598": {
+   "views": 40,
+   "article": "Churches of Moldavia",
+   "topPart": null
+  },
+  "599": {
+   "views": 59,
+   "article": "Island of Mozambique",
+   "topPart": null
+  },
+  "600": {
+   "views": 193,
+   "article": null,
+   "topPart": "Eiffel Tower"
+  },
+  "601": {
+   "views": 60,
+   "article": "Reims Cathedral",
+   "topPart": null
+  },
+  "602": {
+   "views": 5,
+   "article": null,
+   "topPart": null
+  },
+  "603": {
+   "views": 57,
+   "article": "Ulugh Beg Observatory",
+   "topPart": "Registan"
+  },
+  "604": {
+   "views": 35,
+   "article": "Historic Monuments of Novgorod and Surroundings",
+   "topPart": "Cathedral of Saint Sophia, Novgorod"
+  },
+  "606": {
+   "views": 47,
+   "article": "Serra da Capivara National Park",
+   "topPart": null
+  },
+  "608": {
+   "views": 56,
+   "article": "Ujung Kulon National Park",
+   "topPart": null
+  },
+  "609": {
+   "views": 67,
+   "article": "Komodo National Park",
+   "topPart": null
+  },
+  "611": {
+   "views": 59,
+   "article": "Zabid",
+   "topPart": null
+  },
+  "613": {
+   "views": 29,
+   "article": "León Viejo",
+   "topPart": null
+  },
+  "614": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "616": {
+   "views": 62,
+   "article": "Old Town (Prague)",
+   "topPart": "Charles Bridge"
+  },
+  "617": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "618": {
+   "views": 14,
+   "article": null,
+   "topPart": "Nový zámok"
+  },
+  "620": {
+   "views": 49,
+   "article": "Spiš Castle",
+   "topPart": null
+  },
+  "621": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "622": {
+   "views": 50,
+   "article": "Vlkolínec",
+   "topPart": null
+  },
+  "623": {
+   "views": 83,
+   "article": "Upper Harz Water Regale",
+   "topPart": "Goslar"
+  },
+  "624": {
+   "views": 1,
+   "article": null,
+   "topPart": null
+  },
+  "625": {
+   "views": 49,
+   "article": "Mir Castle Complex",
+   "topPart": null
+  },
+  "629": {
+   "views": 67,
+   "article": "Macquarie Island",
+   "topPart": null
+  },
+  "630": {
+   "views": 88,
+   "article": "K'gari",
+   "topPart": "Dingo"
+  },
+  "631": {
+   "views": 41,
+   "article": "El Tajín",
+   "topPart": null
+  },
+  "632": {
+   "views": 58,
+   "article": "Solovetsky Islands",
+   "topPart": null
+  },
+  "633": {
+   "views": 35,
+   "article": "White Monuments of Vladimir and Suzdal",
+   "topPart": null
+  },
+  "634": {
+   "views": 17,
+   "article": null,
+   "topPart": null
+  },
+  "635": {
+   "views": 51,
+   "article": "Bourges Cathedral",
+   "topPart": null
+  },
+  "637": {
+   "views": 58,
+   "article": "Jiuzhaigou",
+   "topPart": null
+  },
+  "638": {
+   "views": 42,
+   "article": "Huanglong Scenic and Historic Interest Area",
+   "topPart": null
+  },
+  "640": {
+   "views": 56,
+   "article": "Wulingyuan",
+   "topPart": null
+  },
+  "642": {
+   "views": 75,
+   "article": "Prambanan",
+   "topPart": null
+  },
+  "648": {
+   "views": 28,
+   "article": "La Santísima Trinidad de Paraná",
+   "topPart": null
+  },
+  "652": {
+   "views": 52,
+   "article": "Puerto Princesa Subterranean River National Park",
+   "topPart": null
+  },
+  "653": {
+   "views": 45,
+   "article": "Tubbataha Reef",
+   "topPart": null
+  },
+  "654": {
+   "views": 25,
+   "article": "Al Wusta Wildlife Reserve",
+   "topPart": null
+  },
+  "657": {
+   "views": 49,
+   "article": "Trinity Lavra of St. Sergius",
+   "topPart": null
+  },
+  "658": {
+   "views": 58,
+   "article": "Coro, Venezuela",
+   "topPart": null
+  },
+  "659": {
+   "views": 48,
+   "article": "Brú na Bóinne",
+   "topPart": "Newgrange"
+  },
+  "660": {
+   "views": 54,
+   "article": "Buddhist Monuments in the Hōryū-ji Area",
+   "topPart": "Hōryū-ji"
+  },
+  "661": {
+   "views": 79,
+   "article": "Himeji Castle",
+   "topPart": null
+  },
+  "662": {
+   "views": 61,
+   "article": "Yakushima",
+   "topPart": null
+  },
+  "663": {
+   "views": 54,
+   "article": "Shirakami-Sanchi",
+   "topPart": null
+  },
+  "664": {
+   "views": 22,
+   "article": "Puente Romano, Mérida",
+   "topPart": "Roman Theatre (Mérida)"
+  },
+  "665": {
+   "views": 38,
+   "article": "Monastery of Saint Mary of Guadalupe",
+   "topPart": null
+  },
+  "666": {
+   "views": 77,
+   "article": "Lumbini",
+   "topPart": null
+  },
+  "668": {
+   "views": 140,
+   "article": "Angkor Wat",
+   "topPart": null
+  },
+  "669": {
+   "views": 66,
+   "article": "Santiago de Compostela Cathedral",
+   "topPart": null
+  },
+  "670": {
+   "views": 27,
+   "article": null,
+   "topPart": "Sassi di Matera"
+  },
+  "672": {
+   "views": 87,
+   "article": "Hạ Long Bay",
+   "topPart": null
+  },
+  "675": {
+   "views": 46,
+   "article": "Joya de Cerén",
+   "topPart": null
+  },
+  "676": {
+   "views": 5,
+   "article": null,
+   "topPart": null
+  },
+  "677": {
+   "views": 36,
+   "article": "Baroque Churches of the Philippines",
+   "topPart": null
+  },
+  "678": {
+   "views": 20,
+   "article": "Thiên Mụ Temple",
+   "topPart": "Imperial City of Huế"
+  },
+  "682": {
+   "views": 48,
+   "article": "Bwindi Impenetrable National Park",
+   "topPart": null
+  },
+  "684": {
+   "views": 47,
+   "article": "Rwenzori Mountains National Park",
+   "topPart": null
+  },
+  "685": {
+   "views": 53,
+   "article": "Doñana National Park",
+   "topPart": null
+  },
+  "686": {
+   "views": 35,
+   "article": "Miguasha National Park",
+   "topPart": null
+  },
+  "687": {
+   "views": 31,
+   "article": "Völklingen Ironworks",
+   "topPart": null
+  },
+  "688": {
+   "views": 77,
+   "article": "Kiyomizu-dera",
+   "topPart": null
+  },
+  "689": {
+   "views": 52,
+   "article": "As-Salt",
+   "topPart": null
+  },
+  "690": {
+   "views": 38,
+   "article": "Pilgrimage Church of Saint John of Nepomuk",
+   "topPart": null
+  },
+  "692": {
+   "views": 30,
+   "article": "Odzala-Kokoua National Park",
+   "topPart": null
+  },
+  "695": {
+   "views": 49,
+   "article": "Roskilde Cathedral",
+   "topPart": null
+  },
+  "696": {
+   "views": 55,
+   "article": "Kronborg",
+   "topPart": null
+  },
+  "697": {
+   "views": 39,
+   "article": null,
+   "topPart": "Jelling stones"
+  },
+  "698": {
+   "views": 36,
+   "article": "Naracoorte Caves National Park",
+   "topPart": null
+  },
+  "699": {
+   "views": 11,
+   "article": null,
+   "topPart": "Fortress of Luxembourg"
+  },
+  "700": {
+   "views": 68,
+   "article": "Nazca lines",
+   "topPart": null
+  },
+  "701": {
+   "views": 57,
+   "article": "Canaima National Park",
+   "topPart": null
+  },
+  "702": {
+   "views": 28,
+   "article": "Monasteries on the slopes of Popocatépetl",
+   "topPart": null
+  },
+  "703": {
+   "views": 40,
+   "article": "Chengde Mountain Resort",
+   "topPart": null
+  },
+  "704": {
+   "views": 30,
+   "article": "Temple and Cemetery of Confucius and the Kong Family Mansion in Qufu",
+   "topPart": "Temple of Confucius, Qufu"
+  },
+  "705": {
+   "views": 2,
+   "article": null,
+   "topPart": null
+  },
+  "707": {
+   "views": 87,
+   "article": "Potala Palace",
+   "topPart": null
+  },
+  "708": {
+   "views": 37,
+   "article": "Historical Monuments of Mtskheta",
+   "topPart": "Jvari Monastery"
+  },
+  "709": {
+   "views": 2,
+   "article": null,
+   "topPart": null
+  },
+  "710": {
+   "views": 54,
+   "article": "Gelati Monastery",
+   "topPart": null
+  },
+  "711": {
+   "views": 43,
+   "article": "Los Katíos National Park",
+   "topPart": null
+  },
+  "712": {
+   "views": 39,
+   "article": "Villa La Rotonda",
+   "topPart": null
+  },
+  "714": {
+   "views": 27,
+   "article": "Rock Paintings of Sierra de San Francisco",
+   "topPart": null
+  },
+  "715": {
+   "views": 40,
+   "article": "Rapa Nui National Park",
+   "topPart": null
+  },
+  "717": {
+   "views": 45,
+   "article": null,
+   "topPart": "Siena Cathedral"
+  },
+  "718": {
+   "views": 63,
+   "article": "Okapi Wildlife Reserve",
+   "topPart": null
+  },
+  "719": {
+   "views": 50,
+   "article": "Virgin Komi Forests",
+   "topPart": null
+  },
+  "720": {
+   "views": 37,
+   "article": "Messel Pit",
+   "topPart": null
+  },
+  "721": {
+   "views": 51,
+   "article": "Carlsbad Caverns National Park",
+   "topPart": null
+  },
+  "722": {
+   "views": 30,
+   "article": "Rice Terraces of the Philippine Cordilleras",
+   "topPart": null
+  },
+  "723": {
+   "views": 41,
+   "article": null,
+   "topPart": "Pena Palace"
+  },
+  "724": {
+   "views": 39,
+   "article": "Visoki Dečani",
+   "topPart": null
+  },
+  "725": {
+   "views": 35,
+   "article": "Caves of Aggtelek Karst and Slovak Karst",
+   "topPart": null
+  },
+  "726": {
+   "views": 19,
+   "article": "Historic Centre of Naples",
+   "topPart": null
+  },
+  "728": {
+   "views": 30,
+   "article": null,
+   "topPart": "Old Town, Edinburgh"
+  },
+  "729": {
+   "views": 88,
+   "article": "Bauhaus University of Weimar",
+   "topPart": "Bauhaus"
+  },
+  "730": {
+   "views": 44,
+   "article": "Crespi d'Adda",
+   "topPart": null
+  },
+  "731": {
+   "views": 21,
+   "article": null,
+   "topPart": "Visby City Wall"
+  },
+  "732": {
+   "views": 29,
+   "article": "Church of the Assumption of Our Lady and Saint John the Baptist",
+   "topPart": "St. Barbara's Church, Kutná Hora"
+  },
+  "733": {
+   "views": 114,
+   "article": "Ferrara",
+   "topPart": null
+  },
+  "734": {
+   "views": 42,
+   "article": "Historic Villages of Shirakawa-gō and Gokayama",
+   "topPart": null
+  },
+  "736": {
+   "views": 42,
+   "article": null,
+   "topPart": "Seokguram"
+  },
+  "737": {
+   "views": 39,
+   "article": "Janggyeong Panjeon of Haeinsa",
+   "topPart": "Haeinsa"
+  },
+  "738": {
+   "views": 47,
+   "article": "Jongmyo",
+   "topPart": null
+  },
+  "739": {
+   "views": 44,
+   "article": "Schokland",
+   "topPart": null
+  },
+  "740": {
+   "views": 52,
+   "article": "Gough Island",
+   "topPart": null
+  },
+  "741": {
+   "views": 6,
+   "article": null,
+   "topPart": "Lunenburg Academy"
+  },
+  "742": {
+   "views": 46,
+   "article": "Santa Cruz de Mompox",
+   "topPart": null
+  },
+  "743": {
+   "views": 31,
+   "article": "Tierradentro",
+   "topPart": null
+  },
+  "744": {
+   "views": 29,
+   "article": "San Agustín Archaeological Park",
+   "topPart": null
+  },
+  "747": {
+   "views": 7,
+   "article": null,
+   "topPart": "Basílica del Santísimo Sacramento, Colonia del Sacramento"
+  },
+  "749": {
+   "views": 55,
+   "article": "W National Park",
+   "topPart": null
+  },
+  "750": {
+   "views": 16,
+   "article": "Ancient Ksour of Ouadane, Chinguetti, Tichitt and Oualata",
+   "topPart": null
+  },
+  "751": {
+   "views": 38,
+   "article": "Verla",
+   "topPart": null
+  },
+  "753": {
+   "views": 14,
+   "article": "Medina of Essaouira",
+   "topPart": null
+  },
+  "754": {
+   "views": 187,
+   "article": "Lake Baikal",
+   "topPart": null
+  },
+  "755": {
+   "views": 32,
+   "article": null,
+   "topPart": "Dom Luís I Bridge"
+  },
+  "757": {
+   "views": 52,
+   "article": "Skellig Michael",
+   "topPart": null
+  },
+  "758": {
+   "views": 40,
+   "article": "Pannonhalma Archabbey",
+   "topPart": null
+  },
+  "759": {
+   "views": 39,
+   "article": "Stelling van Amsterdam",
+   "topPart": null
+  },
+  "761": {
+   "views": 49,
+   "article": "Kunta Kinteh Island",
+   "topPart": null
+  },
+  "762": {
+   "views": 31,
+   "article": "Gammelstad Church Town",
+   "topPart": null
+  },
+  "763": {
+   "views": 32,
+   "article": "Lednice–Valtice Cultural Landscape",
+   "topPart": null
+  },
+  "764": {
+   "views": 48,
+   "article": "Great Blue Hole",
+   "topPart": null
+  },
+  "765": {
+   "views": 23,
+   "article": "Kronotsky Nature Reserve",
+   "topPart": null
+  },
+  "766": {
+   "views": 25,
+   "article": null,
+   "topPart": "Bikin National Park"
+  },
+  "768": {
+   "views": 53,
+   "article": "Golden Mountains of Altai",
+   "topPart": "Belukha Mountain"
+  },
+  "769": {
+   "views": 56,
+   "article": "Uvs Lake",
+   "topPart": null
+  },
+  "770": {
+   "views": 58,
+   "article": "Canal du Midi",
+   "topPart": null
+  },
+  "772": {
+   "views": 24,
+   "article": null,
+   "topPart": "Fertő-Hanság National Park"
+  },
+  "773": {
+   "views": 39,
+   "article": "Pyrénées – Mont Perdu World Heritage Site",
+   "topPart": "Ordesa y Monte Perdido National Park"
+  },
+  "774": {
+   "views": 37,
+   "article": "Laponia",
+   "topPart": null
+  },
+  "775": {
+   "views": 72,
+   "article": "Hiroshima Peace Memorial",
+   "topPart": null
+  },
+  "776": {
+   "views": 71,
+   "article": "Itsukushima Shrine",
+   "topPart": null
+  },
+  "777": {
+   "views": 40,
+   "article": "Haghpat Monastery",
+   "topPart": null
+  },
+  "778": {
+   "views": 16,
+   "article": "Lushan Geopark",
+   "topPart": null
+  },
+  "779": {
+   "views": 66,
+   "article": "Leshan Giant Buddha",
+   "topPart": null
+  },
+  "780": {
+   "views": 14,
+   "article": "Aegae (Macedonia)",
+   "topPart": null
+  },
+  "781": {
+   "views": 2,
+   "article": null,
+   "topPart": null
+  },
+  "782": {
+   "views": 42,
+   "article": "Lonja de la Seda",
+   "topPart": null
+  },
+  "783": {
+   "views": 27,
+   "article": "All Saints' Church, Wittenberg",
+   "topPart": null
+  },
+  "784": {
+   "views": 21,
+   "article": "Historic Centre of the City of Salzburg",
+   "topPart": null
+  },
+  "785": {
+   "views": 50,
+   "article": "Semmering Railway",
+   "topPart": null
+  },
+  "786": {
+   "views": 66,
+   "article": null,
+   "topPart": "Schönbrunn Palace"
+  },
+  "787": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "788": {
+   "views": 51,
+   "article": "Basilica of San Vitale",
+   "topPart": null
+  },
+  "789": {
+   "views": 4,
+   "article": null,
+   "topPart": null
+  },
+  "790": {
+   "views": 27,
+   "article": null,
+   "topPart": "Panamá Viejo"
+  },
+  "791": {
+   "views": 64,
+   "article": "Uxmal",
+   "topPart": null
+  },
+  "792": {
+   "views": 4,
+   "article": null,
+   "topPart": null
+  },
+  "793": {
+   "views": 18,
+   "article": null,
+   "topPart": "Bab Berdieyinne Mosque"
+  },
+  "794": {
+   "views": 46,
+   "article": "Dougga",
+   "topPart": null
+  },
+  "795": {
+   "views": 61,
+   "article": null,
+   "topPart": "Royal Observatory, Greenwich"
+  },
+  "797": {
+   "views": 142,
+   "article": "Verona",
+   "topPart": null
+  },
+  "798": {
+   "views": 6,
+   "article": null,
+   "topPart": "Sundarbans East Wildlife Sanctuary"
+  },
+  "800": {
+   "views": 46,
+   "article": "Mount Kenya National Park",
+   "topPart": null
+  },
+  "801": {
+   "views": 85,
+   "article": "Lake Turkana National Parks",
+   "topPart": "Lake Turkana"
+  },
+  "803": {
+   "views": 41,
+   "article": "Las Médulas",
+   "topPart": null
+  },
+  "804": {
+   "views": 44,
+   "article": "Palau de la Música Catalana",
+   "topPart": null
+  },
+  "805": {
+   "views": 24,
+   "article": "Monasteries of San Millán de la Cogolla",
+   "topPart": null
+  },
+  "806": {
+   "views": 48,
+   "article": null,
+   "topPart": "Salzkammergut"
+  },
+  "809": {
+   "views": 40,
+   "article": "Euphrasian Basilica",
+   "topPart": null
+  },
+  "810": {
+   "views": 20,
+   "article": null,
+   "topPart": "Trogir Cathedral"
+  },
+  "811": {
+   "views": 27,
+   "article": "Old Town of Lijiang",
+   "topPart": null
+  },
+  "812": {
+   "views": 46,
+   "article": "Pingyao",
+   "topPart": null
+  },
+  "813": {
+   "views": 38,
+   "article": "Classical Gardens of Suzhou",
+   "topPart": null
+  },
+  "814": {
+   "views": 38,
+   "article": "Morne Trois Pitons National Park",
+   "topPart": null
+  },
+  "815": {
+   "views": 31,
+   "article": "Hospicio Cabañas",
+   "topPart": null
+  },
+  "816": {
+   "views": 53,
+   "article": "Changdeokgung",
+   "topPart": null
+  },
+  "817": {
+   "views": 42,
+   "article": "Hwaseong Fortress",
+   "topPart": null
+  },
+  "818": {
+   "views": 25,
+   "article": "Kinderdijk windmills",
+   "topPart": null
+  },
+  "819": {
+   "views": 4,
+   "article": null,
+   "topPart": null
+  },
+  "820": {
+   "views": 4,
+   "article": null,
+   "topPart": null
+  },
+  "821": {
+   "views": 7,
+   "article": "Historic Centre of São Luís",
+   "topPart": "Catedral de São Luís"
+  },
+  "822": {
+   "views": 34,
+   "article": "Tallinn Old Town",
+   "topPart": null
+  },
+  "823": {
+   "views": 37,
+   "article": "Residences of the Royal House of Savoy",
+   "topPart": null
+  },
+  "824": {
+   "views": 40,
+   "article": "Orto botanico di Padova",
+   "topPart": null
+  },
+  "825": {
+   "views": 18,
+   "article": null,
+   "topPart": "Basilica di Santa Maria Assunta, Aquileia"
+  },
+  "826": {
+   "views": 75,
+   "article": "Tino (island)",
+   "topPart": "Porto Venere"
+  },
+  "827": {
+   "views": 38,
+   "article": null,
+   "topPart": "Modena Cathedral"
+  },
+  "828": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "829": {
+   "views": 72,
+   "article": "Herculaneum",
+   "topPart": null
+  },
+  "830": {
+   "views": 88,
+   "article": "Amalfi Coast",
+   "topPart": "Amalfi"
+  },
+  "831": {
+   "views": 38,
+   "article": "Valle dei Templi",
+   "topPart": null
+  },
+  "832": {
+   "views": 48,
+   "article": "Villa Romana del Casale",
+   "topPart": null
+  },
+  "833": {
+   "views": 38,
+   "article": "Su Nuraxi (Barumini)",
+   "topPart": null
+  },
+  "835": {
+   "views": 19,
+   "article": "Medieval Town of Toruń",
+   "topPart": null
+  },
+  "836": {
+   "views": 53,
+   "article": "Volubilis",
+   "topPart": null
+  },
+  "837": {
+   "views": 14,
+   "article": "Medina of Tétouan",
+   "topPart": null
+  },
+  "839": {
+   "views": 44,
+   "article": "Alejandro de Humboldt National Park",
+   "topPart": null
+  },
+  "840": {
+   "views": 42,
+   "article": "Viñales Valley",
+   "topPart": null
+  },
+  "841": {
+   "views": 36,
+   "article": "Castillo de San Pedro de la Roca",
+   "topPart": null
+  },
+  "842": {
+   "views": 57,
+   "article": "Paestum",
+   "topPart": null
+  },
+  "846": {
+   "views": 20,
+   "article": "Duchess Anna Amalia Library",
+   "topPart": null
+  },
+  "847": {
+   "views": 58,
+   "article": "Malbork Castle",
+   "topPart": null
+  },
+  "848": {
+   "views": 49,
+   "article": "Khirokitia",
+   "topPart": null
+  },
+  "849": {
+   "views": 123,
+   "article": "Troy",
+   "topPart": null
+  },
+  "850": {
+   "views": 37,
+   "article": "Kadisha Valley",
+   "topPart": null
+  },
+  "852": {
+   "views": 38,
+   "article": "Vecrīga",
+   "topPart": null
+  },
+  "853": {
+   "views": 21,
+   "article": "Early Christian Necropolis of Pécs",
+   "topPart": null
+  },
+  "854": {
+   "views": 38,
+   "article": "East Rennell",
+   "topPart": null
+  },
+  "855": {
+   "views": 24,
+   "article": "Flemish Béguinages",
+   "topPart": null
+  },
+  "856": {
+   "views": 30,
+   "article": "Boat Lifts on the Canal du Centre",
+   "topPart": null
+  },
+  "857": {
+   "views": 56,
+   "article": "Grand-Place",
+   "topPart": null
+  },
+  "859": {
+   "views": 40,
+   "article": "Holy Trinity Column, Olomouc",
+   "topPart": null
+  },
+  "860": {
+   "views": 35,
+   "article": "Kroměříž Castle",
+   "topPart": null
+  },
+  "861": {
+   "views": 47,
+   "article": "Holašovice",
+   "topPart": null
+  },
+  "862": {
+   "views": 38,
+   "article": "Tlacotalpan",
+   "topPart": null
+  },
+  "863": {
+   "views": 4,
+   "article": null,
+   "topPart": null
+  },
+  "865": {
+   "views": 44,
+   "article": "Old Town (Lviv)",
+   "topPart": null
+  },
+  "866": {
+   "views": 33,
+   "article": "Prehistoric Rock Art Sites in the Côa Valley and Siega Verde",
+   "topPart": null
+  },
+  "867": {
+   "views": 29,
+   "article": "Wouda pumping station",
+   "topPart": null
+  },
+  "868": {
+   "views": 57,
+   "article": "Amiens Cathedral",
+   "topPart": null
+  },
+  "870": {
+   "views": 44,
+   "article": "Tōdai-ji",
+   "topPart": null
+  },
+  "871": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "872": {
+   "views": 19,
+   "article": "Vieux Lyon",
+   "topPart": null
+  },
+  "873": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "874": {
+   "views": 35,
+   "article": "Rock art of the Iberian Mediterranean Basin",
+   "topPart": null
+  },
+  "875": {
+   "views": 32,
+   "article": "Tarraco",
+   "topPart": null
+  },
+  "876": {
+   "views": 17,
+   "article": null,
+   "topPart": "Alcalá de Henares Cathedral"
+  },
+  "877": {
+   "views": 53,
+   "article": "Auckland Islands",
+   "topPart": null
+  },
+  "880": {
+   "views": 62,
+   "article": "Summer Palace",
+   "topPart": null
+  },
+  "881": {
+   "views": 72,
+   "article": "Temple of Heaven",
+   "topPart": null
+  },
+  "883": {
+   "views": 38,
+   "article": "El Fuerte de Samaipata",
+   "topPart": null
+  },
+  "884": {
+   "views": 25,
+   "article": "Castles of Bellinzona",
+   "topPart": null
+  },
+  "885": {
+   "views": 83,
+   "article": "Shahrisabz",
+   "topPart": null
+  },
+  "886": {
+   "views": 72,
+   "article": "Merv",
+   "topPart": null
+  },
+  "887": {
+   "views": 33,
+   "article": "Kuk Swamp",
+   "topPart": null
+  },
+  "889": {
+   "views": 38,
+   "article": "Desembarco del Granma National Park",
+   "topPart": null
+  },
+  "890": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "892": {
+   "views": 48,
+   "article": "Monte Pascoal National Park",
+   "topPart": "Atlantic Forest"
+  },
+  "893": {
+   "views": 48,
+   "article": "Superagüi National Park",
+   "topPart": "Atlantic Forest"
+  },
+  "895": {
+   "views": 2,
+   "article": null,
+   "topPart": null
+  },
+  "896": {
+   "views": 58,
+   "article": "Museum Island",
+   "topPart": null
+  },
+  "897": {
+   "views": 58,
+   "article": "Wartburg",
+   "topPart": null
+  },
+  "898": {
+   "views": 38,
+   "article": "High Coast",
+   "topPart": null
+  },
+  "899": {
+   "views": 59,
+   "article": "Beemster",
+   "topPart": null
+  },
+  "900": {
+   "views": 29,
+   "article": "Caucasus Nature Reserve",
+   "topPart": null
+  },
+  "901": {
+   "views": 28,
+   "article": "Litomyšl Castle",
+   "topPart": null
+  },
+  "902": {
+   "views": 23,
+   "article": "Historic Centre of Sighișoara",
+   "topPart": null
+  },
+  "904": {
+   "views": 42,
+   "article": "Wooden churches of Maramureș",
+   "topPart": null
+  },
+  "905": {
+   "views": 18,
+   "article": "Kalwaria Zebrzydowska Park",
+   "topPart": null
+  },
+  "906": {
+   "views": 32,
+   "article": "Sarmizegetusa Regia",
+   "topPart": null
+  },
+  "907": {
+   "views": 52,
+   "article": "Hadrian's Villa",
+   "topPart": null
+  },
+  "908": {
+   "views": 85,
+   "article": "Aeolian Islands",
+   "topPart": "Stromboli"
+  },
+  "910": {
+   "views": 37,
+   "article": "Brimstone Hill Fortress National Park",
+   "topPart": null
+  },
+  "911": {
+   "views": 55,
+   "article": "Wuyi Mountains",
+   "topPart": null
+  },
+  "912": {
+   "views": 45,
+   "article": "Dazu Rock Carvings",
+   "topPart": null
+  },
+  "913": {
+   "views": 33,
+   "article": "Shrines and Temples of Nikkō",
+   "topPart": null
+  },
+  "914": {
+   "views": 42,
+   "article": "ISimangaliso Wetland Park",
+   "topPart": null
+  },
+  "915": {
+   "views": 50,
+   "article": "Cradle of Humankind",
+   "topPart": null
+  },
+  "916": {
+   "views": 72,
+   "article": "Robben Island",
+   "topPart": null
+  },
+  "917": {
+   "views": 29,
+   "article": "Greater Blue Mountains Area",
+   "topPart": null
+  },
+  "922": {
+   "views": 45,
+   "article": "Rani ki Vav",
+   "topPart": null
+  },
+  "925": {
+   "views": 59,
+   "article": "Bhimbetka rock shelters",
+   "topPart": null
+  },
+  "927": {
+   "views": 62,
+   "article": "Sarnath",
+   "topPart": null
+  },
+  "928": {
+   "views": 27,
+   "article": "Area de Conservación Guanacaste World Heritage Site",
+   "topPart": null
+  },
+  "929": {
+   "views": 87,
+   "article": "San Cristóbal de La Laguna",
+   "topPart": null
+  },
+  "930": {
+   "views": 35,
+   "article": "Palmeral of Elche",
+   "topPart": null
+  },
+  "931": {
+   "views": 39,
+   "article": "Eggenberg Palace, Graz",
+   "topPart": null
+  },
+  "932": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "933": {
+   "views": 283,
+   "article": "Château de Chambord",
+   "topPart": "River"
+  },
+  "934": {
+   "views": 19,
+   "article": "Laurisilva of Madeira",
+   "topPart": null
+  },
+  "936": {
+   "views": 56,
+   "article": "Cueva de las Manos",
+   "topPart": null
+  },
+  "937": {
+   "views": 58,
+   "article": "Valdés Peninsula",
+   "topPart": null
+  },
+  "938": {
+   "views": 35,
+   "article": "Sukur",
+   "topPart": null
+  },
+  "939": {
+   "views": 41,
+   "article": "Xochicalco",
+   "topPart": null
+  },
+  "940": {
+   "views": 7,
+   "article": null,
+   "topPart": null
+  },
+  "941": {
+   "views": 91,
+   "article": "Mycenae",
+   "topPart": null
+  },
+  "942": {
+   "views": 33,
+   "article": "Monastery of Saint John the Theologian",
+   "topPart": null
+  },
+  "943": {
+   "views": 43,
+   "article": "Belfries of Belgium and France",
+   "topPart": null
+  },
+  "944": {
+   "views": 48,
+   "article": "Mountain railways of India",
+   "topPart": null
+  },
+  "945": {
+   "views": 56,
+   "article": "Chhatrapati Shivaji Terminus",
+   "topPart": null
+  },
+  "946": {
+   "views": 61,
+   "article": null,
+   "topPart": "Stari Most"
+  },
+  "948": {
+   "views": 10,
+   "article": "Hội An Ancient Town",
+   "topPart": null
+  },
+  "949": {
+   "views": 56,
+   "article": "Mỹ Sơn Sanctuary",
+   "topPart": null
+  },
+  "950": {
+   "views": 45,
+   "article": "Ambohimanga",
+   "topPart": null
+  },
+  "951": {
+   "views": 128,
+   "article": "Phong Nha–Kẻ Bàng National Park",
+   "topPart": null
+  },
+  "954": {
+   "views": 75,
+   "article": null,
+   "topPart": "Saint Catherine's Monastery"
+  },
+  "955": {
+   "views": 65,
+   "article": "Lorentz National Park",
+   "topPart": null
+  },
+  "956": {
+   "views": 12,
+   "article": "Island of Saint-Louis",
+   "topPart": null
+  },
+  "958": {
+   "views": 51,
+   "article": "Palace of the Shirvanshahs",
+   "topPart": "Old City (Baku)"
+  },
+  "959": {
+   "views": 1,
+   "article": null,
+   "topPart": null
+  },
+  "960": {
+   "views": 54,
+   "article": null,
+   "topPart": "Geghard"
+  },
+  "963": {
+   "views": 40,
+   "article": "Šibenik Cathedral",
+   "topPart": null
+  },
+  "965": {
+   "views": 36,
+   "article": "Rietveld Schröder House",
+   "topPart": null
+  },
+  "966": {
+   "views": 41,
+   "article": null,
+   "topPart": "Talampaya National Park"
+  },
+  "967": {
+   "views": 46,
+   "article": "Noel Kempff Mercado National Park",
+   "topPart": null
+  },
+  "968": {
+   "views": 26,
+   "article": "Agricultural landscape of southern Öland",
+   "topPart": "Stora Alvaret"
+  },
+  "970": {
+   "views": 57,
+   "article": "Wachau",
+   "topPart": null
+  },
+  "971": {
+   "views": 33,
+   "article": "Churches of Chiloé",
+   "topPart": null
+  },
+  "972": {
+   "views": 39,
+   "article": "Shuri Castle",
+   "topPart": null
+  },
+  "973": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "974": {
+   "views": 52,
+   "article": "Reichenau Island",
+   "topPart": null
+  },
+  "975": {
+   "views": 36,
+   "article": "Zollverein Coal Mine Industrial Complex",
+   "topPart": null
+  },
+  "976": {
+   "views": 31,
+   "article": "Gyeongju Historic Areas",
+   "topPart": "Cheomseongdae"
+  },
+  "977": {
+   "views": 32,
+   "article": "Gochang, Hwasun and Ganghwa Dolmen Sites",
+   "topPart": null
+  },
+  "978": {
+   "views": 65,
+   "article": "Corfu (city)",
+   "topPart": null
+  },
+  "980": {
+   "views": 49,
+   "article": "Kazan Kremlin",
+   "topPart": null
+  },
+  "981": {
+   "views": 1,
+   "article": null,
+   "topPart": null
+  },
+  "982": {
+   "views": 39,
+   "article": "Ferapontov Monastery",
+   "topPart": null
+  },
+  "983": {
+   "views": 4,
+   "article": "Historic Town of St George and Related Fortifications, Bermuda",
+   "topPart": null
+  },
+  "984": {
+   "views": 43,
+   "article": "Blaenavon Industrial Landscape",
+   "topPart": "Blaenavon"
+  },
+  "985": {
+   "views": 23,
+   "article": "Sehlabathebe National Park",
+   "topPart": null
+  },
+  "986": {
+   "views": 31,
+   "article": "University City of Caracas",
+   "topPart": null
+  },
+  "987": {
+   "views": 29,
+   "article": "Roman walls of Lugo",
+   "topPart": null
+  },
+  "988": {
+   "views": 24,
+   "article": "Catalan Romanesque Churches of the Vall de Boí",
+   "topPart": null
+  },
+  "989": {
+   "views": 29,
+   "article": "Archaeological site of Atapuerca",
+   "topPart": null
+  },
+  "990": {
+   "views": 101,
+   "article": null,
+   "topPart": "Assisi"
+  },
+  "993": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "994": {
+   "views": 67,
+   "article": "Curonian Spit",
+   "topPart": null
+  },
+  "995": {
+   "views": 30,
+   "article": "Jesuit Block and Estancias of Córdoba",
+   "topPart": null
+  },
+  "996": {
+   "views": 18,
+   "article": null,
+   "topPart": "Bruges City Hall"
+  },
+  "998": {
+   "views": 101,
+   "article": "Anavilhanas National Park",
+   "topPart": "Amazon rainforest"
+  },
+  "999": {
+   "views": 72,
+   "article": "Pantanal",
+   "topPart": null
+  },
+  "1000": {
+   "views": 72,
+   "article": "Rocas Atoll",
+   "topPart": "Fernando de Noronha"
+  },
+  "1001": {
+   "views": 38,
+   "article": null,
+   "topPart": "Dujiangyan"
+  },
+  "1002": {
+   "views": 39,
+   "article": "Hongcun",
+   "topPart": null
+  },
+  "1003": {
+   "views": 52,
+   "article": "Longmen Grottoes",
+   "topPart": null
+  },
+  "1004": {
+   "views": 47,
+   "article": "Ming tombs",
+   "topPart": null
+  },
+  "1005": {
+   "views": 26,
+   "article": "Major town houses of the architect Victor Horta (Brussels)",
+   "topPart": null
+  },
+  "1006": {
+   "views": 26,
+   "article": "Neolithic flint mines of Spiennes",
+   "topPart": null
+  },
+  "1007": {
+   "views": 105,
+   "article": "Cape Floristic Region",
+   "topPart": "Cape of Good Hope"
+  },
+  "1008": {
+   "views": 76,
+   "article": "Guantánamo",
+   "topPart": null
+  },
+  "1009": {
+   "views": 50,
+   "article": "Tournai Cathedral",
+   "topPart": null
+  },
+  "1010": {
+   "views": 35,
+   "article": "Land of Frankincense",
+   "topPart": null
+  },
+  "1011": {
+   "views": 49,
+   "article": "Etchmiadzin Cathedral",
+   "topPart": null
+  },
+  "1012": {
+   "views": 59,
+   "article": "Kinabalu Park",
+   "topPart": null
+  },
+  "1013": {
+   "views": 52,
+   "article": "Gunung Mulu National Park",
+   "topPart": null
+  },
+  "1014": {
+   "views": 32,
+   "article": "Niah National Park",
+   "topPart": null
+  },
+  "1016": {
+   "views": 11,
+   "article": "Historic Centre of Arequipa",
+   "topPart": null
+  },
+  "1017": {
+   "views": 35,
+   "article": "Central Suriname Nature Reserve",
+   "topPart": null
+  },
+  "1018": {
+   "views": 99,
+   "article": "Ephesus",
+   "topPart": null
+  },
+  "1021": {
+   "views": 53,
+   "article": "Tsodilo",
+   "topPart": null
+  },
+  "1022": {
+   "views": 57,
+   "article": "Kasubi Tombs",
+   "topPart": null
+  },
+  "1023": {
+   "views": 74,
+   "article": "Wrangel Island",
+   "topPart": null
+  },
+  "1024": {
+   "views": 139,
+   "article": "Catania",
+   "topPart": null
+  },
+  "1025": {
+   "views": 47,
+   "article": "Villa d'Este",
+   "topPart": null
+  },
+  "1026": {
+   "views": 60,
+   "article": "Val d'Orcia",
+   "topPart": "San Quirico d'Orcia"
+  },
+  "1027": {
+   "views": 34,
+   "article": "Falun Mine",
+   "topPart": null
+  },
+  "1028": {
+   "views": 37,
+   "article": "Saltaire",
+   "topPart": null
+  },
+  "1029": {
+   "views": 44,
+   "article": "Jurassic Coast",
+   "topPart": null
+  },
+  "1030": {
+   "views": 33,
+   "article": "Derwent Valley Mills",
+   "topPart": null
+  },
+  "1031": {
+   "views": 13,
+   "article": "Historic Centre of Guimarães",
+   "topPart": null
+  },
+  "1033": {
+   "views": 45,
+   "article": null,
+   "topPart": "Ringstrasse"
+  },
+  "1035": {
+   "views": 43,
+   "article": "Cerrado",
+   "topPart": null
+  },
+  "1037": {
+   "views": 56,
+   "article": "Jungfrau-Aletsch protected area",
+   "topPart": "Jungfrau"
+  },
+  "1039": {
+   "views": 52,
+   "article": "Yungang Grottoes",
+   "topPart": null
+  },
+  "1040": {
+   "views": 72,
+   "article": "Masada",
+   "topPart": null
+  },
+  "1042": {
+   "views": 103,
+   "article": "Acre, Israel",
+   "topPart": null
+  },
+  "1044": {
+   "views": 40,
+   "article": null,
+   "topPart": "Royal Palace of Aranjuez"
+  },
+  "1046": {
+   "views": 31,
+   "article": "Alto Douro (region)",
+   "topPart": null
+  },
+  "1052": {
+   "views": 47,
+   "article": "Villa Tugendhat",
+   "topPart": null
+  },
+  "1053": {
+   "views": 39,
+   "article": "Wooden churches of Southern Lesser Poland",
+   "topPart": null
+  },
+  "1054": {
+   "views": 40,
+   "article": "Churches of Peace",
+   "topPart": null
+  },
+  "1055": {
+   "views": 55,
+   "article": "Lamu",
+   "topPart": null
+  },
+  "1056": {
+   "views": 70,
+   "article": "Mahabodhi Temple",
+   "topPart": null
+  },
+  "1058": {
+   "views": 10,
+   "article": null,
+   "topPart": "Portuguese Cistern (Mazagan)"
+  },
+  "1060": {
+   "views": 44,
+   "article": "Lake Nakuru",
+   "topPart": null
+  },
+  "1061": {
+   "views": 53,
+   "article": "Calakmul",
+   "topPart": null
+  },
+  "1063": {
+   "views": 41,
+   "article": "Tokaj wine region",
+   "topPart": null
+  },
+  "1066": {
+   "views": 50,
+   "article": "Rhine Gorge",
+   "topPart": "Rüdesheim am Rhein"
+  },
+  "1067": {
+   "views": 8,
+   "article": null,
+   "topPart": "St. Nicholas Church, Wismar"
+  },
+  "1068": {
+   "views": 38,
+   "article": "Sacri Monti of Piedmont and Lombardy",
+   "topPart": null
+  },
+  "1070": {
+   "views": 15,
+   "article": "Derbent Lighthouse",
+   "topPart": "Naryn-Kala"
+  },
+  "1073": {
+   "views": 47,
+   "article": "Jebel Barkal",
+   "topPart": null
+  },
+  "1076": {
+   "views": 51,
+   "article": "Gobustan State Historical and Cultural Reserve",
+   "topPart": null
+  },
+  "1077": {
+   "views": 51,
+   "article": "Takht-e Soleymān",
+   "topPart": null
+  },
+  "1078": {
+   "views": 25,
+   "article": "St. Procopius Basilica in Třebíč",
+   "topPart": null
+  },
+  "1079": {
+   "views": 27,
+   "article": "Franciscan Missions in the Sierra Gorda of Querétaro",
+   "topPart": null
+  },
+  "1081": {
+   "views": 59,
+   "article": "Orkhon Valley",
+   "topPart": "Karakorum"
+  },
+  "1083": {
+   "views": 44,
+   "article": "Three Parallel Rivers",
+   "topPart": null
+  },
+  "1084": {
+   "views": 52,
+   "article": "Kew Gardens",
+   "topPart": null
+  },
+  "1087": {
+   "views": 38,
+   "article": "Bremen City Hall",
+   "topPart": null
+  },
+  "1090": {
+   "views": 47,
+   "article": "Monte San Giorgio",
+   "topPart": null
+  },
+  "1091": {
+   "views": 38,
+   "article": "Goguryeo tombs",
+   "topPart": null
+  },
+  "1093": {
+   "views": 41,
+   "article": "Umm ar-Rasas",
+   "topPart": null
+  },
+  "1094": {
+   "views": 49,
+   "article": "Purnululu National Park",
+   "topPart": null
+  },
+  "1096": {
+   "views": 36,
+   "article": "White City, Tel Aviv",
+   "topPart": null
+  },
+  "1097": {
+   "views": 47,
+   "article": "Novodevichy Convent",
+   "topPart": null
+  },
+  "1099": {
+   "views": 23,
+   "article": null,
+   "topPart": "Mapungubwe National Park"
+  },
+  "1100": {
+   "views": 49,
+   "article": "Tijuca Forest",
+   "topPart": "Guanabara Bay"
+  },
+  "1101": {
+   "views": 42,
+   "article": "Champaner-Pavagadh Archaeological Park",
+   "topPart": null
+  },
+  "1102": {
+   "views": 35,
+   "article": "Saryarka – Steppe and Lakes of Northern Kazakhstan",
+   "topPart": "Lake Tengiz"
+  },
+  "1103": {
+   "views": 50,
+   "article": "Mausoleum of Khoja Ahmed Yasawi",
+   "topPart": null
+  },
+  "1106": {
+   "views": 67,
+   "article": "Pasargadae",
+   "topPart": null
+  },
+  "1107": {
+   "views": 30,
+   "article": "Incense Route – Desert Cities in the Negev",
+   "topPart": null
+  },
+  "1108": {
+   "views": 55,
+   "article": "Tel Megiddo",
+   "topPart": null
+  },
+  "1110": {
+   "views": 31,
+   "article": "Ruins of Saint Paul's",
+   "topPart": null
+  },
+  "1111": {
+   "views": 40,
+   "article": "Honghe Hani Rice Terraces",
+   "topPart": null
+  },
+  "1112": {
+   "views": 17,
+   "article": null,
+   "topPart": null
+  },
+  "1113": {
+   "views": 39,
+   "article": "Fujian tulou",
+   "topPart": null
+  },
+  "1114": {
+   "views": 48,
+   "article": "Yinxu",
+   "topPart": null
+  },
+  "1115": {
+   "views": 33,
+   "article": "New Caledonian barrier reef",
+   "topPart": null
+  },
+  "1116": {
+   "views": 50,
+   "article": "Quebrada de Humahuaca",
+   "topPart": null
+  },
+  "1117": {
+   "views": 22,
+   "article": "Landscape of the Pico Island Vineyard Culture",
+   "topPart": null
+  },
+  "1118": {
+   "views": 34,
+   "article": "Osun-Osogbo",
+   "topPart": null
+  },
+  "1121": {
+   "views": 8,
+   "article": null,
+   "topPart": null
+  },
+  "1127": {
+   "views": 45,
+   "article": "Muskau Park",
+   "topPart": null
+  },
+  "1130": {
+   "views": 81,
+   "article": "Assur",
+   "topPart": null
+  },
+  "1131": {
+   "views": 44,
+   "article": null,
+   "topPart": "Royal Exhibition Building"
+  },
+  "1133": {
+   "views": 57,
+   "article": "Ancient and Primeval Beech Forests of the Carpathians and Other Regions of Europe",
+   "topPart": null
+  },
+  "1134": {
+   "views": 38,
+   "article": "Grimeton Radio Station",
+   "topPart": null
+  },
+  "1135": {
+   "views": 32,
+   "article": "Capital Cities and Tombs of the Ancient Koguryo Kingdom",
+   "topPart": null
+  },
+  "1136": {
+   "views": 26,
+   "article": "Luis Barragán House and Studio",
+   "topPart": null
+  },
+  "1137": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "1138": {
+   "views": 44,
+   "article": "Coiba",
+   "topPart": null
+  },
+  "1139": {
+   "views": 55,
+   "article": "Tomb of Askia",
+   "topPart": null
+  },
+  "1140": {
+   "views": 39,
+   "article": "Koutammakou",
+   "topPart": null
+  },
+  "1141": {
+   "views": 40,
+   "article": "Sarazm",
+   "topPart": null
+  },
+  "1142": {
+   "views": 38,
+   "article": "Sacred Sites and Pilgrimage Routes in the Kii Mountain Range",
+   "topPart": "Mount Kōya"
+  },
+  "1143": {
+   "views": 40,
+   "article": "Vegaøyan",
+   "topPart": null
+  },
+  "1145": {
+   "views": 44,
+   "article": "Tanbaly",
+   "topPart": null
+  },
+  "1147": {
+   "views": 29,
+   "article": null,
+   "topPart": "Lopé National Park"
+  },
+  "1149": {
+   "views": 38,
+   "article": "Ilulissat Icefjord",
+   "topPart": null
+  },
+  "1150": {
+   "views": 19,
+   "article": "Liverpool Maritime Mercantile City",
+   "topPart": null
+  },
+  "1152": {
+   "views": 62,
+   "article": "Þingvellir",
+   "topPart": null
+  },
+  "1153": {
+   "views": 49,
+   "article": "Causses and Cévennes",
+   "topPart": "Cévennes"
+  },
+  "1155": {
+   "views": 6,
+   "article": null,
+   "topPart": null
+  },
+  "1156": {
+   "views": 26,
+   "article": "Dresden Elbe Valley",
+   "topPart": null
+  },
+  "1158": {
+   "views": 21,
+   "article": "Monterozzi necropolis",
+   "topPart": null
+  },
+  "1160": {
+   "views": 42,
+   "article": "Madriu-Perafita-Claror Valley",
+   "topPart": null
+  },
+  "1161": {
+   "views": 31,
+   "article": "Pitons (Saint Lucia)",
+   "topPart": null
+  },
+  "1162": {
+   "views": 52,
+   "article": "Vredefort impact structure",
+   "topPart": null
+  },
+  "1165": {
+   "views": 48,
+   "article": "Centennial Hall (Wrocław)",
+   "topPart": null
+  },
+  "1167": {
+   "views": 55,
+   "article": "Tropical Rainforest Heritage of Sumatra",
+   "topPart": null
+  },
+  "1170": {
+   "views": 5,
+   "article": null,
+   "topPart": null
+  },
+  "1174": {
+   "views": 35,
+   "article": "Chiribiquete National Park",
+   "topPart": null
+  },
+  "1178": {
+   "views": 33,
+   "article": "Humberstone and Santa Laura Saltpeter Works",
+   "topPart": null
+  },
+  "1179": {
+   "views": 30,
+   "article": "Glarus thrust",
+   "topPart": null
+  },
+  "1181": {
+   "views": 13,
+   "article": null,
+   "topPart": "St. Joseph's Church, Le Havre"
+  },
+  "1182": {
+   "views": 31,
+   "article": "El Vizcaíno Biosphere Reserve",
+   "topPart": null
+  },
+  "1183": {
+   "views": 34,
+   "article": "Kondoa Rock-Art Sites",
+   "topPart": null
+  },
+  "1185": {
+   "views": 40,
+   "article": "Plantin–Moretus Museum",
+   "topPart": null
+  },
+  "1186": {
+   "views": 48,
+   "article": "Wadi al Hitan",
+   "topPart": null
+  },
+  "1187": {
+   "views": 67,
+   "article": "Struve Geodetic Arc",
+   "topPart": null
+  },
+  "1188": {
+   "views": 54,
+   "article": "Soltaniyeh",
+   "topPart": null
+  },
+  "1189": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "1192": {
+   "views": 51,
+   "article": "Qal'at al-Bahrain",
+   "topPart": null
+  },
+  "1193": {
+   "views": 51,
+   "article": null,
+   "topPart": "Shiretoko National Park"
+  },
+  "1194": {
+   "views": 21,
+   "article": "Pura Taman Ayun",
+   "topPart": "Tirta Empul"
+  },
+  "1195": {
+   "views": 58,
+   "article": "Geirangerfjord",
+   "topPart": null
+  },
+  "1196": {
+   "views": 47,
+   "article": "Nesvizh Castle",
+   "topPart": null
+  },
+  "1199": {
+   "views": 63,
+   "article": "Konye-Urgench",
+   "topPart": null
+  },
+  "1200": {
+   "views": 120,
+   "article": "Necropolis of Pantalica",
+   "topPart": "Syracuse, Sicily"
+  },
+  "1201": {
+   "views": 40,
+   "article": "Mulanje Massif",
+   "topPart": null
+  },
+  "1202": {
+   "views": 11,
+   "article": "Historic Centre of Cienfuegos",
+   "topPart": null
+  },
+  "1203": {
+   "views": 32,
+   "article": "Central Highlands of Sri Lanka",
+   "topPart": null
+  },
+  "1207": {
+   "views": 41,
+   "article": "Aflaj Irrigation Systems of Oman",
+   "topPart": null
+  },
+  "1208": {
+   "views": 68,
+   "article": "Bam, Iran",
+   "topPart": null
+  },
+  "1209": {
+   "views": 39,
+   "article": "Agave Landscape and Ancient Industrial Facilities of Tequila",
+   "topPart": "Tequila, Jalisco"
+  },
+  "1211": {
+   "views": 18,
+   "article": "Genoa: Le Strade Nuove and the system of the Palazzi dei Rolli",
+   "topPart": "Palazzi dei Rolli"
+  },
+  "1213": {
+   "views": 35,
+   "article": "Sichuan Giant Panda Sanctuaries",
+   "topPart": null
+  },
+  "1214": {
+   "views": 34,
+   "article": "Sewell, Chile",
+   "topPart": null
+  },
+  "1215": {
+   "views": 32,
+   "article": "Cornwall and West Devon Mining Landscape",
+   "topPart": null
+  },
+  "1216": {
+   "views": 35,
+   "article": null,
+   "topPart": "Malpelo Island"
+  },
+  "1217": {
+   "views": 47,
+   "article": "Vizcaya Bridge",
+   "topPart": null
+  },
+  "1220": {
+   "views": 26,
+   "article": "Baháʼí World Centre buildings",
+   "topPart": "Shrine of the Báb"
+  },
+  "1221": {
+   "views": 39,
+   "article": "Rideau Canal",
+   "topPart": null
+  },
+  "1222": {
+   "views": 71,
+   "article": "Behistun inscription",
+   "topPart": null
+  },
+  "1223": {
+   "views": 86,
+   "article": "Malacca City",
+   "topPart": null
+  },
+  "1224": {
+   "views": 54,
+   "article": "Preah Vihear",
+   "topPart": null
+  },
+  "1225": {
+   "views": 23,
+   "article": "Ruins of Loropéni",
+   "topPart": null
+  },
+  "1226": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "1227": {
+   "views": 36,
+   "article": "Aapravasi Ghat",
+   "topPart": null
+  },
+  "1229": {
+   "views": 78,
+   "article": "Krak des Chevaliers",
+   "topPart": null
+  },
+  "1230": {
+   "views": 46,
+   "article": "Sulayman Mountain",
+   "topPart": null
+  },
+  "1231": {
+   "views": 33,
+   "article": "Kaya (Mijikenda)",
+   "topPart": null
+  },
+  "1234": {
+   "views": 48,
+   "article": "Putorana Plateau",
+   "topPart": null
+  },
+  "1236": {
+   "views": 34,
+   "article": "León Cathedral, Nicaragua",
+   "topPart": null
+  },
+  "1237": {
+   "views": 45,
+   "article": "Marmolada",
+   "topPart": null
+  },
+  "1239": {
+   "views": 38,
+   "article": "Berlin Modernism Housing Estates",
+   "topPart": null
+  },
+  "1240": {
+   "views": 31,
+   "article": "Stari Grad Plain",
+   "topPart": null
+  },
+  "1242": {
+   "views": 50,
+   "article": "Nisa, Turkmenistan",
+   "topPart": null
+  },
+  "1243": {
+   "views": 43,
+   "article": "Lavaux",
+   "topPart": null
+  },
+  "1245": {
+   "views": 143,
+   "article": null,
+   "topPart": "City of San Marino"
+  },
+  "1246": {
+   "views": 38,
+   "article": "Iwami Ginzan Silver Mine",
+   "topPart": null
+  },
+  "1248": {
+   "views": 35,
+   "article": "South China Karst",
+   "topPart": null
+  },
+  "1250": {
+   "views": 27,
+   "article": "Ciudad Universitaria, Mexico City",
+   "topPart": null
+  },
+  "1252": {
+   "views": 42,
+   "article": "Tajik National Park",
+   "topPart": "Karakul (Tajikistan)"
+  },
+  "1253": {
+   "views": 40,
+   "article": "Gamzigrad",
+   "topPart": null
+  },
+  "1255": {
+   "views": 38,
+   "article": "Twyfelfontein",
+   "topPart": null
+  },
+  "1256": {
+   "views": 25,
+   "article": "Port de la Lune",
+   "topPart": null
+  },
+  "1257": {
+   "views": 44,
+   "article": "Rainforests of the Atsinanana",
+   "topPart": null
+  },
+  "1258": {
+   "views": 62,
+   "article": "Teide National Park",
+   "topPart": null
+  },
+  "1259": {
+   "views": 36,
+   "article": "Le Morne Brabant",
+   "topPart": null
+  },
+  "1260": {
+   "views": 52,
+   "article": "Mehmed Paša Sokolović Bridge",
+   "topPart": null
+  },
+  "1262": {
+   "views": 34,
+   "article": "Monastery of Saint Thaddeus",
+   "topPart": null
+  },
+  "1263": {
+   "views": 93,
+   "article": "Socotra",
+   "topPart": null
+  },
+  "1264": {
+   "views": 30,
+   "article": "Jeju Volcanic Island and Lava Tubes",
+   "topPart": null
+  },
+  "1265": {
+   "views": 47,
+   "article": "Richtersveld",
+   "topPart": null
+  },
+  "1267": {
+   "views": 63,
+   "article": "Surtsey",
+   "topPart": null
+  },
+  "1268": {
+   "views": 20,
+   "article": "Historic Centre of Agadez",
+   "topPart": "Agadez Mosque"
+  },
+  "1269": {
+   "views": 47,
+   "article": "Caral",
+   "topPart": null
+  },
+  "1270": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "1272": {
+   "views": 17,
+   "article": "São Francisco Square",
+   "topPart": null
+  },
+  "1273": {
+   "views": 41,
+   "article": "Wooden churches of the Slovak Carpathians",
+   "topPart": null
+  },
+  "1274": {
+   "views": 49,
+   "article": "San Miguel de Allende",
+   "topPart": null
+  },
+  "1276": {
+   "views": 28,
+   "article": "Rhaetian Railway in the Albula / Bernina Landscapes",
+   "topPart": "Bernina railway line"
+  },
+  "1277": {
+   "views": 27,
+   "article": "Historic Monuments and Sites of Hiraizumi",
+   "topPart": null
+  },
+  "1278": {
+   "views": 14,
+   "article": "Historic Monuments and Sites in Kaesong",
+   "topPart": null
+  },
+  "1279": {
+   "views": 49,
+   "article": "Mount Wutai",
+   "topPart": null
+  },
+  "1280": {
+   "views": 11,
+   "article": null,
+   "topPart": null
+  },
+  "1282": {
+   "views": 34,
+   "article": "Decorated Farmhouses of Hälsingland",
+   "topPart": null
+  },
+  "1283": {
+   "views": 35,
+   "article": "Fortifications of Vauban",
+   "topPart": null
+  },
+  "1285": {
+   "views": 10,
+   "article": "Joggins Fossil Cliffs",
+   "topPart": null
+  },
+  "1287": {
+   "views": 119,
+   "article": "Mantua",
+   "topPart": null
+  },
+  "1290": {
+   "views": 33,
+   "article": "Monarch Butterfly Biosphere Reserve",
+   "topPart": null
+  },
+  "1292": {
+   "views": 47,
+   "article": "Mount Sanqing",
+   "topPart": null
+  },
+  "1293": {
+   "views": 59,
+   "article": "Hegra",
+   "topPart": null
+  },
+  "1295": {
+   "views": 48,
+   "article": "Fort Jesus",
+   "topPart": null
+  },
+  "1298": {
+   "views": 45,
+   "article": "Stoclet Palace",
+   "topPart": null
+  },
+  "1299": {
+   "views": 46,
+   "article": "Lena Pillars",
+   "topPart": null
+  },
+  "1302": {
+   "views": 87,
+   "article": null,
+   "topPart": "La Chaux-de-Fonds"
+  },
+  "1303": {
+   "views": 42,
+   "article": "Pontcysyllte Aqueduct",
+   "topPart": null
+  },
+  "1305": {
+   "views": 61,
+   "article": "Shaolin Monastery",
+   "topPart": null
+  },
+  "1306": {
+   "views": 39,
+   "article": "Australian Convict Sites",
+   "topPart": null
+  },
+  "1308": {
+   "views": 48,
+   "article": "Serra da Bocaina National Park",
+   "topPart": "Atlantic Forest"
+  },
+  "1310": {
+   "views": 54,
+   "article": "Cidade Velha",
+   "topPart": null
+  },
+  "1312": {
+   "views": 54,
+   "article": "Tower of Hercules",
+   "topPart": null
+  },
+  "1313": {
+   "views": 25,
+   "article": "Heritage of Mercury. Almadén and Idrija",
+   "topPart": null
+  },
+  "1314": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "1315": {
+   "views": 31,
+   "article": "Shoushtar Historical Hydraulic System",
+   "topPart": null
+  },
+  "1317": {
+   "views": 35,
+   "article": null,
+   "topPart": "Réunion National Park"
+  },
+  "1318": {
+   "views": 35,
+   "article": "Longobards in Italy: Places of Power (568–774 A.D.)",
+   "topPart": null
+  },
+  "1319": {
+   "views": 41,
+   "article": "Royal Tombs of the Joseon Dynasty",
+   "topPart": null
+  },
+  "1321": {
+   "views": 43,
+   "article": "The Architectural Work of Le Corbusier",
+   "topPart": null
+  },
+  "1322": {
+   "views": 48,
+   "article": "Grand-Bassam",
+   "topPart": null
+  },
+  "1324": {
+   "views": 36,
+   "article": "Hahoe Folk Village",
+   "topPart": null
+  },
+  "1325": {
+   "views": 23,
+   "article": "Phoenix Islands Protected Area",
+   "topPart": null
+  },
+  "1326": {
+   "views": 41,
+   "article": "Papahānaumokuākea Marine National Monument",
+   "topPart": null
+  },
+  "1328": {
+   "views": 43,
+   "article": "Imperial Citadel of Thăng Long",
+   "topPart": null
+  },
+  "1329": {
+   "views": 12,
+   "article": "At-Turaif District",
+   "topPart": null
+  },
+  "1330": {
+   "views": 40,
+   "article": "Residence of Bukovinian and Dalmatian Metropolitans",
+   "topPart": null
+  },
+  "1333": {
+   "views": 9,
+   "article": null,
+   "topPart": null
+  },
+  "1334": {
+   "views": 59,
+   "article": null,
+   "topPart": "West Lake"
+  },
+  "1335": {
+   "views": 27,
+   "article": "China Danxia",
+   "topPart": null
+  },
+  "1336": {
+   "views": 66,
+   "article": "Meroë",
+   "topPart": null
+  },
+  "1337": {
+   "views": 10,
+   "article": null,
+   "topPart": null
+  },
+  "1338": {
+   "views": 48,
+   "article": "Jantar Mantar, Jaipur",
+   "topPart": null
+  },
+  "1339": {
+   "views": 66,
+   "article": "Bikini Atoll",
+   "topPart": null
+  },
+  "1342": {
+   "views": 83,
+   "article": "Western Ghats",
+   "topPart": null
+  },
+  "1343": {
+   "views": 9,
+   "article": "Al Ain Oasis",
+   "topPart": null
+  },
+  "1344": {
+   "views": 25,
+   "article": "Major Mining Sites of Wallonia",
+   "topPart": null
+  },
+  "1345": {
+   "views": 42,
+   "article": "Sheikh Safi al-Din Khānegāh and Shrine Ensemble",
+   "topPart": null
+  },
+  "1346": {
+   "views": 47,
+   "article": "Bazaar of Tabriz",
+   "topPart": null
+  },
+  "1348": {
+   "views": 57,
+   "article": "Dead Cities",
+   "topPart": "Ebla"
+  },
+  "1349": {
+   "views": 17,
+   "article": "Grachtengordel",
+   "topPart": null
+  },
+  "1351": {
+   "views": 71,
+   "article": "Guanajuato (city)",
+   "topPart": null
+  },
+  "1352": {
+   "views": 28,
+   "article": null,
+   "topPart": "Mitla"
+  },
+  "1356": {
+   "views": 1,
+   "article": null,
+   "topPart": null
+  },
+  "1358": {
+   "views": 53,
+   "article": "Citadel of the Hồ Dynasty",
+   "topPart": null
+  },
+  "1359": {
+   "views": 24,
+   "article": "Saloum Delta",
+   "topPart": null
+  },
+  "1360": {
+   "views": 28,
+   "article": "Nord-Pas de Calais Mining Basin",
+   "topPart": null
+  },
+  "1361": {
+   "views": 17,
+   "article": "Al-Balad, Jeddah",
+   "topPart": null
+  },
+  "1362": {
+   "views": 52,
+   "article": "Chichijima",
+   "topPart": "Bonin Islands"
+  },
+  "1363": {
+   "views": 53,
+   "article": "Prehistoric pile dwellings around the Alps",
+   "topPart": null
+  },
+  "1364": {
+   "views": 29,
+   "article": "Bahrain Pearling Trail",
+   "topPart": null
+  },
+  "1366": {
+   "views": 68,
+   "article": "Selimiye Mosque, Edirne",
+   "topPart": null
+  },
+  "1367": {
+   "views": 14,
+   "article": "Garrison Border Town of Elvas and its Fortifications",
+   "topPart": null
+  },
+  "1368": {
+   "views": 36,
+   "article": "Fagus Factory",
+   "topPart": null
+  },
+  "1369": {
+   "views": 37,
+   "article": "Ningaloo Coast",
+   "topPart": null
+  },
+  "1370": {
+   "views": 24,
+   "article": "Beit Guvrin-Maresha National Park",
+   "topPart": null
+  },
+  "1371": {
+   "views": 1,
+   "article": null,
+   "topPart": null
+  },
+  "1372": {
+   "views": 37,
+   "article": "Eram Garden",
+   "topPart": null
+  },
+  "1375": {
+   "views": 44,
+   "article": "Santiniketan",
+   "topPart": null
+  },
+  "1376": {
+   "views": 146,
+   "article": "Bridgetown",
+   "topPart": null
+  },
+  "1377": {
+   "views": 62,
+   "article": "Wadi Rum",
+   "topPart": null
+  },
+  "1379": {
+   "views": 34,
+   "article": "Margravial Opera House",
+   "topPart": null
+  },
+  "1380": {
+   "views": 36,
+   "article": "Sangha Trinational",
+   "topPart": null
+  },
+  "1382": {
+   "views": 23,
+   "article": "Tsagaan Salaa petroglyphs",
+   "topPart": null
+  },
+  "1386": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "1387": {
+   "views": 18,
+   "article": null,
+   "topPart": "Old Cathedral of Coimbra"
+  },
+  "1388": {
+   "views": 22,
+   "article": "Chengjiang Fossil Site",
+   "topPart": "Maotianshan Shales"
+  },
+  "1389": {
+   "views": 48,
+   "article": "Shangdu",
+   "topPart": null
+  },
+  "1390": {
+   "views": 57,
+   "article": "Nizza Monferrato",
+   "topPart": null
+  },
+  "1393": {
+   "views": 27,
+   "article": "Nahal Me'arot Nature Reserve",
+   "topPart": null
+  },
+  "1396": {
+   "views": 10,
+   "article": "Archaeological Heritage of the Lenggong Valley",
+   "topPart": null
+  },
+  "1397": {
+   "views": 54,
+   "article": "Jameh Mosque of Isfahan",
+   "topPart": null
+  },
+  "1398": {
+   "views": 41,
+   "article": "Gonbad-e Qabus (tower)",
+   "topPart": null
+  },
+  "1399": {
+   "views": 8,
+   "article": null,
+   "topPart": "Sacred Heart Church, Levuka"
+  },
+  "1400": {
+   "views": 34,
+   "article": "Lakes of Ounianga",
+   "topPart": null
+  },
+  "1401": {
+   "views": 191,
+   "article": "Rabat",
+   "topPart": null
+  },
+  "1402": {
+   "views": 43,
+   "article": "Zubarah",
+   "topPart": null
+  },
+  "1403": {
+   "views": 4,
+   "article": "Mount Hamiguitan Range Wildlife Sanctuary",
+   "topPart": null
+  },
+  "1404": {
+   "views": 20,
+   "article": "Grand-Pré, Nova Scotia",
+   "topPart": null
+  },
+  "1405": {
+   "views": 72,
+   "article": "Çatalhöyük",
+   "topPart": null
+  },
+  "1406": {
+   "views": 39,
+   "article": "Great Himalayan National Park",
+   "topPart": null
+  },
+  "1407": {
+   "views": 29,
+   "article": "Bassari Country",
+   "topPart": null
+  },
+  "1410": {
+   "views": 25,
+   "article": "El Pinacate y Gran Desierto de Altar Biosphere Reserve",
+   "topPart": null
+  },
+  "1411": {
+   "views": 65,
+   "article": "Chersonesus",
+   "topPart": null
+  },
+  "1412": {
+   "views": 27,
+   "article": "Red Bay National Historic Site",
+   "topPart": "Red Bay, Newfoundland and Labrador"
+  },
+  "1413": {
+   "views": 35,
+   "article": "Bergpark Wilhelmshöhe",
+   "topPart": null
+  },
+  "1414": {
+   "views": 6,
+   "article": null,
+   "topPart": null
+  },
+  "1415": {
+   "views": 20,
+   "article": "Pimachiowin Aki",
+   "topPart": null
+  },
+  "1416": {
+   "views": 33,
+   "article": "Stevns Klint",
+   "topPart": null
+  },
+  "1418": {
+   "views": 147,
+   "article": "Mount Fuji",
+   "topPart": null
+  },
+  "1422": {
+   "views": 60,
+   "article": "Golestan Palace",
+   "topPart": null
+  },
+  "1423": {
+   "views": 37,
+   "article": "Meymand, Kerman",
+   "topPart": null
+  },
+  "1424": {
+   "views": 47,
+   "article": "Wooden Tserkvas of the Carpathian Region in Poland and Ukraine",
+   "topPart": null
+  },
+  "1425": {
+   "views": 136,
+   "article": "Climats, terroirs of Burgundy",
+   "topPart": "Dijon"
+  },
+  "1426": {
+   "views": 59,
+   "article": "Chauvet Cave",
+   "topPart": null
+  },
+  "1427": {
+   "views": 7,
+   "article": null,
+   "topPart": null
+  },
+  "1430": {
+   "views": 90,
+   "article": "Namib",
+   "topPart": null
+  },
+  "1431": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "1432": {
+   "views": 67,
+   "article": "Okavango Delta",
+   "topPart": null
+  },
+  "1433": {
+   "views": 62,
+   "article": "Church of the Nativity",
+   "topPart": null
+  },
+  "1434": {
+   "views": 33,
+   "article": null,
+   "topPart": "Chaîne des Puys"
+  },
+  "1435": {
+   "views": 26,
+   "article": "Poverty Point",
+   "topPart": null
+  },
+  "1437": {
+   "views": 36,
+   "article": "Citadel of Erbil",
+   "topPart": null
+  },
+  "1438": {
+   "views": 36,
+   "article": "Tràng An Scenic Landscape Complex",
+   "topPart": null
+  },
+  "1439": {
+   "views": 37,
+   "article": "Namhansanseong",
+   "topPart": null
+  },
+  "1440": {
+   "views": 47,
+   "article": "Burkhan Khaldun",
+   "topPart": null
+  },
+  "1441": {
+   "views": 28,
+   "article": "Van Nelle Factory",
+   "topPart": null
+  },
+  "1442": {
+   "views": 39,
+   "article": "Giant Wild Goose Pagoda",
+   "topPart": "Burana Tower"
+  },
+  "1443": {
+   "views": 70,
+   "article": "Grand Canal (China)",
+   "topPart": null
+  },
+  "1444": {
+   "views": 16,
+   "article": "Sri Ksetra kingdom",
+   "topPart": null
+  },
+  "1446": {
+   "views": 42,
+   "article": "Al-Maghtas",
+   "topPart": null
+  },
+  "1447": {
+   "views": 39,
+   "article": "Princely Abbey of Corvey",
+   "topPart": null
+  },
+  "1448": {
+   "views": 22,
+   "article": "Landscapes of Dauria",
+   "topPart": "Daursky Nature Reserve"
+  },
+  "1449": {
+   "views": 28,
+   "article": "Tomioka Silk Mill",
+   "topPart": null
+  },
+  "1450": {
+   "views": 28,
+   "article": "Thimlich Ohinga",
+   "topPart": null
+  },
+  "1452": {
+   "views": 32,
+   "article": "Cumalıkızık",
+   "topPart": "Grand Mosque of Bursa"
+  },
+  "1453": {
+   "views": 2,
+   "article": "Palmar Sur Archeological Excavations",
+   "topPart": null
+  },
+  "1455": {
+   "views": 80,
+   "article": "Susa",
+   "topPart": null
+  },
+  "1456": {
+   "views": 51,
+   "article": "Shahr-e Sukhteh",
+   "topPart": null
+  },
+  "1457": {
+   "views": 73,
+   "article": "Pergamon",
+   "topPart": null
+  },
+  "1459": {
+   "views": 51,
+   "article": "Inca road system",
+   "topPart": null
+  },
+  "1461": {
+   "views": 37,
+   "article": "Kaeng Krachan National Park",
+   "topPart": null
+  },
+  "1463": {
+   "views": 28,
+   "article": "Aqueduct of Padre Tembleque",
+   "topPart": null
+  },
+  "1464": {
+   "views": 6,
+   "article": null,
+   "topPart": "Barrio Anglo"
+  },
+  "1465": {
+   "views": 16,
+   "article": "Champagne hillsides, houses and cellars",
+   "topPart": null
+  },
+  "1466": {
+   "views": 29,
+   "article": "Alamo Mission",
+   "topPart": null
+  },
+  "1467": {
+   "views": 41,
+   "article": null,
+   "topPart": "Speicherstadt"
+  },
+  "1468": {
+   "views": 62,
+   "article": "Christiansfeld",
+   "topPart": "Bethlehem, Pennsylvania"
+  },
+  "1469": {
+   "views": 28,
+   "article": "Par force hunting landscape in North Zealand",
+   "topPart": null
+  },
+  "1470": {
+   "views": 36,
+   "article": "Naumburg Cathedral",
+   "topPart": null
+  },
+  "1471": {
+   "views": 29,
+   "article": "Beit She'arim necropolis",
+   "topPart": null
+  },
+  "1472": {
+   "views": 24,
+   "article": "Rock Art of Hail Province",
+   "topPart": null
+  },
+  "1473": {
+   "views": 16,
+   "article": "Sculptural Ensemble of Constantin Brâncuși at Târgu Jiu",
+   "topPart": null
+  },
+  "1474": {
+   "views": 30,
+   "article": "Tusi Sites",
+   "topPart": null
+  },
+  "1475": {
+   "views": 35,
+   "article": "Ennedi Plateau",
+   "topPart": null
+  },
+  "1477": {
+   "views": 26,
+   "article": "Baekje Historic Areas",
+   "topPart": null
+  },
+  "1478": {
+   "views": 43,
+   "article": "Marienberg",
+   "topPart": null
+  },
+  "1480": {
+   "views": 28,
+   "article": "Victorian Gothic and Art Deco Ensembles of Mumbai",
+   "topPart": null
+  },
+  "1481": {
+   "views": 87,
+   "article": "Ur",
+   "topPart": null
+  },
+  "1483": {
+   "views": 48,
+   "article": "Singapore Botanic Gardens",
+   "topPart": null
+  },
+  "1484": {
+   "views": 54,
+   "article": "Hashima Island",
+   "topPart": null
+  },
+  "1485": {
+   "views": 55,
+   "article": "Forth Bridge",
+   "topPart": null
+  },
+  "1486": {
+   "views": 24,
+   "article": "Rjukan–Notodden Industrial Heritage Site",
+   "topPart": null
+  },
+  "1487": {
+   "views": 36,
+   "article": "Palermo Cathedral",
+   "topPart": null
+  },
+  "1488": {
+   "views": 33,
+   "article": "Hevsel Gardens",
+   "topPart": null
+  },
+  "1490": {
+   "views": 12,
+   "article": "Karatau Nature Reserve",
+   "topPart": "Sary-Chelek Nature Reserve"
+  },
+  "1492": {
+   "views": 1,
+   "article": null,
+   "topPart": null
+  },
+  "1493": {
+   "views": 22,
+   "article": "Pampulha Modern Ensemble",
+   "topPart": null
+  },
+  "1495": {
+   "views": 27,
+   "article": "Hidden Christian Sites in the Nagasaki Region",
+   "topPart": null
+  },
+  "1496": {
+   "views": 61,
+   "article": "Fallingwater",
+   "topPart": null
+  },
+  "1497": {
+   "views": 26,
+   "article": "Mistaken Point Ecological Reserve",
+   "topPart": null
+  },
+  "1498": {
+   "views": 10,
+   "article": "Byeongsan Seowon",
+   "topPart": null
+  },
+  "1499": {
+   "views": 24,
+   "article": "Antigua Naval Dockyard and Related Archaeological Sites",
+   "topPart": "Nelson's Dockyard"
+  },
+  "1500": {
+   "views": 37,
+   "article": null,
+   "topPart": "Gorham's Cave"
+  },
+  "1501": {
+   "views": 24,
+   "article": "El Torcal de Antequera",
+   "topPart": null
+  },
+  "1502": {
+   "views": 73,
+   "article": "Nalanda mahavihara",
+   "topPart": null
+  },
+  "1503": {
+   "views": 53,
+   "article": "Nan Madol",
+   "topPart": null
+  },
+  "1504": {
+   "views": 49,
+   "article": "Stećak necropolis Radimlja",
+   "topPart": "Stećak"
+  },
+  "1505": {
+   "views": 65,
+   "article": "Lut Desert",
+   "topPart": null
+  },
+  "1506": {
+   "views": 12,
+   "article": "Persian Qanat",
+   "topPart": null
+  },
+  "1507": {
+   "views": 19,
+   "article": "Phu Phra Bat Historical Park",
+   "topPart": null
+  },
+  "1508": {
+   "views": 33,
+   "article": "Zuojiang Huashan Rock Art",
+   "topPart": null
+  },
+  "1509": {
+   "views": 5,
+   "article": null,
+   "topPart": null
+  },
+  "1510": {
+   "views": 43,
+   "article": "Revillagigedo Islands",
+   "topPart": null
+  },
+  "1511": {
+   "views": 60,
+   "article": "M'banza-Kongo",
+   "topPart": null
+  },
+  "1513": {
+   "views": 42,
+   "article": "Khangchendzonga National Park",
+   "topPart": null
+  },
+  "1517": {
+   "views": 51,
+   "article": "Philippi",
+   "topPart": null
+  },
+  "1518": {
+   "views": 59,
+   "article": "Ani",
+   "topPart": null
+  },
+  "1519": {
+   "views": 43,
+   "article": "Aphrodisias",
+   "topPart": null
+  },
+  "1523": {
+   "views": 24,
+   "article": "Churches of the Pskov School of Architecture",
+   "topPart": null
+  },
+  "1525": {
+   "views": 18,
+   "article": "Sviyazhsk Assumption Monastery",
+   "topPart": null
+  },
+  "1526": {
+   "views": 35,
+   "article": "Los Alerces National Park",
+   "topPart": null
+  },
+  "1527": {
+   "views": 22,
+   "article": "Caves and Ice Age Art in the Swabian Jura",
+   "topPart": null
+  },
+  "1528": {
+   "views": 11,
+   "article": null,
+   "topPart": "Naveta d'Es Tudons"
+  },
+  "1529": {
+   "views": 15,
+   "article": "Taputapuatea marae",
+   "topPart": null
+  },
+  "1532": {
+   "views": 33,
+   "article": "Sambor Prei Kuk",
+   "topPart": null
+  },
+  "1533": {
+   "views": 35,
+   "article": "Venetian Works of Defence between the 16th and 17th centuries: Stato da Terra – Western Stato da Mar",
+   "topPart": null
+  },
+  "1534": {
+   "views": 22,
+   "article": "Tehuacán-Cuicatlán Biosphere Reserve",
+   "topPart": null
+  },
+  "1535": {
+   "views": 31,
+   "article": "Okinoshima (Fukuoka)",
+   "topPart": null
+  },
+  "1536": {
+   "views": 30,
+   "article": "Kujataa",
+   "topPart": null
+  },
+  "1537": {
+   "views": 33,
+   "article": "Qalhat",
+   "topPart": null
+  },
+  "1538": {
+   "views": 6,
+   "article": null,
+   "topPart": "Olivetti Office Building"
+  },
+  "1539": {
+   "views": 4,
+   "article": null,
+   "topPart": "Tarnowskie Góry-Bytom Undergrounds"
+  },
+  "1540": {
+   "views": 32,
+   "article": "Hoh Xil",
+   "topPart": null
+  },
+  "1541": {
+   "views": 40,
+   "article": "Gulangyu",
+   "topPart": null
+  },
+  "1542": {
+   "views": 31,
+   "article": "Dilmun Burial Mounds",
+   "topPart": null
+  },
+  "1544": {
+   "views": 12,
+   "article": null,
+   "topPart": "Amir Chakhmaq Complex"
+  },
+  "1545": {
+   "views": 11,
+   "article": null,
+   "topPart": null
+  },
+  "1548": {
+   "views": 27,
+   "article": "Valongo Wharf",
+   "topPart": null
+  },
+  "1549": {
+   "views": 86,
+   "article": "Shaki, Azerbaijan",
+   "topPart": null
+  },
+  "1550": {
+   "views": 21,
+   "article": null,
+   "topPart": "Great Mosque of Asmara"
+  },
+  "1551": {
+   "views": 145,
+   "article": "Ahmedabad",
+   "topPart": null
+  },
+  "1552": {
+   "views": 3,
+   "article": "Rosia Montana Mining Cultural Landscape",
+   "topPart": null
+  },
+  "1553": {
+   "views": 43,
+   "article": "Hedeby",
+   "topPart": null
+  },
+  "1555": {
+   "views": 13,
+   "article": "Frederiksoord",
+   "topPart": null
+  },
+  "1557": {
+   "views": 22,
+   "article": "Aasivissuit – Nipisat: Inuit Hunting Ground between Ice and Sea",
+   "topPart": null
+  },
+  "1558": {
+   "views": 49,
+   "article": "Žatec",
+   "topPart": null
+  },
+  "1559": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "1560": {
+   "views": 40,
+   "article": "Madinat al-Zahra",
+   "topPart": null
+  },
+  "1561": {
+   "views": 15,
+   "article": "Anping Bridge",
+   "topPart": "Kaiyuan Temple (Quanzhou)"
+  },
+  "1562": {
+   "views": 22,
+   "article": "Sansa (temple)",
+   "topPart": null
+  },
+  "1563": {
+   "views": 45,
+   "article": "Al-Ahsa Oasis",
+   "topPart": null
+  },
+  "1564": {
+   "views": 33,
+   "article": null,
+   "topPart": "Klondike, Yukon"
+  },
+  "1565": {
+   "views": 19,
+   "article": "Old City of Hebron",
+   "topPart": null
+  },
+  "1567": {
+   "views": 19,
+   "article": "Funerary and memory sites of the First World War (Western Front)",
+   "topPart": "Menin Gate"
+  },
+  "1568": {
+   "views": 28,
+   "article": "Bishapur",
+   "topPart": null
+  },
+  "1569": {
+   "views": 42,
+   "article": "Maison carrée",
+   "topPart": null
+  },
+  "1570": {
+   "views": 35,
+   "article": "Ramappa Temple",
+   "topPart": null
+  },
+  "1571": {
+   "views": 10,
+   "article": null,
+   "topPart": null
+  },
+  "1572": {
+   "views": 81,
+   "article": "Göbekli Tepe",
+   "topPart": null
+  },
+  "1573": {
+   "views": 31,
+   "article": null,
+   "topPart": "Palace of Mafra"
+  },
+  "1574": {
+   "views": 40,
+   "article": "Amami Ōshima",
+   "topPart": null
+  },
+  "1575": {
+   "views": 23,
+   "article": "Makhonjwa Mountains",
+   "topPart": null
+  },
+  "1577": {
+   "views": 20,
+   "article": "Budj Bim",
+   "topPart": null
+  },
+  "1578": {
+   "views": 18,
+   "article": "Risco Caído",
+   "topPart": null
+  },
+  "1580": {
+   "views": 11,
+   "article": "Augsburg Water Management System",
+   "topPart": null
+  },
+  "1581": {
+   "views": 42,
+   "article": "D-Day beaches",
+   "topPart": "Omaha Beach"
+  },
+  "1582": {
+   "views": 27,
+   "article": "Panamá Viejo",
+   "topPart": null
+  },
+  "1584": {
+   "views": 30,
+   "article": null,
+   "topPart": "Hirkan National Park"
+  },
+  "1585": {
+   "views": 31,
+   "article": "Trans-Iranian Railway",
+   "topPart": null
+  },
+  "1586": {
+   "views": 19,
+   "article": "Murambi Genocide Memorial Centre",
+   "topPart": null
+  },
+  "1587": {
+   "views": 48,
+   "article": "Plain of Jars",
+   "topPart": null
+  },
+  "1588": {
+   "views": 82,
+   "article": "Bagan",
+   "topPart": null
+  },
+  "1589": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "1590": {
+   "views": 28,
+   "article": "Sanctuary of Bom Jesus do Monte",
+   "topPart": null
+  },
+  "1591": {
+   "views": 21,
+   "article": "Getbol, Korean Tidal Flats",
+   "topPart": null
+  },
+  "1592": {
+   "views": 12,
+   "article": "Archaeological ruins of Liangzhu City",
+   "topPart": null
+  },
+  "1593": {
+   "views": 17,
+   "article": "Daisen Kofun",
+   "topPart": "Mozu Kofun Group"
+  },
+  "1594": {
+   "views": 38,
+   "article": "Jodrell Bank Observatory",
+   "topPart": null
+  },
+  "1595": {
+   "views": 45,
+   "article": "Port Royal",
+   "topPart": null
+  },
+  "1597": {
+   "views": 18,
+   "article": "Writing-on-Stone Provincial Park",
+   "topPart": null
+  },
+  "1599": {
+   "views": 27,
+   "article": "Krzemionki",
+   "topPart": null
+  },
+  "1602": {
+   "views": 17,
+   "article": "Ancient Ferrous Metallurgy Sites of Burkina Faso",
+   "topPart": null
+  },
+  "1603": {
+   "views": 79,
+   "article": "Kerguelen Islands",
+   "topPart": null
+  },
+  "1604": {
+   "views": 48,
+   "article": "Vatnajökull National Park",
+   "topPart": null
+  },
+  "1605": {
+   "views": 146,
+   "article": "Jaipur",
+   "topPart": null
+  },
+  "1606": {
+   "views": 11,
+   "article": null,
+   "topPart": null
+  },
+  "1608": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "1610": {
+   "views": 27,
+   "article": "Ombilin Coal Mine",
+   "topPart": null
+  },
+  "1611": {
+   "views": 50,
+   "article": "Lençóis Maranhenses National Park",
+   "topPart": null
+  },
+  "1612": {
+   "views": 21,
+   "article": "Iglesia de Cristo Obrero y Nuestra Señora de Lourdes",
+   "topPart": null
+  },
+  "1613": {
+   "views": 112,
+   "article": "Great Spa Towns of Europe",
+   "topPart": "Bath, Somerset"
+  },
+  "1614": {
+   "views": 19,
+   "article": "Darmstadt Artists' Colony",
+   "topPart": null
+  },
+  "1616": {
+   "views": 19,
+   "article": "Colchic Rainforests and Wetlands",
+   "topPart": null
+  },
+  "1618": {
+   "views": 34,
+   "article": null,
+   "topPart": "Parque del Buen Retiro"
+  },
+  "1619": {
+   "views": 21,
+   "article": "Bir Hima Rock Petroglyphs and Inscriptions",
+   "topPart": null
+  },
+  "1620": {
+   "views": 13,
+   "article": "Sítio Roberto Burle Marx",
+   "topPart": null
+  },
+  "1621": {
+   "views": 2,
+   "article": null,
+   "topPart": null
+  },
+  "1622": {
+   "views": 33,
+   "article": "Arslantepe",
+   "topPart": null
+  },
+  "1623": {
+   "views": 39,
+   "article": "Padua's fourteenth-century fresco cycles",
+   "topPart": "Basilica of Saint Anthony of Padua"
+  },
+  "1624": {
+   "views": 29,
+   "article": "Chanquillo",
+   "topPart": null
+  },
+  "1625": {
+   "views": 32,
+   "article": "Cordouan Lighthouse",
+   "topPart": null
+  },
+  "1627": {
+   "views": 19,
+   "article": "Ajinateppa",
+   "topPart": null
+  },
+  "1631": {
+   "views": 18,
+   "article": "Lower Germanic Limes",
+   "topPart": null
+  },
+  "1632": {
+   "views": 20,
+   "article": "Jōmon Prehistoric Sites in Northern Japan",
+   "topPart": null
+  },
+  "1633": {
+   "views": 25,
+   "article": null,
+   "topPart": "Talyllyn Railway"
+  },
+  "1634": {
+   "views": 19,
+   "article": "Chinchorro mummies",
+   "topPart": null
+  },
+  "1635": {
+   "views": 2,
+   "article": null,
+   "topPart": null
+  },
+  "1636": {
+   "views": 16,
+   "article": "Jewish Cemetery, Worms",
+   "topPart": null
+  },
+  "1638": {
+   "views": 40,
+   "article": "Badain Jaran Desert",
+   "topPart": null
+  },
+  "1640": {
+   "views": 70,
+   "article": "Djerba",
+   "topPart": null
+  },
+  "1641": {
+   "views": 13,
+   "article": "Gedeo Cultural Landscape",
+   "topPart": null
+  },
+  "1642": {
+   "views": 41,
+   "article": "Mount Kumgang",
+   "topPart": null
+  },
+  "1643": {
+   "views": 25,
+   "article": "Žale",
+   "topPart": "National and University Library of Slovenia"
+  },
+  "1645": {
+   "views": 57,
+   "article": "Dholavira",
+   "topPart": "Ornament (art)"
+  },
+  "1647": {
+   "views": 15,
+   "article": "Cultural Landscape of Uramanat",
+   "topPart": null
+  },
+  "1648": {
+   "views": 15,
+   "article": "Sudanese style mosques in northern Côte d'Ivoire",
+   "topPart": null
+  },
+  "1650": {
+   "views": 23,
+   "article": "Porticoes of Bologna",
+   "topPart": null
+  },
+  "1653": {
+   "views": 33,
+   "article": "Ivindo National Park",
+   "topPart": null
+  },
+  "1654": {
+   "views": 14,
+   "article": "Petroglyphs of Lake Onega and the White Sea",
+   "topPart": null
+  },
+  "1656": {
+   "views": 21,
+   "article": "Old Synagogue (Erfurt)",
+   "topPart": null
+  },
+  "1657": {
+   "views": 62,
+   "article": null,
+   "topPart": "Mount Pelée"
+  },
+  "1658": {
+   "views": 5,
+   "article": null,
+   "topPart": null
+  },
+  "1660": {
+   "views": 16,
+   "article": "Aggersborg",
+   "topPart": null
+  },
+  "1661": {
+   "views": 8,
+   "article": "Modern architecture of Kaunas",
+   "topPart": null
+  },
+  "1662": {
+   "views": 20,
+   "article": "Si Thep Historical Park",
+   "topPart": null
+  },
+  "1663": {
+   "views": 33,
+   "article": "Takalik Abaj",
+   "topPart": null
+  },
+  "1665": {
+   "views": 9,
+   "article": null,
+   "topPart": null
+  },
+  "1666": {
+   "views": 19,
+   "article": "Gaya Tumuli",
+   "topPart": null
+  },
+  "1667": {
+   "views": 33,
+   "article": "Koh Ker",
+   "topPart": null
+  },
+  "1668": {
+   "views": 18,
+   "article": "The Persian Caravanserai",
+   "topPart": null
+  },
+  "1669": {
+   "views": 40,
+   "article": "Gordion",
+   "topPart": null
+  },
+  "1670": {
+   "views": 23,
+   "article": "Sacred Ensembles of the Hoysalas",
+   "topPart": "Chennakeshava Temple, Belur"
+  },
+  "1671": {
+   "views": 108,
+   "article": null,
+   "topPart": "Yogyakarta"
+  },
+  "1673": {
+   "views": 29,
+   "article": "Vjetrenica Cave",
+   "topPart": null
+  },
+  "1675": {
+   "views": 18,
+   "article": "Silk Roads: Zarafshan-Karakum Corridor",
+   "topPart": null
+  },
+  "1676": {
+   "views": 35,
+   "article": null,
+   "topPart": "Mvezo"
+  },
+  "1678": {
+   "views": 19,
+   "article": "Astronomical Observatory of Kazan University",
+   "topPart": null
+  },
+  "1680": {
+   "views": 24,
+   "article": "Jodensavanne",
+   "topPart": null
+  },
+  "1681": {
+   "views": 27,
+   "article": "Navy Petty-Officers School",
+   "topPart": null
+  },
+  "1683": {
+   "views": 29,
+   "article": "Eise Eisinga Planetarium",
+   "topPart": null
+  },
+  "1685": {
+   "views": 23,
+   "article": "Tigrovaya Balka Nature Reserve",
+   "topPart": null
+  },
+  "1686": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "1687": {
+   "views": 24,
+   "article": "Tell es-Sultan",
+   "topPart": null
+  },
+  "1688": {
+   "views": 27,
+   "article": null,
+   "topPart": "Kenozero National Park"
+  },
+  "1689": {
+   "views": 12,
+   "article": "Hopewell Ceremonial Earthworks",
+   "topPart": "Hopewell Culture National Historical Park"
+  },
+  "1692": {
+   "views": 9,
+   "article": null,
+   "topPart": null
+  },
+  "1693": {
+   "views": 26,
+   "article": null,
+   "topPart": "Altyn-Emel National Park"
+  },
+  "1694": {
+   "views": 18,
+   "article": "Wooden Hypostyle Mosques of Medieval Anatolia",
+   "topPart": "Aslanhane Mosque"
+  },
+  "1695": {
+   "views": 28,
+   "article": "Zagori",
+   "topPart": null
+  },
+  "1696": {
+   "views": 42,
+   "article": null,
+   "topPart": "Khinalug"
+  },
+  "1697": {
+   "views": 36,
+   "article": "Nyungwe Forest",
+   "topPart": null
+  },
+  "1698": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "1699": {
+   "views": 17,
+   "article": "'Uruq Bani Ma'arid",
+   "topPart": null
+  },
+  "1700": {
+   "views": 18,
+   "article": "Landmarks of the Ancient Kingdom of Saba, Marib",
+   "topPart": null
+  },
+  "1702": {
+   "views": 11,
+   "article": "Rachid Karami International Fair",
+   "topPart": null
+  },
+  "1703": {
+   "views": 33,
+   "article": "Historic Centre of Odesa",
+   "topPart": null
+  },
+  "1704": {
+   "views": 13,
+   "article": "Huichol Route to Huiricuta",
+   "topPart": null
+  },
+  "1705": {
+   "views": 43,
+   "article": null,
+   "topPart": "Schwerin Castle"
+  },
+  "1707": {
+   "views": 86,
+   "article": "Marquesas Islands",
+   "topPart": null
+  },
+  "1708": {
+   "views": 63,
+   "article": "Appian Way",
+   "topPart": null
+  },
+  "1709": {
+   "views": 9,
+   "article": "Murujuga National Park",
+   "topPart": null
+  },
+  "1711": {
+   "views": 23,
+   "article": "Moidam",
+   "topPart": null
+  },
+  "1712": {
+   "views": 23,
+   "article": "Qaryat al-Faw",
+   "topPart": null
+  },
+  "1713": {
+   "views": 18,
+   "article": "Royal Court of Tiébélé",
+   "topPart": null
+  },
+  "1714": {
+   "views": 25,
+   "article": "Beijing Central Axis",
+   "topPart": "Olympic Green"
+  },
+  "1715": {
+   "views": 13,
+   "article": "Downtown, Gdynia",
+   "topPart": null
+  },
+  "1716": {
+   "views": 50,
+   "article": "Ecbatana",
+   "topPart": null
+  },
+  "1718": {
+   "views": 8,
+   "article": "Dacian Limes",
+   "topPart": null
+  },
+  "1719": {
+   "views": 0,
+   "article": null,
+   "topPart": null
+  },
+  "1720": {
+   "views": 24,
+   "article": "Ruins of Gedi",
+   "topPart": null
+  },
+  "1721": {
+   "views": 26,
+   "article": "Umm el-Jimal",
+   "topPart": null
+  },
+  "1722": {
+   "views": 11,
+   "article": "Flow Country",
+   "topPart": null
+  },
+  "1723": {
+   "views": 19,
+   "article": null,
+   "topPart": "Diepkloof Rock Shelter"
+  },
+  "1724": {
+   "views": 18,
+   "article": "Wadi Wurayah",
+   "topPart": null
+  },
+  "1725": {
+   "views": 37,
+   "article": "Carnac stones",
+   "topPart": null
+  },
+  "1726": {
+   "views": 93,
+   "article": "Neuschwanstein Castle",
+   "topPart": null
+  },
+  "1728": {
+   "views": 29,
+   "article": "Møns Klint",
+   "topPart": null
+  },
+  "1730": {
+   "views": 28,
+   "article": "Domus de Janas",
+   "topPart": null
+  },
+  "1731": {
+   "views": 59,
+   "article": "Sardis",
+   "topPart": null
+  },
+  "1732": {
+   "views": 8,
+   "article": null,
+   "topPart": null
+  },
+  "1733": {
+   "views": 72,
+   "article": "Knossos",
+   "topPart": null
+  },
+  "1734": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "1735": {
+   "views": 20,
+   "article": "Jebel Faya",
+   "topPart": null
+  },
+  "1736": {
+   "views": 27,
+   "article": "Western Xia mausoleums",
+   "topPart": null
+  },
+  "1739": {
+   "views": 26,
+   "article": "Maratha Military Landscapes of India",
+   "topPart": "Raigad Fort"
+  },
+  "1740": {
+   "views": 14,
+   "article": null,
+   "topPart": "Bangudae Petroglyphs"
+  },
+  "1742": {
+   "views": 13,
+   "article": "Aqaba Marine Reserve",
+   "topPart": null
+  },
+  "1743": {
+   "views": 38,
+   "article": "Shulgan-Tash Cave",
+   "topPart": null
+  },
+  "1744": {
+   "views": 6,
+   "article": null,
+   "topPart": "Yafteh"
+  },
+  "1745": {
+   "views": 12,
+   "article": "Diy-Gid-Biy",
+   "topPart": null
+  },
+  "1746": {
+   "views": 18,
+   "article": null,
+   "topPart": "Gola Rainforest National Park"
+  },
+  "1747": {
+   "views": 43,
+   "article": "Cavernas do Peruaçu Environmental Protection Area",
+   "topPart": "Cerrado"
+  },
+  "1748": {
+   "views": 43,
+   "article": "Cambodian Memorial Sites",
+   "topPart": "Tuol Sleng Genocide Museum"
+  },
+  "1749": {
+   "views": 17,
+   "article": "Saint Hilarion Monastery",
+   "topPart": null
+  },
+  "1750": {
+   "views": 7,
+   "article": null,
+   "topPart": null
+  },
+  "1751": {
+   "views": 14,
+   "article": "Okefenokee National Wildlife Refuge",
+   "topPart": null
+  },
+  "1752": {
+   "views": 29,
+   "article": "Aalto Works",
+   "topPart": "Finlandia Hall"
+  },
+  "1755": {
+   "views": 22,
+   "article": "Royal Capetian Fortresses of Languedoc",
+   "topPart": "Château de Montségur"
+  },
+  "1757": {
+   "views": 9,
+   "article": "Ancient Capitals of Asuka and Fujiwara",
+   "topPart": null
+  },
+  "1758": {
+   "views": 6,
+   "article": null,
+   "topPart": null
+  },
+  "1759": {
+   "views": 11,
+   "article": null,
+   "topPart": "Noin-Ula burial site"
+  },
+  "1760": {
+   "views": 5,
+   "article": null,
+   "topPart": null
+  },
+  "1761": {
+   "views": 19,
+   "article": "Wat Phra Mahathat",
+   "topPart": null
+  },
+  "1762": {
+   "views": 9,
+   "article": null,
+   "topPart": null
+  },
+  "1765": {
+   "views": 3,
+   "article": null,
+   "topPart": null
+  },
+  "1766": {
+   "views": 30,
+   "article": null,
+   "topPart": "Tashkent Tower"
+  },
+  "1768": {
+   "views": 145,
+   "article": null,
+   "topPart": "Moroni, Comoros"
+  },
+  "1769": {
+   "views": 47,
+   "article": "Sidi Bou Said",
+   "topPart": null
+  },
+  "1770": {
+   "views": 51,
+   "article": "Alamut Castle",
+   "topPart": null
+  },
+  "1774": {
+   "views": 28,
+   "article": "Amazon Theatre",
+   "topPart": null
+  },
+  "1808": {
+   "views": 21,
+   "article": "Boma–Badingilo Migratory Landscape",
+   "topPart": "Boma National Park"
+  },
+  "1809": {
+   "views": 21,
+   "article": "Sebastia, Nablus",
+   "topPart": null
+  },
+  "1810": {
+   "views": 27,
+   "article": "Beaufort Castle, Lebanon",
+   "topPart": null
+  }
+ }
+}
