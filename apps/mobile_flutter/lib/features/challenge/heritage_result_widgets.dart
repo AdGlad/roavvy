@@ -56,6 +56,8 @@ class _HeritageStarsRowState extends State<HeritageStarsRow>
   Widget build(BuildContext context) {
     final outline = Theme.of(context).colorScheme.outline;
     return Semantics(
+      // M374: its own node, so VoiceOver reads "2 of 3 stars" alone.
+      container: true,
       label: HeritageScore.semanticsLabel(widget.stars),
       child: ExcludeSemantics(
         child: AnimatedBuilder(
@@ -265,14 +267,21 @@ class _HeritageNextSiteCountdownState
     final theme = Theme.of(context);
     final now = ref.watch(heritageClockProvider)();
     final teaser = tomorrowTeaser(widget.nextRegion);
+    final left = timeToNextLocalMidnight(now);
     return Column(
       key: const Key('heritage-countdown'),
       children: [
-        Text(
-          nextSiteLabel(timeToNextLocalMidnight(now)),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontFamily: 'ArchivoBlack',
+        // M374: VoiceOver reads words, not "9h 12m", as its own node.
+        Semantics(
+          container: true,
+          label: nextSiteSemanticsLabel(left),
+          excludeSemantics: true,
+          child: Text(
+            nextSiteLabel(left),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontFamily: 'ArchivoBlack',
+            ),
           ),
         ),
         if (teaser != null)

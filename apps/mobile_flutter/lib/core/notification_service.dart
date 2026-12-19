@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../features/challenge/heritage_naming.dart';
 import '../features/challenge/streak_reminder.dart';
 import '../features/notifications/notification_kind.dart';
 import '../features/notifications/notification_policy.dart';
@@ -106,6 +107,10 @@ class NotificationService implements StreakReminderNotifications {
   /// policy (settings, quiet hours, one a day, foreground, deep links). Null:
   /// today's behaviour. Set by `syncNotificationPolicy`.
   NotificationPolicy? policy;
+
+  /// M374: with `heritage_v2` on, Heritage reminders say "Heritage Daily".
+  /// Set by `syncNotificationPolicy`.
+  bool heritageDailyNaming = false;
 
   /// The OS side of [policy].
   late final NotificationSink sink = _PluginSink(this);
@@ -630,7 +635,7 @@ class NotificationService implements StreakReminderNotifications {
           id: _kStreakReminderNotificationId,
           kind: NotificationKind.challenge,
           title: 'Keep your $currentStreak-day streak alive!',
-          body: 'Play today\'s Daily Challenge before midnight.',
+          body: heritageStreakReminderBody(v2: heritageDailyNaming),
           at: target,
           target: const ChallengeTarget(),
           timeSensitive: true,
@@ -643,7 +648,7 @@ class NotificationService implements StreakReminderNotifications {
     await _plugin.zonedSchedule(
       _kStreakReminderNotificationId,
       'Keep your $currentStreak-day streak alive!',
-      'Play today\'s Daily Challenge before midnight.',
+      heritageStreakReminderBody(v2: heritageDailyNaming),
       tz.TZDateTime.from(target, tz.local),
       const NotificationDetails(
         android: _kAndroidDetails,
@@ -671,7 +676,7 @@ class NotificationService implements StreakReminderNotifications {
         NotificationRequest(
           id: _kStreakReminderNotificationId,
           kind: NotificationKind.challenge,
-          title: 'Daily Challenge',
+          title: heritageGameName(v2: heritageDailyNaming),
           body: kHeritageReminderBody,
           at: at,
           target: const ChallengeTarget(),
@@ -683,7 +688,7 @@ class NotificationService implements StreakReminderNotifications {
     if (!at.isAfter(DateTime.now())) return;
     await _plugin.zonedSchedule(
       _kStreakReminderNotificationId,
-      'Daily Challenge',
+      heritageGameName(v2: heritageDailyNaming),
       kHeritageReminderBody,
       tz.TZDateTime.from(at, tz.local),
       const NotificationDetails(

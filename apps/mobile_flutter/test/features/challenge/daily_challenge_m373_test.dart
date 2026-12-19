@@ -350,7 +350,7 @@ void main() {
     for (final (stars, mode, reduce, calls, confetti) in [
       (3, CelebrationMode.full, false, ['heavy', 'sound'], ['large']),
       (3, CelebrationMode.full, true, ['heavy', 'sound'], <String>[]),
-      (3, CelebrationMode.calm, false, ['heavy'], <String>[]),
+      (3, CelebrationMode.calm, false, ['light'], <String>[]),
       (3, CelebrationMode.off, false, <String>[], <String>[]),
       (2, CelebrationMode.full, false, ['medium'], ['small']),
       (2, CelebrationMode.full, true, ['medium'], <String>[]),
@@ -476,7 +476,7 @@ void main() {
     }
 
     for (final (mode, calls) in [
-      (CelebrationMode.calm, ['heavy']),
+      (CelebrationMode.calm, ['light']),
       (CelebrationMode.off, <String>[]),
     ]) {
       testWidgets('3★ in ${mode.name}: $calls', (tester) async {

@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart'
         HabitPlay,
         HabitStreak,
         HabitStreakResult,
+        HeritageDayRow,
         HeritageStarDistribution;
 
 import '../../data/db/roavvy_database.dart';
@@ -203,6 +204,23 @@ class ChallengeStatsService {
           ),
         )
         .toList();
+  }
+
+  /// Every finished day, newest first, for Heritage Daily stats v2 (M374):
+  /// stars, best region and the 30-day star grid.
+  Future<List<HeritageDayRow>> heritageDayRows() async {
+    final rows =
+        await (_db.select(_db.challengeStatsTable)
+          ..orderBy([(t) => OrderingTerm.desc(t.date)])).get();
+    return [
+      for (final r in rows)
+        (
+          date: r.date,
+          siteId: r.siteId,
+          solved: r.solved == 1,
+          cluesUsed: r.cluesUsed,
+        ),
+    ];
   }
 
   // ── Streak helpers ────────────────────────────────────────────────────────
