@@ -226,6 +226,100 @@ void main() {
     );
   });
 
+  group('M371 fixes', () {
+    const kilimanjaro = WorldHeritageSite(
+      siteId: '403',
+      name: 'Kilimanjaro National Park',
+      countryCode: 'TZ',
+      latitude: -3.07,
+      longitude: 37.35,
+      category: 'natural',
+      region: 'Africa',
+      inscriptionYear: 1987,
+    );
+
+    test(
+      'H1: a pick with another id is wrong, the answer id is right',
+      () async {
+        final notifier = _makeNotifier(allSites: [kilimanjaro]);
+        // The old containment rule would have accepted any pick whose name
+        // the answer contained; only the id decides now.
+        expect(await notifier.submitGuess('Petra', siteId: '403'), isFalse);
+        expect(notifier.state.valueOrNull?.progress.solved, isFalse);
+        expect(await notifier.submitGuess('Petra', siteId: '86'), isTrue);
+      },
+    );
+
+    test('H1: a contained free-text name is not correct', () async {
+      final notifier = _makeNotifier();
+      expect(await notifier.submitGuess('Petr'), isFalse);
+    });
+
+    test('H3: a hand reveal is stored as a reveal, not a guess', () async {
+      final db = _makeDb();
+      final stats = ChallengeStatsService(db);
+      final notifier = DailyChallengeNotifier(
+        initial: AsyncValue.data(
+          DailyChallengeState(
+            challenge: _challenge,
+            progress: _freshProgress('2026-05-27'),
+            site: _site,
+          ),
+        ),
+        repo: _makeRepo(db),
+        allSites: const [kilimanjaro, _site],
+        statsService: stats,
+      );
+      await notifier.revealNextClue();
+      await notifier.submitGuess(kilimanjaro.name, siteId: '403');
+      await notifier.revealNextClue(costGuess: false);
+      var p = notifier.state.valueOrNull!.progress;
+      expect(p.guesses, ['Kilimanjaro National Park']);
+      expect(p.reveals, 1);
+      expect(p.slotsUsed, 2);
+      expect(p.cluesRevealed, 3);
+
+      await notifier.submitGuess('Petra', siteId: '86');
+      p = notifier.state.valueOrNull!.progress;
+      expect(p.solved, isTrue);
+      // Avg Guesses counts the one real guess, not the reveal.
+      final agg = await stats.loadAggregate();
+      expect(agg.avgGuesses, 1);
+      expect(await _makeRepo(db).loadToday('2026-05-27'), isNotNull);
+      expect((await _makeRepo(db).loadToday('2026-05-27'))!.reveals, 1);
+    });
+
+    test('H3: reveals and guesses share the five slots', () async {
+      final notifier = _makeNotifier(allSites: [kilimanjaro]);
+      await notifier.revealNextClue();
+      await notifier.revealNextClue();
+      for (var i = 0; i < 3; i++) {
+        await notifier.submitGuess(kilimanjaro.name, siteId: '403');
+      }
+      final p = notifier.state.valueOrNull!.progress;
+      expect(p.failed, isTrue);
+      expect(p.guesses.length, 3);
+      expect(p.reveals, 2);
+    });
+
+    test('H5: no hot/cold for a guess that cannot be located', () async {
+      final notifier = _makeNotifier(allSites: [kilimanjaro]);
+      await notifier.submitGuess(kilimanjaro.name, siteId: '403');
+      expect(notifier.state.valueOrNull?.lastGuessResult, isNotNull);
+      await notifier.submitGuess('Somewhere Unknown');
+      final s = notifier.state.valueOrNull!;
+      expect(s.lastGuessResult, isNull);
+      expect(s.progress.guesses.last, 'Somewhere Unknown');
+    });
+
+    test('H5: located by id, distance is real (not 0 km)', () async {
+      final notifier = _makeNotifier(allSites: [kilimanjaro]);
+      await notifier.submitGuess('Kili', siteId: '403');
+      final r = notifier.state.valueOrNull!.lastGuessResult!;
+      expect(r.distanceKm, greaterThan(1000));
+    });
+  });
+
   group('DailyChallengeNotifier.update', () {
     test('does not regress from data to loading', () {
       final notifier = _makeNotifier();

@@ -5836,6 +5836,30 @@ class $DailyChallengeProgressTableTable extends DailyChallengeProgressTable
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _revealsMeta = const VerificationMeta(
+    'reveals',
+  );
+  @override
+  late final GeneratedColumn<int> reveals = GeneratedColumn<int>(
+    'reveals',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _practiceMeta = const VerificationMeta(
+    'practice',
+  );
+  @override
+  late final GeneratedColumn<int> practice = GeneratedColumn<int>(
+    'practice',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     date,
@@ -5845,6 +5869,8 @@ class $DailyChallengeProgressTableTable extends DailyChallengeProgressTable
     solved,
     solvedAtClue,
     failed,
+    reveals,
+    practice,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5910,6 +5936,18 @@ class $DailyChallengeProgressTableTable extends DailyChallengeProgressTable
         failed.isAcceptableOrUnknown(data['failed']!, _failedMeta),
       );
     }
+    if (data.containsKey('reveals')) {
+      context.handle(
+        _revealsMeta,
+        reveals.isAcceptableOrUnknown(data['reveals']!, _revealsMeta),
+      );
+    }
+    if (data.containsKey('practice')) {
+      context.handle(
+        _practiceMeta,
+        practice.isAcceptableOrUnknown(data['practice']!, _practiceMeta),
+      );
+    }
     return context;
   }
 
@@ -5956,6 +5994,16 @@ class $DailyChallengeProgressTableTable extends DailyChallengeProgressTable
             DriftSqlType.int,
             data['${effectivePrefix}failed'],
           )!,
+      reveals:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}reveals'],
+          )!,
+      practice:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}practice'],
+          )!,
     );
   }
 
@@ -5987,6 +6035,14 @@ class DailyChallengeProgressRow extends DataClass
 
   /// 1 if the user exhausted all 5 guesses without solving, 0 otherwise.
   final int failed;
+
+  /// Clues revealed by hand (M371 H3). Before v17 these were empty `''`
+  /// entries in [guesses]; the v17 migration moves them here.
+  final int reveals;
+
+  /// 1 when this past day is played from the practice archive (M377), 0 for
+  /// the day's own daily game. Practice never counts for the streak.
+  final int practice;
   const DailyChallengeProgressRow({
     required this.date,
     required this.siteId,
@@ -5995,6 +6051,8 @@ class DailyChallengeProgressRow extends DataClass
     required this.solved,
     this.solvedAtClue,
     required this.failed,
+    required this.reveals,
+    required this.practice,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6008,6 +6066,8 @@ class DailyChallengeProgressRow extends DataClass
       map['solved_at_clue'] = Variable<int>(solvedAtClue);
     }
     map['failed'] = Variable<int>(failed);
+    map['reveals'] = Variable<int>(reveals);
+    map['practice'] = Variable<int>(practice);
     return map;
   }
 
@@ -6023,6 +6083,8 @@ class DailyChallengeProgressRow extends DataClass
               ? const Value.absent()
               : Value(solvedAtClue),
       failed: Value(failed),
+      reveals: Value(reveals),
+      practice: Value(practice),
     );
   }
 
@@ -6039,6 +6101,8 @@ class DailyChallengeProgressRow extends DataClass
       solved: serializer.fromJson<int>(json['solved']),
       solvedAtClue: serializer.fromJson<int?>(json['solvedAtClue']),
       failed: serializer.fromJson<int>(json['failed']),
+      reveals: serializer.fromJson<int>(json['reveals']),
+      practice: serializer.fromJson<int>(json['practice']),
     );
   }
   @override
@@ -6052,6 +6116,8 @@ class DailyChallengeProgressRow extends DataClass
       'solved': serializer.toJson<int>(solved),
       'solvedAtClue': serializer.toJson<int?>(solvedAtClue),
       'failed': serializer.toJson<int>(failed),
+      'reveals': serializer.toJson<int>(reveals),
+      'practice': serializer.toJson<int>(practice),
     };
   }
 
@@ -6063,6 +6129,8 @@ class DailyChallengeProgressRow extends DataClass
     int? solved,
     Value<int?> solvedAtClue = const Value.absent(),
     int? failed,
+    int? reveals,
+    int? practice,
   }) => DailyChallengeProgressRow(
     date: date ?? this.date,
     siteId: siteId ?? this.siteId,
@@ -6071,6 +6139,8 @@ class DailyChallengeProgressRow extends DataClass
     solved: solved ?? this.solved,
     solvedAtClue: solvedAtClue.present ? solvedAtClue.value : this.solvedAtClue,
     failed: failed ?? this.failed,
+    reveals: reveals ?? this.reveals,
+    practice: practice ?? this.practice,
   );
   DailyChallengeProgressRow copyWithCompanion(
     DailyChallengeProgressTableCompanion data,
@@ -6089,6 +6159,8 @@ class DailyChallengeProgressRow extends DataClass
               ? data.solvedAtClue.value
               : this.solvedAtClue,
       failed: data.failed.present ? data.failed.value : this.failed,
+      reveals: data.reveals.present ? data.reveals.value : this.reveals,
+      practice: data.practice.present ? data.practice.value : this.practice,
     );
   }
 
@@ -6101,7 +6173,9 @@ class DailyChallengeProgressRow extends DataClass
           ..write('guesses: $guesses, ')
           ..write('solved: $solved, ')
           ..write('solvedAtClue: $solvedAtClue, ')
-          ..write('failed: $failed')
+          ..write('failed: $failed, ')
+          ..write('reveals: $reveals, ')
+          ..write('practice: $practice')
           ..write(')'))
         .toString();
   }
@@ -6115,6 +6189,8 @@ class DailyChallengeProgressRow extends DataClass
     solved,
     solvedAtClue,
     failed,
+    reveals,
+    practice,
   );
   @override
   bool operator ==(Object other) =>
@@ -6126,7 +6202,9 @@ class DailyChallengeProgressRow extends DataClass
           other.guesses == this.guesses &&
           other.solved == this.solved &&
           other.solvedAtClue == this.solvedAtClue &&
-          other.failed == this.failed);
+          other.failed == this.failed &&
+          other.reveals == this.reveals &&
+          other.practice == this.practice);
 }
 
 class DailyChallengeProgressTableCompanion
@@ -6138,6 +6216,8 @@ class DailyChallengeProgressTableCompanion
   final Value<int> solved;
   final Value<int?> solvedAtClue;
   final Value<int> failed;
+  final Value<int> reveals;
+  final Value<int> practice;
   final Value<int> rowid;
   const DailyChallengeProgressTableCompanion({
     this.date = const Value.absent(),
@@ -6147,6 +6227,8 @@ class DailyChallengeProgressTableCompanion
     this.solved = const Value.absent(),
     this.solvedAtClue = const Value.absent(),
     this.failed = const Value.absent(),
+    this.reveals = const Value.absent(),
+    this.practice = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DailyChallengeProgressTableCompanion.insert({
@@ -6157,6 +6239,8 @@ class DailyChallengeProgressTableCompanion
     this.solved = const Value.absent(),
     this.solvedAtClue = const Value.absent(),
     this.failed = const Value.absent(),
+    this.reveals = const Value.absent(),
+    this.practice = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : date = Value(date),
        siteId = Value(siteId);
@@ -6168,6 +6252,8 @@ class DailyChallengeProgressTableCompanion
     Expression<int>? solved,
     Expression<int>? solvedAtClue,
     Expression<int>? failed,
+    Expression<int>? reveals,
+    Expression<int>? practice,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6178,6 +6264,8 @@ class DailyChallengeProgressTableCompanion
       if (solved != null) 'solved': solved,
       if (solvedAtClue != null) 'solved_at_clue': solvedAtClue,
       if (failed != null) 'failed': failed,
+      if (reveals != null) 'reveals': reveals,
+      if (practice != null) 'practice': practice,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6190,6 +6278,8 @@ class DailyChallengeProgressTableCompanion
     Value<int>? solved,
     Value<int?>? solvedAtClue,
     Value<int>? failed,
+    Value<int>? reveals,
+    Value<int>? practice,
     Value<int>? rowid,
   }) {
     return DailyChallengeProgressTableCompanion(
@@ -6200,6 +6290,8 @@ class DailyChallengeProgressTableCompanion
       solved: solved ?? this.solved,
       solvedAtClue: solvedAtClue ?? this.solvedAtClue,
       failed: failed ?? this.failed,
+      reveals: reveals ?? this.reveals,
+      practice: practice ?? this.practice,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6228,6 +6320,12 @@ class DailyChallengeProgressTableCompanion
     if (failed.present) {
       map['failed'] = Variable<int>(failed.value);
     }
+    if (reveals.present) {
+      map['reveals'] = Variable<int>(reveals.value);
+    }
+    if (practice.present) {
+      map['practice'] = Variable<int>(practice.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6244,6 +6342,8 @@ class DailyChallengeProgressTableCompanion
           ..write('solved: $solved, ')
           ..write('solvedAtClue: $solvedAtClue, ')
           ..write('failed: $failed, ')
+          ..write('reveals: $reveals, ')
+          ..write('practice: $practice, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6320,6 +6420,18 @@ class $ChallengeStatsTableTable extends ChallengeStatsTable
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _practiceMeta = const VerificationMeta(
+    'practice',
+  );
+  @override
+  late final GeneratedColumn<int> practice = GeneratedColumn<int>(
+    'practice',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     date,
@@ -6328,6 +6440,7 @@ class $ChallengeStatsTableTable extends ChallengeStatsTable
     guessesUsed,
     cluesUsed,
     durationSecs,
+    practice,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6387,6 +6500,12 @@ class $ChallengeStatsTableTable extends ChallengeStatsTable
         ),
       );
     }
+    if (data.containsKey('practice')) {
+      context.handle(
+        _practiceMeta,
+        practice.isAcceptableOrUnknown(data['practice']!, _practiceMeta),
+      );
+    }
     return context;
   }
 
@@ -6426,6 +6545,11 @@ class $ChallengeStatsTableTable extends ChallengeStatsTable
             DriftSqlType.int,
             data['${effectivePrefix}duration_secs'],
           )!,
+      practice:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}practice'],
+          )!,
     );
   }
 
@@ -6454,6 +6578,10 @@ class ChallengeStatsRow extends DataClass
 
   /// Seconds elapsed from game open to solve/fail. 0 if not tracked.
   final int durationSecs;
+
+  /// 1 when the day was finished in the practice archive (M377). Practice
+  /// rows are stamps and practice stats, never streak or win-rate rows.
+  final int practice;
   const ChallengeStatsRow({
     required this.date,
     required this.siteId,
@@ -6461,6 +6589,7 @@ class ChallengeStatsRow extends DataClass
     required this.guessesUsed,
     required this.cluesUsed,
     required this.durationSecs,
+    required this.practice,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6471,6 +6600,7 @@ class ChallengeStatsRow extends DataClass
     map['guesses_used'] = Variable<int>(guessesUsed);
     map['clues_used'] = Variable<int>(cluesUsed);
     map['duration_secs'] = Variable<int>(durationSecs);
+    map['practice'] = Variable<int>(practice);
     return map;
   }
 
@@ -6482,6 +6612,7 @@ class ChallengeStatsRow extends DataClass
       guessesUsed: Value(guessesUsed),
       cluesUsed: Value(cluesUsed),
       durationSecs: Value(durationSecs),
+      practice: Value(practice),
     );
   }
 
@@ -6497,6 +6628,7 @@ class ChallengeStatsRow extends DataClass
       guessesUsed: serializer.fromJson<int>(json['guessesUsed']),
       cluesUsed: serializer.fromJson<int>(json['cluesUsed']),
       durationSecs: serializer.fromJson<int>(json['durationSecs']),
+      practice: serializer.fromJson<int>(json['practice']),
     );
   }
   @override
@@ -6509,6 +6641,7 @@ class ChallengeStatsRow extends DataClass
       'guessesUsed': serializer.toJson<int>(guessesUsed),
       'cluesUsed': serializer.toJson<int>(cluesUsed),
       'durationSecs': serializer.toJson<int>(durationSecs),
+      'practice': serializer.toJson<int>(practice),
     };
   }
 
@@ -6519,6 +6652,7 @@ class ChallengeStatsRow extends DataClass
     int? guessesUsed,
     int? cluesUsed,
     int? durationSecs,
+    int? practice,
   }) => ChallengeStatsRow(
     date: date ?? this.date,
     siteId: siteId ?? this.siteId,
@@ -6526,6 +6660,7 @@ class ChallengeStatsRow extends DataClass
     guessesUsed: guessesUsed ?? this.guessesUsed,
     cluesUsed: cluesUsed ?? this.cluesUsed,
     durationSecs: durationSecs ?? this.durationSecs,
+    practice: practice ?? this.practice,
   );
   ChallengeStatsRow copyWithCompanion(ChallengeStatsTableCompanion data) {
     return ChallengeStatsRow(
@@ -6539,6 +6674,7 @@ class ChallengeStatsRow extends DataClass
           data.durationSecs.present
               ? data.durationSecs.value
               : this.durationSecs,
+      practice: data.practice.present ? data.practice.value : this.practice,
     );
   }
 
@@ -6550,14 +6686,22 @@ class ChallengeStatsRow extends DataClass
           ..write('solved: $solved, ')
           ..write('guessesUsed: $guessesUsed, ')
           ..write('cluesUsed: $cluesUsed, ')
-          ..write('durationSecs: $durationSecs')
+          ..write('durationSecs: $durationSecs, ')
+          ..write('practice: $practice')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(date, siteId, solved, guessesUsed, cluesUsed, durationSecs);
+  int get hashCode => Object.hash(
+    date,
+    siteId,
+    solved,
+    guessesUsed,
+    cluesUsed,
+    durationSecs,
+    practice,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6567,7 +6711,8 @@ class ChallengeStatsRow extends DataClass
           other.solved == this.solved &&
           other.guessesUsed == this.guessesUsed &&
           other.cluesUsed == this.cluesUsed &&
-          other.durationSecs == this.durationSecs);
+          other.durationSecs == this.durationSecs &&
+          other.practice == this.practice);
 }
 
 class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
@@ -6577,6 +6722,7 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
   final Value<int> guessesUsed;
   final Value<int> cluesUsed;
   final Value<int> durationSecs;
+  final Value<int> practice;
   final Value<int> rowid;
   const ChallengeStatsTableCompanion({
     this.date = const Value.absent(),
@@ -6585,6 +6731,7 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
     this.guessesUsed = const Value.absent(),
     this.cluesUsed = const Value.absent(),
     this.durationSecs = const Value.absent(),
+    this.practice = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ChallengeStatsTableCompanion.insert({
@@ -6594,6 +6741,7 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
     this.guessesUsed = const Value.absent(),
     this.cluesUsed = const Value.absent(),
     this.durationSecs = const Value.absent(),
+    this.practice = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : date = Value(date),
        siteId = Value(siteId);
@@ -6604,6 +6752,7 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
     Expression<int>? guessesUsed,
     Expression<int>? cluesUsed,
     Expression<int>? durationSecs,
+    Expression<int>? practice,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6613,6 +6762,7 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
       if (guessesUsed != null) 'guesses_used': guessesUsed,
       if (cluesUsed != null) 'clues_used': cluesUsed,
       if (durationSecs != null) 'duration_secs': durationSecs,
+      if (practice != null) 'practice': practice,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6624,6 +6774,7 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
     Value<int>? guessesUsed,
     Value<int>? cluesUsed,
     Value<int>? durationSecs,
+    Value<int>? practice,
     Value<int>? rowid,
   }) {
     return ChallengeStatsTableCompanion(
@@ -6633,6 +6784,7 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
       guessesUsed: guessesUsed ?? this.guessesUsed,
       cluesUsed: cluesUsed ?? this.cluesUsed,
       durationSecs: durationSecs ?? this.durationSecs,
+      practice: practice ?? this.practice,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6658,6 +6810,9 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
     if (durationSecs.present) {
       map['duration_secs'] = Variable<int>(durationSecs.value);
     }
+    if (practice.present) {
+      map['practice'] = Variable<int>(practice.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6673,6 +6828,7 @@ class ChallengeStatsTableCompanion extends UpdateCompanion<ChallengeStatsRow> {
           ..write('guessesUsed: $guessesUsed, ')
           ..write('cluesUsed: $cluesUsed, ')
           ..write('durationSecs: $durationSecs, ')
+          ..write('practice: $practice, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10093,6 +10249,8 @@ typedef $$DailyChallengeProgressTableTableCreateCompanionBuilder =
       Value<int> solved,
       Value<int?> solvedAtClue,
       Value<int> failed,
+      Value<int> reveals,
+      Value<int> practice,
       Value<int> rowid,
     });
 typedef $$DailyChallengeProgressTableTableUpdateCompanionBuilder =
@@ -10104,6 +10262,8 @@ typedef $$DailyChallengeProgressTableTableUpdateCompanionBuilder =
       Value<int> solved,
       Value<int?> solvedAtClue,
       Value<int> failed,
+      Value<int> reveals,
+      Value<int> practice,
       Value<int> rowid,
     });
 
@@ -10148,6 +10308,16 @@ class $$DailyChallengeProgressTableTableFilterComposer
 
   ColumnFilters<int> get failed => $composableBuilder(
     column: $table.failed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reveals => $composableBuilder(
+    column: $table.reveals,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get practice => $composableBuilder(
+    column: $table.practice,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10195,6 +10365,16 @@ class $$DailyChallengeProgressTableTableOrderingComposer
     column: $table.failed,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get reveals => $composableBuilder(
+    column: $table.reveals,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get practice => $composableBuilder(
+    column: $table.practice,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DailyChallengeProgressTableTableAnnotationComposer
@@ -10230,6 +10410,12 @@ class $$DailyChallengeProgressTableTableAnnotationComposer
 
   GeneratedColumn<int> get failed =>
       $composableBuilder(column: $table.failed, builder: (column) => column);
+
+  GeneratedColumn<int> get reveals =>
+      $composableBuilder(column: $table.reveals, builder: (column) => column);
+
+  GeneratedColumn<int> get practice =>
+      $composableBuilder(column: $table.practice, builder: (column) => column);
 }
 
 class $$DailyChallengeProgressTableTableTableManager
@@ -10285,6 +10471,8 @@ class $$DailyChallengeProgressTableTableTableManager
                 Value<int> solved = const Value.absent(),
                 Value<int?> solvedAtClue = const Value.absent(),
                 Value<int> failed = const Value.absent(),
+                Value<int> reveals = const Value.absent(),
+                Value<int> practice = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DailyChallengeProgressTableCompanion(
                 date: date,
@@ -10294,6 +10482,8 @@ class $$DailyChallengeProgressTableTableTableManager
                 solved: solved,
                 solvedAtClue: solvedAtClue,
                 failed: failed,
+                reveals: reveals,
+                practice: practice,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10305,6 +10495,8 @@ class $$DailyChallengeProgressTableTableTableManager
                 Value<int> solved = const Value.absent(),
                 Value<int?> solvedAtClue = const Value.absent(),
                 Value<int> failed = const Value.absent(),
+                Value<int> reveals = const Value.absent(),
+                Value<int> practice = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DailyChallengeProgressTableCompanion.insert(
                 date: date,
@@ -10314,6 +10506,8 @@ class $$DailyChallengeProgressTableTableTableManager
                 solved: solved,
                 solvedAtClue: solvedAtClue,
                 failed: failed,
+                reveals: reveals,
+                practice: practice,
                 rowid: rowid,
               ),
           withReferenceMapper:
@@ -10360,6 +10554,7 @@ typedef $$ChallengeStatsTableTableCreateCompanionBuilder =
       Value<int> guessesUsed,
       Value<int> cluesUsed,
       Value<int> durationSecs,
+      Value<int> practice,
       Value<int> rowid,
     });
 typedef $$ChallengeStatsTableTableUpdateCompanionBuilder =
@@ -10370,6 +10565,7 @@ typedef $$ChallengeStatsTableTableUpdateCompanionBuilder =
       Value<int> guessesUsed,
       Value<int> cluesUsed,
       Value<int> durationSecs,
+      Value<int> practice,
       Value<int> rowid,
     });
 
@@ -10409,6 +10605,11 @@ class $$ChallengeStatsTableTableFilterComposer
 
   ColumnFilters<int> get durationSecs => $composableBuilder(
     column: $table.durationSecs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get practice => $composableBuilder(
+    column: $table.practice,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10451,6 +10652,11 @@ class $$ChallengeStatsTableTableOrderingComposer
     column: $table.durationSecs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get practice => $composableBuilder(
+    column: $table.practice,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChallengeStatsTableTableAnnotationComposer
@@ -10483,6 +10689,9 @@ class $$ChallengeStatsTableTableAnnotationComposer
     column: $table.durationSecs,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get practice =>
+      $composableBuilder(column: $table.practice, builder: (column) => column);
 }
 
 class $$ChallengeStatsTableTableTableManager
@@ -10537,6 +10746,7 @@ class $$ChallengeStatsTableTableTableManager
                 Value<int> guessesUsed = const Value.absent(),
                 Value<int> cluesUsed = const Value.absent(),
                 Value<int> durationSecs = const Value.absent(),
+                Value<int> practice = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChallengeStatsTableCompanion(
                 date: date,
@@ -10545,6 +10755,7 @@ class $$ChallengeStatsTableTableTableManager
                 guessesUsed: guessesUsed,
                 cluesUsed: cluesUsed,
                 durationSecs: durationSecs,
+                practice: practice,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10555,6 +10766,7 @@ class $$ChallengeStatsTableTableTableManager
                 Value<int> guessesUsed = const Value.absent(),
                 Value<int> cluesUsed = const Value.absent(),
                 Value<int> durationSecs = const Value.absent(),
+                Value<int> practice = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ChallengeStatsTableCompanion.insert(
                 date: date,
@@ -10563,6 +10775,7 @@ class $$ChallengeStatsTableTableTableManager
                 guessesUsed: guessesUsed,
                 cluesUsed: cluesUsed,
                 durationSecs: durationSecs,
+                practice: practice,
                 rowid: rowid,
               ),
           withReferenceMapper:

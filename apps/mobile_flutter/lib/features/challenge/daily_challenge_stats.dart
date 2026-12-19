@@ -1,7 +1,12 @@
 import 'package:drift/drift.dart' show Value, OrderingTerm;
 import 'package:intl/intl.dart';
 import 'package:shared_models/shared_models.dart'
-    show HabitPlay, HabitStreak, HabitStreakResult;
+    show
+        HabitPlay,
+        HabitStreak,
+        HabitStreakResult,
+        HeritageDayRow,
+        HeritageStarDistribution;
 
 import '../../data/db/roavvy_database.dart';
 
@@ -17,9 +22,26 @@ class ChallengeAggregate {
     required this.avgGuesses,
     required this.avgClues,
     this.habit,
+    this.stars = HeritageStarDistribution.empty,
+    this.practicePlayed = 0,
+    this.practiceSolved = 0,
+    this.practiceStars = 0,
   });
 
+  /// Practice archive days (M377), counted apart: every other field here
+  /// (played, solved, win rate, streaks, averages, stars) is daily games only.
+  final int practicePlayed;
+
+  final int practiceSolved;
+
+  /// Stars earned in practice.
+  final int practiceStars;
+
   final int totalPlayed;
+
+  /// Days by stars (M373), converted from history: solved rows earn stars by
+  /// clues used, misses 0. For stats only; streaks never read it.
+  final HeritageStarDistribution stars;
   final int totalSolved;
 
   /// Consecutive days the user solved the challenge ending today (or yesterday).
@@ -59,7 +81,8 @@ class ChallengeStatsService {
 
   /// Records the result of one completed game session.
   ///
-  /// Upserts — replaying a day overwrites the previous row.
+  /// Upserts — replaying a day overwrites the previous row. [practice]
+  /// marks a past day finished in the practice archive (M377).
   Future<void> record({
     required String date,
     required String siteId,
@@ -67,6 +90,7 @@ class ChallengeStatsService {
     required int guessesUsed,
     required int cluesUsed,
     int durationSecs = 0,
+    bool practice = false,
   }) async {
     await _db
         .into(_db.challengeStatsTable)
@@ -78,16 +102,20 @@ class ChallengeStatsService {
             guessesUsed: Value(guessesUsed),
             cluesUsed: Value(cluesUsed),
             durationSecs: Value(durationSecs),
+            practice: Value(practice ? 1 : 0),
           ),
         );
   }
 
   /// True when a game for [date] (`YYYY-MM-DD`, local) has ended, solved or
-  /// failed. Used by the streak reminder (M355 B2).
+  /// failed. Used by the streak reminder (M355 B2). Practice rows (M377)
+  /// are not the day's daily game, so they do not count.
   Future<bool> hasPlayed(String date) async {
     final row =
         await (_db.select(_db.challengeStatsTable)
-          ..where((t) => t.date.equals(date))).getSingleOrNull();
+              ..where((t) => t.date.equals(date))
+              ..where((t) => t.practice.equals(0)))
+            .getSingleOrNull();
     return row != null;
   }
 
@@ -105,10 +133,28 @@ class ChallengeStatsService {
   ///
   /// With [habit] (flag `ux_v3_habit`, M359) the streaks follow the forgiving
   /// played-day rule ([HabitStreak]); without it, today's solved-day rule.
+  ///
+  /// Practice rows (M377) never reach the daily figures or the streak; they
+  /// are counted in [ChallengeAggregate.practicePlayed] and friends.
   Future<ChallengeAggregate> loadAggregate({bool habit = false}) async {
-    final rows =
+    final all =
         await (_db.select(_db.challengeStatsTable)
           ..orderBy([(t) => OrderingTerm.desc(t.date)])).get();
+    final rows = [
+      for (final r in all)
+        if (r.practice == 0) r,
+    ];
+    final practiceRows = [
+      for (final r in all)
+        if (r.practice != 0) r,
+    ];
+    final practiceStars =
+        HeritageStarDistribution.fromHistory([
+          for (final r in practiceRows)
+            (solved: r.solved == 1, cluesUsed: r.cluesUsed),
+        ]).totalStars;
+    final practicePlayed = practiceRows.length;
+    final practiceSolved = practiceRows.where((r) => r.solved == 1).length;
 
     if (rows.isEmpty) {
       return ChallengeAggregate(
@@ -125,6 +171,9 @@ class ChallengeStatsService {
                   today: DateFormat('yyyy-MM-dd').format(_clock()),
                 )
                 : null,
+        practicePlayed: practicePlayed,
+        practiceSolved: practiceSolved,
+        practiceStars: practiceStars,
       );
     }
 
@@ -143,6 +192,10 @@ class ChallengeStatsService {
                 totalSolved
             : 0.0;
 
+    final stars = HeritageStarDistribution.fromHistory([
+      for (final r in rows) (solved: r.solved == 1, cluesUsed: r.cluesUsed),
+    ]);
+
     final currentStreak = _currentStreak(rows);
     final bestStreak = _bestStreak(rows);
 
@@ -151,9 +204,14 @@ class ChallengeStatsService {
     final habitResult =
         habit
             ? HabitStreak.compute(
+              // M377: practice plays are passed flagged; HabitStreak skips them.
               [
-                for (final r in rows)
-                  HabitPlay(date: r.date, solved: r.solved == 1),
+                for (final r in all)
+                  HabitPlay(
+                    date: r.date,
+                    solved: r.solved == 1,
+                    practice: r.practice != 0,
+                  ),
               ],
               today: DateFormat('yyyy-MM-dd').format(_clock()),
               legacyCurrent: currentStreak,
@@ -169,6 +227,10 @@ class ChallengeStatsService {
       avgGuesses: avgGuesses,
       avgClues: avgClues,
       habit: habitResult,
+      stars: stars,
+      practicePlayed: practicePlayed,
+      practiceSolved: practiceSolved,
+      practiceStars: practiceStars,
     );
   }
 
@@ -177,6 +239,7 @@ class ChallengeStatsService {
   last30Days() async {
     final rows =
         await (_db.select(_db.challengeStatsTable)
+              ..where((t) => t.practice.equals(0))
               ..orderBy([(t) => OrderingTerm.desc(t.date)])
               ..limit(30))
             .get();
@@ -189,6 +252,26 @@ class ChallengeStatsService {
           ),
         )
         .toList();
+  }
+
+  /// Every finished day, newest first, for Heritage Daily stats v2 (M374):
+  /// stars, best region and the 30-day star grid. Daily games only: practice
+  /// days (M377) are shown apart.
+  Future<List<HeritageDayRow>> heritageDayRows() async {
+    final rows =
+        await (_db.select(_db.challengeStatsTable)
+              ..where((t) => t.practice.equals(0))
+              ..orderBy([(t) => OrderingTerm.desc(t.date)]))
+            .get();
+    return [
+      for (final r in rows)
+        (
+          date: r.date,
+          siteId: r.siteId,
+          solved: r.solved == 1,
+          cluesUsed: r.cluesUsed,
+        ),
+    ];
   }
 
   // ── Streak helpers ────────────────────────────────────────────────────────

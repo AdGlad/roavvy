@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_models/shared_models.dart' show HeritageScore;
 
 import '../celebration/celebration_mode.dart';
 import 'challenge_audio_service.dart';
+import 'heritage_naming.dart';
 
 // Gentle Heritage feedback (M361, ADR-199 principle 3 "Playing counts"):
 // with `ux_v3_habit` on a wrong guess is a soft tone, a light haptic and a
@@ -39,18 +41,27 @@ String failedDayCopy(String siteName) =>
 String seeOnMapLabel(String country) => 'See $country on your map';
 
 /// The text share for messages (kept beside the image card): the day, the
-/// clue grid and, when known, the streak.
+/// clue grid (or, with [stars], the star line) and, when known, the streak.
+/// Spoiler-free: never names the site.
 String heritageShareText({
   required int challengeNumber,
   required DateTime date,
   required int clueCount,
   int? streakDays,
+  int? stars,
 }) {
   final day = DateFormat('d MMMM yyyy').format(date);
-  final grid = List.generate(5, (i) => i < clueCount ? '⬛' : '⬜').join();
+  // M373 (heritage_v2): stars (shapes, not colour) replace the clue grid.
+  final grid =
+      stars != null
+          ? '${HeritageScore.starLine(stars)} · '
+              '${stars > 0 ? '$clueCount/5 clues' : 'played'}'
+          : List.generate(5, (i) => i < clueCount ? '⬛' : '⬜').join();
   final streak =
       streakDays != null && streakDays > 0 ? '\n🔥 $streakDays-day streak' : '';
-  return 'Roavvy Daily #$challengeNumber — $day\n$grid$streak';
+  // M374: with stars (heritage_v2) the one name "Heritage Daily".
+  final headline = heritageShareHeadline(challengeNumber, v2: stars != null);
+  return '$headline — $day\n$grid$streak';
 }
 
 /// UNESCO's page for a World Heritage site ("Learn more").
@@ -88,6 +99,20 @@ class GentleCue {
 GentleCue gentleWrongGuessCue(CelebrationMode mode) =>
     GentleCue(sound: mode.sound, haptic: mode.haptics, motion: false);
 
+/// A new clue appearing (M371 H8): the chime needs Full. Calm and Off are
+/// silent (Calm has no sound anywhere); a new clue is not worth a haptic.
+GentleCue gentleClueCue(CelebrationMode mode) =>
+    GentleCue(sound: mode.sound, haptic: false, motion: false);
+
+/// What VoiceOver reads for a clue card: "Clue 2 of 5: Built in the 1600s".
+String clueSemanticsLabel(int number, int total, String text) =>
+    'Clue $number of $total: $text';
+
+/// What VoiceOver reads for the hot/cold chip: "Warm, 812 kilometres
+/// north-east" ([direction] is where to travel from the guess).
+String hotColdSemanticsLabel(String label, double km, String direction) =>
+    '$label, ${km.round()} kilometres $direction';
+
 /// The game ending. Confetti (solved only) needs Full and no Reduce Motion;
 /// sound needs Full; the haptic needs Full or Calm.
 GentleCue gentleResultCue(
@@ -112,6 +137,14 @@ abstract class ChallengeFeedback {
 
   /// A light haptic tap.
   void lightHaptic();
+
+  /// The chime for clue [clue] (1–5). Silent unless overridden.
+  void clueTone(int clue) {}
+
+  /// Plays [cue] for a newly shown clue.
+  void newClue(GentleCue cue, int clue) {
+    if (cue.sound) clueTone(clue);
+  }
 
   /// Plays [cue] for a wrong guess.
   void wrongGuess(GentleCue cue) {
@@ -143,10 +176,14 @@ class AudioChallengeFeedback extends ChallengeFeedback {
   @override
   void lightHaptic() => HapticFeedback.lightImpact();
 
+  @override
+  void clueTone(int clue) => _audio.playClue(clue);
+
   void dispose() => _audio.dispose();
 }
 
-/// The cues used by the Heritage screen with `ux_v3_habit` on.
+/// The cues used by the Heritage screen (wrong guess and result with
+/// `ux_v3_habit` on; the clue chime always, M371).
 final challengeFeedbackProvider = Provider.autoDispose<ChallengeFeedback>((
   ref,
 ) {

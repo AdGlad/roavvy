@@ -105,23 +105,29 @@ class GameCardRenderer {
 
 // ── Heritage ─────────────────────────────────────────────────────────────────
 
-/// What the Heritage card shows.
+/// What the Heritage card shows. Spoiler-free (M371 H4): the card is shared
+/// while others may still be playing the same day, so it carries no site
+/// name or country, only the number, the grid and the streak.
 class HeritageCardData {
   const HeritageCardData({
     required this.challengeNumber,
     required this.dateLabel,
-    required this.siteName,
-    required this.countryName,
     required this.solved,
     required this.cluesUsed,
     this.guessColors = const [],
     this.streakDays,
+    this.stars,
   });
 
   final int challengeNumber;
+
+  /// Stars earned (0–3) with `heritage_v2` (M373); null keeps the M371 card.
+  /// Painted as filled vs outline star shapes, never colour alone.
+  final int? stars;
+
+  /// "2 of 3 stars" for the star row, or null without stars.
+  String? get starsLabel => stars == null ? null : '$stars of 3 stars';
   final String dateLabel;
-  final String siteName;
-  final String countryName;
   final bool solved;
 
   /// Clues seen (1–5); the solving clue when solved.
@@ -138,10 +144,26 @@ class HeritageCardData {
       solved
           ? 'Solved with $cluesUsed clue${cluesUsed == 1 ? '' : 's'}'
           : 'Played today';
+
+  /// The card's title line.
+  String get title => 'ROAVVY · HERITAGE DAILY #$challengeNumber';
+
+  /// The streak pill, when there is a streak.
+  String? get streakLabel =>
+      streakDays != null && streakDays! > 0 ? '$streakDays-day streak' : null;
+
+  /// Every line of text the card paints (besides the fixed labels and
+  /// footer). Spoiler-free by construction: nothing here names the site.
+  List<String> get cardTexts => [
+    title,
+    dateLabel,
+    headline,
+    if (streakLabel != null) streakLabel!,
+  ];
 }
 
-/// The Heritage card: an emoji-style colour grid of clues and guesses, the
-/// site, and the streak.
+/// The Heritage card: "Heritage Daily #N", an emoji-style colour grid of
+/// clues and guesses, and the streak. Never the answer (M371 H4).
 class HeritageCardPainter extends GameCardPainter {
   const HeritageCardPainter(this.data);
 
@@ -164,7 +186,7 @@ class HeritageCardPainter extends GameCardPainter {
     y +=
         _text(
           canvas,
-          'ROAVVY · HERITAGE DAILY #${data.challengeNumber}',
+          data.title,
           Offset(side, y),
           _label(story ? 34 : 30),
           maxWidth: maxW,
@@ -180,34 +202,33 @@ class HeritageCardPainter extends GameCardPainter {
         ).height;
     y += story ? 90 : 44;
 
+    // The big line is the headline ("Solved with 3 clues"), not the site.
     y +=
         _text(
           canvas,
           data.headline,
           Offset(side, y),
-          _body(story ? 48 : 42, data.solved ? _kGold : _kInk, bold: true),
+          _display(story ? 80 : 64, color: data.solved ? _kGold : _kInk),
           maxWidth: maxW,
-        ).height;
-    y += story ? 24 : 16;
-    y +=
-        _text(
-          canvas,
-          data.siteName,
-          Offset(side, y),
-          _display(story ? 92 : 72),
-          maxWidth: maxW,
-          maxLines: story ? 3 : 2,
-        ).height;
-    y += 12;
-    y +=
-        _text(
-          canvas,
-          data.countryName,
-          Offset(side, y),
-          _body(story ? 44 : 38, _kInkSoft),
-          maxWidth: maxW,
+          maxLines: 2,
         ).height;
     y += story ? 110 : 50;
+
+    // M373: the star row (filled vs outline shapes), above the grid.
+    final stars = data.stars;
+    if (stars != null) {
+      final size = story ? 120.0 : 96.0;
+      final starGap = story ? 28.0 : 22.0;
+      for (var i = 0; i < 3; i++) {
+        _star(
+          canvas,
+          Offset(side + i * (size + starGap) + size / 2, y + size / 2),
+          size / 2,
+          filled: i < stars,
+        );
+      }
+      y += size + (story ? 70 : 36);
+    }
 
     // Clue row.
     final cell = story ? 132.0 : 104.0;
@@ -243,11 +264,11 @@ class HeritageCardPainter extends GameCardPainter {
 
     // Streak pill, bottom left above the safe area.
     final bottomY = h - format.bottom - (story ? 40 : 10);
-    if (data.streakDays != null && data.streakDays! > 0) {
-      final days = data.streakDays!;
+    final streak = data.streakLabel;
+    if (streak != null) {
       _pill(
         canvas,
-        '$days-day streak',
+        streak,
         Offset(side, bottomY - (story ? 96 : 80)),
         story ? 44 : 38,
       );
@@ -441,6 +462,33 @@ void _background(Canvas canvas, double w, double h) {
         end: Alignment.bottomRight,
         colors: [_kTealDeep, _kPrimary],
       ).createShader(rect),
+  );
+}
+
+/// A five-point star centred on [c]: gold fill when [filled], else a soft
+/// outline (a different shape, so it reads without colour).
+void _star(Canvas canvas, Offset c, double r, {required bool filled}) {
+  final path = Path();
+  for (var i = 0; i < 10; i++) {
+    final radius = i.isEven ? r : r * 0.45;
+    final a = -math.pi / 2 + i * math.pi / 5;
+    final p = Offset(c.dx + radius * math.cos(a), c.dy + radius * math.sin(a));
+    if (i == 0) {
+      path.moveTo(p.dx, p.dy);
+    } else {
+      path.lineTo(p.dx, p.dy);
+    }
+  }
+  path.close();
+  canvas.drawPath(
+    path,
+    filled
+        ? (Paint()..color = _kGold)
+        : (Paint()
+          ..color = const Color(0x66FFFFFF)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * 0.12
+          ..strokeJoin = StrokeJoin.round),
   );
 }
 

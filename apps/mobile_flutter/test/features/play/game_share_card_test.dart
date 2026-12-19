@@ -26,8 +26,6 @@ class FakeQuestTracker implements QuestTracker {
 const heritage = HeritageCardData(
   challengeNumber: 202,
   dateLabel: '19 December 2026',
-  siteName: 'Petra',
-  countryName: 'Jordan',
   solved: true,
   cluesUsed: 3,
   guessColors: [Color(0xFF1976D2), Color(0xFFFF6F00)],
@@ -37,9 +35,6 @@ const heritage = HeritageCardData(
 const missed = HeritageCardData(
   challengeNumber: 203,
   dateLabel: '20 December 2026',
-  siteName:
-      'Historic Monuments of Ancient Kyoto (Kyoto, Uji and Otsu Cities), a very long name',
-  countryName: 'Japan',
   solved: false,
   cluesUsed: 5,
   guessColors: [
@@ -129,6 +124,18 @@ void main() {
   test('Heritage headline', () {
     expect(heritage.headline, 'Solved with 3 clues');
     expect(missed.headline, 'Played today');
+  });
+
+  test('M371 H4: Heritage card is spoiler-free (number, grid, streak)', () {
+    expect(heritage.cardTexts, [
+      'ROAVVY · HERITAGE DAILY #202',
+      '19 December 2026',
+      'Solved with 3 clues',
+      '6-day streak',
+    ]);
+    // No streak, no pill.
+    expect(missed.streakLabel, isNull);
+    expect(missed.cardTexts, hasLength(3));
   });
 
   group('GameShareSheet', () {

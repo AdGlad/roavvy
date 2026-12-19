@@ -2,7 +2,13 @@ import 'achievement.dart';
 import 'achievement_progress.dart';
 
 /// What kind of thing a [NextGoal] points at.
-enum NextGoalKind { achievement, level }
+enum NextGoalKind {
+  achievement,
+  level,
+
+  /// "Visit a site from your wishlist" (M375, `heritage_v2`).
+  wishlist,
+}
 
 /// How [NextGoalEngine.rank] weighs goals (M343 experiment
 /// `exp_next_goal_ranking`).
@@ -169,6 +175,35 @@ class NextGoalEngine {
       return a.$2.compareTo(b.$2);
     });
     return [for (final g in goals) g.$1];
+  }
+
+  /// Id of the wishlist goal.
+  static const wishlistGoalId = 'heritage_wishlist';
+
+  /// Title of the wishlist goal.
+  static const wishlistGoalTitle = 'Visit a site from your wishlist';
+
+  /// Adds the optional Heritage wishlist goal (M375) to an already [ranked]
+  /// list without changing the order of the others: it goes right after the
+  /// top goal (the first alternative), or first when [ranked] is empty.
+  /// [wishlistSites] is how many sites are on the wishlist; none, no goal.
+  static List<NextGoal> withWishlist(
+    List<NextGoal> ranked, {
+    required int wishlistSites,
+  }) {
+    if (wishlistSites <= 0) return ranked;
+    const goal = NextGoal(
+      id: wishlistGoalId,
+      kind: NextGoalKind.wishlist,
+      title: wishlistGoalTitle,
+      current: 0,
+      target: 1,
+      progress: 0,
+      needsTravel: true,
+      score: 0,
+    );
+    final at = ranked.isEmpty ? 0 : 1;
+    return [...ranked.take(at), goal, ...ranked.skip(at)];
   }
 
   // XP and badge units differ; compare the level goal by its remaining

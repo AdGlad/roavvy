@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/core/heritage_flags.dart';
 import 'package:mobile_flutter/core/providers.dart';
 import 'package:mobile_flutter/features/challenge/daily_challenge_stats.dart';
 import 'package:mobile_flutter/features/journey/side_quests.dart';
@@ -56,6 +57,8 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // M374 renames the card with heritage_v2; pinned off here.
+        heritageV2Provider.overrideWithValue(false),
         dailyQuestsProvider.overrideWith((ref) async => view),
         challengeAggregateProvider.overrideWith(
           (ref) async => const ChallengeAggregate(

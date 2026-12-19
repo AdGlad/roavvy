@@ -1,0 +1,2005 @@
+{
+"version": 1,
+"aliases": {
+"1": [
+"Galapagos",
+"Galápagos"
+],
+"2": [
+"Quito"
+],
+"4": [
+"L’Anse aux Meadows",
+"Vinland"
+],
+"8": [
+"Ichkeul"
+],
+"9": [
+"Simien"
+],
+"13": [
+"Melka Kunture and Balchit"
+],
+"18": [
+"Rock-Hewn Churches",
+"Lalibela"
+],
+"19": [
+"Fasil Ghebbi"
+],
+"20": [
+"Damascus"
+],
+"21": [
+"Aleppo"
+],
+"22": [
+"Bosra"
+],
+"23": [
+"Palmyra",
+"Tadmur"
+],
+"24": [
+"Nahanni"
+],
+"26": [
+"Goree Island"
+],
+"27": [
+"Mesa Verde"
+],
+"28": [
+"Yellowstone",
+"Old Faithful"
+],
+"29": [
+"Kraków",
+"Krakow",
+"Cracow",
+"Wawel"
+],
+"30": [
+"Warsaw"
+],
+"31": [
+"Auschwitz Birkenau German Nazi Concentration and Extermination Camp (1940-1945)",
+"Auschwitz Birkenau German Nazi Concentration and Extermination Camp",
+"Auschwitz",
+"Auschwitz-Birkenau"
+],
+"34": [
+"Forts and Castles"
+],
+"36": [
+"Tunis"
+],
+"37": [
+"Carthage"
+],
+"39": [
+"Ngorongoro",
+"Ngorongoro Crater"
+],
+"63": [
+"Virunga"
+],
+"64": [
+"Tikal"
+],
+"72": [
+"Kluane",
+"Wrangell-St. Elias",
+"Glacier Bay",
+"Tatshenshini-Alsek"
+],
+"75": [
+"Grand Canyon"
+],
+"76": [
+"Everglades"
+],
+"80": [
+"Mont-Saint-Michel"
+],
+"83": [
+"Versailles",
+"Château de Versailles"
+],
+"84": [
+"Vézelay"
+],
+"85": [
+"Lascaux",
+"Lascaux Caves"
+],
+"86": [
+"Memphis and its Necropolis",
+"Pyramids of Giza",
+"Giza Pyramids",
+"Great Pyramid",
+"Sphinx",
+"Saqqara"
+],
+"87": [
+"Luxor",
+"Valley of the Kings",
+"Karnak",
+"Luxor Temple"
+],
+"88": [
+"Abu Simbel",
+"Philae"
+],
+"89": [
+"Old Cairo",
+"Islamic Cairo"
+],
+"91": [
+"Historic Centre of Rome",
+"Rome",
+"Colosseum",
+"Roman Forum",
+"Pantheon",
+"Trevi Fountain"
+],
+"95": [
+"Dubrovnik"
+],
+"98": [
+"Plitvice Lakes"
+],
+"100": [
+"Durmitor"
+],
+"111": [
+"Bale Mountains"
+],
+"114": [
+"Takht-e Jamshid"
+],
+"115": [
+"Meidan Emam",
+"Naqsh-e Jahan Square",
+"Imam Square",
+"Isfahan"
+],
+"116": [
+"Djenné"
+],
+"120": [
+"Sagarmatha",
+"Mount Everest",
+"Everest",
+"Everest National Park"
+],
+"121": [
+"Kathmandu",
+"Durbar Square",
+"Swayambhunath",
+"Boudhanath"
+],
+"124": [
+"Ouro Preto"
+],
+"129": [
+"Copan",
+"Copán"
+],
+"130": [
+"Hal Saflieni",
+"Hypogeum"
+],
+"131": [
+"Valletta"
+],
+"136": [
+"Garamba"
+],
+"137": [
+"Kahuzi-Biega"
+],
+"143": [
+"Historical Monuments at Makli"
+],
+"145": [
+"Los Glaciares",
+"Perito Moreno Glacier",
+"Fitz Roy",
+"El Chaltén"
+],
+"147": [
+"Kakadu"
+],
+"150": [
+"Mammoth Cave"
+],
+"151": [
+"Olympic"
+],
+"153": [
+"Niokolo-Koba"
+],
+"154": [
+"Barrier Reef"
+],
+"155": [
+"Mount Nimba Strict"
+],
+"156": [
+"Serengeti"
+],
+"157": [
+"SGang Gwaay"
+],
+"159": [
+"Darien"
+],
+"164": [
+"Arles"
+],
+"166": [
+"Opera House"
+],
+"170": [
+"Fes el Bali"
+],
+"173": [
+"Zanzibar"
+],
+"174": [
+"Florence",
+"Firenze",
+"Duomo of Florence",
+"Uffizi"
+],
+"180": [
+"National History Park",
+"Citadel, Sans Souci, Ramiers"
+],
+"183": [
+"Leptis Magna"
+],
+"184": [
+"Sabratha"
+],
+"189": [
+"the Town of Olinda"
+],
+"190": [
+"Cyrene"
+],
+"192": [
+"Shibam"
+],
+"198": [
+"Cahokia Mounds"
+],
+"200": [
+"Anuradhapura"
+],
+"201": [
+"Polonnaruwa"
+],
+"202": [
+"Sigiriya",
+"Lion Rock",
+"Sigiriya Rock"
+],
+"204": [
+"Havana",
+"La Habana",
+"Habana Vieja"
+],
+"205": [
+"Talamanca Range-La Amistad Reserves",
+"La Amistad National Park",
+"Talamanca Range-La Amistad Reserves / La Amistad",
+"La Amistad"
+],
+"217": [
+"Nessebar"
+],
+"219": [
+"Srebarna"
+],
+"225": [
+"Pirin"
+],
+"227": [
+"Comoé"
+],
+"228": [
+"Historic Centre of Avignon",
+"Avignon"
+],
+"229": [
+"Place Stanislas"
+],
+"232": [
+"Humayun's Tomb"
+],
+"233": [
+"Qutub Minar"
+],
+"239": [
+"Pattadakal"
+],
+"241": [
+"Hampi"
+],
+"246": [
+"Sun Temple",
+"Konark",
+"Konark Sun Temple"
+],
+"249": [
+"Mahabalipuram"
+],
+"256": [
+"Wood Buffalo"
+],
+"258": [
+"Gulf of Porto"
+],
+"259": [
+"Great Smoky Mountains"
+],
+"260": [
+"Sangay"
+],
+"261": [
+"Vallée de Mai"
+],
+"262": [
+"Sanganeb Marine National Park and Dungonab Bay – Mukkawar Island Marine"
+],
+"263": [
+"Jerónimos Monastery",
+"Belém Tower",
+"Torre de Belém"
+],
+"264": [
+"Batalha"
+],
+"267": [
+"Berne"
+],
+"272": [
+"Lübeck"
+],
+"273": [
+"Cuzco",
+"Cusco",
+"Qosqo"
+],
+"274": [
+"Machu Picchu"
+],
+"275": [
+"Argentina",
+"Brazil",
+"Jesuit Missions of the Guaranis: San Ignacio Mini, Santa Ana, Nuestra Señora de Loreto and Santa Maria Mayor, Ruins of Sao Miguel das Missoes"
+],
+"280": [
+"Salonga"
+],
+"284": [
+"Chitwan"
+],
+"285": [
+"Port",
+"Cartagena de Indias",
+"Walled City of Cartagena"
+],
+"286": [
+"Vatican",
+"St Peter's Basilica",
+"Sistine Chapel"
+],
+"289": [
+"Lake Malawi"
+],
+"292": [
+"Kölner Dom"
+],
+"300": [
+"Old Québec",
+"Quebec City",
+"Old Quebec",
+"Vieux-Québec"
+],
+"302": [
+"Mana Pools National Park",
+"Mana Pools"
+],
+"303": [
+"Iguazu",
+"Iguazu Falls",
+"Iguazú",
+"Cataratas del Iguazú"
+],
+"304": [
+"Banff",
+"Jasper",
+"Lake Louise",
+"Canadian Rockies"
+],
+"307": [
+"Lady Liberty"
+],
+"308": [
+"Yosemite",
+"El Capitan",
+"Half Dome"
+],
+"309": [
+"Salvador de Bahia"
+],
+"311": [
+"Segovia and its Aqueduct",
+"Aqueduct of Segovia"
+],
+"313": [
+"Cordoba",
+"Mezquita",
+"Mosque-Cathedral of Córdoba",
+"Córdoba"
+],
+"314": [
+"Alhambra",
+"Granada",
+"Generalife"
+],
+"320": [
+"Sagrada Familia",
+"Park Güell",
+"Casa Batlló",
+"Casa Milà",
+"Gaudi"
+],
+"326": [
+"Al-Khazneh",
+"Treasury",
+"Rose City"
+],
+"330": [
+"Chavin"
+],
+"331": [
+"Marrakesh",
+"Marrakech",
+"Jemaa el-Fnaa"
+],
+"333": [
+"Huascarán"
+],
+"335": [
+"Nanda Devi and Valley of Flowers"
+],
+"337": [
+"Kaziranga"
+],
+"340": [
+"Keoladeo"
+],
+"344": [
+"Roman Aqueduct",
+"Pont du Gard"
+],
+"347": [
+"Santiago de Compostela"
+],
+"355": [
+"Iguaçu",
+"Iguazu Falls",
+"Iguaçu Falls",
+"Foz do Iguaçu"
+],
+"356": [
+"Istanbul",
+"Hagia Sophia",
+"Blue Mosque",
+"Topkapı Palace"
+],
+"357": [
+"Cappadocia",
+"Göreme",
+"Goreme"
+],
+"361": [
+"Évora"
+],
+"362": [
+"Ghadamès"
+],
+"364": [
+"Great Zimbabwe"
+],
+"365": [
+"Khami Ruins"
+],
+"367": [
+"Roman Monuments"
+],
+"369": [
+"Giant's Causeway"
+],
+"373": [
+"Stonehenge",
+"Avebury"
+],
+"377": [
+"Hattusha"
+],
+"379": [
+"Toledo"
+],
+"380": [
+"Garajonay"
+],
+"381": [
+"Salamanca"
+],
+"383": [
+"Cathedral",
+"Seville Cathedral",
+"Real Alcázar",
+"Giralda"
+],
+"384": [
+"Cáceres"
+],
+"385": [
+"Sana'a",
+"Sanaa"
+],
+"392": [
+"Apollo Epicurius at Bassae"
+],
+"393": [
+"Delphi"
+],
+"394": [
+"Venice",
+"Venezia"
+],
+"395": [
+"Piazza del Duomo",
+"Leaning Tower of Pisa",
+"Pisa"
+],
+"400": [
+"Budapest",
+"Buda Castle"
+],
+"403": [
+"Kilimanjaro",
+"Mount Kilimanjaro",
+"Kili"
+],
+"404": [
+"Acropolis",
+"Parthenon",
+"Athens Acropolis"
+],
+"409": [
+"Hawaii Volcanoes"
+],
+"411": [
+"Palenque"
+],
+"412": [
+"Mexico City and Xochimilco"
+],
+"414": [
+"Teotihuacan",
+"Teotihuacán",
+"Pyramid of the Sun"
+],
+"415": [
+"Monte Alban",
+"Oaxaca"
+],
+"416": [
+"Puebla"
+],
+"417": [
+"Ibiza"
+],
+"419": [
+"Gros Morne"
+],
+"420": [
+"Potosí"
+],
+"421": [
+"Tongariro",
+"Tongariro Crossing",
+"Mount Ngauruhoe",
+"Mount Doom"
+],
+"422": [
+"English Lake District"
+],
+"426": [
+"Big Ben",
+"Houses of Parliament",
+"Westminster Abbey"
+],
+"428": [
+"Bath",
+"Roman Baths"
+],
+"434": [
+"Archaeological Sites of Bat"
+],
+"438": [
+"Great Wall",
+"Great Wall of China",
+"Wanli Changcheng"
+],
+"439": [
+"Forbidden City",
+"Palace Museum",
+"Mukden Palace"
+],
+"441": [
+"Terracotta Army",
+"Terracotta Warriors",
+"Mausoleum of Qin Shi Huang"
+],
+"444": [
+"Aït Benhaddou",
+"Ait Benhaddou"
+],
+"447": [
+"Uluru-Kata Tjuta National Park",
+"Uluru-Kata Tjuta",
+"Uluru",
+"Ayers Rock",
+"Kata Tjuta",
+"The Olgas"
+],
+"450": [
+"Kandy"
+],
+"451": [
+"Galle and its Fortifications"
+],
+"452": [
+"Sundarbans"
+],
+"455": [
+"Meteora Monasteries"
+],
+"474": [
+"Hortobágy National Park - the Puszta",
+"Hortobágy National Park",
+"the Puszta",
+"Hortobágy",
+"Puszta"
+],
+"475": [
+"Manovo-Gounda St Floris"
+],
+"479": [
+"Luang Prabang"
+],
+"482": [
+"Guanajuato and Adjacent Mines"
+],
+"483": [
+"Chichen-Itza",
+"El Castillo"
+],
+"485": [
+"Pamukkale",
+"Cotton Castle"
+],
+"493": [
+"Rhodes"
+],
+"495": [
+"Strasbourg, Grande-Île and Neustadt",
+"Strasbourg"
+],
+"496": [
+"Canterbury Cathedral"
+],
+"498": [
+"Sousse"
+],
+"500": [
+"Lima"
+],
+"502": [
+"Vigan"
+],
+"505": [
+"Alcobaça"
+],
+"506": [
+"Banc d'Arguin"
+],
+"509": [
+"Mosi-oa-Tunya",
+"Victoria Falls"
+],
+"511": [
+"Mystras"
+],
+"516": [
+"Land of the Dogons",
+"Cliff of Bandiagara"
+],
+"517": [
+"Olympia"
+],
+"527": [
+"Kyiv"
+],
+"535": [
+"Collegiate Church"
+],
+"537": [
+"Monasteries of Daphni"
+],
+"540": [
+"St Petersburg",
+"Hermitage",
+"Winter Palace"
+],
+"541": [
+"Vilnius"
+],
+"543": [
+"Khiva"
+],
+"545": [
+"Kremlin and Red Square",
+"Moscow Kremlin",
+"Red Square",
+"St Basil's Cathedral"
+],
+"547": [
+"Yellow Mountain",
+"Huangshan"
+],
+"548": [
+"Río Abiseo"
+],
+"550": [
+"San Gimignano"
+],
+"551": [
+"Te Wahipounamu",
+"South West New Zealand",
+"Fiordland",
+"Milford Sound",
+"Mount Cook",
+"Aoraki"
+],
+"559": [
+"Drottningholm"
+],
+"560": [
+"Archaeological Zone of Paquimé"
+],
+"564": [
+"Zamość"
+],
+"566": [
+"Sucre"
+],
+"567": [
+"Tiwanaku"
+],
+"575": [
+"Ban Chiang"
+],
+"576": [
+"Ayutthaya"
+],
+"578": [
+"Shark Bay"
+],
+"583": [
+"Suomenlinna"
+],
+"585": [
+"Morelia"
+],
+"592": [
+"Borobudur"
+],
+"597": [
+"Horezu"
+],
+"600": [
+"Paris",
+"Eiffel Tower",
+"Notre-Dame de Paris",
+"Louvre",
+"Seine"
+],
+"601": [
+"Cathedral of Notre-Dame"
+],
+"602": [
+"Bukhara"
+],
+"603": [
+"Samarkand",
+"Crossroad of Cultures",
+"Registan",
+"Samarqand"
+],
+"604": [
+"Novgorod and Surroundings"
+],
+"606": [
+"Serra da Capivara"
+],
+"608": [
+"Ujung Kulon"
+],
+"609": [
+"Komodo"
+],
+"611": [
+"Zabid"
+],
+"613": [
+"León Viejo"
+],
+"614": [
+"Safranbolu"
+],
+"616": [
+"Prague",
+"Praha",
+"Charles Bridge",
+"Prague Castle"
+],
+"617": [
+"Český Krumlov"
+],
+"620": [
+"Levoča"
+],
+"623": [
+"Mines of Rammelsberg"
+],
+"624": [
+"Bamberg"
+],
+"631": [
+"El Tajin"
+],
+"634": [
+"Church of the Ascension"
+],
+"640": [
+"Zhangjiajie",
+"Avatar Mountains"
+],
+"642": [
+"Prambanan"
+],
+"652": [
+"Puerto-Princesa Subterranean River"
+],
+"659": [
+"Brú na Bóinne"
+],
+"661": [
+"Himeji Castle",
+"White Heron Castle"
+],
+"664": [
+"Mérida"
+],
+"666": [
+"Lumbini",
+"Buddha's Birthplace"
+],
+"668": [
+"Angkor Wat",
+"Angkor Thom",
+"Bayon",
+"Ta Prohm"
+],
+"669": [
+"Routes of Santiago de Compostela: Camino Francés and Routes of Northern Spain"
+],
+"670": [
+"Sassi di Matera",
+"Matera"
+],
+"672": [
+"Ha Long Bay",
+"Cat Ba Archipelago",
+"Halong Bay"
+],
+"675": [
+"Joya de Cerén"
+],
+"676": [
+"Zacatecas"
+],
+"678": [
+"Hue Imperial City"
+],
+"682": [
+"Bwindi Impenetrable"
+],
+"684": [
+"Rwenzori Mountains"
+],
+"685": [
+"Doñana"
+],
+"686": [
+"Miguasha"
+],
+"688": [
+"Historic Monuments of Ancient Kyoto",
+"Kyoto (Kyoto",
+"Kyoto",
+"Kinkaku-ji",
+"Golden Pavilion",
+"Kiyomizu-dera"
+],
+"689": [
+"As-Salt"
+],
+"697": [
+"Jelling Mounds"
+],
+"698": [
+"Riversleigh",
+"Naracoorte",
+"Australian Fossil Mammal Sites"
+],
+"699": [
+"City of Luxembourg",
+"Luxembourg"
+],
+"700": [
+"Nazca Lines",
+"Nasca Lines"
+],
+"701": [
+"Canaima"
+],
+"707": [
+"Potala Palace",
+"Lhasa",
+"Jokhang"
+],
+"711": [
+"Los Katíos"
+],
+"715": [
+"Rapa Nui",
+"Easter Island",
+"Moai"
+],
+"717": [
+"Siena"
+],
+"721": [
+"Carlsbad Caverns"
+],
+"723": [
+"Sintra",
+"Pena Palace"
+],
+"726": [
+"Naples"
+],
+"728": [
+"Edinburgh",
+"Edinburgh Castle",
+"Royal Mile"
+],
+"731": [
+"Visby"
+],
+"732": [
+"Kutná Hora"
+],
+"733": [
+"Ferrara"
+],
+"734": [
+"Shirakawa-go and Gokayama"
+],
+"737": [
+"Haeinsa Temple Janggyeong Panjeon, the Depositories for the Tripitaka Koreana Woodblocks",
+"Haeinsa Temple Janggyeong Panjeon"
+],
+"742": [
+"Santa Cruz de Mompox"
+],
+"750": [
+"Ancient Ksour of Ouadane, Chinguetti, Tichitt and Oualata",
+"Ancient Ksour of Ouadane"
+],
+"753": [
+"Mogador",
+"Medina of Essaouira",
+"Essaouira (formerly Mogador)",
+"Essaouira"
+],
+"755": [
+"Historic Centre of Oporto",
+"Oporto"
+],
+"757": [
+"Skellig Michael",
+"Skellig Islands"
+],
+"762": [
+"Church Town of Gammelstad"
+],
+"772": [
+"Fertö",
+"Neusiedlersee Cultural Landscape"
+],
+"773": [
+"Pyrénées",
+"Mont Perdu"
+],
+"775": [
+"Genbaku Dome",
+"Hiroshima Peace Memorial",
+"Atomic Bomb Dome",
+"A-Bomb Dome"
+],
+"776": [
+"Miyajima",
+"Floating Torii"
+],
+"778": [
+"Lushan"
+],
+"779": [
+"Mount Emei Scenic Area",
+"Mount Emei Scenic Area, including Leshan Giant Buddha",
+"Mount Emei",
+"Leshan Giant Buddha",
+"Emeishan"
+],
+"780": [
+"Vergina",
+"Archaeological Site of Aigai",
+"Aigai (modern name Vergina)",
+"Aigai"
+],
+"784": [
+"Salzburg"
+],
+"786": [
+"Schönbrunn Palace",
+"Schonbrunn"
+],
+"787": [
+"The Trulli of Alberobello",
+"Trulli of Alberobello"
+],
+"789": [
+"Pienza"
+],
+"791": [
+"Uxmal"
+],
+"793": [
+"Meknes"
+],
+"794": [
+"Dougga",
+"Thugga"
+],
+"797": [
+"Verona"
+],
+"798": [
+"Sundarbans"
+],
+"801": [
+"Lake Turkana"
+],
+"806": [
+"Hallstatt-Dachstein",
+"Salzkammergut Cultural Landscape"
+],
+"810": [
+"Trogir"
+],
+"811": [
+"Lijiang"
+],
+"812": [
+"Ping Yao"
+],
+"814": [
+"Morne Trois Pitons"
+],
+"815": [
+"Hospicio Cabañas"
+],
+"819": [
+"Historic Area of Willemstad"
+],
+"820": [
+"Cocos Island"
+],
+"822": [
+"Historic Centre of Tallinn",
+"Tallinn"
+],
+"824": [
+"Orto Botanico",
+"Botanical Garden, Padua",
+"Botanical Garden"
+],
+"826": [
+"Portovenere, Cinque Terre, and the Islands",
+"Portovenere",
+"Cinque Terre"
+],
+"827": [
+"Cathedral"
+],
+"828": [
+"Urbino"
+],
+"829": [
+"Archaeological Areas of Pompei",
+"Pompei",
+"Pompeii",
+"Herculaneum"
+],
+"830": [
+"Amalfi Coast",
+"Positano"
+],
+"836": [
+"Volubilis"
+],
+"837": [
+"Titawin",
+"Medina of Tétouan",
+"Tétouan"
+],
+"839": [
+"Alejandro de Humboldt"
+],
+"849": [
+"Troy",
+"Truva"
+],
+"850": [
+"Holy Valley",
+"Horsh Arz el-Rab",
+"Ouadi Qadisha and the Forest of the Cedars of God"
+],
+"852": [
+"Riga"
+],
+"853": [
+"Sopianae",
+"Early Christian Necropolis of Pécs"
+],
+"856": [
+"Hainaut",
+"The Four Lifts on the Canal du Centre and their Environs, La Louvière and Le Roeulx"
+],
+"857": [
+"La Grand-Place"
+],
+"865": [
+"L'viv",
+"L'viv – the Ensemble of the"
+],
+"867": [
+"D.F. Wouda Steam Pumping Station",
+"Ir.D.F. Woudagemaal"
+],
+"870": [
+"Nara",
+"Todai-ji"
+],
+"873": [
+"Provins"
+],
+"875": [
+"Tarraco"
+],
+"880": [
+"Summer Palace",
+"Yiheyuan"
+],
+"881": [
+"Temple of Heaven",
+"Heaven",
+"Tiantan"
+],
+"884": [
+"Three Castles"
+],
+"885": [
+"Shakhrisyabz"
+],
+"889": [
+"Desembarco del Granma"
+],
+"890": [
+"the Town of Diamantina"
+],
+"896": [
+"Museum Island",
+"Museumsinsel, Berlin",
+"Museumsinsel"
+],
+"898": [
+"High Coast",
+"Kvarken Archipelago"
+],
+"899": [
+"Beemster Polder",
+"Droogmakerij de Beemster"
+],
+"902": [
+"Sighişoara"
+],
+"905": [
+"Kalwaria Zebrzydowska"
+],
+"907": [
+"Tivoli",
+"Villa Adriana"
+],
+"908": [
+"Aeolian Islands",
+"Isole Eolie"
+],
+"910": [
+"Brimstone Hill Fortress"
+],
+"913": [
+"Nikko",
+"Toshogu"
+],
+"914": [
+"iSimangaliso Wetland Park",
+"Maputo National Park",
+"iSimangaliso Wetland Park – Maputo",
+"Maputo"
+],
+"917": [
+"Blue Mountains",
+"Three Sisters"
+],
+"922": [
+"Queen’s Stepwell",
+"Rani-ki-Vav at Patan, Gujarat",
+"Rani-ki-Vav at Patan"
+],
+"931": [
+"City of Graz",
+"Graz"
+],
+"933": [
+"Loire Valley",
+"Châteaux of the Loire"
+],
+"936": [
+"Cueva de las Manos"
+],
+"942": [
+"Chorá",
+"The Historic Centre with the Monastery of Saint-John the Theologian and the Cave of the Apocalypse on the Island of Pátmos"
+],
+"944": [
+"Darjeeling Himalayan Railway",
+"Toy Train"
+],
+"945": [
+"Victoria Terminus",
+"Chhatrapati Shivaji Terminus",
+"CST Mumbai"
+],
+"946": [
+"Stari Most",
+"Mostar Bridge"
+],
+"951": [
+"Phong Nha-Ke Bang National Park and Hin Nam No"
+],
+"955": [
+"Lorentz"
+],
+"959": [
+"Seaport City of Valparaíso"
+],
+"965": [
+"Rietveld Schröder House",
+"Rietveld Schröderhuis"
+],
+"966": [
+"Ischigualasto",
+"Talampaya Natural Parks"
+],
+"967": [
+"Noel Kempff Mercado"
+],
+"977": [
+"Gochang"
+],
+"978": [
+"Corfu"
+],
+"989": [
+"Atapuerca"
+],
+"990": [
+"Assisi"
+],
+"993": [
+"the Town of Goiás"
+],
+"996": [
+"Brugge",
+"Bruges"
+],
+"999": [
+"Pantanal"
+],
+"1000": [
+"Brazilian Atlantic Islands"
+],
+"1002": [
+"Xidi and Hongcun"
+],
+"1005": [
+"Brussels",
+"Major Town Houses of the Architect Victor Horta"
+],
+"1006": [
+"Mons",
+"Neolithic Flint Mines at Spiennes"
+],
+"1007": [
+"Cape Floral Region",
+"Table Mountain",
+"Cape of Good Hope"
+],
+"1013": [
+"Gunung Mulu"
+],
+"1017": [
+"Central Suriname"
+],
+"1024": [
+"South-Eastern Sicily",
+"Late Baroque Towns of the Val di Noto"
+],
+"1025": [
+"Villa d'Este"
+],
+"1031": [
+"Guimarães and Couros Zone"
+],
+"1033": [
+"Vienna",
+"Wien"
+],
+"1035": [
+"Cerrado Protected Areas",
+"Cerrado Protected Areas: Chapada dos Veadeiros and Emas",
+"Cerrado"
+],
+"1042": [
+"Acre"
+],
+"1056": [
+"Bodh Gaya"
+],
+"1058": [
+"El Jadida",
+"Portuguese City of Mazagan"
+],
+"1068": [
+"Sacri Monti of Piedmont and Lombardy"
+],
+"1070": [
+"Citadel"
+],
+"1083": [
+"Three Parallel Rivers of Yunnan"
+],
+"1084": [
+"Royal Botanic Gardens"
+],
+"1093": [
+"Kastrom Mefa'a",
+"Um er-Rasas"
+],
+"1094": [
+"Purnululu",
+"Bungle Bungles"
+],
+"1096": [
+"White City of Tel-Aviv",
+"the Modern Movement",
+"Modern Movement"
+],
+"1100": [
+"Rio de Janeiro",
+"Christ the Redeemer",
+"Sugarloaf Mountain",
+"Copacabana"
+],
+"1102": [
+"Saryarka"
+],
+"1107": [
+"Incense Route"
+],
+"1108": [
+"Biblical Tels",
+"Megiddo, Hazor, Beer Sheba",
+"Biblical Tels - Megiddo"
+],
+"1110": [
+"Macao",
+"Macau",
+"Ruins of St Paul's"
+],
+"1113": [
+"Fujian Tulou"
+],
+"1115": [
+"Lagoons of New Caledonia"
+],
+"1127": [
+"Muskauer Park",
+"Park Mużakowski"
+],
+"1130": [
+"Qal'at Sherqat",
+"Ashur"
+],
+"1134": [
+"Grimeton Radio Station"
+],
+"1137": [
+"Cultural Reserve of Kernavė",
+"Kernavė Archaeological Site",
+"Kernavė"
+],
+"1140": [
+"Koutammakou"
+],
+"1143": [
+"Vegaøyan",
+"The Vega Archipelago",
+"Vega Archipelago"
+],
+"1152": [
+"Þingvellir",
+"Thingvellir"
+],
+"1153": [
+"Causses and the Cévennes"
+],
+"1155": [
+"Regensburg with Stadtamhof"
+],
+"1174": [
+"Chiribiquete National Park",
+"Chiribiquete"
+],
+"1181": [
+"Le Havre"
+],
+"1186": [
+"Whale Valley",
+"Wadi Al-Hitan"
+],
+"1189": [
+"Harar Jugol"
+],
+"1192": [
+"Qal’at al-Bahrain"
+],
+"1194": [
+"Cultural Landscape of Bali Province: the Subak System as a Manifestation of the Tri Hita Karana Philosophy"
+],
+"1195": [
+"West Norwegian Fjords",
+"Geirangerfjord and Nærøyfjord",
+"Norwegian Fjords",
+"Geiranger",
+"Nærøyfjord"
+],
+"1196": [
+"Architectural"
+],
+"1207": [
+"Aflaj Irrigation Systems of Oman"
+],
+"1211": [
+"Genoa: Le Strade Nuove and the system of the Palazzi dei Rolli",
+"Genoa"
+],
+"1213": [
+"Sichuan Giant Panda Sanctuaries"
+],
+"1223": [
+"Melaka and George Town"
+],
+"1224": [
+"Preah Vihear"
+],
+"1225": [
+"Loropéni"
+],
+"1237": [
+"Dolomites",
+"Dolomiti"
+],
+"1243": [
+"Lavaux"
+],
+"1250": [
+"Central University City Campus of the Universidad Nacional Autónoma de México (UNAM)",
+"UNAM",
+"Central University City Campus of the Universidad Nacional Autónoma de México"
+],
+"1252": [
+"Mountains of the Pamirs",
+"Tajik National Park",
+"Tajik"
+],
+"1253": [
+"Gamzigrad-Romuliana"
+],
+"1255": [
+"Twyfelfontein"
+],
+"1256": [
+"Bordeaux"
+],
+"1258": [
+"Teide"
+],
+"1263": [
+"Socotra",
+"Dragon's Blood Trees"
+],
+"1268": [
+"Agadez"
+],
+"1269": [
+"Caral-Supe"
+],
+"1270": [
+"Camagüey"
+],
+"1276": [
+"Rhaetian Railway in the Albula",
+"Bernina Landscapes"
+],
+"1277": [
+"Hiraizumi",
+"Hiraizumi – Temples"
+],
+"1292": [
+"Mount Sanqingshan"
+],
+"1293": [
+"al-Hijr",
+"Madā ͐ in Ṣāliḥ",
+"Hegra Archaeological Site",
+"Hegra",
+"Mada'in Salih",
+"Madain Saleh",
+"AlUla"
+],
+"1295": [
+"Fort Jesus"
+],
+"1302": [
+"La Chaux-de-Fonds",
+"Le Locle, Watchmaking Town Planning"
+],
+"1308": [
+"Paraty and Ilha Grande",
+"Culture and Biodiversity"
+],
+"1310": [
+"Cidade Velha"
+],
+"1317": [
+"Pitons"
+],
+"1318": [
+"Longobards in Italy. Places of the Power"
+],
+"1322": [
+"Grand-Bassam"
+],
+"1324": [
+"Historic Villages of Korea",
+"Korea"
+],
+"1325": [
+"Phoenix Islands"
+],
+"1328": [
+"Hanoi",
+"Hanoi Citadel",
+"Imperial Citadel of Hanoi"
+],
+"1329": [
+"Diriyah",
+"Dir'iyah"
+],
+"1338": [
+"The Jantar Mantar",
+"Jantar Mantar"
+],
+"1343": [
+"Cultural Sites of Al Ain"
+],
+"1349": [
+"Amsterdam inside the Singelgracht",
+"Amsterdam Canals",
+"Amsterdam"
+],
+"1361": [
+"Historic Jeddah"
+],
+"1364": [
+"Pearling"
+],
+"1372": [
+"Persian Garden"
+],
+"1377": [
+"Wadi Rum",
+"Valley of the Moon"
+],
+"1387": [
+"University of Coimbra",
+"Alta and Sofia"
+],
+"1389": [
+"Xanadu"
+],
+"1390": [
+"Vineyard Landscape of Piedmont"
+],
+"1401": [
+"Rabat"
+],
+"1402": [
+"Al Zubarah"
+],
+"1406": [
+"Great Himalayan National Park"
+],
+"1407": [
+"Bassari Country",
+"Bassari Country: Bassari"
+],
+"1418": [
+"Fujisan",
+"Mount Fuji",
+"Fuji"
+],
+"1424": [
+"Wooden Tserkvas of the Carpathian Region in Poland and Ukraine"
+],
+"1425": [
+"The Climats",
+"Climats"
+],
+"1427": [
+"Etna",
+"Mongibello"
+],
+"1430": [
+"Sossusvlei",
+"Namib Desert"
+],
+"1431": [
+"Omatí Minhô"
+],
+"1432": [
+"Okavango"
+],
+"1433": [
+"Birthplace of Jesus"
+],
+"1434": [
+"Chaîne des Puys",
+"Limagne fault tectonic arena"
+],
+"1438": [
+"Ninh Binh"
+],
+"1442": [
+"Silk Roads"
+],
+"1443": [
+"Grand Canal"
+],
+"1446": [
+"Al-Maghtas",
+"Baptism Site Bethany Beyond the Jordan"
+],
+"1450": [
+"Thimlich Ohinga"
+],
+"1452": [
+"Bursa and Cumalıkızık"
+],
+"1459": [
+"Qhapaq Ñan"
+],
+"1465": [
+"Champagne Hillsides"
+],
+"1471": [
+"Necropolis of Bet She’arim"
+],
+"1475": [
+"Ennedi Massif"
+],
+"1481": [
+"Ahwar of Southern Iraq"
+],
+"1485": [
+"Forth Bridge"
+],
+"1492": [
+"Palestine"
+],
+"1498": [
+"Seowon"
+],
+"1502": [
+"Nalanda Mahavihara at Nalanda"
+],
+"1503": [
+"Nan Madol"
+],
+"1506": [
+"Persian Qanat"
+],
+"1507": [
+"Phu Phrabat"
+],
+"1511": [
+"Mbanza Kongo"
+],
+"1513": [
+"Khangchendzonga"
+],
+"1517": [
+"Philippi"
+],
+"1526": [
+"Los Alerces"
+],
+"1533": [
+"Venetian Works of Defence between the 16th and 17th Centuries: Stato da Terra – Western Stato da Mar",
+"Western Stato da Mar"
+],
+"1534": [
+"Tehuacán-Cuicatlán Valley"
+],
+"1536": [
+"Kujataa Greenland"
+],
+"1537": [
+"Qalhat"
+],
+"1538": [
+"Ivrea"
+],
+"1541": [
+"Kulangsu"
+],
+"1544": [
+"Yazd"
+],
+"1548": [
+"Valongo Wharf"
+],
+"1550": [
+"Asmara"
+],
+"1551": [
+"Ahmadabad"
+],
+"1557": [
+"Aasivissuit"
+],
+"1561": [
+"Quanzhou"
+],
+"1562": [
+"Sansa"
+],
+"1563": [
+"Al-Ahsa Oasis"
+],
+"1569": [
+"Maison Carrée of Nîmes"
+],
+"1570": [
+"Ramappa",
+"Kakatiya Rudreshwara Temple, Telangana",
+"Kakatiya Rudreshwara Temple"
+],
+"1573": [
+"Royal Building of Mafra – Palace, Basilica, Convent, Cerco Garden and Hunting Park (Tapada)",
+"Tapada",
+"Royal Building of Mafra – Palace, Basilica, Convent, Cerco Garden and Hunting Park",
+"Royal Building of Mafra"
+],
+"1574": [
+"Amami-Oshima Island"
+],
+"1587": [
+"Plain of Jars"
+],
+"1588": [
+"Pagan"
+],
+"1591": [
+"Getbol"
+],
+"1593": [
+"Mozu-Furuichi Kofun Group"
+],
+"1597": [
+"Writing-on-Stone",
+"Áísínai’pi"
+],
+"1604": [
+"Vatnajökull National Park",
+"Vatnajökull",
+"Vatnajokull"
+],
+"1605": [
+"Jaipur City"
+],
+"1608": [
+"Frontiers of the Roman Empire – The Danube Limes",
+"The Danube Limes",
+"Danube Limes"
+],
+"1611": [
+"Lençóis Maranhenses"
+],
+"1631": [
+"The Lower German Limes",
+"Lower German Limes"
+],
+"1635": [
+"Nice"
+],
+"1636": [
+"ShUM Sites of Speyer"
+],
+"1638": [
+"Badain Jaran Desert"
+],
+"1640": [
+"Djerba"
+],
+"1641": [
+"Gedeo Cultural Landscape"
+],
+"1642": [
+"Mount Kumgang"
+],
+"1643": [
+"Human Centred Urban Design"
+],
+"1645": [
+"Dholavira"
+],
+"1650": [
+"Porticoes of Bologna"
+],
+"1653": [
+"Ivindo"
+],
+"1658": [
+"Kuldīga"
+],
+"1661": [
+"Modernist Kaunas"
+],
+"1667": [
+"Koh Ker"
+],
+"1668": [
+"Persian Caravanserai"
+],
+"1673": [
+"Vjetrenica Cave"
+],
+"1675": [
+"Silk Roads"
+],
+"1676": [
+"Human Rights"
+],
+"1680": [
+"Jodensavanne Archaeological Site",
+"Jodensavanne"
+],
+"1685": [
+"Tugay forests of the Tigrovaya Balka"
+],
+"1697": [
+"Nyungwe"
+],
+"1703": [
+"Historic Centre of Odesa"
+],
+"1704": [
+"Tatehuarí Huajuyé",
+"Wixárika Route through Sacred Sites to Wirikuta"
+],
+"1707": [
+"Te Henua Enata",
+"The Marquesas Islands",
+"Marquesas Islands"
+],
+"1708": [
+"Via Appia. Regina Viarum"
+],
+"1711": [
+"Moidams"
+],
+"1714": [
+"Beijing Central Axis"
+],
+"1718": [
+"Dacia"
+],
+"1722": [
+"Flow Country"
+],
+"1726": [
+"Neuschwanstein Castle",
+"Neuschwanstein"
+],
+"1730": [
+"Funerary Tradition in the Prehistory of Sardinia – The domus de janas",
+"The domus de janas",
+"domus de janas"
+],
+"1732": [
+"Yen Tu-Vinh Nghiem-Con Son"
+],
+"1733": [
+"Knossos",
+"Palace of Knossos"
+],
+"1748": [
+"Cambodian Memorial Sites"
+]
+}
+}

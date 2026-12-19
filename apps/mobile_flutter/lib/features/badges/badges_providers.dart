@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/providers.dart';
 import '../../core/ux_v3_flags.dart';
 import '../celebration/rewards_seen_store.dart';
+import '../heritage_passport/passport_providers.dart'
+    show heritageRegionBadgesProvider;
 import '../journey/recap/recap_share_reward.dart';
 import '../journey/records_providers.dart';
 import '../play/daily_quests.dart' show questMonthBadgesProvider;
@@ -40,6 +42,8 @@ final badgesModelProvider = FutureProvider<BadgesModel>((ref) async {
     ...await _orEmpty(ref.watch(recapShareBadgesProvider.future)),
     // M360: monthly quest badges (10 quest days in a month).
     ...await _orEmpty(ref.watch(questMonthBadgesProvider.future)),
+    // M375 (heritage_v2): Heritage Passport region badges.
+    ...await _orEmpty(ref.watch(heritageRegionBadgesProvider.future)),
   };
   final year = DateTime.now().year;
   final byCategory = <String, int>{};

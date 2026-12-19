@@ -211,14 +211,37 @@ CelebrationSequence planCelebrations(
         } else {
           beats.add(CelebrationBeat(e));
         }
+      case CelebrationEventType.heritageResult:
+        // M373: 3 stars is a moment, 1–2 a beat, a miss plays nothing.
+        if (e.stars >= 3) {
+          moments.add(
+            CelebrationMoment(
+              kind: CelebrationMomentKind.heritageExpert,
+              number: '★★★',
+              headline: 'EXPERT EYE',
+              praise: 'Solved on clue ${e.countAfter}.',
+              rank: e.stars,
+            ),
+          );
+        } else if (e.stars >= 1) {
+          beats.add(CelebrationBeat(e));
+        }
     }
   }
 
   // M343 milestone-only variant: country-count milestones are the only
   // celebrations. Nothing earned changes; only what plays.
+  // A Heritage Daily result is a game score, not a travel celebration, so it
+  // keeps its tier (M373).
   if (rules.milestoneOnly) {
-    beats.clear();
-    moments.removeWhere((m) => m.kind != CelebrationMomentKind.countryCount);
+    beats.removeWhere(
+      (b) => b.event.type != CelebrationEventType.heritageResult,
+    );
+    moments.removeWhere(
+      (m) =>
+          m.kind != CelebrationMomentKind.countryCount &&
+          m.kind != CelebrationMomentKind.heritageExpert,
+    );
   }
 
   // Stable sort: importance, then rank; equal items keep event order.
