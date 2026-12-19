@@ -2369,3 +2369,286 @@ assets, never generated; emblems are downloaded on demand)
 - Android needs a Play photo-permission declaration (`READ_MEDIA_IMAGES`)
   because the scan reads the whole library.
 - Scene labels and AI titles differ slightly from iOS.
+
+## ADR-197 — Journey is a forward path with tiered celebrations
+
+**Status:** Proposed (2026-12-17, M325–M344 plan)
+
+**Context:**
+- Research into Duolingo's path, celebrations and rewards
+  (`docs/research/duolingo-ux-for-roavvy-journey.md`) found that the path
+  draws people in because it always shows **one next step** and **reacts
+  immediately** to progress.
+- Roavvy's Journey has the look (M147–M154) but only looks backwards:
+  - no next node, no progress shown;
+  - only about 15 of 54 achievements appear;
+  - no reaction to new finds.
+- Duolingo's strongest published numbers come from daily-habit mechanics
+  (streaks, leagues). Travel happens in episodes, and the main critique of
+  Duolingo is streak anxiety and leaderboard unfairness.
+- Celebration, unlock and level-up sheets are scattered across scan, Map
+  and Stats. Re-scanning earns XP. The app has no production analytics.
+
+**Decision:**
+1. **One model for the path.** `JourneyModel` (pure Dart) turns trips,
+   unlock rows, `XpState`, heritage visits and a local seen set into an
+   ordered list of `JourneyItem`s. The screen, the reveal and the tests all
+   use it.
+2. **Exactly one next goal.** `NextGoalEngine` in shared_models (offline
+   rules, ADR-034) ranks goals by closeness and favours goals reachable
+   without a new trip.
+3. **One celebration queue, two tiers.** `CelebrationQueue` is the only
+   place celebrations are decided.
+   - A routine event is a *beat* (under 1 s, light haptic).
+   - A milestone is a full-screen *moment*: a new continent, a country
+     count of 5, 10, 25, 50, 100 or 150, a level-up, or a record.
+   - A scan's events merge into one sequence of at most 3 moments.
+   - One tap skips everything.
+   - It plays from local data before sync.
+   - Commerce (ADR-094) comes last, behind the ADR-180 gates.
+   - Tier rules come from Remote Config.
+4. **No loss mechanics on travel.**
+   - No breakable travel streaks, loss notifications or paid freezes.
+   - Seasons are forgiving ("4 of the last 5 years").
+   - The daily habit stays in the side quests (Heritage Challenge, World
+     Leap), and their XP is capped.
+5. **XP rewards discovery.**
+   - Scan XP is given only when something new is found.
+   - Sharing XP is given once per trip.
+   - `regionCompleted` is awarded.
+   - Repeatable sources are capped, and existing totals are never reduced.
+6. **Records and surprises are achievement rules**, in the shared_models
+   engine, so the app and the web agree.
+7. **Analytics.** `firebase_analytics` sits behind `IAnalyticsLogger`.
+   - Events carry no personal or location data.
+   - Collection waits for consent.
+   - Each phase ships behind a Remote Config flag (`journey_v2_phase1`,
+     `_phase2`, `_phase3`).
+8. **Celebration animations become content later** (Phase 3). They are
+   downloaded and engine-levelled like the signature packs (ADR-188), using
+   existing or licensed art only, never generated.
+
+**Consequences:**
+- Journey, scan and Map share one celebration path. The old sheets
+  (achievement unlock, level-up, discovery) become queue presenters.
+- The App Store privacy label changes for analytics, and again for
+  companions in Phase 3. Both need the owner's action.
+- Rules move into shared_models (next goal, records, seasons), so they are
+  tested once and reusable by web stats (M283–M292).
+- More motion and sound: Settings gains Celebrations Full / Calm / Off,
+  and every effect respects silent mode and Reduce Motion.
+
+## ADR-198 — One Year in Travel recap: a story you play, not a list you scroll
+
+**Status:** Proposed (2026-12-18, M345–M354 plan)
+
+**Context:**
+- Three annual recaps exist and overlap in December and January:
+  - **Year in Review** (`features/year_in_review/`): a static scrolling list
+    opened from a Map banner and the 1 January notification. Its share card
+    is never shown on screen, its rows can't be tapped, and it has no
+    motion or haptics.
+  - **Travel story** (`features/merch/travel_story_screen.dart`, M310):
+    a tap-through carousel opened from Year in Review.
+  - **Year in Travel** (M339, ADR-197): a 4–6 slide story with personas,
+    behind `journey_v2_phase3`.
+- Each one counts trips its own way (raw trips, grouped trip units,
+  first-visit dates), so their numbers can disagree. Stats shows two
+  "year" cards side by side, and the Stats "in Review" card can't be
+  tapped.
+- The notification deep link only works if the Map tab has been built
+  (`getLaunchYearInReviewYear` is never called).
+- Duolingo's Year in Review evidence (research report, rec. 14):
+  - top 10% of users made more than half of shares until identity
+    "learner styles" gave everyone something to share;
+  - a share-earned badge and, in 2025, a share bonus;
+  - lessons and time rose after viewing.
+  Its motion rules: every animation has a beat even with sound off; don't
+  bury the payoff.
+
+**Decision:**
+1. **One recap.** Year in Travel is the only annual recap. The Map banner,
+   the Stats card, the Journey node and the notification all open it through
+   one launcher, `openYearRecap(context, year, source)`. Year in Review and
+   the travel story's recap entry are retired behind the `year_recap_v2`
+   flag, then deleted after one release.
+2. **One data source.** `YearInTravelData` (pure Dart) is the only place
+   year numbers are computed. It gains comparison with last year,
+   continent progress, a month strip, photo counts, an approximate distance,
+   north/south extremes and a persona *reason*. `YearInReviewService` is
+   removed; the Stats card reads `YearInTravelData`.
+3. **A story player, not a page.** `RecapScript` (pure) turns the data and
+   the user's choices into an ordered list of `RecapSlide`s. The
+   `RecapPlayer` widget plays them:
+   - auto-advance with a per-slide duration from Remote Config;
+   - hold to pause, tap left/right, swipe down to close;
+   - interactive slides wait for input instead of advancing.
+   Beats (count-up, stamp, haptic, sound) go through the existing
+   celebration mode (Full / Calm / Off) and respect Reduce Motion.
+4. **Choices stay on the device.** The guess, trip of the year and chosen
+   photos are stored per year in a local `RecapChoicesStore`. Photos are
+   read through the existing PhotoKit bridge and leave the phone only on a
+   card the user shares, and only the photos they picked.
+5. **What you see is what you share.** Every slide is drawn by the same
+   composable at 1080×1920 for sharing, so the share card is the slide.
+6. **Everyone has something to share.** Personas cover every pattern,
+   including a year with no trips. No ranking that can shame: comparisons
+   are with the user's own past only. Community percentiles need a backend
+   aggregate and a privacy review and are deferred (M354, owner decision).
+7. **Reward the share once.** Sharing a recap earns a "{year} in Travel"
+   surprise badge and +30 XP once per year (ADR-197 rule 5).
+8. **Always there, refreshed in season.** From 1 December the recap is
+   "your year so far"; on 1 January it becomes final ("Updated with your
+   December trips"). Past years stay in a year picker all year round.
+   Promotion surfaces (banner, notification, Journey node) only show in
+   December and January.
+9. **Measured.** Consent-gated events (no places, no photos): open (with
+   source), slide view, complete, share, guess bucket. Experiments via the
+   M343 service.
+
+**Consequences:**
+- Removes about 1,300 lines of overlapping recap code once the flag is
+  retired; numbers agree everywhere.
+- The recap depends on Journey v2 (Year in Travel lives on
+  `feat/journey-v2`), so it ships with or after Journey Phase 3.
+- New Remote Config keys: `year_recap_v2`, `recap_slide_ms`,
+  `exp_recap_guess`.
+- Distance is an estimate from trip start/end points; it is always labelled
+  "at least" and never shown when a year has fewer than two located trips.
+- No change to the App Store privacy label beyond ADR-197's analytics.
+
+## ADR-199 — App-wide UX v3: value first, forgiving habits, one ladder, one notification policy
+
+**Status:** Proposed (2026-12-18, M355–M370 plan)
+
+**Context:**
+- A Duolingo-lens review of everything outside Journey and the recap
+  (`docs/research/roavvy-app-ux-review.md`) found:
+  - **First run:** sign-in before any value (`app.dart:47`); no personal
+    question; the iOS photo prompt has no explainer; the scan blocks the app
+    although onboarding says it doesn't; the result panel has four
+    near-equal buttons and hides the celebration behind "See highlights".
+  - **Habit:** the Heritage streak counts *solved* days (a failed day breaks
+    it), has no freeze, no XP and no real reminder; a UTC/local-date
+    mismatch can zero it; Play opens straight into World Leap.
+  - **Progress:** four status ladders (XP levels, Stats persona, "Top X%",
+    target-based rarity); achievements are the 11th section of Stats and the
+    standalone screen is unreachable; Stats plays a sound on every open.
+  - **Structure:** settings live in a Map overflow menu; up to four Map
+    banners at once (two collide); six notification types with no
+    per-type settings, no daily cap and some guilt copy.
+  - **Commerce:** a tee button on the scan result and "Wear it" straight
+    after the celebration.
+- Duolingo evidence: value before sign-up; "one lesson counts" (+3.3% day-14
+  retention); forgiving streaks; achievements redesigned because they were
+  "hard to find, harder to celebrate"; few clear tabs; cooperative social
+  over leagues; critiques of streak anxiety.
+
+**Decision:**
+1. **Anonymous first.** New users start with an anonymous Firebase account;
+   sign-in is offered as **"Save your map"** after the first result and from
+   the You tab. Commerce checkout still requires a linked account.
+2. **One status ladder.** XP levels (`xp_event.dart`) are the only everyday
+   status. Personas live only in the annual recap (ADR-198). The Stats
+   persona ladder, "Top X%" (unless backed by real aggregates, ADR-198 rule 6)
+   and target-based rarity are removed. One level table (names, emoji,
+   thresholds) in shared code.
+3. **Played days count.** A habit day counts when the user plays, whatever
+   the result. One **earned** streak freeze per 7 played days (max 2 held),
+   never sold. All streak dates are **local calendar dates**. Reminders only
+   when today is unplayed, opt-in, kind copy.
+4. **Daily quests are a rule set, not a game.** A pure `QuestEngine` picks
+   3 daily quests from a catalogue that points into the travel features
+   (play the challenge, open a memory, add dates to a trip, share a card).
+   Quest XP sits inside the existing side-quest cap (ADR-197 rule 5). A
+   monthly badge for 10 quest days. No loss copy.
+5. **One banner slot per screen.** A `BannerSlot` service decides the single
+   banner a screen shows, by priority (Map: scan nudge > memory > challenge
+   > recap). Celebrations stay in the `CelebrationQueue` (ADR-197).
+6. **One notification policy.** `NotificationPolicy` owns every local
+   notification: per-type user preferences (memories, challenge, recap, scan
+   nudge, shop), quiet hours, **at most one per day** (priority order),
+   never while the app is in the foreground, and deep links to the exact
+   target. Existing schedulers call the policy instead of the plugin.
+7. **Four tabs plus Tees.** Map, Journey, Play, **You** (+ Tees when commerce
+   is on, ADR-180). You = profile header (level, badges, records), stats,
+   settings and account. Badges get their own screen reachable from You,
+   Journey milestones and celebrations.
+8. **Merch after memories.** No commerce on the scan result. "Wear it" moves
+   to the next app open or the trip/memory sheets, still behind ADR-180 gates
+   and the 7-day mute.
+9. **Flags and measurement.** Each phase ships behind Remote Config flags
+   (`ux_v3_first_run`, `ux_v3_habit`, `ux_v3_progress`, `ux_v3_structure`;
+   dev on, prod off). Events through `IAnalyticsLogger`, consent-gated.
+
+**Consequences:**
+- Auth routing, the shell, Stats and every notification scheduler change;
+  most work is re-wiring, not new screens.
+- Anonymous accounts grow; account-linking and the existing account-wipe
+  rules (v1.0 build 14 fix) must be re-tested.
+- Existing streaks are recomputed under the new rule (never reduced).
+- Some unreachable code (old achievements screen, legacy scan views) is
+  either reused (pre-permission, badges) or deleted in M370, owner-approved.
+- App Store: no new data types; privacy label unchanged beyond ADR-197.
+
+## ADR-200 — Heritage Daily v2: id matching, stars, a passport and checked clues
+
+**Status:** Proposed (2026-12-19, M371–M378 plan)
+
+**Context:**
+- Review `docs/research/heritage-daily-ux-review.md` (on `feat/ux-v3`, after
+  M355/M359/M361) found:
+  - **Correctness:** a guess counts if its name is *contained* in the answer
+    (8 false-correct pairs, e.g. "Anjar" → Kilimanjaro); the region filter is
+    pre-set to the answer's region; reveals count as wrong guesses; the image
+    share card shows the answer; unknown guesses read "0 km"; puzzle number
+    uses UTC; sites run in siteId order (neighbours back to back).
+  - **Experience:** no first-run teaching; a reveal costs a guess; every solve
+    gets the same confetti; no score beyond solved/failed; nothing
+    accumulates; "Criterion i" instead of plain language; no countdown or
+    archive; no Semantics.
+  - **Content:** Gemini writes clues with no checks; the fallback reveals the
+    country at clue 3; no difficulty data.
+- Duolingo patterns: teach by doing; forgiving "almost right"; lesson-complete
+  shows how well you did; celebration size matches the achievement; progress
+  accumulates; practice that doesn't touch the streak.
+
+**Decision:**
+1. **Match by site id.** The autocomplete pick carries the site id; a guess is
+   correct only when ids match. Name matching survives only through an
+   explicit alias table (shared, versioned).
+2. **Hot/cold only for located guesses.** Same country = partial credit
+   ("Right country!"), shown with a chip, not counted as solved.
+3. **Reveals are free and scored.** Revealing a clue no longer uses a guess.
+   Guesses and reveals are stored separately.
+4. **Stars.** A pure `HeritageScore` (shared_models): 3 stars = solved with
+   ≤ 2 clues seen, 2 = ≤ 4, 1 = 5, 0 = not solved. Stars drive the
+   celebration tier (ADR-197: beat for 1–2, moment for 3), the share grid,
+   stats and badges. Streak rules stay ADR-199 (played days count).
+5. **Heritage Passport.** Every site met (solved or revealed) is a passport
+   stamp (local + synced with the user's challenge rows). A stamp links to the
+   user's trips when the site's country was visited or a trip GPS point is
+   within 50 km ("You've been here!"); otherwise it can be added to a
+   **wishlist** that the NextGoalEngine may use.
+6. **Schedule and clues are checked on the server.** Daily site = seeded
+   shuffle of the pool with rotation rules (no same country within 14 days,
+   no same region on consecutive days). Each site gets a `difficulty` (1–5)
+   from an offline popularity score; the week runs easier → harder with a
+   Sunday "showcase". Generated clues pass automatic checks (no country,
+   capital or site-name tokens in clues 1–3; ≤ 140 chars; type in the known
+   set) before publishing, else regenerate, else a checked fallback that
+   hides the country until clue 4. Server changes deploy to dev first; prod
+   needs owner approval.
+7. **Spoiler-free sharing.** Share cards show stars, grid and streak; the
+   answer only appears in an optional "reveal" line after the day ends.
+8. **One name:** "Heritage Daily". Flag `heritage_v2` (dev on, prod off) for
+   M372–M377; M371 fixes ship without a flag (server part behind dev deploy).
+
+**Consequences:**
+- Shared models gain `HeritageScore`, alias table, passport stamp model.
+- `whs_sites.json` gains `difficulty` and `aliases`; a one-off script builds
+  them from public data (no generated images).
+- Firestore `daily_challenge/{date}` gains `difficulty`, `clueAudit`; user
+  challenge rows gain `reveals`, `stars`.
+- Stats meaning changes (stars); existing history is converted where possible
+  (solved rows → stars from clues used) and never lowers a streak.
