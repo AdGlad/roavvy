@@ -30,6 +30,7 @@ export 'src/hero_scoring_engine.dart';
 export 'src/world_heritage_site.dart';
 export 'src/daily_challenge.dart';
 export 'src/heritage_search.dart';
+export 'src/heritage_score.dart';
 export 'src/country_rarity.dart';
 export 'src/personal_records.dart'
     hide calendarDate, chronologicalTrips, tripYears;

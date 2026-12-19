@@ -73,6 +73,23 @@ void main() {
       },
     );
 
+    test('M373: reads the M376 fields (level, hook, nextRegion)', () async {
+      final fakeFirestore = FakeFirebaseFirestore();
+      final service = DailyChallengeService(firestore: fakeFirestore);
+      await fakeFirestore.collection('daily_challenge').doc(todayLocal()).set({
+        'siteId': '208',
+        'difficulty': 'easy',
+        'difficultyLevel': 2,
+        'hook': 'Built for love',
+        'nextRegion': 'Africa',
+        'clues': ['a', 'b', 'c', 'd', 'e'],
+      });
+      final c = await service.fetchToday();
+      expect(c.difficultyLevel, 2);
+      expect(c.hook, 'Built for love');
+      expect(c.nextRegion, 'Africa');
+    });
+
     test('typed clues are deserialised into ChallengeClue objects', () async {
       final fakeFirestore = FakeFirebaseFirestore();
       final service = DailyChallengeService(firestore: fakeFirestore);
