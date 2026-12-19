@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/heritage_flags.dart';
 import '../../challenge/daily_challenge_stats.dart';
+import '../../challenge/heritage_naming.dart';
 
 /// Dedicated Daily Challenge statistics card for the Stats screen (M147).
 ///
 /// Shows current streak (with heated flame at 7+ days), best streak,
 /// solve rate, and average clues. Replaces the inline card previously
 /// buried inside the UNESCO achievement tab.
-class DailyChallengeCard extends StatelessWidget {
+class DailyChallengeCard extends ConsumerWidget {
   const DailyChallengeCard({super.key, required this.aggregate});
 
   final ChallengeAggregate aggregate;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final agg = aggregate;
     final isHot = agg.currentStreak >= 7;
@@ -35,8 +38,9 @@ class DailyChallengeCard extends StatelessWidget {
                 color: isHot ? Colors.deepOrange : Colors.orange,
               ),
               const SizedBox(width: 6),
+              // M374/M377: one name, "Heritage Daily" (heritage_v2).
               Text(
-                'Daily Challenge',
+                heritageGameName(v2: ref.watch(heritageV2Provider)),
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),

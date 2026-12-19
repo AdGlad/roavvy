@@ -5,8 +5,12 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../../core/country_names.dart';
 import '../../../core/providers.dart';
+import '../../../core/ux_v3_flags.dart';
 import '../../../core/theme/roavvy_colours.dart';
+import '../../badges/badges_providers.dart' show openBadges;
+import '../../../core/heritage_flags.dart';
 import '../../challenge/daily_challenge_stats.dart';
+import '../../challenge/heritage_naming.dart';
 import '../../commerce_entry/commerce_entry.dart';
 
 /// Tabbed achievement gallery for the Stats screen (M97, ADR-148).
@@ -23,7 +27,12 @@ class AchievementGallery extends ConsumerWidget {
     required this.tripCount,
     required this.thisYearCount,
     required this.heritageCount,
+    this.showChallengeStats = true,
   });
+
+  /// M364: false on the Stats story, which shows the Daily Challenge once
+  /// (its own card); the UNESCO tab then lists heritage badges only.
+  final bool showChallengeStats;
 
   final Map<String, DateTime> unlockedById;
   final int countryCount;
@@ -55,11 +64,24 @@ class AchievementGallery extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-            child: Text(
-              'Achievements',
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Achievements',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                // M363: the Badges screen, with ux_v3_progress on.
+                if (ref.watch(uxV3FlagsProvider).progress)
+                  TextButton(
+                    key: const Key('gallery-see-all-badges'),
+                    onPressed: () => openBadges(context),
+                    child: const Text('See all'),
+                  ),
+              ],
             ),
           ),
           const TabBar(
@@ -96,7 +118,8 @@ class AchievementGallery extends ConsumerWidget {
                   heritageCount: heritageCount,
                   unlockedById: unlockedById,
                   currentProgress: _currentProgress,
-                  challengeAggregate: challengeAggregate,
+                  challengeAggregate:
+                      showChallengeStats ? challengeAggregate : null,
                 ),
                 _AchievementList(
                   achievements: kAchievements,
@@ -162,8 +185,9 @@ class _UnescoTab extends ConsumerWidget {
         if (agg != null) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            // M374/M377: one name, "Heritage Daily" (heritage_v2).
             child: Text(
-              'Daily Challenge',
+              heritageGameName(v2: ref.watch(heritageV2Provider)),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
@@ -349,7 +373,7 @@ String _rarityLabel(_Rarity r) => switch (r) {
 
 // ── Category helpers ──────────────────────────────────────────────────────────
 
-Color _catColor(AchievementCategory cat) => switch (cat) {
+Color achievementCategoryColor(AchievementCategory cat) => switch (cat) {
   AchievementCategory.countries => const Color(0xFF2F80ED),
   AchievementCategory.continents => const Color(0xFF27AE60),
   AchievementCategory.trips => const Color(0xFF9B51E0),
@@ -357,7 +381,7 @@ Color _catColor(AchievementCategory cat) => switch (cat) {
   AchievementCategory.heritageSites => RoavvyColours.roavvyGold,
 };
 
-String _catEmoji(AchievementCategory cat) => switch (cat) {
+String achievementCategoryEmoji(AchievementCategory cat) => switch (cat) {
   AchievementCategory.countries => '🌍',
   AchievementCategory.continents => '🗺️',
   AchievementCategory.trips => '✈️',
@@ -367,7 +391,7 @@ String _catEmoji(AchievementCategory cat) => switch (cat) {
 
 /// Returns a unique emoji that reflects the spirit of each achievement.
 /// Falls back to the category emoji if the id is unrecognised.
-String _achievementEmoji(String id) => switch (id) {
+String achievementEmoji(String id) => switch (id) {
   // ── Country milestones ──────────────────────────────────────────────────
   'countries_1' => '🎫', // First Stamp
   'countries_3' => '📌', // Triple Stamp
@@ -433,7 +457,7 @@ String _achievementEmoji(String id) => switch (id) {
 
 // ── Achievement row ───────────────────────────────────────────────────────────
 
-class _AchievementRow extends StatelessWidget {
+class _AchievementRow extends ConsumerWidget {
   const _AchievementRow({
     required this.achievement,
     required this.unlockDate,
@@ -449,11 +473,16 @@ class _AchievementRow extends StatelessWidget {
   bool get isUnlocked => unlockDate != null;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final rarity = _rarityFor(achievement);
-    final catColor = _catColor(achievement.category);
-    final catEmoji = _catEmoji(achievement.category);
+    // M362: target-based "rarity" is a second ladder; with ux_v3_progress it
+    // is gone (every row is plain, no badge, no legendary glow).
+    final rarity =
+        ref.watch(uxV3FlagsProvider).progress
+            ? _Rarity.common
+            : _rarityFor(achievement);
+    final catColor = achievementCategoryColor(achievement.category);
+    final catEmoji = achievementCategoryEmoji(achievement.category);
     final remaining = achievement.progressTarget - current;
     final progress = (current / achievement.progressTarget).clamp(0.0, 1.0);
     final isSoClose = !isUnlocked && remaining <= 3;
@@ -521,7 +550,7 @@ class _AchievementRow extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      isUnlocked ? _achievementEmoji(achievement.id) : catEmoji,
+                      isUnlocked ? achievementEmoji(achievement.id) : catEmoji,
                       style: TextStyle(fontSize: isUnlocked ? 24 : 20),
                     ),
                   ),

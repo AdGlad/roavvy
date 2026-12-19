@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/commerce/commerce_flag.dart';
 import '../../core/env/app_env.dart';
 import '../../core/providers.dart';
+import '../auth/save_your_map.dart' show offerSaveYourMapBeforeCheckout;
 import 'cart_checkout_service.dart';
 import 'cart_discount.dart';
 import 'checkout_browser.dart';
@@ -325,6 +326,11 @@ class _MerchCartScreenState extends ConsumerState<MerchCartScreen> {
 
   Future<void> _checkout(String uid, List<MerchCartItem> items) async {
     if (_busy) return;
+    // M356: an anonymous buyer is offered Save your map first (flagged);
+    // "Not now" continues. Stops only if they switched account.
+    if (!await offerSaveYourMapBeforeCheckout(context, ref) || !mounted) {
+      return;
+    }
     setState(() {
       _busy = true;
       _notReady = const {};

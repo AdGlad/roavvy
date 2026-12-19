@@ -3,6 +3,14 @@ import 'dart:async';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
+import '../features/celebration/celebration_rules.dart';
+import '../features/journey/journey_flags.dart';
+import '../features/journey/year_recap_flags.dart';
+import 'env/app_env.dart';
+import 'experiments/experiment_service.dart';
+import 'heritage_flags.dart';
+import 'ux_v3_flags.dart';
+
 /// Wraps Firebase Remote Config initialisation and periodic refresh.
 ///
 /// Defaults are fail-open: if the config cannot be fetched (offline, cold
@@ -29,7 +37,7 @@ class RemoteConfigService {
             kDebugMode ? Duration.zero : const Duration(hours: 1),
       ),
     );
-    await rc.setDefaults(const {
+    await rc.setDefaults({
       // ADR-180 kill switch: can only turn commerce off; the build decides
       // whether it exists at all (ROAVVY_COMMERCE).
       'commerce_enabled': true,
@@ -54,6 +62,30 @@ class RemoteConfigService {
       // the call that mints a Shopify checkout somebody could pay. Nothing
       // here can be ordered by accident while the placement is unproven.
       'studio_v2_fulfilment_enabled': false,
+      // M325 / ADR-197: Journey v2 phase 1. Off in prod, on in dev until the
+      // console value says otherwise.
+      kJourneyV2Phase1Key: journeyV2Phase1Default(AppEnv.current),
+      // M333 / ADR-197: Journey v2 phase 2 (trip memory sheet). Off in prod,
+      // on in dev.
+      kJourneyV2Phase2Key: journeyV2Phase2Default(AppEnv.current),
+      // M339 / ADR-197: Journey v2 phase 3 (Year in Travel). Off in prod, on
+      // in dev.
+      kJourneyV2Phase3Key: journeyV2Phase3Default(AppEnv.current),
+      // M345 / ADR-198: one Year in Travel recap from every entry point. Off
+      // in prod, on in dev.
+      kYearRecapV2Key: yearRecapV2Default(AppEnv.current),
+      // M347 / ADR-198: recap slide length in ms (map slide gets 2 s more).
+      kRecapSlideMsKey: 5000,
+      // M332 / ADR-197: celebration tier rules (country thresholds, moment
+      // cap, which events are moments). Tuned remotely by M343.
+      ...kCelebrationRemoteConfigDefaults,
+      // M343 / ADR-197: experiment variants (Firebase A/B Testing sets
+      // these). Defaults are today's behaviour.
+      ...kExperimentRemoteConfigDefaults,
+      // M355–M370 / ADR-199: UX v3 phase flags. Off in prod, on in dev.
+      ...uxV3RemoteConfigDefaults(AppEnv.current),
+      // M372–M377 / ADR-200: Heritage Daily v2. Off in prod, on in dev.
+      ...heritageV2RemoteConfigDefaults(AppEnv.current),
     });
 
     // Background fetch — never blocks startup. Notify listeners when fresh

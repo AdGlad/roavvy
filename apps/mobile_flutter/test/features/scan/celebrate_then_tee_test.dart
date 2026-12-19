@@ -10,11 +10,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_flutter/core/commerce/commerce_flag.dart';
 import 'package:mobile_flutter/core/providers.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
 import 'package:mobile_flutter/features/map/country_visual_state.dart';
+import 'package:mobile_flutter/features/celebration/celebration_moment_view.dart';
+import 'package:mobile_flutter/features/journey/journey_flags.dart';
 import 'package:mobile_flutter/features/map/discovery_overlay.dart';
 import 'package:mobile_flutter/features/merch/shopify_pricing_repository.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tees.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/wear_it.dart';
+import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/wear_it_pending.dart';
 import 'package:mobile_flutter/features/memory/memory_pulse_service.dart';
 import 'package:mobile_flutter/features/scan/scan_summary_screen.dart';
 import 'package:mobile_flutter/features/xp/xp_event.dart';
@@ -106,13 +110,34 @@ class _StubXpNotifier extends StateNotifier<XpState> implements XpNotifier {
   Stream<int> get xpEarned => const Stream.empty();
 
   @override
-  Future<void> award(XpEvent event) async {}
+  Stream<XpAwarded> get awards => const Stream.empty();
+
+  @override
+  Future<void> award(XpEvent event, {String source = 'unknown'}) async {}
+
+  @override
+  Future<int> awardOnce({
+    required String key,
+    required XpReason reason,
+    required String source,
+    int? amount,
+    DateTime? at,
+  }) async => 0;
+
+  @override
+  Future<int> awardRegionBonuses(
+    Iterable<String> unlockedAchievementIds, {
+    required String source,
+  }) async => 0;
 }
 
 Future<bool> _scanThenCelebrate(
   WidgetTester tester, {
   required bool commerce,
   bool isFirstImport = false,
+  bool queue = false,
+  List<String>? momentsSeen,
+  UxV3Flags flags = UxV3Flags.off,
 }) async {
   // Each audio player opens its own event channel; none exists in tests.
   final onError = FlutterError.onError;
@@ -129,6 +154,11 @@ Future<bool> _scanThenCelebrate(
         ..._overrides(commerce: commerce, log: []),
         xpNotifierProvider.overrideWith((_) => _StubXpNotifier()),
         memoryPulseServiceProvider.overrideWithValue(_ShownToday()),
+        // M332: the celebration queue runs behind journey_v2_phase2.
+        journeyFlagsProvider.overrideWithValue(
+          JourneyFlags(phase1: queue, phase2: queue),
+        ),
+        uxV3FlagsProvider.overrideWithValue(flags),
       ],
       child: MaterialApp(
         home: ScanSummaryScreen(
@@ -166,11 +196,20 @@ Future<bool> _scanThenCelebrate(
   );
   overlay.onDone();
   final sheet = find.byKey(const Key('wear-it-sheet'));
-  for (var i = 0; i < 30 && sheet.evaluate().isEmpty && !done; i++) {
+  final moment = find.byType(CelebrationMomentView);
+  for (var i = 0; i < 40 && sheet.evaluate().isEmpty && !done; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump(const Duration(milliseconds: 200));
+    if (moment.evaluate().isNotEmpty) {
+      momentsSeen?.add(
+        tester.widget<CelebrationMomentView>(moment).moment.headline,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const Key('celebration-continue')));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
   }
   // Let the celebration's delayed effects (confetti, messages) run out.
   await tester.pump(const Duration(seconds: 10));
@@ -217,4 +256,53 @@ void main() {
     expect(find.byKey(const Key('wear-it-sheet')), findsNothing);
     expect(done, isTrue);
   });
+
+  testWidgets('queue on: the celebration, the new-continent moment, then '
+      'the tee last', (tester) async {
+    final moments = <String>[];
+    await _scanThenCelebrate(
+      tester,
+      commerce: true,
+      queue: true,
+      momentsSeen: moments,
+    );
+    expect(moments, ['NEW CONTINENT · EUROPE']);
+    expect(find.byKey(const Key('wear-it-sheet')), findsOneWidget);
+    expect(find.text('Wear Portugal'), findsOneWidget);
+  });
+
+  testWidgets('queue on, commerce off: the moment, then the map', (
+    tester,
+  ) async {
+    final moments = <String>[];
+    final done = await _scanThenCelebrate(
+      tester,
+      commerce: false,
+      queue: true,
+      momentsSeen: moments,
+    );
+    expect(moments, ['NEW CONTINENT · EUROPE']);
+    expect(find.byKey(const Key('wear-it-sheet')), findsNothing);
+    expect(done, isTrue);
+  });
+
+  // M367 (ux_v3_structure): memories first, merch last. The celebration
+  // plays with no commerce UI; the offer waits for the next app open.
+  for (final queue in [false, true]) {
+    testWidgets('M367 flag on${queue ? ' (queue)' : ''}: no tee during the '
+        'celebration, the offer is kept for the next open', (tester) async {
+      final done = await _scanThenCelebrate(
+        tester,
+        commerce: true,
+        queue: queue,
+        flags: const UxV3Flags(structure: true),
+      );
+      expect(find.byKey(const Key('wear-it-sheet')), findsNothing);
+      expect(done, isTrue);
+      final pending = await tester.runAsync(
+        () => const WearItPendingStore().read(),
+      );
+      expect(pending?.codes, ['PT']);
+    });
+  }
 }

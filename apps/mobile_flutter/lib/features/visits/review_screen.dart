@@ -135,9 +135,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
               XpEvent(
                 id: '${now.microsecondsSinceEpoch}-review-$i',
                 reason: XpReason.newCountry,
-                amount: 50,
+                amount: xpAmountFor(XpReason.newCountry),
                 awardedAt: now,
               ),
+              source: 'review:manualAdd',
             ),
           );
         }
@@ -151,6 +152,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
         newlyUnlockedIds = unlockedIds.difference(priorIds);
         if (newlyUnlockedIds.isNotEmpty) {
           await achievementRepo.upsertAll(newlyUnlockedIds, now);
+          // M330: +100 once per region achievement unlocked here.
+          if (xpNotifier != null) {
+            unawaited(
+              xpNotifier.awardRegionBonuses(newlyUnlockedIds, source: 'review'),
+            );
+          }
         }
       }
 

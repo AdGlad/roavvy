@@ -1,5 +1,6 @@
 // lib/features/world_leap/presentation/screens/world_leap_screen.dart
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -15,7 +16,10 @@ import 'package:mobile_flutter/features/world_leap/presentation/widgets/quokka_w
 import 'package:mobile_flutter/features/world_leap/presentation/widgets/world_leap_hud.dart';
 import 'package:mobile_flutter/features/world_leap/presentation/widgets/world_leap_score_panel.dart';
 import 'package:mobile_flutter/features/world_leap/world_leap_config.dart';
+import '../../../journey/side_quests.dart';
 import 'world_leap_result_screen.dart';
+import '../../../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
+import '../../../../core/ux_v3_flags.dart';
 
 // ── Landing particle burst ────────────────────────────────────────────────────
 
@@ -643,12 +647,50 @@ class _WorldLeapScreenState extends ConsumerState<WorldLeapScreen>
 
               // Detect state transitions and trigger shake.
               final newState = currentState;
-              if (_prevState is! WorldLeapStateLaunching &&
+              // M361 (ux_v3_habit): Reduce Motion means no screen shake.
+              final noShake =
+                  ref.read(uxV3FlagsProvider).habit &&
+                  MediaQuery.disableAnimationsOf(context);
+              if (noShake) {
+                // Skip the shake; state tracking below still runs.
+              } else if (_prevState is! WorldLeapStateLaunching &&
                   newState is WorldLeapStateLaunching) {
                 _shakeController.forward(from: 0);
               } else if (_prevState is! WorldLeapStateLanded &&
                   newState is WorldLeapStateLanded) {
                 _shakeController.forward(from: 0);
+              }
+              // M336: a run played to its end is a Journey side quest
+              // (+10 XP, at most 30 a day). Only a live transition counts,
+              // not a finished run reopened from cache.
+              final wasPlaying =
+                  _prevState != null &&
+                  _prevState is! WorldLeapStateLoading &&
+                  _prevState is! WorldLeapStateIdle &&
+                  _prevState is! WorldLeapStateFailed &&
+                  _prevState is! WorldLeapStateComplete &&
+                  _prevState is! WorldLeapStateLocked &&
+                  _prevState is! WorldLeapStateError;
+              if (wasPlaying &&
+                  (newState is WorldLeapStateFailed ||
+                      newState is WorldLeapStateComplete)) {
+                final run =
+                    newState is WorldLeapStateFailed
+                        ? newState.run
+                        : (newState as WorldLeapStateComplete).run;
+                final container = ProviderScope.containerOf(
+                  context,
+                  listen: false,
+                );
+                unawaited(
+                  rewardWorldLeapRun(
+                    container,
+                    runId: run.id,
+                    score: run.totalScore,
+                  ),
+                );
+                // M360: a finished run completes the World Leap quest.
+                recordQuestEvent(container.read, QuestEvent.worldLeapRun);
               }
               _prevState = newState;
 

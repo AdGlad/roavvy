@@ -24,6 +24,8 @@ import '../data/region_repository.dart';
 import '../data/trip_repository.dart';
 import '../data/visit_repository.dart';
 import '../data/xp_repository.dart';
+import '../features/heritage_passport/passport_providers.dart'
+    show passportDayRowsProvider;
 import '../features/memory/memory_anniversary_photo.dart';
 import '../features/memory/memory_pulse_service.dart';
 import '../features/scan/hero_analysis_channel.dart';
@@ -40,8 +42,15 @@ import '../data/daily_challenge_repository.dart';
 import '../features/challenge/daily_challenge_service.dart';
 import '../features/challenge/daily_challenge_notifier.dart';
 import '../features/challenge/daily_challenge_stats.dart';
+import '../features/challenge/streak_reminder.dart';
+import '../features/challenge/habit_streak_xp.dart';
+import '../features/challenge/heritage_result.dart'
+    show heritageAwardedXpProvider;
+import 'heritage_flags.dart';
+import 'ux_v3_flags.dart';
 import '../features/map/photo_gps_fetch_service.dart';
 import 'commerce/commerce_flag.dart';
+import '../features/play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 /// True when Image Playground (Apple Intelligence) is available on this device.
 /// Cached for the lifetime of the app; `false` on all non-iOS 18.1+ devices.
@@ -247,10 +256,10 @@ final levelUpRepositoryProvider = Provider<LevelUpRepository>(
   (_) => LevelUpRepository(),
 );
 
-/// All trips from local SQLite, for [JournalScreen]. (ADR-081)
+/// All trips from local SQLite. (ADR-081)
 ///
 /// Invalidated after [VisitRepository.clearAll] and after scan save so the
-/// journal updates without requiring a sign-out.
+/// trip lists update without requiring a sign-out.
 final tripListProvider = FutureProvider<List<TripRecord>>(
   (ref) => ref.watch(tripRepositoryProvider).loadAll(),
 );
@@ -445,7 +454,9 @@ final challengeStatsServiceProvider = Provider<ChallengeStatsService>(
 );
 
 final challengeAggregateProvider = FutureProvider<ChallengeAggregate>(
-  (ref) => ref.watch(challengeStatsServiceProvider).loadAggregate(),
+  (ref) => ref
+      .watch(challengeStatsServiceProvider)
+      .loadAggregate(habit: ref.watch(uxV3FlagsProvider).habit),
 );
 
 /// Last 30 days of challenge history for the stats screen (M136).
@@ -517,6 +528,34 @@ final dailyChallengeNotifierProvider = StateNotifierProvider.autoDispose<
     repo: repo,
     allSites: allSites,
     statsService: statsService,
+    // M372 (heritage_v2): hand reveals no longer use a guess.
+    freeReveals: ref.read(heritageV2Provider),
+    // M355 B2: today is played, so the streak reminder is cancelled.
+    // M359 (ux_v3_habit): a played day earns +10 XP once, inside the
+    // side-quest cap, and the streak (played days) refreshes.
+    onGameEnded: () async {
+      if (ref.read(uxV3FlagsProvider).habit) {
+        final date = todayLocal();
+        final xp = await rewardHeritagePlayDay(
+          store: ref.read(heritagePlayXpStoreProvider),
+          xp: ref.read(xpNotifierProvider.notifier),
+          date: date,
+        );
+        // M373: the result sheet's closing beat shows the real XP.
+        ref.read(heritageAwardedXpProvider.notifier).state = (
+          date: date,
+          xp: xp,
+        );
+        ref.invalidate(challengeAggregateProvider);
+        // M360: a played day completes the Heritage daily quest.
+        recordQuestEvent(ref.read, QuestEvent.challengePlayed);
+      }
+      // M375 (heritage_v2): the new stamp reaches the passport.
+      if (ref.read(heritageV2Provider)) {
+        ref.invalidate(passportDayRowsProvider);
+      }
+      await ref.read(streakReminderProvider).sync();
+    },
   );
   ref.listen(_dailyChallengeInitProvider, (_, next) => notifier.update(next));
   return notifier;

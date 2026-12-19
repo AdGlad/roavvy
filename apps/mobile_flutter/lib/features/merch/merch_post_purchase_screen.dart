@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import 'merch_cart_item_card.dart' show cartMockupBackdrop;
 import 'merch_orders_screen.dart';
 import 'merch_variant_lookup.dart';
+import 'tee_on_its_way.dart';
 
 /// One design in a whole-cart order (M279), for the thank-you screen.
 class PurchasedLine {
@@ -45,6 +46,7 @@ class MerchPostPurchaseScreen extends StatefulWidget {
     this.orderName,
     this.note,
     this.onTrackOrders,
+    this.shareMoment,
   });
 
   final MerchProduct product;
@@ -72,6 +74,10 @@ class MerchPostPurchaseScreen extends StatefulWidget {
   /// Opens My Orders; null pushes [MerchOrdersScreen].
   final VoidCallback? onTrackOrders;
 
+  /// M367: the "My Roavvy tee is on its way" share moment. Null follows
+  /// `ux_v3_structure` ([teeShareMomentOn]).
+  final bool? shareMoment;
+
   @override
   State<MerchPostPurchaseScreen> createState() =>
       _MerchPostPurchaseScreenState();
@@ -79,6 +85,85 @@ class MerchPostPurchaseScreen extends StatefulWidget {
 
 class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
   late final ConfettiController _confetti;
+  final GlobalKey _shareCardKey = GlobalKey();
+  bool? _shareMomentResolved;
+
+  bool get _shareMoment => _shareMomentResolved ?? false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shareMomentResolved ??= widget.shareMoment ?? teeShareMomentOn(context);
+  }
+
+  String? get _mockupUrl =>
+      widget.frontMockupUrl ??
+      (widget.items.isEmpty ? null : widget.items.first.frontMockupUrl);
+
+  Future<void> _shareTee(BuildContext btnCtx) {
+    final box = btnCtx.findRenderObject() as RenderBox?;
+    final origin =
+        box != null && box.hasSize
+            ? box.localToGlobal(Offset.zero) & box.size
+            : null;
+    return shareTeeOnItsWay(context, _shareCardKey, origin: origin);
+  }
+
+  /// M367: Share first, then Track (when there are items), then Back to
+  /// Roavvy.
+  Widget _shareMomentActions(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      key: const Key('post-purchase-actions'),
+      color: theme.colorScheme.surface,
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Builder(
+                builder:
+                    (btnCtx) => SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const Key('tee-on-its-way-share'),
+                        icon: const Icon(Icons.ios_share),
+                        label: const Text('Share'),
+                        onPressed: () => _shareTee(btnCtx),
+                      ),
+                    ),
+              ),
+              if (widget.items.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    key: const Key('post-purchase-track'),
+                    onPressed:
+                        widget.onTrackOrders ??
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MerchOrdersScreen(),
+                          ),
+                        ),
+                    child: const Text('Track in My Orders'),
+                  ),
+                ),
+              ],
+              TextButton(
+                key: const Key('post-purchase-map'),
+                onPressed: _backToMap,
+                child: const Text('Back to Roavvy'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -199,7 +284,8 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
         ),
         // The actions are pinned below the scrolling content, so they're
         // always on screen however long the order is.
-        bottomNavigationBar: _actions(context),
+        bottomNavigationBar:
+            _shareMoment ? _shareMomentActions(context) : _actions(context),
         body: Stack(
           alignment: Alignment.topCenter,
           children: [
@@ -225,7 +311,18 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (widget.frontMockupUrl != null) ...[
+                    if (_shareMoment) ...[
+                      TeeOnItsWayCard(
+                        boundaryKey: _shareCardKey,
+                        mockupUrl: _mockupUrl,
+                        colour:
+                            widget.items.isEmpty
+                                ? null
+                                : widget.items.first.colour,
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                    if (!_shareMoment && widget.frontMockupUrl != null) ...[
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
@@ -275,16 +372,18 @@ class _MerchPostPurchaseScreenState extends State<MerchPostPurchaseScreen> {
                       _OrderLines(items: widget.items),
                       const SizedBox(height: 24),
                     ],
-                    const Text('🎉', style: TextStyle(fontSize: 56)),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Your order is on its way!',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    if (!_shareMoment) ...[
+                      const Text('🎉', style: TextStyle(fontSize: 56)),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Your order is on its way!',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
+                    ],
                     if (widget.orderName != null) ...[
                       Text(
                         'Order ${widget.orderName}',

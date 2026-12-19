@@ -9,10 +9,13 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
+import '../invite/invite.dart';
 import 'lit_globe_style.dart';
 import 'share_card_data.dart';
 import 'share_card_renderer.dart';
 import 'share_card_style.dart';
+import '../play/daily_quests.dart' show recordQuestEvent, QuestEvent;
 
 /// Shares one finished card file. Swappable in tests.
 typedef ShareCardSender =
@@ -60,6 +63,7 @@ Future<void> showShareCardSheet(
   Iterable<String> newCodes = const <String>[],
   VoidCallback? onShared,
   ShareCardSender? send,
+  String text = kShareCardText,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -72,6 +76,7 @@ Future<void> showShareCardSheet(
           newCodes: newCodes.toList(),
           onShared: onShared,
           send: send ?? _shareWithSheet,
+          text: text,
         ),
   );
 }
@@ -84,10 +89,18 @@ class ShareCardSheet extends ConsumerStatefulWidget {
     this.onShared,
     this.send = _shareWithSheet,
     this.tempDir,
+    this.text = kShareCardText,
+    this.inviteSend,
   });
+
+  /// The text shared with the image (a badge share names the badge, M363).
+  final String text;
 
   /// Where the card file is written (tests); defaults to the temp folder.
   final Future<Directory> Function()? tempDir;
+
+  /// Sends the "Invite friends" text (tests); defaults to the share sheet.
+  final InviteSender? inviteSend;
 
   final List<String>? codes;
   final List<String> newCodes;
@@ -214,7 +227,9 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
         tempDir: widget.tempDir,
       );
       unawaited(_remember());
-      await widget.send(file.path, kShareCardText, origin);
+      await widget.send(file.path, widget.text, origin);
+      // M360: a shared card completes the share quest.
+      recordQuestEvent(ref.read, QuestEvent.shareCompleted);
       widget.onShared?.call();
     } catch (_) {
       if (mounted) {
@@ -340,6 +355,23 @@ class _ShareCardSheetState extends ConsumerState<ShareCardSheet> {
             onPressed:
                 data == null || _sharing ? null : () => _share(style, data),
           ),
+          // M369: referral link, no personal data (structure phase only).
+          if (ref.watch(uxV3FlagsProvider).structure)
+            Builder(
+              builder:
+                  (btnContext) => TextButton.icon(
+                    key: const Key('share-card-invite'),
+                    icon: const Icon(Icons.group_add_outlined),
+                    label: const Text('Invite friends to Roavvy'),
+                    onPressed:
+                        () => shareInvite(
+                          btnContext,
+                          ref.read(inviteAnalyticsProvider),
+                          source: InviteSource.shareCard,
+                          send: widget.inviteSend,
+                        ),
+                  ),
+            ),
         ],
       ),
     );

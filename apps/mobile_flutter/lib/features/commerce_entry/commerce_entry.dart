@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:shared_models/shared_models.dart';
 
 import '../../core/commerce/commerce_flag.dart';
 import '../../core/providers.dart' show tripListProvider;
+import '../../core/ux_v3_flags.dart';
 import '../cards/journey_card.dart' show JourneyStyle;
 import '../memory/memory_anniversary_photo.dart';
 import '../merch/achievement_merch_option_screen.dart';
@@ -27,7 +29,9 @@ import '../studio_v2_commerce/signature_tees/signature_tees.dart'
         signatureCatalogProvider,
         signaturePackSyncProvider;
 import '../studio_v2_commerce/signature_tees/tee_reorder.dart';
+import '../studio_v2_commerce/signature_tees/trip_tee_row.dart';
 import '../studio_v2_commerce/signature_tees/wear_it.dart';
+import '../studio_v2_commerce/signature_tees/wear_it_pending.dart';
 import '../studio_v2_commerce/signature_tees/wear_it_sheet.dart';
 
 export '../merch/merch_cart_screen.dart' show merchCartCountProvider;
@@ -256,6 +260,37 @@ abstract final class CommerceEntry {
         ),
       );
 
+  /// The trip memory sheet's single compact tee row (M333): the journey's
+  /// two-country tee when there is one, else [trip]'s country tee. Hidden
+  /// when commerce is off or neither has a design. [beforeOpen] runs first
+  /// (e.g. to close the sheet) and returns the context to open from.
+  static Widget tripTeeRow(
+    TripRecord trip, {
+    BuildContext Function(BuildContext context)? beforeOpen,
+  }) => CommerceGate(
+    child: Consumer(
+      builder: (context, ref, _) {
+        final trips = ref.watch(tripListProvider).valueOrNull ?? const [];
+        final cc = trip.countryCode.toUpperCase();
+        final analytics = ref.read(wearItAnalyticsProvider);
+        return TripTeeRow(
+          countryCode: cc,
+          pair: journeyPairFor(trips, trip),
+          // M367: the conversion guard rail.
+          onShown: () => analytics.shown(WearItSource.tripSheet),
+          onOpenCountry: (c) {
+            analytics.tapped(WearItSource.tripSheet, kind: 'single');
+            openSignatureTee(beforeOpen?.call(c) ?? c, cc);
+          },
+          onOpenPair: (c, p) {
+            analytics.tapped(WearItSource.tripSheet, kind: 'pair');
+            openPairTee(beforeOpen?.call(c) ?? c, p);
+          },
+        );
+      },
+    ),
+  );
+
   /// The "Your (country) tees" card for a visited country (country page,
   /// trip sheet): every signature design, in a row. Hidden when commerce is
   /// off or there is no tee for the country. [onOpen] replaces the default
@@ -288,6 +323,24 @@ abstract final class CommerceEntry {
     final container = ProviderScope.containerOf(context, listen: false);
     final commerceOn = container.read(commerceEnabledProvider);
     if (!commerceOn) return;
+    // M367 (`ux_v3_structure`): memories first, merch last. No sheet at the
+    // moment of discovery; the next app open offers it instead
+    // ([maybeShowPendingWearIt]).
+    if (container.read(uxV3FlagsProvider).structure) {
+      if (newCodes.isEmpty) return;
+      try {
+        await container
+            .read(wearItPendingStoreProvider)
+            .record(
+              newCodes,
+              isFirstImport: isFirstImport,
+              now: container.read(wearItClockProvider)(),
+            );
+      } catch (_) {
+        // A tee offer never gets in the way of the scan flow.
+      }
+      return;
+    }
     final WearItDecision decision;
     try {
       final store = container.read(wearItStoreProvider);
@@ -309,7 +362,59 @@ abstract final class CommerceEntry {
     await _runWearIt(
       context,
       container.read(wearItOfferProvider(wearItKey(newCodes)))!,
+      source: WearItSource.celebration,
     );
+  }
+
+  /// M367 (`ux_v3_structure`): the "Wear it" offer a scan left for the next
+  /// app open. [coldStart] is a fresh launch; otherwise [backgroundedAt] is
+  /// when the app went away (see [isWearItNextOpen]). Shows at most once:
+  /// the pending offer is cleared as soon as it is considered, whether the
+  /// guard rails (commerce on, Tee suggestions on, not the first import, not
+  /// muted, a design fits) let it show or not. Returns whether it showed.
+  static Future<bool> maybeShowPendingWearIt(
+    BuildContext context, {
+    required bool coldStart,
+    DateTime? backgroundedAt,
+  }) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (!container.read(uxV3FlagsProvider).structure) return false;
+    final commerceOn = container.read(commerceEnabledProvider);
+    if (!commerceOn) return false;
+    final WearItOffer? offer;
+    try {
+      final pendingStore = container.read(wearItPendingStoreProvider);
+      final pending = await pendingStore.read();
+      if (pending == null) return false;
+      final now = container.read(wearItClockProvider)();
+      if (!isWearItNextOpen(
+        pending: pending,
+        coldStart: coldStart,
+        backgroundedAt: backgroundedAt,
+        now: now,
+      )) {
+        return false;
+      }
+      await pendingStore.clear();
+      await container.read(signatureCatalogProvider.future);
+      final candidate = container.read(
+        wearItOfferProvider(wearItKey(pending.codes)),
+      );
+      final decision = decideWearIt(
+        commerceOn: commerceOn,
+        suggestionsOn: await container.read(teeSuggestionsProvider.future),
+        isFirstImport: pending.isFirstImport,
+        mutedUntil: await container.read(wearItStoreProvider).mutedUntil(),
+        now: now,
+        offer: candidate,
+      );
+      offer = decision == WearItDecision.show ? candidate : null;
+    } catch (_) {
+      return false;
+    }
+    if (offer == null || !context.mounted) return false;
+    await _runWearIt(context, offer, source: WearItSource.nextOpen);
+    return true;
   }
 
   /// The sheet for [codes] with the guard rails off: the scan result's
@@ -334,21 +439,25 @@ abstract final class CommerceEntry {
       );
       return;
     }
-    await _runWearIt(context, offer, mute: false);
+    await _runWearIt(context, offer, mute: false, source: WearItSource.preview);
   }
 
   static Future<void> _runWearIt(
     BuildContext context,
     WearItOffer offer, {
     bool mute = true,
+    required String source,
   }) async {
     final container = ProviderScope.containerOf(context, listen: false);
     final log = container.read(wearItLoggerProvider);
+    final analytics = container.read(wearItAnalyticsProvider);
     log(kWearItShown, wearItParams(offer));
+    unawaited(analytics.shown(source, kind: wearItKind(offer)));
     final result = await showWearItSheet(context, offer);
     final open = result.open;
     if (open != null) {
       log(kWearItOpened, wearItParams(open));
+      unawaited(analytics.tapped(source, kind: wearItKind(open)));
       if (context.mounted) await openWearIt(context, open);
       return;
     }

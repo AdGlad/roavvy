@@ -6,14 +6,23 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_models/shared_models.dart';
 
 import '../../core/country_names.dart';
+import '../../core/providers.dart';
 import '../commerce_entry/commerce_entry.dart';
+import '../journey/journey_flags.dart';
+import '../xp/share_xp.dart';
+import '../xp/xp_event.dart';
 import 'country_scene_icons.dart';
+import 'trip_memory_sheet.dart';
+import '../play/daily_quests.dart';
 
 final _kDayMonthYear = DateFormat('d MMM yyyy');
 
 // ── Trip detail sheet ─────────────────────────────────────────────────────────
 
-class TripDetailSheet extends StatelessWidget {
+/// The sheet opened from a trip on the journey. With Journey v2 phase 2 on
+/// it is the trip memory sheet ([TripMemoryContent], M333); otherwise the
+/// original layout, unchanged.
+class TripDetailSheet extends ConsumerWidget {
   const TripDetailSheet({
     super.key,
     required this.trip,
@@ -26,7 +35,25 @@ class TripDetailSheet extends StatelessWidget {
   final void Function(String countryCode)? onViewOnMap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      QuestEventOnOpen(event: QuestEvent.memoryOpened, child: _sheet(ref));
+
+  Widget _sheet(WidgetRef ref) {
+    if (ref.watch(journeyFlagsProvider).phase2) {
+      return DraggableScrollableSheet(
+        initialChildSize: 0.66,
+        minChildSize: 0.40,
+        maxChildSize: 0.92,
+        expand: false,
+        builder:
+            (context, scrollController) => TripMemoryContent(
+              trip: trip,
+              isFirstVisit: isFirstVisit,
+              onViewOnMap: onViewOnMap,
+              scrollController: scrollController,
+            ),
+      );
+    }
     return DraggableScrollableSheet(
       initialChildSize: 0.50,
       minChildSize: 0.40,
@@ -80,7 +107,7 @@ class _TripDetailContent extends ConsumerWidget {
           _DragHandle(),
 
           // Flag hero
-          _FlagHero(cc: cc, countryName: countryName, scene: scene),
+          TripFlagHero(cc: cc, countryName: countryName, scene: scene),
 
           // First-visit banner
           if (isFirstVisit)
@@ -155,9 +182,19 @@ class _TripDetailContent extends ConsumerWidget {
                     label: 'Share',
                     icon: Icons.share_outlined,
                     onTap: () async {
-                      await Share.share(
+                      final xp = ref.read(xpNotifierProvider.notifier);
+                      final result = await Share.share(
                         'I visited $countryName on $dateStr via Roavvy',
                       );
+                      // M330: share XP once per trip, if not dismissed.
+                      if (shareEarnsXp(result)) {
+                        recordQuestEvent(ref.read, QuestEvent.shareCompleted);
+                        await xp.awardOnce(
+                          key: XpAwardKeys.shareTrip(trip.id),
+                          reason: XpReason.share,
+                          source: 'journey:tripSheet',
+                        );
+                      }
                     },
                   ),
                 ),
@@ -358,8 +395,11 @@ class _DragHandle extends StatelessWidget {
   }
 }
 
-class _FlagHero extends StatelessWidget {
-  const _FlagHero({
+/// The flag hero: the trip's flag, full width, with the country name. Also
+/// the trip memory sheet's fallback when a trip has no photos (M333).
+class TripFlagHero extends StatelessWidget {
+  const TripFlagHero({
+    super.key,
     required this.cc,
     required this.countryName,
     required this.scene,

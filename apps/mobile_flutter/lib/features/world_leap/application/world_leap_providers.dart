@@ -16,6 +16,9 @@ import 'package:mobile_flutter/features/world_leap/domain/services/world_leap_ge
 import 'package:mobile_flutter/features/world_leap/domain/services/world_leap_heritage_bonus_service.dart';
 import 'package:mobile_flutter/features/world_leap/domain/services/world_leap_scoring_service.dart';
 import 'package:mobile_flutter/features/world_leap/presentation/audio/world_leap_audio_service.dart';
+import 'package:mobile_flutter/features/world_leap/presentation/world_leap_feedback.dart';
+import 'package:mobile_flutter/core/ux_v3_flags.dart';
+import 'package:mobile_flutter/features/celebration/celebration_mode.dart';
 
 String worldLeapTodayDate() => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
@@ -58,7 +61,14 @@ final worldLeapControllerProvider = FutureProvider.autoDispose.family<
     beginnerMode: beginnerMode,
   );
 
+  // M361 (ux_v3_habit): fire the configured haptics, per celebration mode.
+  final haptics = WorldLeapHapticsDriver(
+    enabled: () => ref.read(uxV3FlagsProvider).habit,
+    mode: () => ref.read(celebrationModeProvider),
+  );
+
   controller.addListener(() {
+    haptics.onState(controller.state);
     audio.playForState(controller.state);
     analytics.logForState(controller.state);
     // Tick sound during countdown (only when aiming, only last 5 seconds).
@@ -72,6 +82,7 @@ final worldLeapControllerProvider = FutureProvider.autoDispose.family<
   // Stretch creak when user pulls the slingshot (throttled inside playStretch).
   controller.aimNotifier.addListener(() {
     final aim = controller.aimNotifier.value;
+    haptics.onAim(aim?.power);
     if (aim != null) audio.playStretch(aim.power);
   });
 

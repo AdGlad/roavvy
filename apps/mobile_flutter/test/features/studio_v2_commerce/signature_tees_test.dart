@@ -34,7 +34,9 @@ import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_servic
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/my_tees_screen.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tee_screen.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tees.dart';
+import 'package:mobile_flutter/features/journey/journey_flags.dart';
 import 'package:mobile_flutter/features/travel_timeline/trip_detail_sheet.dart';
+import 'package:mobile_flutter/features/travel_timeline/trip_photos.dart';
 import 'package:shared_models/shared_models.dart';
 
 /// M200 — signature tees in the app.
@@ -767,11 +769,23 @@ void main() {
       isManual: false,
     );
 
-    Future<void> pump(WidgetTester tester, {required bool commerce}) async {
+    Future<void> pump(
+      WidgetTester tester, {
+      required bool commerce,
+      bool memory = false,
+    }) async {
       await _tall(tester);
       await tester.pumpWidget(
         _app(
-          _overrides(commerce: commerce),
+          [
+            ..._overrides(commerce: commerce),
+            journeyFlagsProvider.overrideWithValue(
+              JourneyFlags(phase1: true, phase2: memory),
+            ),
+            tripPhotoIdsProvider.overrideWith((ref, t) async => const []),
+            tripPlaceCountProvider.overrideWith((ref, t) async => 0),
+            visitedHeritageProvider.overrideWith((ref) async => const []),
+          ],
           Scaffold(
             body: Builder(
               builder:
@@ -812,6 +826,33 @@ void main() {
       expect(find.byType(TripDetailSheet), findsOneWidget);
       expect(find.byKey(const Key('signature-tee-card-IT')), findsNothing);
       expect(find.text('Your Italy tees'), findsNothing);
+    });
+
+    // M333 trip memory sheet: one compact tee row, last, commerce only.
+    testWidgets('memory sheet: one tee row when commerce is on; opens it', (
+      tester,
+    ) async {
+      await pump(tester, commerce: true, memory: true);
+      expect(find.byKey(const Key('signature-tee-card-IT')), findsNothing);
+      final row = find.byKey(const Key('trip-tee-row'), skipOffstage: false);
+      expect(row, findsOneWidget);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.byType(TripDetailSheet), findsNothing);
+      expect(find.byType(SignatureTeeScreen), findsOneWidget);
+    });
+
+    testWidgets('memory sheet: no tee row when commerce is off', (
+      tester,
+    ) async {
+      await pump(tester, commerce: false, memory: true);
+      expect(find.byType(TripDetailSheet), findsOneWidget);
+      expect(
+        find.byKey(const Key('trip-tee-row'), skipOffstage: false),
+        findsNothing,
+      );
     });
   });
 

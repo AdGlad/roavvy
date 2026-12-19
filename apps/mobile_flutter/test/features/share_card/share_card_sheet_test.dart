@@ -33,7 +33,25 @@ class _StubXpNotifier extends StateNotifier<XpState> implements XpNotifier {
   Stream<int> get xpEarned => const Stream.empty();
 
   @override
-  Future<void> award(XpEvent event) async {}
+  Stream<XpAwarded> get awards => const Stream.empty();
+
+  @override
+  Future<void> award(XpEvent event, {String source = 'unknown'}) async {}
+
+  @override
+  Future<int> awardOnce({
+    required String key,
+    required XpReason reason,
+    required String source,
+    int? amount,
+    DateTime? at,
+  }) async => 0;
+
+  @override
+  Future<int> awardRegionBonuses(
+    Iterable<String> unlockedAchievementIds, {
+    required String source,
+  }) async => 0;
 }
 
 final _visits = [

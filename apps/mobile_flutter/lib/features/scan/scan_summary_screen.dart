@@ -7,7 +7,15 @@ import '../../core/continent_emoji.dart';
 import '../../core/country_names.dart';
 import '../../core/flag_colours.dart';
 import '../../core/notification_service.dart';
+import '../../core/ux_v3_flags.dart';
 import '../../core/providers.dart';
+import '../celebration/celebration_event.dart';
+import '../celebration/celebration_moment_view.dart';
+import '../celebration/celebration_queue.dart';
+import '../celebration/rewards_seen_store.dart';
+import '../celebration/scan_celebration_events.dart';
+import '../journey/journey_flags.dart';
+import '../journey/journey_reveal.dart';
 import '../memory/memory_pulse_card.dart';
 import '../map/country_visual_state.dart';
 import '../map/country_celebration_carousel.dart';
@@ -16,7 +24,10 @@ import '../map/rovy_bubble.dart';
 import '../commerce_entry/commerce_entry.dart';
 import '../merch/travel_story_data.dart';
 import '../merch/travel_story_screen.dart';
+import '../share_card/share_card_sheet.dart';
 import '../shared/hero_image_view.dart';
+import '../xp/xp_event.dart';
+import 'achievement_notification.dart';
 import 'achievement_unlock_sheet.dart';
 import 'hero_providers.dart';
 import 'level_up_sheet.dart';
@@ -68,6 +79,7 @@ class ScanSummaryScreen extends ConsumerStatefulWidget {
     this.newHeritageSiteNames = const [],
     this.totalTripCount,
     this.isFirstImport = false,
+    this.xpPerCountry,
   });
 
   /// Countries that are new since the pre-save snapshot.
@@ -100,6 +112,10 @@ class ScanSummaryScreen extends ConsumerStatefulWidget {
   /// The "Wear it" tee sheet (M222) is not offered on it.
   final bool isFirstImport;
 
+  /// XP the scan actually awarded for each new country (M355 B6). Null uses
+  /// the award table's [XpReason.newCountry] amount, which the scan awards.
+  final int? xpPerCountry;
+
   @override
   ConsumerState<ScanSummaryScreen> createState() => _ScanSummaryScreenState();
 }
@@ -112,6 +128,8 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
     // countries are found) so users who have already scanned all their
     // countries still get the iOS permission dialog.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // M357: with ux_v3_first_run the ask lives on the scan result instead.
+      if (!mounted || ref.read(uxV3FlagsProvider).firstRun) return;
       final service = NotificationService.instance;
       final alreadyRequested = await service.hasRequestedPermission();
       if (!alreadyRequested && mounted) await service.requestPermission();
@@ -201,6 +219,13 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
         );
       }
 
+      // M332: behind journey_v2_phase2 the celebration queue decides what
+      // plays; with the flag off the legacy sheets below run unchanged.
+      if (ref.read(journeyFlagsProvider).phase2) {
+        await _playCelebrationQueue();
+        return;
+      }
+
       // Show milestone card then push discovery overlays
       // sequentially — up to 5, one per new country. (ADR-084)
       await _checkAndShowMilestone(() async {
@@ -210,8 +235,143 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
           await _pushDiscoveryOverlays();
         });
       });
+    } else if (ref.read(journeyFlagsProvider).phase2) {
+      // New trips can still set a record or earn a surprise badge.
+      await _playCelebrationQueue();
     } else {
       widget.onDone();
+    }
+  }
+
+  /// The M332 / ADR-197 path: builds this scan's events from local data,
+  /// lets [CelebrationQueue] merge them (beats, at most 3 moments, a summary,
+  /// commerce last) and plays them through [_ScanCelebrationPresenter].
+  Future<void> _playCelebrationQueue() async {
+    final events = await _buildCelebrationEvents();
+    if (events == null) return;
+    final queue = ref.read(celebrationQueueProvider)..add(events);
+    final sequence = queue.drain(offerCommerce: widget.newCodes.isNotEmpty);
+    await queue.play(sequence, _ScanCelebrationPresenter(this));
+
+    if (!mounted) return;
+    if (widget.newCodes.isNotEmpty) {
+      await _maybeShowMemoryPulseTray();
+      if (!mounted) return;
+    }
+    widget.onDone();
+  }
+
+  /// M332 reveal: queues this scan's events (one beat per new country) on
+  /// the app-wide [CelebrationQueue], leaves the scan flow and asks the shell
+  /// to open Journey, which drops the new nodes in and plays the moments
+  /// over the path.
+  Future<void> _seeOnJourney() async {
+    if (widget.newCodes.isNotEmpty) {
+      await ref
+          .read(recentDiscoveriesProvider.notifier)
+          .addAll(widget.newCodes);
+    }
+    final events = await _buildCelebrationEvents(perCountryBeats: true);
+    if (events == null || !mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    container.read(celebrationQueueProvider).add(events);
+    widget.onDone();
+    container.read(journeyRevealProvider.notifier).state = JourneyRevealRequest(
+      tripIds: widget.newTripIds,
+      achievementIds: widget.newAchievementIds,
+      newCodes: widget.newCodes,
+      offerCommerce: widget.newCodes.isNotEmpty,
+      isFirstImport: widget.isFirstImport,
+    );
+  }
+
+  /// This scan's celebration events from local data, or null when the screen
+  /// went away while loading.
+  Future<List<CelebrationEvent>?> _buildCelebrationEvents({
+    bool perCountryBeats = false,
+  }) async {
+    final allVisits = ref.read(effectiveVisitsProvider).valueOrNull ?? const [];
+    final allCodes = [for (final v in allVisits) v.countryCode];
+
+    // Level-up: the same "shown once" store as the legacy sheet.
+    ({int level, String label})? levelUp;
+    final xp = ref.read(xpNotifierProvider);
+    final levelUpRepo = ref.read(levelUpRepositoryProvider);
+    if (xp.level > await levelUpRepo.getLastShownLevel()) {
+      await levelUpRepo.markShown(xp.level);
+      levelUp = (level: xp.level, label: xp.levelLabel);
+    }
+
+    // The queue now owns count milestones; record the legacy card's
+    // thresholds as shown so turning the flag off never replays them.
+    final milestoneRepo = ref.read(milestoneRepositoryProvider);
+    final shown = {...await milestoneRepo.getShownThresholds()};
+    for (
+      var t = pendingMilestoneThreshold(allCodes.length, shown);
+      t != null;
+      t = pendingMilestoneThreshold(allCodes.length, shown)
+    ) {
+      await milestoneRepo.markShown(t);
+      shown.add(t);
+    }
+
+    var rewards = const JourneyRewardsDiff();
+    try {
+      rewards = await ref.read(rewardsCollectorProvider).collect();
+    } catch (e) {
+      debugPrint('[celebration] rewards unavailable: $e');
+    }
+    if (!mounted) return null;
+
+    return buildScanCelebrationEvents(
+      previousCodes: allCodes,
+      newCodes: widget.newCodes,
+      newTripIds: widget.newTripIds,
+      newAchievementIds: widget.newAchievementIds,
+      levelUp: levelUp,
+      rewards: rewards,
+      perCountryBeats: perCountryBeats,
+    );
+  }
+
+  /// Pushes the country celebration for [widget.newCodes]: [DiscoveryOverlay]
+  /// for one country, [CountryCelebrationCarousel] for several.
+  Future<void> _pushCountryCelebration() async {
+    final codes = widget.newCodes;
+    if (codes.isEmpty) return;
+    final xpPerCountry =
+        widget.xpPerCountry ?? xpAmountFor(XpReason.newCountry);
+    final firstVisitedByCode = {
+      for (final c in widget.newCountries) c.countryCode: c.firstSeen,
+    };
+    if (codes.length == 1) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: DiscoveryOverlay.routeName),
+          builder:
+              (_) => DiscoveryOverlay(
+                isoCode: codes.first,
+                xpEarned: xpPerCountry,
+                firstVisited: firstVisitedByCode[codes.first],
+                onDone: () => Navigator.of(context).pop(),
+              ),
+        ),
+      );
+    } else {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(
+            name: CountryCelebrationCarousel.routeName,
+          ),
+          builder:
+              (_) => CountryCelebrationCarousel(
+                codes: codes,
+                firstVisitedByCode: firstVisitedByCode,
+                xpPerCountry: xpPerCountry,
+                onDone: () => Navigator.of(context).pop(),
+              ),
+        ),
+      );
     }
   }
 
@@ -223,48 +383,14 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
   /// back to this screen between countries (ADR-084, ADR-108 superseded by
   /// ADR-126 for the multi-country path).
   Future<void> _pushDiscoveryOverlays() async {
-    final codes = widget.newCodes;
-    final firstVisitedByCode = {
-      for (final c in widget.newCountries) c.countryCode: c.firstSeen,
-    };
-
-    if (codes.length == 1) {
-      // Single-country path: retain DiscoveryOverlay (simpler, no carousel).
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: DiscoveryOverlay.routeName),
-          builder:
-              (_) => DiscoveryOverlay(
-                isoCode: codes.first,
-                xpEarned: 50,
-                firstVisited: firstVisitedByCode[codes.first],
-                onDone: () => Navigator.of(context).pop(),
-              ),
-        ),
-      );
-    } else {
-      // Multi-country path: single carousel push, no intermediate navigation.
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(
-            name: CountryCelebrationCarousel.routeName,
-          ),
-          builder:
-              (_) => CountryCelebrationCarousel(
-                codes: codes,
-                firstVisitedByCode: firstVisitedByCode,
-                onDone: () => Navigator.of(context).pop(),
-              ),
-        ),
-      );
-    }
+    await _pushCountryCelebration();
 
     if (!mounted) return;
     // M222: once the celebration is over, offer the new country's tee.
     // Asked once per scan; it decides for itself whether to show anything.
     await CommerceEntry.maybeShowWearIt(
       context,
-      codes,
+      widget.newCodes,
       isFirstImport: widget.isFirstImport,
     );
     if (!mounted) return;
@@ -349,6 +475,10 @@ class _ScanSummaryScreenState extends ConsumerState<ScanSummaryScreen> {
                   newHeritageSiteNames: widget.newHeritageSiteNames,
                   totalTripCount: widget.totalTripCount,
                   onDone: _handleDone,
+                  onSeeJourney:
+                      ref.watch(journeyFlagsProvider).phase2
+                          ? _seeOnJourney
+                          : null,
                 ),
       ),
     );
@@ -366,6 +496,7 @@ class _NewDiscoveriesState extends ConsumerStatefulWidget {
     this.newTripIds = const [],
     this.newHeritageSiteNames = const [],
     this.totalTripCount,
+    this.onSeeJourney,
   });
 
   final List<EffectiveVisitedCountry> newCountries;
@@ -375,6 +506,9 @@ class _NewDiscoveriesState extends ConsumerStatefulWidget {
   final List<String> newHeritageSiteNames;
   final int? totalTripCount;
   final Future<void> Function() onDone;
+
+  /// "See it on your Journey" (M332, journey_v2_phase2); null hides it.
+  final Future<void> Function()? onSeeJourney;
 
   @override
   ConsumerState<_NewDiscoveriesState> createState() =>
@@ -434,16 +568,9 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
   Future<void> _scheduleNotifications() async {
     final service = NotificationService.instance;
 
-    // Fire an immediate notification for each newly unlocked achievement.
-    final achievementById = {for (final a in kAchievements) a.id: a};
-    for (final id in widget.newAchievementIds) {
-      final achievement = achievementById[id];
-      if (achievement == null) continue;
-      await service.scheduleAchievementUnlock(
-        title: achievement.title,
-        body: achievement.description,
-      );
-    }
+    // M355 B5: no notification while the user is looking at this screen;
+    // one grouped notification if the app is in the background.
+    await notifyUnlockedAchievements(widget.newAchievementIds);
 
     // Schedule the 30-day scan nudge (cancels any previous one).
     await service.scheduleNudge();
@@ -627,6 +754,16 @@ class _NewDiscoveriesStateState extends ConsumerState<_NewDiscoveriesState>
                 label: const Text('Celebrate'),
               ),
             ),
+            if (widget.onSeeJourney != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: OutlinedButton.icon(
+                  key: const Key('scan-see-journey'),
+                  onPressed: widget.onSeeJourney,
+                  icon: const Icon(Icons.route_outlined),
+                  label: const Text('See it on your Journey'),
+                ),
+              ),
           ],
         ),
         // Confetti overlay — fills full stack area so particles can fall down
@@ -1047,6 +1184,66 @@ class _NothingNewStateState extends State<_NothingNewState> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Plays a [CelebrationSequence] in the scan flow (M332).
+///
+/// - Beats: the new-country celebration ([DiscoveryOverlay] or the carousel),
+///   now a consumer of the queue. Trip and badge beats are shown by the
+///   summary screen itself and, later, by the Journey reveal.
+/// - Moments and the summary: [CelebrationMomentView] /
+///   [CelebrationSummaryView]; Share opens the share-card sheet (M303).
+/// - Commerce: the "Wear it" tee (M222), behind its own ADR-180 gates.
+class _ScanCelebrationPresenter implements CelebrationPresenter {
+  _ScanCelebrationPresenter(this._state);
+
+  final _ScanSummaryScreenState _state;
+
+  BuildContext get _context => _state.context;
+
+  @override
+  Future<void> showBeats(List<CelebrationBeat> beats) async {
+    if (!_state.mounted) return;
+    final hasCountries = beats.any(
+      (b) => b.event.type == CelebrationEventType.newCountries,
+    );
+    if (hasCountries) await _state._pushCountryCelebration();
+  }
+
+  @override
+  Future<MomentOutcome> showMoment(
+    CelebrationMoment moment, {
+    bool still = false,
+  }) async {
+    if (!_state.mounted) return MomentOutcome.skipAll;
+    final shareCodes = _state.widget.newCodes;
+    return showCelebrationMoment(
+      _context,
+      moment,
+      still: still,
+      onShare:
+          () => showShareCardSheet(
+            _context,
+            newCodes: moment.codes.isEmpty ? shareCodes : moment.codes,
+          ),
+    );
+  }
+
+  @override
+  Future<MomentOutcome> showSummary(List<CelebrationMoment> moments) async {
+    if (!_state.mounted) return MomentOutcome.skipAll;
+    return showCelebrationSummary(_context, moments);
+  }
+
+  @override
+  Future<void> showCommerce() async {
+    if (!_state.mounted) return;
+    await CommerceEntry.maybeShowWearIt(
+      _context,
+      _state.widget.newCodes,
+      isFirstImport: _state.widget.isFirstImport,
     );
   }
 }

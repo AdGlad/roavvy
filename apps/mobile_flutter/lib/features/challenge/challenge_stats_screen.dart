@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/heritage_flags.dart';
 import '../../core/providers.dart';
 import 'daily_challenge_stats.dart';
+import 'habit_streak_strip.dart';
+import 'heritage_naming.dart';
+import 'heritage_stats_widgets.dart';
+import 'practice/practice_screen.dart';
 
 /// Full-screen modal showing the user's Daily Heritage Challenge statistics.
 ///
@@ -17,28 +22,45 @@ class ChallengeStatsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final aggregateAsync = ref.watch(challengeAggregateProvider);
     final last30Async = ref.watch(challengeLast30Provider);
+    final heritageV2 = ref.watch(heritageV2Provider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Your Stats'),
+        // M374: one name, "Heritage Daily" (heritage_v2).
+        title: Text(heritageStatsTitle(v2: heritageV2)),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),
         ),
+        // M377 (heritage_v2): the practice archive.
+        actions: const [PracticeEntryButton()],
       ),
       body: aggregateAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => const Center(child: Text('Could not load stats.')),
-        data: (agg) => _StatsBody(aggregate: agg, last30Async: last30Async),
+        data:
+            (agg) => _StatsBody(
+              aggregate: agg,
+              last30Async: last30Async,
+              heritageV2: heritageV2,
+            ),
       ),
     );
   }
 }
 
 class _StatsBody extends StatelessWidget {
-  const _StatsBody({required this.aggregate, required this.last30Async});
+  const _StatsBody({
+    required this.aggregate,
+    required this.last30Async,
+    this.heritageV2 = false,
+  });
 
   final ChallengeAggregate aggregate;
+
+  /// M374: stats v2 (star chart, best region, average clue solved, passport,
+  /// star grid) replaces the averages row and the colour grid.
+  final bool heritageV2;
   final AsyncValue<List<({String date, bool solved, int guessesUsed})>>
   last30Async;
 
@@ -82,6 +104,11 @@ class _StatsBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
       children: [
+        // M359: played-day streak, 7-day strip and freezes (ux_v3_habit).
+        if (aggregate.habit != null) ...[
+          HabitStreakPanel(streak: aggregate.habit!),
+          const SizedBox(height: 12),
+        ],
         // ── Streak row ────────────────────────────────────────────────────
         Row(
           children: [
@@ -89,7 +116,13 @@ class _StatsBody extends StatelessWidget {
               child: _StatCard(
                 icon: Icons.local_fire_department_rounded,
                 iconColor: const Color(0xFFFF6F00),
-                label: 'Current Streak',
+                // M374: the habit streak counts played days.
+                label:
+                    heritageV2
+                        ? heritageStatsStreakLabel(
+                          habit: aggregate.habit != null,
+                        )
+                        : 'Current Streak',
                 value: '${aggregate.currentStreak}',
                 unit: aggregate.currentStreak == 1 ? 'day' : 'days',
               ),
@@ -141,8 +174,15 @@ class _StatsBody extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
+        if (heritageV2) ...[
+          const SizedBox(height: 12),
+          const HeritageStatsV2Section(),
+          // M377: practice days, counted apart from everything above.
+          const SizedBox(height: 12),
+          const PracticeStatsCard(),
+        ],
         // ── Averages row ──────────────────────────────────────────────────
-        if (aggregate.totalSolved > 0)
+        if (!heritageV2 && aggregate.totalSolved > 0)
           Row(
             children: [
               Expanded(
@@ -165,25 +205,27 @@ class _StatsBody extends StatelessWidget {
             ],
           ),
 
-        const SizedBox(height: 24),
+        if (!heritageV2) ...[
+          const SizedBox(height: 24),
 
-        // ── 30-day grid ───────────────────────────────────────────────────
-        Text(
-          'Last 30 Days',
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
+          // ── 30-day grid ─────────────────────────────────────────────────
+          Text(
+            'Last 30 Days',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        last30Async.when(
-          loading:
-              () => const SizedBox(
-                height: 56,
-                child: Center(child: CircularProgressIndicator()),
-              ),
-          error: (_, __) => const SizedBox.shrink(),
-          data: (rows) => _SolveGrid(rows: rows),
-        ),
+          const SizedBox(height: 12),
+          last30Async.when(
+            loading:
+                () => const SizedBox(
+                  height: 56,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+            error: (_, __) => const SizedBox.shrink(),
+            data: (rows) => _SolveGrid(rows: rows),
+          ),
+        ],
       ],
     );
   }
@@ -220,8 +262,9 @@ class _StatCard extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: iconColor),
           const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          // M374: wraps instead of overflowing at large text sizes.
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Text(
                 value,
@@ -270,9 +313,10 @@ class _SolveGrid extends StatelessWidget {
     final byDate = {for (final r in rows) r.date: r};
 
     // Generate the last 30 calendar days (today first = index 0).
-    final today = DateTime.now().toUtc();
+    // Local calendar days, matching how rows are stored (M355 B1).
+    final today = DateTime.now();
     final dates = List.generate(30, (i) {
-      final d = today.subtract(Duration(days: i));
+      final d = DateTime(today.year, today.month, today.day - i);
       return DateFormat('yyyy-MM-dd').format(d);
     });
 

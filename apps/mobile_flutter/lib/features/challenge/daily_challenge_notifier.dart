@@ -19,6 +19,7 @@ class GuessResult {
     required this.hotColdLabel,
     required this.hotColdEmoji,
     required this.hotColdColor,
+    this.rightCountry = false,
   });
 
   final String guess;
@@ -29,6 +30,10 @@ class GuessResult {
   final String hotColdLabel;
   final String hotColdEmoji;
   final Color hotColdColor;
+
+  /// A different site in the answer's country (M372, ADR-200 §2). Partial
+  /// credit only: not solved, and the guess still uses a slot.
+  final bool rightCountry;
 }
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -55,7 +60,8 @@ class DailyChallengeState {
   /// True while a guess is being persisted. Prevents double-submit.
   final bool submitting;
 
-  /// Hot/cold result from the most recent wrong guess. Null until first guess.
+  /// Hot/cold result from the most recent wrong guess. Null until first guess,
+  /// and null after a guess that can't be located (M371 H5).
   final GuessResult? lastGuessResult;
 
   /// Maximum number of wrong guesses allowed before game ends.
@@ -90,14 +96,59 @@ class DailyChallengeNotifier
     required DailyChallengeRepository repo,
     required List<WorldHeritageSite> allSites,
     required ChallengeStatsService statsService,
+    Future<void> Function()? onGameEnded,
+    this.freeReveals = false,
+    this.practice = false,
   }) : _repo = repo,
        _allSites = allSites,
        _stats = statsService,
+       _onGameEnded = onGameEnded,
        super(initial);
 
   final DailyChallengeRepository _repo;
   final List<WorldHeritageSite> _allSites;
   final ChallengeStatsService _stats;
+
+  /// M372 (`heritage_v2`): hand reveals are free. They are still counted in
+  /// [DailyChallengeProgress.reveals] (for M373 stars) but never use one of
+  /// the five guesses, so only wrong guesses (or giving up) end the game.
+  final bool freeReveals;
+
+  /// M377 (`heritage_v2`): a past day played from the practice archive.
+  /// Rows are saved and recorded as practice, so the streak never sees them.
+  final bool practice;
+
+  /// Saves [progress], marked as practice in practice mode.
+  Future<void> _save(DailyChallengeProgress progress) =>
+      _repo.save(progress, practice: practice);
+
+  /// Guesses left of [DailyChallengeState.maxGuesses] under the active rules.
+  int guessesLeft(DailyChallengeProgress progress) =>
+      DailyChallengeState.maxGuesses -
+      progress.slotsUsedWith(freeReveals: freeReveals);
+
+  /// Runs after today's game ends (solved or failed) and is recorded; the
+  /// provider uses it to cancel the streak reminder (M355 B2).
+  final Future<void> Function()? _onGameEnded;
+
+  /// Records a finished game, then notifies [_onGameEnded].
+  Future<void> _record({
+    required String date,
+    required String siteId,
+    required bool solved,
+    required int guessesUsed,
+    required int cluesUsed,
+  }) async {
+    await _stats.record(
+      date: date,
+      siteId: siteId,
+      solved: solved,
+      guessesUsed: guessesUsed,
+      cluesUsed: cluesUsed,
+      practice: practice,
+    );
+    await _onGameEnded?.call();
+  }
 
   /// Updates state when the underlying async providers change (e.g. loading →
   /// data). Called from the provider when `initial` changes.
@@ -116,8 +167,8 @@ class DailyChallengeNotifier
       return;
     }
     final updated = current.progress.copyWith(failed: true);
-    await _repo.save(updated);
-    await _stats.record(
+    await _save(updated);
+    await _record(
       date: updated.date,
       siteId: updated.siteId,
       solved: false,
@@ -133,9 +184,11 @@ class DailyChallengeNotifier
 
   /// Reveals the next clue. No-op if already at clue 5 or solved/failed.
   ///
-  /// [costGuess] — when true (default), the reveal consumes one guess slot by
-  /// appending an empty sentinel to [guesses]. Pass false when the reveal is
-  /// triggered automatically after a wrong guess (that guess already cost a slot).
+  /// [costGuess] — when true (default), the reveal uses one of the five slots
+  /// and is counted in [DailyChallengeProgress.reveals] (never as a guess,
+  /// M371 H3). Pass false when the reveal is triggered automatically after a
+  /// wrong guess (that guess already cost a slot). With [freeReveals] a hand
+  /// reveal is still counted in `reveals` but never uses a slot (M372).
   Future<void> revealNextClue({bool costGuess = true}) async {
     final current = state.valueOrNull;
     if (current == null || current.progress.solved || current.progress.failed) {
@@ -143,21 +196,20 @@ class DailyChallengeNotifier
     }
     if (current.progress.cluesRevealed >= 5) return;
 
-    final newGuesses =
-        costGuess
-            ? [...current.progress.guesses, '']
-            : current.progress.guesses;
     final updated = current.progress.copyWith(
       cluesRevealed: current.progress.cluesRevealed + 1,
-      guesses: newGuesses,
+      reveals: current.progress.reveals + (costGuess ? 1 : 0),
     );
-    // If spending the last guess slot on a reveal, fail the game.
+    // If spending the last guess slot on a reveal, fail the game. With free
+    // reveals (M372) a reveal never uses a slot.
     final slotsExhausted =
-        costGuess && newGuesses.length >= DailyChallengeState.maxGuesses;
+        costGuess &&
+        !freeReveals &&
+        updated.slotsUsed >= DailyChallengeState.maxGuesses;
     final finalProgress =
         slotsExhausted ? updated.copyWith(failed: true) : updated;
     if (slotsExhausted) {
-      await _stats.record(
+      await _record(
         date: finalProgress.date,
         siteId: finalProgress.siteId,
         solved: false,
@@ -166,15 +218,19 @@ class DailyChallengeNotifier
       );
     }
     state = AsyncValue.data(current.copyWith(progress: finalProgress));
-    await _repo.save(finalProgress);
+    await _save(finalProgress);
   }
 
   /// Submits [input] (an official site name from autocomplete) as a guess.
   /// Returns true if correct.
   ///
+  /// [siteId] is the id of the autocomplete pick: the guess is correct only
+  /// when it equals the answer's id (M371 H1). Without it, only an exact
+  /// name match counts.
+  ///
   /// No-op if already solved, failed, or submitting.
   /// On the 5th wrong guess, sets `failed = true` and triggers the result overlay.
-  Future<bool> submitGuess(String input) async {
+  Future<bool> submitGuess(String input, {String? siteId}) async {
     final current = state.valueOrNull;
     if (current == null ||
         current.progress.solved ||
@@ -185,15 +241,20 @@ class DailyChallengeNotifier
 
     state = AsyncValue.data(current.copyWith(submitting: true));
 
-    final isCorrect = guessMatches(input, current.site.name);
+    final isCorrect = isCorrectGuess(
+      input: input,
+      pickedSiteId: siteId,
+      answerSiteId: current.site.siteId,
+      answerName: current.site.name,
+    );
 
     if (isCorrect) {
       final updated = current.progress.copyWith(
         solved: true,
         solvedAtClue: current.progress.cluesRevealed,
       );
-      await _repo.save(updated);
-      await _stats.record(
+      await _save(updated);
+      await _record(
         date: updated.date,
         siteId: updated.siteId,
         solved: true,
@@ -213,16 +274,16 @@ class DailyChallengeNotifier
     }
 
     // Wrong guess — compute hot/cold feedback.
-    final guessResult = _buildGuessResult(input, current.site);
+    final guessResult = _buildGuessResult(input, siteId, current.site);
     final newGuesses = [...current.progress.guesses, input.trim()];
-    final exhausted = newGuesses.length >= DailyChallengeState.maxGuesses;
-    final updated = current.progress.copyWith(
-      guesses: newGuesses,
-      failed: exhausted,
-    );
-    await _repo.save(updated);
+    final withGuess = current.progress.copyWith(guesses: newGuesses);
+    final exhausted =
+        withGuess.slotsUsedWith(freeReveals: freeReveals) >=
+        DailyChallengeState.maxGuesses;
+    final updated = withGuess.copyWith(failed: exhausted);
+    await _save(updated);
     if (exhausted) {
-      await _stats.record(
+      await _record(
         date: updated.date,
         siteId: updated.siteId,
         solved: false,
@@ -236,6 +297,8 @@ class DailyChallengeNotifier
           progress: updated,
           submitting: false,
           lastGuessResult: guessResult,
+          // H5: no hot/cold chip when the guess can't be located.
+          clearLastGuessResult: guessResult == null,
         ),
       );
     }
@@ -244,20 +307,26 @@ class DailyChallengeNotifier
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  /// Builds a [GuessResult] by finding the guessed site in [_allSites] and
-  /// computing distance + bearing to the challenge [target].
-  GuessResult? _buildGuessResult(String input, WorldHeritageSite target) {
+  /// Builds a [GuessResult] by finding the guessed site in [_allSites] (by
+  /// [siteId], else by exact name) and computing distance + bearing to the
+  /// challenge [target]. Null when the guess can't be located (M371 H5):
+  /// falling back to the target used to show "0 km, On fire".
+  GuessResult? _buildGuessResult(
+    String input,
+    String? siteId,
+    WorldHeritageSite target,
+  ) {
     final normalised = normalizeForGuess(input);
-    final guessedSite = _allSites.firstWhere(
-      (s) => normalizeForGuess(s.name) == normalised,
-      orElse:
-          () => _allSites.firstWhere(
-            (s) =>
-                normalizeForGuess(s.name).contains(normalised) &&
-                normalised.length >= 4,
-            orElse: () => target, // fallback: use target (distance = 0)
-          ),
-    );
+    final guessedSite =
+        (siteId != null
+            ? _allSites.where((s) => s.siteId == siteId).firstOrNull
+            : null) ??
+        (normalised.isEmpty
+            ? null
+            : _allSites
+                .where((s) => normalizeForGuess(s.name) == normalised)
+                .firstOrNull);
+    if (guessedSite == null) return null;
     final km = distanceKm(
       guessedSite.latitude,
       guessedSite.longitude,
@@ -272,6 +341,15 @@ class DailyChallengeNotifier
     );
     final direction = cardinalDirection(bearing);
     final rating = hotColdRating(km);
+    final rightCountry = isRightCountryGuess(
+      guessSiteId: guessedSite.siteId,
+      guessCountryCodes: countryCodesOfSite(guessedSite.siteId, _allSites),
+      answerSiteId: target.siteId,
+      answerCountryCodes: {
+        target.countryCode,
+        ...countryCodesOfSite(target.siteId, _allSites),
+      },
+    );
     return GuessResult(
       guess: input.trim(),
       distanceKm: km,
@@ -279,6 +357,7 @@ class DailyChallengeNotifier
       hotColdLabel: rating.label,
       hotColdEmoji: rating.emoji,
       hotColdColor: rating.color,
+      rightCountry: rightCountry,
     );
   }
 }
@@ -293,6 +372,7 @@ DailyChallengeState buildInitialChallengeState({
   required DailyChallenge challenge,
   required DailyChallengeProgress? savedProgress,
   required List<WorldHeritageSite> allSites,
+  String? date,
 }) {
   final site = allSites.where((s) => s.siteId == challenge.siteId).firstOrNull;
   if (site == null) {
@@ -300,7 +380,8 @@ DailyChallengeState buildInitialChallengeState({
       'WHS site ${challenge.siteId} not found in bundled dataset',
     );
   }
-  final today = todayLocal();
+  // M377: a practice day plays the puzzle of its own (past) date.
+  final today = date ?? todayLocal();
   // Discard saved progress if the siteId changed (e.g. challenge was corrected
   // server-side). Using stale progress for a different site would show the
   // challenge as already solved / partially played when it is actually fresh.

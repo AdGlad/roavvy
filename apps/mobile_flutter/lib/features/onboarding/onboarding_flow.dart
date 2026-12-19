@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/ux_v3_flags.dart';
+import '../journey/widgets/journey_tokens.dart';
+import 'onboarding_v3_flow.dart';
 
 const _onboardingImages = [
   'assets/onboarding/paris.jpg',
@@ -72,6 +75,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   @override
   Widget build(BuildContext context) {
+    // M357: onboarding v3 (home, guess, photo explainer) behind the flag.
+    if (ref.watch(uxV3FlagsProvider).firstRun) {
+      return OnboardingV3Flow(onComplete: widget.onComplete);
+    }
     return Scaffold(
       body: SafeArea(
         child: PageView(
@@ -97,10 +104,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               currentPage: _page,
               imagePath: _images[1],
               title: 'Your photos never leave your phone',
-              body:
-                  'Roavvy reads only location and date from your photos — '
-                  'not the images themselves. Nothing is uploaded. '
-                  'Your travel data stays on your device.',
+              body: kPhotoPrivacyNote,
               ctaLabel: 'Got it',
               onCta: _advance,
               skipLabel: 'Skip',
@@ -111,9 +115,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               currentPage: _page,
               imagePath: _images[2],
               title: 'Ready to discover your travels?',
-              body:
-                  'Scanning usually takes a few minutes. '
-                  'You can explore the app while it runs.',
+              // M355 B4: the scan overlay blocks the app while it runs, so no
+              // "explore while it runs" promise (M358 adds background scans).
+              body: 'Scanning usually takes a few minutes.',
               ctaLabel: 'Scan my photos',
               onCta: () => _complete(goToScan: true),
               skipLabel: 'Not now',

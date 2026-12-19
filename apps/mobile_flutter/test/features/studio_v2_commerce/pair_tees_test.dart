@@ -18,6 +18,7 @@ import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/pair_t
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tee_screen.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/signature_tees/signature_tees.dart';
 import 'package:mobile_flutter/features/studio_v2_commerce/studio_v2_cart_service.dart';
+import 'package:mobile_flutter/features/journey/journey_flags.dart';
 import 'package:mobile_flutter/features/travel_timeline/trip_detail_sheet.dart';
 import 'package:shared_models/shared_models.dart';
 
@@ -414,7 +415,13 @@ void main() {
       await _tall(tester);
       await tester.pumpWidget(
         _app(
-          _overrides(commerce: commerce),
+          [
+            ..._overrides(commerce: commerce),
+            // The original trip sheet layout (M333 memory sheet off).
+            journeyFlagsProvider.overrideWithValue(
+              const JourneyFlags(phase1: true),
+            ),
+          ],
           Scaffold(
             body: Builder(
               builder:
