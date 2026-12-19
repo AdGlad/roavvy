@@ -19,6 +19,7 @@ class PassportDayRow {
     required this.solved,
     required this.finished,
     required this.cluesUsed,
+    this.practice = false,
   });
 
   /// Local date `YYYY-MM-DD`.
@@ -34,6 +35,9 @@ class PassportDayRow {
 
   /// Clues seen (1–5): the solving clue when solved.
   final int cluesUsed;
+
+  /// Played later from the practice archive (M377). Still a stamp.
+  final bool practice;
 }
 
 /// A stamp in the Heritage Passport: one per played day.
@@ -44,6 +48,7 @@ class PassportStamp {
     required this.stars,
     required this.solved,
     this.beenHere = false,
+    this.practice = false,
   });
 
   final String siteId;
@@ -59,12 +64,16 @@ class PassportStamp {
   /// "You've been here!" ([HeritageBeenHere]).
   final bool beenHere;
 
+  /// Earned in the practice archive (M377), not on the day itself.
+  final bool practice;
+
   PassportStamp copyWith({bool? beenHere}) => PassportStamp(
         siteId: siteId,
         date: date,
         stars: stars,
         solved: solved,
         beenHere: beenHere ?? this.beenHere,
+        practice: practice,
       );
 
   @override
@@ -74,10 +83,12 @@ class PassportStamp {
       other.date == date &&
       other.stars == stars &&
       other.solved == solved &&
-      other.beenHere == beenHere;
+      other.beenHere == beenHere &&
+      other.practice == practice;
 
   @override
-  int get hashCode => Object.hash(siteId, date, stars, solved, beenHere);
+  int get hashCode =>
+      Object.hash(siteId, date, stars, solved, beenHere, practice);
 
   @override
   String toString() =>
@@ -120,6 +131,7 @@ abstract final class HeritagePassport {
             ),
             solved: r.solved,
             beenHere: beenHere?.call(r.siteId) ?? false,
+            practice: r.practice,
           ),
     ]..sort((a, b) => b.date.compareTo(a.date));
     return out;

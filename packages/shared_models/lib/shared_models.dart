@@ -32,6 +32,7 @@ export 'src/daily_challenge.dart';
 export 'src/heritage_search.dart';
 export 'src/heritage_score.dart';
 export 'src/heritage_passport.dart';
+export 'src/heritage_practice.dart';
 export 'src/country_rarity.dart';
 export 'src/personal_records.dart'
     hide calendarDate, chronologicalTrips, tripYears;

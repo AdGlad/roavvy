@@ -8,10 +8,18 @@
 /// One finished Daily Challenge game on a local calendar [date]
 /// (`YYYY-MM-DD`). [solved] is false for a failed or revealed game.
 class HabitPlay {
-  const HabitPlay({required this.date, required this.solved});
+  const HabitPlay({
+    required this.date,
+    required this.solved,
+    this.practice = false,
+  });
 
   final String date;
   final bool solved;
+
+  /// A past day played from the practice archive (M377). Practice never
+  /// changes the streak: [HabitStreak.compute] ignores these plays.
+  final bool practice;
 }
 
 /// How one day looks in the 7-day streak strip.
@@ -118,6 +126,7 @@ abstract final class HabitStreak {
 
   /// Computes the streak over [plays] (any order; duplicates of a date count
   /// once, solved if any copy was solved) for the local date [today].
+  /// Practice plays ([HabitPlay.practice], M377) are ignored.
   ///
   /// [legacyCurrent] / [legacyBest] are the old solved-day streaks for the
   /// same history: the result is never lower (migration, ADR-199).
@@ -131,6 +140,8 @@ abstract final class HabitStreak {
     // Merge duplicates; ignore future dates (clock changes).
     final byDay = <int, bool>{};
     for (final p in plays) {
+      // M377: practice days never count for (or against) the streak.
+      if (p.practice) continue;
       final n = _dayNumber(_day(p.date));
       if (n > _dayNumber(todayDay)) continue;
       byDay[n] = (byDay[n] ?? false) || p.solved;
